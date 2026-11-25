@@ -913,6 +913,20 @@
     <string name="player_style">סגנון הנגן</string>
     <string name="player_style_subtitle">ממה עשויים הכפתורים והחלוניות של הנגן</string>
     <string name="player_style_follow">אפליקציה</string>
+    <string name="match_files">התאמת קבצים ל-YT Music</string>
+    <string name="match_files_subtitle">מציאת השיר ב-YT Music לכל קובץ, עבור לייקים, תגובות ופלייליסטים</string>
+    <string name="match_files_progress">נבדקו %1$d מתוך %2$d</string>
+    <string name="match_files_result">%1$d הותאמו · %2$d לבדיקה</string>
+    <string name="match_files_failed">הסריקה נעצרה. יש לבדוק את החיבור.</string>
+    <string name="match_review">התאמות לבדיקה</string>
+    <string name="match_review_about">Dial לא בטוח לגבי אלה. יש להקיש על \"אותו שיר\" אם שניהם זהים.</string>
+    <string name="match_doubt_runtime">אורך שונה</string>
+    <string name="match_doubt_artist">אמן שונה</string>
+    <string name="match_doubt_version">גרסה שונה</string>
+    <string name="match_doubt_title">שם שונה</string>
+    <string name="match_same_song">אותו שיר</string>
+    <string name="match_not_this">לא השיר הזה</string>
+    <string name="match_choose_other">בחירת שיר אחר</string>
 
     <string name="liquid_glass">זכוכית נוזלית</string>
 

@@ -909,6 +909,20 @@
     <string name="player_style">Style du lecteur</string>
     <string name="player_style_subtitle">La matière des boutons et panneaux du lecteur</string>
     <string name="player_style_follow">App</string>
+    <string name="match_files">Associer les fichiers à YT Music</string>
+    <string name="match_files_subtitle">Trouve le titre YT Music de chaque fichier, pour ses mentions J’aime, commentaires et playlists</string>
+    <string name="match_files_progress">%1$d sur %2$d vérifiés</string>
+    <string name="match_files_result">%1$d associés · %2$d à vérifier</string>
+    <string name="match_files_failed">L’analyse s’est arrêtée. Vérifiez la connexion.</string>
+    <string name="match_review">Correspondances à vérifier</string>
+    <string name="match_review_about">Dial n’est pas sûr de celles-ci. Touchez « Même titre » si les deux sont identiques.</string>
+    <string name="match_doubt_runtime">Durée différente</string>
+    <string name="match_doubt_artist">Artiste différent</string>
+    <string name="match_doubt_version">Version différente</string>
+    <string name="match_doubt_title">Titre différent</string>
+    <string name="match_same_song">Même titre</string>
+    <string name="match_not_this">Pas ce titre</string>
+    <string name="match_choose_other">Choisir un autre</string>
 
     <string name="liquid_glass">Verre liquide</string>
 

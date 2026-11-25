@@ -1,0 +1,23 @@
+package com.music.bitchord.data
+
+import com.music.bitchord.data.model.Song
+
+/**
+ * The YouTube Music song a track is known by, for what only YouTube Music
+ * can answer about it: its like and comment counts, its comments.
+ *
+ * A stream or a download has an id of its own. A file on the device has
+ * none, but may be matched to its song there (the app's local links); the
+ * app sets [resolver] to that lookup, and a matched file then gets the same
+ * answers as the song it is, while its audio stays the file's.
+ */
+object YouTubeTwin {
+    /** A matched file's YouTube Music id, or null. Set by the app. */
+    @Volatile
+    var resolver: (Song) -> String? = { null }
+
+    /** [song]'s own YouTube Music id, or the id of the song a file is matched to. Null where there is neither. */
+    fun idOf(song: Song): String? = song.videoId.takeIf { it.isYouTubeId() } ?: resolver(song)?.takeIf { it.isYouTubeId() }
+
+    private fun String.isYouTubeId(): Boolean = length == 11 && all { it.isLetterOrDigit() || it == '_' || it == '-' }
+}

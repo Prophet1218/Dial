@@ -887,6 +887,20 @@
     <string name="player_style">播放器样式</string>
     <string name="player_style_subtitle">播放器按钮和面板的材质</string>
     <string name="player_style_follow">跟随应用</string>
+    <string name="match_files">将文件匹配到 YT Music</string>
+    <string name="match_files_subtitle">为每个文件查找 YT Music 上的歌曲，以显示点赞数、评论和播放列表</string>
+    <string name="match_files_progress">已检查 %1$d/%2$d</string>
+    <string name="match_files_result">已匹配 %1$d 首 · 待确认 %2$d 首</string>
+    <string name="match_files_failed">扫描已停止。请检查网络连接。</string>
+    <string name="match_review">待确认的匹配</string>
+    <string name="match_review_about">Dial 不确定这些匹配。如果两者是同一首歌，请点按“同一首歌”。</string>
+    <string name="match_doubt_runtime">时长不同</string>
+    <string name="match_doubt_artist">艺人不同</string>
+    <string name="match_doubt_version">版本不同</string>
+    <string name="match_doubt_title">歌名不同</string>
+    <string name="match_same_song">同一首歌</string>
+    <string name="match_not_this">不是这首歌</string>
+    <string name="match_choose_other">选择其他歌曲</string>
 
     <string name="liquid_glass">液态玻璃 (Liquid Glass)</string>
 

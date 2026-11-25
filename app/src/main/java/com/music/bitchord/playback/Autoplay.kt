@@ -98,6 +98,8 @@ fun autoplayQueueNeedsRefresh(
  * carry YouTube ids, so they are matched on YouTube before the radio request.
  */
 suspend fun youtubeSeedFor(song: Song): String? {
+    // A file matched to its song on YouTube Music: that song, with no search.
+    com.music.bitchord.data.YouTubeTwin.idOf(song)?.let { return it }
     if (SourceRegistry.parseTrackKey(song.videoId) == null) return song.videoId
     val target = TrackMatcher.targetOf(song)
     val query = TrackMatcher.queries(target).firstOrNull() ?: return null

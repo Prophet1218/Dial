@@ -160,6 +160,12 @@ fun SongActionsSheet(
     song: Song,
     signedIn: Boolean,
     likeStatus: LikeStatus,
+    /**
+     * [song] is a file on the device that is matched to its song on YouTube
+     * Music, and there is an account: its rows are a YouTube Music song's,
+     * and the callbacks act on that song. It is still not downloaded.
+     */
+    matched: Boolean = false,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onStartRadio: () -> Unit,
@@ -327,7 +333,10 @@ fun SongActionsSheet(
     }
     // A local file or a finished download has no YouTube identity behind it to
     // rate, save, queue into a playlist, fetch again, or share a link for.
-    val isOffline = song.localUri != null
+    // A file matched to its song there has that identity: only what is
+    // about the file itself (a download, an upload) still sees a file.
+    val isFile = song.localUri != null
+    val isOffline = isFile && !matched
     // A podcast episode: no other cut to swap to, no radio, mix, lyrics or
     // song fixes; its one choice is the video or the sound alone.
     val episode = song.isEpisode
@@ -493,7 +502,7 @@ fun SongActionsSheet(
                 onClick = it,
             )
         }
-        DownloadRow(song, palette, isOffline, onDownload)
+        DownloadRow(song, palette, isFile, onDownload)
         onRemoveFromCache?.let {
             ActionRow(
                 icon = Icons.Rounded.DeleteSweep,
@@ -502,7 +511,7 @@ fun SongActionsSheet(
                 onClick = it,
             )
         }
-        WebDavUploadRow(song, palette, isOffline, onUploadToWebDav)
+        WebDavUploadRow(song, palette, isFile, onUploadToWebDav)
         if (!episode) ActionRow(
             icon = Icons.Rounded.Radio,
             label = stringResource(R.string.start_radio),

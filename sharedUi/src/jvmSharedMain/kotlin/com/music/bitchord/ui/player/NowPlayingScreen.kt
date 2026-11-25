@@ -2712,7 +2712,8 @@ fun NowPlayingScreen(
         if (showComments && (song.isEpisode || ytMusicLayout)) {
             EpisodeCommentsSheet(
                 hazeState = playerHaze,
-                videoId = song.videoId,
+                // A file matched to a song on YouTube Music has that song's comments.
+                videoId = com.music.bitchord.data.YouTubeTwin.idOf(song) ?: song.videoId,
                 onDismiss = { showComments = false },
             )
         }
@@ -3637,8 +3638,9 @@ fun NowPlayingScreen(
                     haze = playerHaze,
                     disliked = likeStatus == LikeStatus.DISLIKE,
                     lyricsAvailable = !lyricsInstrumental && !lyricsUnavailable,
-                    // The comments of a YouTube upload: not a file on the device.
-                    onOpenComments = if (song.localUri == null && song.videoId.length == 11) {
+                    // The comments of a YouTube upload, or of the song a
+                    // file on the device is matched to.
+                    onOpenComments = if (com.music.bitchord.data.YouTubeTwin.idOf(song) != null) {
                         { showComments = true }
                     } else {
                         null

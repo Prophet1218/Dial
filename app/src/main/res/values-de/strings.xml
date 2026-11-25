@@ -908,6 +908,20 @@
     <string name="player_style">Player-Stil</string>
     <string name="player_style_subtitle">Woraus die Schaltflächen und Felder des Players bestehen</string>
     <string name="player_style_follow">App</string>
+    <string name="match_files">Dateien mit YT Music abgleichen</string>
+    <string name="match_files_subtitle">Zu jeder Datei den Song in YT Music finden, für Likes, Kommentare und Playlists</string>
+    <string name="match_files_progress">%1$d von %2$d geprüft</string>
+    <string name="match_files_result">%1$d zugeordnet · %2$d zu prüfen</string>
+    <string name="match_files_failed">Der Scan wurde angehalten. Prüfe die Verbindung.</string>
+    <string name="match_review">Zu prüfende Treffer</string>
+    <string name="match_review_about">Dial ist sich bei diesen nicht sicher. Tippe auf „Gleicher Song“, wenn beide gleich sind.</string>
+    <string name="match_doubt_runtime">Andere Laufzeit</string>
+    <string name="match_doubt_artist">Anderer Künstler</string>
+    <string name="match_doubt_version">Andere Version</string>
+    <string name="match_doubt_title">Anderer Titel</string>
+    <string name="match_same_song">Gleicher Song</string>
+    <string name="match_not_this">Nicht dieser Song</string>
+    <string name="match_choose_other">Anderen wählen</string>
 
     <string name="liquid_glass">Flüssiges Glas</string>
 

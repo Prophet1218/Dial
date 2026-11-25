@@ -907,6 +907,20 @@
     <string name="player_style">Estilo del reproductor</string>
     <string name="player_style_subtitle">De qué están hechos los botones y paneles del reproductor</string>
     <string name="player_style_follow">App</string>
+    <string name="match_files">Vincular archivos con YT Music</string>
+    <string name="match_files_subtitle">Busca la canción de YT Music de cada archivo, para sus me gusta, comentarios y playlists</string>
+    <string name="match_files_progress">%1$d de %2$d comprobados</string>
+    <string name="match_files_result">%1$d vinculados · %2$d por revisar</string>
+    <string name="match_files_failed">El análisis se detuvo. Comprueba la conexión.</string>
+    <string name="match_review">Coincidencias por revisar</string>
+    <string name="match_review_about">Dial no está seguro de estas. Toca «Misma canción» si las dos son la misma.</string>
+    <string name="match_doubt_runtime">Duración distinta</string>
+    <string name="match_doubt_artist">Artista distinto</string>
+    <string name="match_doubt_version">Versión distinta</string>
+    <string name="match_doubt_title">Título distinto</string>
+    <string name="match_same_song">Misma canción</string>
+    <string name="match_not_this">No es esta canción</string>
+    <string name="match_choose_other">Elegir otra</string>
 
     <string name="lyrics_debug_logs">Registros de depuración de letras</string>
 

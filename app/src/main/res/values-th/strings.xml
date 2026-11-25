@@ -1012,6 +1012,20 @@
     <string name="player_style">สไตล์โปรแกรมเล่น</string>
     <string name="player_style_subtitle">วัสดุของปุ่มและแผงในโปรแกรมเล่น</string>
     <string name="player_style_follow">แอป</string>
+    <string name="match_files">จับคู่ไฟล์กับ YT Music</string>
+    <string name="match_files_subtitle">ค้นหาเพลงใน YT Music ของแต่ละไฟล์ เพื่อใช้ยอดถูกใจ ความคิดเห็น และเพลย์ลิสต์</string>
+    <string name="match_files_progress">ตรวจแล้ว %1$d จาก %2$d</string>
+    <string name="match_files_result">จับคู่แล้ว %1$d · ต้องตรวจ %2$d</string>
+    <string name="match_files_failed">การสแกนหยุดแล้ว โปรดตรวจสอบการเชื่อมต่อ</string>
+    <string name="match_review">รายการจับคู่ที่ต้องตรวจ</string>
+    <string name="match_review_about">Dial ไม่แน่ใจเกี่ยวกับรายการเหล่านี้ แตะ \"เพลงเดียวกัน\" หากทั้งสองเป็นเพลงเดียวกัน</string>
+    <string name="match_doubt_runtime">ความยาวต่างกัน</string>
+    <string name="match_doubt_artist">ศิลปินต่างกัน</string>
+    <string name="match_doubt_version">เวอร์ชันต่างกัน</string>
+    <string name="match_doubt_title">ชื่อเพลงต่างกัน</string>
+    <string name="match_same_song">เพลงเดียวกัน</string>
+    <string name="match_not_this">ไม่ใช่เพลงนี้</string>
+    <string name="match_choose_other">เลือกเพลงอื่น</string>
 
     <string name="add_addon">Add an addon</string>
 

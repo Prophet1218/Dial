@@ -937,6 +937,20 @@
     <string name="player_style">Stile del player</string>
     <string name="player_style_subtitle">Di cosa sono fatti i pulsanti e i pannelli del player</string>
     <string name="player_style_follow">App</string>
+    <string name="match_files">Abbina i file a YT Music</string>
+    <string name="match_files_subtitle">Trova il brano di YT Music per ogni file, per Mi piace, commenti e playlist</string>
+    <string name="match_files_progress">%1$d di %2$d controllati</string>
+    <string name="match_files_result">%1$d abbinati · %2$d da controllare</string>
+    <string name="match_files_failed">La scansione si è fermata. Controlla la connessione.</string>
+    <string name="match_review">Abbinamenti da controllare</string>
+    <string name="match_review_about">Dial non è sicuro di questi. Tocca «Stesso brano» se i due sono uguali.</string>
+    <string name="match_doubt_runtime">Durata diversa</string>
+    <string name="match_doubt_artist">Artista diverso</string>
+    <string name="match_doubt_version">Versione diversa</string>
+    <string name="match_doubt_title">Titolo diverso</string>
+    <string name="match_same_song">Stesso brano</string>
+    <string name="match_not_this">Non è questo brano</string>
+    <string name="match_choose_other">Scegli un altro</string>
 
     <string name="lyrics_debug_logs">Log di debug dei testi</string>
 

@@ -1003,6 +1003,20 @@
     <string name="player_style">プレーヤーのスタイル</string>
     <string name="player_style_subtitle">プレーヤーのボタンとパネルの素材</string>
     <string name="player_style_follow">アプリ</string>
+    <string name="match_files">ファイルを YT Music と照合</string>
+    <string name="match_files_subtitle">各ファイルの YT Music の曲を探し、高評価数、コメント、プレイリストを使えるようにします</string>
+    <string name="match_files_progress">%2$d 件中 %1$d 件を確認</string>
+    <string name="match_files_result">%1$d 件一致 · %2$d 件要確認</string>
+    <string name="match_files_failed">スキャンが停止しました。接続を確認してください。</string>
+    <string name="match_review">確認が必要な一致</string>
+    <string name="match_review_about">Dial はこれらに確信がありません。同じ曲の場合は「同じ曲」をタップしてください。</string>
+    <string name="match_doubt_runtime">長さが違う</string>
+    <string name="match_doubt_artist">アーティストが違う</string>
+    <string name="match_doubt_version">バージョンが違う</string>
+    <string name="match_doubt_title">タイトルが違う</string>
+    <string name="match_same_song">同じ曲</string>
+    <string name="match_not_this">この曲ではない</string>
+    <string name="match_choose_other">別の曲を選ぶ</string>
 
     <string name="liquid_glass">リキッド グラス</string>
 

@@ -887,6 +887,20 @@
     <string name="player_style">Gaya pemutar</string>
     <string name="player_style_subtitle">Bahan tombol dan panel pemutar</string>
     <string name="player_style_follow">Aplikasi</string>
+    <string name="match_files">Cocokkan file dengan YT Music</string>
+    <string name="match_files_subtitle">Cari lagu YT Music untuk tiap file, untuk suka, komentar, dan playlistnya</string>
+    <string name="match_files_progress">%1$d dari %2$d diperiksa</string>
+    <string name="match_files_result">%1$d cocok · %2$d perlu diperiksa</string>
+    <string name="match_files_failed">Pemindaian berhenti. Periksa koneksi.</string>
+    <string name="match_review">Kecocokan untuk diperiksa</string>
+    <string name="match_review_about">Dial tidak yakin tentang ini. Ketuk \"Lagu yang sama\" jika keduanya sama.</string>
+    <string name="match_doubt_runtime">Durasi berbeda</string>
+    <string name="match_doubt_artist">Artis berbeda</string>
+    <string name="match_doubt_version">Versi berbeda</string>
+    <string name="match_doubt_title">Judul berbeda</string>
+    <string name="match_same_song">Lagu yang sama</string>
+    <string name="match_not_this">Bukan lagu ini</string>
+    <string name="match_choose_other">Pilih yang lain</string>
 
     <string name="liquid_glass">Kaca Cair</string>
 

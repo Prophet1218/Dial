@@ -908,6 +908,20 @@
     <string name="player_style">प्लेयर शैली</string>
     <string name="player_style_subtitle">प्लेयर के बटन और पैनल किस चीज़ से बने हैं</string>
     <string name="player_style_follow">ऐप</string>
+    <string name="match_files">फ़ाइलों को YT Music से मिलाएँ</string>
+    <string name="match_files_subtitle">हर फ़ाइल का YT Music गाना खोजें, उसके लाइक, टिप्पणियों और प्लेलिस्ट के लिए</string>
+    <string name="match_files_progress">%2$d में से %1$d जाँची गईं</string>
+    <string name="match_files_result">%1$d मिलीं · %2$d जाँचनी हैं</string>
+    <string name="match_files_failed">स्कैन रुक गया। कनेक्शन जाँचें।</string>
+    <string name="match_review">जाँचने वाले मिलान</string>
+    <string name="match_review_about">Dial को इन पर भरोसा नहीं है। अगर दोनों एक ही गाना हैं, तो \"वही गाना\" पर टैप करें।</string>
+    <string name="match_doubt_runtime">अलग अवधि</string>
+    <string name="match_doubt_artist">अलग कलाकार</string>
+    <string name="match_doubt_version">अलग संस्करण</string>
+    <string name="match_doubt_title">अलग शीर्षक</string>
+    <string name="match_same_song">वही गाना</string>
+    <string name="match_not_this">यह गाना नहीं</string>
+    <string name="match_choose_other">दूसरा चुनें</string>
 
     <string name="liquid_glass">लिक्विड ग्लास</string>
 

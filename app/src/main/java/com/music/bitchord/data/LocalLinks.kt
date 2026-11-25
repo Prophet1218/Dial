@@ -56,6 +56,20 @@ object LocalLinks {
         val p = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         prefs = p
         _links.value = runCatching { read(p.getString(KEY_LINKS, null)) }.getOrDefault(emptyMap())
+        // What only YouTube Music can answer about a song (its counts, its
+        // comments) is asked for a matched file's song there.
+        YouTubeTwin.resolver = { song -> linkFor(song)?.videoId }
+    }
+
+    /**
+     * [file] as the YouTube Music song it is matched to, for what is done to
+     * a song there: a like, a save to a playlist, a share. The file's own
+     * title and cover stay; its id is the song's, and it is no longer a file.
+     * Null for a file with no match, and for anything that is not a file.
+     */
+    fun twinOf(file: Song): Song? {
+        val link = linkFor(file) ?: return null
+        return file.linkedTo(link).copy(videoId = link.videoId, localUri = null, localPath = null)
     }
 
     /** The key a file is linked by: its content uri. Null for anything that isn't a file of the listener's own. */
@@ -117,6 +131,55 @@ object LocalLinks {
         }
         missed += key
         return null
+    }
+
+    /** What a look for [file]'s song on YouTube Music found: see [lookUp]. */
+    sealed interface Lookup {
+        /** The same recording, by [TrackMatcher]'s standard: linked. */
+        data class Matched(val link: Link) : Lookup
+
+        /** One part in doubt and every other part the same: for the listener to judge. */
+        data class Unsure(val candidate: Song, val doubt: TrackMatcher.Doubt) : Lookup
+
+        /** Nothing near enough to show. */
+        data object None : Lookup
+
+        /** The search did not answer: no network, or YouTube Music refused. */
+        data object Failed : Lookup
+    }
+
+    /**
+     * Looks [file] up on YouTube Music, as [resolve] does, and links it when
+     * a song there is the same recording. Where none is, answers with the
+     * nearest song that has only one part in doubt ([TrackMatcher.doubt]),
+     * and links nothing: the library scan shows those for the listener to
+     * accept or refuse.
+     */
+    suspend fun lookUp(file: Song): Lookup {
+        linkFor(file)?.let { return Lookup.Matched(it) }
+        val key = keyOf(file) ?: return Lookup.None
+        val target = TrackMatcher.targetOf(file)
+        var unsure: Lookup.Unsure? = null
+        for (query in TrackMatcher.queries(target).take(2)) {
+            val candidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()?.tracks()
+                ?: return unsure ?: Lookup.Failed
+            val match = TrackMatcher.best(candidates, target)
+            if (match != null && TrackMatcher.matchedOnVideoDrift(match, target)) {
+                // The best there is, and its run time is well out: not linked unasked.
+                return Lookup.Unsure(match, TrackMatcher.Doubt.RUNTIME)
+            }
+            if (match != null) {
+                link(file, withIds(match))
+                return linkFor(file)?.let { Lookup.Matched(it) } ?: Lookup.None
+            }
+            if (unsure == null) {
+                unsure = candidates.take(CANDIDATES).firstNotNullOfOrNull { candidate ->
+                    TrackMatcher.doubt(candidate, target)?.let { Lookup.Unsure(candidate, it) }
+                }
+            }
+        }
+        if (unsure == null) missed += key
+        return unsure ?: Lookup.None
     }
 
     /** YouTube Music's songs for [file]'s title and artist, best first, for linking by hand. */

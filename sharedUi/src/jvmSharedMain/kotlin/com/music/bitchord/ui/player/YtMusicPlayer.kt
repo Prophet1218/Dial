@@ -2003,8 +2003,8 @@ private val YtChipExit =
  */
 @Composable
 private fun rememberYtCounts(song: Song): androidx.compose.runtime.State<SongInfo?> =
-    produceState(initialValue = SongInfoRepository.knownCounts(song.videoId), song.videoId) {
-        SongInfoRepository.knownCounts(song.videoId)?.let {
+    produceState(initialValue = SongInfoRepository.knownCounts(song), song.videoId) {
+        SongInfoRepository.knownCounts(song)?.let {
             value = it
             return@produceState
         }

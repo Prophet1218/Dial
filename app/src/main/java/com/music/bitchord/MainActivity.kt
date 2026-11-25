@@ -1403,15 +1403,28 @@ private fun BitChordApp(
     // surface that draws a heart — the player and the track menu alike.
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
+    // A file matched to its song on YouTube Music is rated there, as that
+    // song: its heart is the account's, like any other song's.
+    val twinOf: (Song) -> Song? = { song ->
+        LocalLinks.keyOf(song)?.let { localLinks[it] }?.let { LocalLinks.twinOf(song) }
+    }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
+        // Signed out there is no account to rate on: the device's own heart.
+        val twin = twinOf(song).takeIf { signedIn }
         when {
+            twin != null -> likeStatuses[twin.videoId] ?: LikeStatus.INDIFFERENT
             uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
             else -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
-        if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLike(song.videoId, song)
+        val twin = twinOf(song).takeIf { signedIn }
+        when {
+            twin != null -> viewModel.toggleLike(twin.videoId, twin)
+            song.localUri != null -> OfflinePlaylists.toggleLike(song)
+            else -> viewModel.toggleLike(song.videoId, song)
+        }
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
     // offers the way back out of a revert rather than the revert again.
@@ -3229,7 +3242,13 @@ private fun BitChordApp(
         val playerLayout by AppSettings.playerLayout.collectAsStateWithLifecycle()
         val ytMusicLayout = playerLayout == PlayerLayout.YT_MUSIC
         val quickActions = if (ytMusicLayout) {
-            val onDevice = song.localUri != null
+            // A file matched to its song on YouTube Music is saved, shared,
+            // rated and has its radio started as that song. It is still not
+            // downloaded: it is on the device already.
+            val twin = twinOf(song)
+            val isFile = song.localUri != null
+            val onDevice = isFile && twin == null
+            val known = twin ?: song
             val downloaded = song.videoId in savedDownloads
             PlayerQuickActions(
                 onSave = {
@@ -3237,28 +3256,30 @@ private fun BitChordApp(
                         offlinePlaylistTarget = listOf(song)
                     } else {
                         viewModel.loadPlaylists()
-                        playlistTarget = listOf(song)
+                        playlistTarget = listOf(known)
                     }
                 },
                 // A link needs a YouTube id, which a file on the device does not have.
-                onShare = if (!onDevice && song.videoId.isNotBlank()) {
+                onShare = if (!onDevice && known.videoId.isNotBlank()) {
                     {
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.videoId}")
+                            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${known.videoId}")
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, song.title))
+                        context.startActivity(Intent.createChooser(sendIntent, known.title))
                     }
                 } else {
                     null
                 },
-                onDownload = if (!onDevice) {
+                onDownload = if (!isFile) {
                     { if (!downloaded) downloadSong(song) }
                 } else {
                     null
                 },
                 downloaded = downloaded,
-                onStartRadio = if (!onDevice && song.videoId.isNotBlank()) {
+                // The file itself: it goes on playing from the device, and
+                // the station is its song's (see youtubeSeedFor).
+                onStartRadio = if (!onDevice && known.videoId.isNotBlank()) {
                     { startRadio(song) }
                 } else {
                     null
@@ -3267,11 +3288,12 @@ private fun BitChordApp(
                 // disliked is skipped.
                 onToggleDislike = if (!onDevice && signedIn) {
                     {
-                        val previousStatus = viewModel.toggleDislike(song.videoId)
+                        val previousStatus = viewModel.toggleDislike(known.videoId)
                         if (
                             previousStatus != null &&
                             shouldSkipAfterDislike(
                                 previousStatus = previousStatus,
+                                // The file is what plays: it is skipped by its own id.
                                 targetVideoId = song.videoId,
                                 currentVideoId = player.song?.videoId,
                             )
@@ -6620,12 +6642,17 @@ private fun BitChordApp(
                     resolvingFile = false
                 }
             }
+            // A file matched to its song on YouTube Music is rated, saved,
+            // shared and has its radio started as that song. Signed out it
+            // stays a file: there is no account for those to act on.
+            val menuTwin = twinOf(song).takeIf { signedIn }
+            val known = menuTwin ?: song
             val share: () -> Unit = {
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.videoId}")
+                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${known.videoId}")
                 }
-                context.startActivity(Intent.createChooser(sendIntent, song.title))
+                context.startActivity(Intent.createChooser(sendIntent, known.title))
                 songActions = null
             }
             // Navigating has to take the player down with the sheet, or the
@@ -6880,8 +6907,11 @@ private fun BitChordApp(
                 presentation = presentation,
                 signedIn = signedIn,
                 likeStatus = likeStatusOf(song),
+                matched = menuTwin != null,
                 onPlayNext = { playNext(song); songActions = null },
                 onAddToQueue = { addToQueue(song); songActions = null },
+                // The file itself: it goes on playing from the device, and
+                // the station is its song's (see youtubeSeedFor).
                 onStartRadio = { startRadio(song); songActions = null },
                 // From the player, the queue already playing becomes the set,
                 // starting from where this track stands. From a list, the
@@ -6901,7 +6931,7 @@ private fun BitChordApp(
                             }
                         }
                     }
-                    song.localUri == null && song.videoId.isNotBlank() -> {
+                    known.localUri == null && known.videoId.isNotBlank() -> {
                         {
                             songActions = null
                             AiMix.arm()
@@ -7000,11 +7030,12 @@ private fun BitChordApp(
                 // in place, and people often thumb a song and then queue it.
                 onToggleLike = { toggleLikeOf(song) },
                 onToggleDislike = {
-                    val previousStatus = viewModel.toggleDislike(song.videoId)
+                    val previousStatus = viewModel.toggleDislike(known.videoId)
                     if (
                         previousStatus != null &&
                         shouldSkipAfterDislike(
                             previousStatus = previousStatus,
+                            // The file is what plays: it is skipped by its own id.
                             targetVideoId = song.videoId,
                             currentVideoId = player.song?.videoId,
                         )
@@ -7014,11 +7045,11 @@ private fun BitChordApp(
                 },
                 onAddToPlaylist = {
                     songActions = null
-                    if (song.localUri != null) {
+                    if (known.localUri != null) {
                         offlinePlaylistTarget = listOf(song)
                     } else {
                         viewModel.loadPlaylists()
-                        playlistTarget = listOf(song)
+                        playlistTarget = listOf(known)
                     }
                 },
                 onRemoveFromPlaylist = editable?.let {
@@ -7138,7 +7169,7 @@ private fun BitChordApp(
                 // this row to build a link from — SongActionsSheet already
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
-                onShare = share.takeIf { song.videoId.isNotBlank() },
+                onShare = share.takeIf { known.videoId.isNotBlank() },
                 // Copy log is hidden: Settings' "Enable logging" records a
                 // whole session to share or save instead.
                 onCopyLog = null,

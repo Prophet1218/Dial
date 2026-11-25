@@ -416,6 +416,20 @@
     <string name="player_style">Player style</string>
     <string name="player_style_subtitle">What the buttons and panels of the player are made of</string>
     <string name="player_style_follow">App</string>
+    <string name="match_files">Match files to YT Music</string>
+    <string name="match_files_subtitle">Find the YT Music song for each file, for its likes, comments and playlists</string>
+    <string name="match_files_progress">Checked %1$d of %2$d</string>
+    <string name="match_files_result">%1$d matched · %2$d to check</string>
+    <string name="match_files_failed">The scan stopped. Check the connection.</string>
+    <string name="match_review">Matches to check</string>
+    <string name="match_review_about">Dial is not sure about these. Tap Same song where the two are the same.</string>
+    <string name="match_doubt_runtime">Different run time</string>
+    <string name="match_doubt_artist">Different artist</string>
+    <string name="match_doubt_version">Different version</string>
+    <string name="match_doubt_title">Different title</string>
+    <string name="match_same_song">Same song</string>
+    <string name="match_not_this">Not this song</string>
+    <string name="match_choose_other">Choose another</string>
     <string name="player_layout_apple_music" translatable="false">Apple Music</string>
     <string name="player_layout_yt_music" translatable="false">YT Music</string>
     <string name="animated_cover_art">Animated cover art</string>

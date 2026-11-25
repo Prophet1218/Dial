@@ -946,6 +946,20 @@
     <string name="player_style">Styl odtwarzacza</string>
     <string name="player_style_subtitle">Z czego są zrobione przyciski i panele odtwarzacza</string>
     <string name="player_style_follow">Aplikacja</string>
+    <string name="match_files">Dopasuj pliki do YT Music</string>
+    <string name="match_files_subtitle">Znajdź utwór z YT Music dla każdego pliku, aby mieć polubienia, komentarze i playlisty</string>
+    <string name="match_files_progress">Sprawdzono %1$d z %2$d</string>
+    <string name="match_files_result">Dopasowano: %1$d · Do sprawdzenia: %2$d</string>
+    <string name="match_files_failed">Skanowanie zostało zatrzymane. Sprawdź połączenie.</string>
+    <string name="match_review">Dopasowania do sprawdzenia</string>
+    <string name="match_review_about">Dial nie ma pewności co do tych pozycji. Dotknij „Ten sam utwór”, jeśli oba są takie same.</string>
+    <string name="match_doubt_runtime">Inny czas trwania</string>
+    <string name="match_doubt_artist">Inny wykonawca</string>
+    <string name="match_doubt_version">Inna wersja</string>
+    <string name="match_doubt_title">Inny tytuł</string>
+    <string name="match_same_song">Ten sam utwór</string>
+    <string name="match_not_this">To nie ten utwór</string>
+    <string name="match_choose_other">Wybierz inny</string>
 
     <string name="liquid_glass">Płynne szkło</string>
 

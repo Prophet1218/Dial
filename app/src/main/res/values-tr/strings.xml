@@ -919,6 +919,20 @@
     <string name="player_style">Oynatıcı stili</string>
     <string name="player_style_subtitle">Oynatıcının düğme ve panellerinin görünümü</string>
     <string name="player_style_follow">Uygulama</string>
+    <string name="match_files">Dosyaları YT Music ile eşleştir</string>
+    <string name="match_files_subtitle">Her dosya için YT Music şarkısını bulur: beğeniler, yorumlar ve oynatma listeleri için</string>
+    <string name="match_files_progress">%2$d dosyadan %1$d tanesi denetlendi</string>
+    <string name="match_files_result">%1$d eşleşti · %2$d denetlenecek</string>
+    <string name="match_files_failed">Tarama durdu. Bağlantıyı denetleyin.</string>
+    <string name="match_review">Denetlenecek eşleşmeler</string>
+    <string name="match_review_about">Dial bunlardan emin değil. İkisi aynıysa \"Aynı şarkı\" seçeneğine dokunun.</string>
+    <string name="match_doubt_runtime">Farklı süre</string>
+    <string name="match_doubt_artist">Farklı sanatçı</string>
+    <string name="match_doubt_version">Farklı sürüm</string>
+    <string name="match_doubt_title">Farklı başlık</string>
+    <string name="match_same_song">Aynı şarkı</string>
+    <string name="match_not_this">Bu şarkı değil</string>
+    <string name="match_choose_other">Başka birini seç</string>
 
     <string name="lyrics_debug_logs">Şarkı sözü hata ayıklama günlükleri</string>
 

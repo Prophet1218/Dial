@@ -216,14 +216,7 @@ object TrackMatcher {
         // [TitleParts.context], so a core appearing verbatim as the other
         // side's context is accepted — but only across scripts (CJK-only vs
         // Latin), so same-script packaging never rescues a different title.
-        val isTitleMatch = when {
-            wanted.core == got.core -> true
-            romajiOf(wanted.core) == romajiOf(got.core) -> true
-            isTranslationMatch(wanted, got) -> true
-            wanted.core.length <= 3 || got.core.length <= 3 -> false
-            else -> wanted.core.contains(got.core) || got.core.contains(wanted.core)
-        }
-        if (!isTitleMatch) return null
+        if (!titlesMatch(wanted, got)) return null
         // Direction matters both ways round: asking for the album cut must not
         // land on the live take, and asking for the live take must not land on
         // the album cut. Markers living on the release rather than the row come
@@ -289,6 +282,89 @@ object TrackMatcher {
         return BASE + artist + duration + albumScore(target.album, candidate.albumName) + explicit +
                 contextScore(wanted, got)
     }
+
+    /** Whether two parsed titles name the same recording: see [score]. */
+    private fun titlesMatch(wanted: TitleParts, got: TitleParts): Boolean = when {
+        wanted.core == got.core -> true
+        romajiOf(wanted.core) == romajiOf(got.core) -> true
+        isTranslationMatch(wanted, got) -> true
+        wanted.core.length <= 3 || got.core.length <= 3 -> false
+        else -> wanted.core.contains(got.core) || got.core.contains(wanted.core)
+    }
+
+    /** The one part of a candidate that keeps [score] from calling it the same recording. */
+    enum class Doubt {
+        /** The run times are too far apart. */
+        RUNTIME,
+
+        /** The credited artists share no name. */
+        ARTIST,
+
+        /** A different version: live, remix, remaster, clean or explicit. */
+        VERSION,
+
+        /** The titles differ, with the artist and the run time the same. */
+        TITLE,
+    }
+
+    /**
+     * For a candidate [score] refuses: the one part that is in doubt, where
+     * every other part agrees. Null for a match, and for a candidate with
+     * more than one part wrong, which is a different song.
+     *
+     * For a listener to judge, not for playback: a library scan shows these
+     * and asks, where the player would have moved on to the next source.
+     */
+    fun doubt(candidate: Song, target: Target): Doubt? {
+        if (score(candidate, target) != null) return null
+        val wanted = parseTitle(target.title, target.artist)
+        val got = parseTitle(candidate.title, candidate.artist)
+        if (wanted.core.isBlank() || got.core.isBlank()) return null
+        val titleOk = titlesMatch(wanted, got)
+        val albumMarks = albumVersionMarkers(candidate.albumName)
+        val versions = got.versions + (albumMarks intersect NOVOCAL_TAKES) + (albumMarks intersect wanted.versions)
+        val versionOk = wanted.versions == versions &&
+            explicitScore(target.isExplicit, candidate.isExplicit) != null
+        val artistOk = artistScore(target.artist, candidate.artist) != null
+        val runtimeOk = durationScore(
+            target.durationSec,
+            secondsOf(candidate.durationText),
+            allowVideoDrift = artistOk,
+        ) != null
+        val wrong = listOfNotNull(
+            Doubt.TITLE.takeIf { !titleOk },
+            Doubt.VERSION.takeIf { !versionOk },
+            Doubt.ARTIST.takeIf { !artistOk },
+            Doubt.RUNTIME.takeIf { !runtimeOk },
+        )
+        return when (val only = wrong.singleOrNull()) {
+            // A different title is in doubt only when the run time vouches for it.
+            Doubt.TITLE -> only.takeIf { withinSeconds(candidate, target, DURATION_TIGHT_SEC) }
+            // A run time further out than a video's own drift is another recording.
+            Doubt.RUNTIME -> only.takeIf {
+                val a = target.durationSec
+                val b = secondsOf(candidate.durationText)
+                a != null && b != null && abs(a - b) <= DOUBT_RUNTIME_LIMIT_SEC
+            }
+            else -> only
+        }
+    }
+
+    /**
+     * Whether a candidate [score] accepts got through on a music video's
+     * allowance: a run time further out than two audio releases of one
+     * recording ever are ([DURATION_LIMIT_SEC]). Good enough to play from,
+     * since the next source is tried when it is wrong. A link is kept, so
+     * the library scan asks the listener about these (a [Doubt.RUNTIME]).
+     */
+    fun matchedOnVideoDrift(candidate: Song, target: Target): Boolean {
+        val wanted = target.durationSec ?: return false
+        val got = secondsOf(candidate.durationText) ?: return false
+        return abs(wanted - got) > DURATION_LIMIT_SEC
+    }
+
+    /** The widest run time difference [doubt] still shows as a possible match. */
+    private const val DOUBT_RUNTIME_LIMIT_SEC = 120
 
     /**
      * Whether otherwise valid rows describe more than one release while the

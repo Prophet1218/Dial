@@ -936,6 +936,20 @@
     <string name="player_style">Стиль плеера</string>
     <string name="player_style_subtitle">Из чего сделаны кнопки и панели плеера</string>
     <string name="player_style_follow">Как в приложении</string>
+    <string name="match_files">Сопоставить файлы с YT Music</string>
+    <string name="match_files_subtitle">Найти для каждого файла трек в YT Music: лайки, комментарии и плейлисты</string>
+    <string name="match_files_progress">Проверено %1$d из %2$d</string>
+    <string name="match_files_result">Найдено: %1$d · Проверить: %2$d</string>
+    <string name="match_files_failed">Сканирование остановлено. Проверьте подключение.</string>
+    <string name="match_review">Совпадения для проверки</string>
+    <string name="match_review_about">Dial не уверен в этих совпадениях. Нажмите «Тот же трек», если это один и тот же трек.</string>
+    <string name="match_doubt_runtime">Другая длительность</string>
+    <string name="match_doubt_artist">Другой исполнитель</string>
+    <string name="match_doubt_version">Другая версия</string>
+    <string name="match_doubt_title">Другое название</string>
+    <string name="match_same_song">Тот же трек</string>
+    <string name="match_not_this">Не этот трек</string>
+    <string name="match_choose_other">Выбрать другой</string>
 
     <string name="liquid_glass">Жидкое стекло</string>
 

@@ -913,6 +913,20 @@
     <string name="player_style">Estilo do player</string>
     <string name="player_style_subtitle">Do que são feitos os botões e painéis do player</string>
     <string name="player_style_follow">App</string>
+    <string name="match_files">Associar arquivos ao YT Music</string>
+    <string name="match_files_subtitle">Encontra a música do YT Music de cada arquivo, para curtidas, comentários e playlists</string>
+    <string name="match_files_progress">%1$d de %2$d verificados</string>
+    <string name="match_files_result">%1$d associados · %2$d para verificar</string>
+    <string name="match_files_failed">A busca parou. Verifique a conexão.</string>
+    <string name="match_review">Correspondências para verificar</string>
+    <string name="match_review_about">O Dial não tem certeza sobre estas. Toque em \"Mesma música\" se as duas forem iguais.</string>
+    <string name="match_doubt_runtime">Duração diferente</string>
+    <string name="match_doubt_artist">Artista diferente</string>
+    <string name="match_doubt_version">Versão diferente</string>
+    <string name="match_doubt_title">Título diferente</string>
+    <string name="match_same_song">Mesma música</string>
+    <string name="match_not_this">Não é esta música</string>
+    <string name="match_choose_other">Escolher outra</string>
 
     <string name="liquid_glass">Vidro Líquido</string>
 

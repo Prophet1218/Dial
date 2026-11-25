@@ -77,14 +77,26 @@ object SongInfoRepository {
      * chips: one request, with no album lookup. Null for a file on the
      * device, a track with no YouTube id, and a page that cannot be read.
      */
-    /** The counts of [videoId] already read this session, or null. Does not ask. */
-    fun knownCounts(videoId: String): SongInfo? = synchronized(knownCounts) { knownCounts[videoId] }
+    /** The counts of [song] already read this session, or null. Does not ask. */
+    fun knownCounts(song: Song): SongInfo? {
+        val id = YouTubeTwin.idOf(song) ?: return null
+        return synchronized(knownCounts) { knownCounts[id] }
+    }
+
+    /**
+     * [song] as YouTube Music knows it: itself, or for a file matched to a
+     * song there, that song. Null where it has no id there at all.
+     */
+    private fun asYouTubeSong(song: Song): Song? {
+        val id = YouTubeTwin.idOf(song) ?: return null
+        return if (id == song.videoId && song.localUri == null) song else song.copy(videoId = id, localUri = null)
+    }
 
     suspend fun counts(song: Song): SongInfo? = withContext(Dispatchers.IO) {
-        if (song.localUri != null || !Regex("[A-Za-z0-9_-]{11}").matches(song.videoId)) return@withContext null
-        synchronized(knownCounts) { knownCounts[song.videoId] }?.let { return@withContext it }
-        val info = attempt { statistics(song) }.getOrNull() ?: return@withContext null
-        synchronized(knownCounts) { knownCounts[song.videoId] = info }
+        val known = asYouTubeSong(song) ?: return@withContext null
+        synchronized(knownCounts) { knownCounts[known.videoId] }?.let { return@withContext it }
+        val info = attempt { statistics(known) }.getOrNull() ?: return@withContext null
+        synchronized(knownCounts) { knownCounts[known.videoId] = info }
         info
     }
 
@@ -105,7 +117,13 @@ object SongInfoRepository {
         install(HttpTimeout) { requestTimeoutMillis = 15_000 }
     }
 
-    suspend fun load(song: Song): SongInfo = withContext(Dispatchers.IO) {
+    suspend fun load(song: Song): SongInfo {
+        // A file matched to a song on YouTube Music is told about as that song.
+        val known = asYouTubeSong(song) ?: return SongInfo(album = song.albumName)
+        return loadFor(known)
+    }
+
+    private suspend fun loadFor(song: Song): SongInfo = withContext(Dispatchers.IO) {
         if (song.localUri != null || !Regex("[A-Za-z0-9_-]{11}").matches(song.videoId)) {
             return@withContext SongInfo(album = song.albumName)
         }

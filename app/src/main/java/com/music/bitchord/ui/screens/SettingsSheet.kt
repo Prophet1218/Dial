@@ -196,6 +196,7 @@ import com.music.bitchord.ui.performance.supportedPerformanceRefreshRates
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.AccountPlan
 import com.music.bitchord.ui.components.PlanBadge
+import com.music.bitchord.data.LocalMatchScan
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.scrobbling.LastFM
@@ -385,6 +386,11 @@ fun SettingsScreen(
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val hideCombinedDuplicates by AppSettings.hideCombinedDuplicates.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
+    val matchScan by LocalMatchScan.state.collectAsStateWithLifecycle()
+    val matchUnsure by LocalMatchScan.unsure.collectAsStateWithLifecycle()
+    var reviewingMatches by remember { mutableStateOf(false) }
+    // The match whose song is being picked by hand, over the list.
+    var choosingMatch by remember { mutableStateOf<LocalMatchScan.Unsure?>(null) }
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
     val currentDisplay = LocalView.current.display
@@ -1974,6 +1980,49 @@ fun SettingsScreen(
                     )
                 }
             }
+            // The scan that finds each file's song on YouTube Music. A tap
+            // starts it, and stops it while it runs; it goes on when the
+            // listener leaves Settings.
+            val matchFilesTitle = stringResource(R.string.match_files)
+            row(matchFilesTitle, "match", "scan", "link", "youtube", "likes", "comments") {
+                SettingsRow(
+                    icon = Icons.Rounded.LibraryMusic,
+                    title = matchFilesTitle,
+                    subtitle = when {
+                        matchScan.running && matchScan.total > 0 ->
+                            stringResource(R.string.match_files_progress, matchScan.checked, matchScan.total)
+                        matchScan.running -> stringResource(R.string.match_files_subtitle)
+                        matchScan.failed -> stringResource(R.string.match_files_failed)
+                        matchScan.finished ->
+                            stringResource(R.string.match_files_result, matchScan.matched, matchUnsure.size)
+                        else -> stringResource(R.string.match_files_subtitle)
+                    },
+                    trailing = if (matchScan.running) {
+                        {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = { if (matchScan.running) LocalMatchScan.stop() else LocalMatchScan.start(context) },
+                )
+            }
+            if (matchUnsure.isNotEmpty()) {
+                val matchReviewTitle = stringResource(R.string.match_review)
+                row(matchReviewTitle, "match", "scan", "link", "youtube", "unsure") {
+                    SettingsRow(
+                        icon = Icons.Rounded.FilterAlt,
+                        title = matchReviewTitle,
+                        value = matchUnsure.size.toString(),
+                        trailing = { Chevron() },
+                        onClick = { reviewingMatches = true },
+                    )
+                }
+            }
             val hideDuplicatesTitle = stringResource(R.string.hide_combined_duplicates)
             row(hideDuplicatesTitle, "duplicate", "combined", "library", "all") {
                 SettingsRow(
@@ -2388,6 +2437,30 @@ fun SettingsScreen(
                     picking = null
                 },
             )
+        }
+    }
+
+    if (reviewingMatches) {
+        SlideDownBottomSheet(
+            onDismissRequest = { reviewingMatches = false },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            com.music.bitchord.ui.components.MatchReviewSheet(
+                onChooseOther = { choosingMatch = it },
+                onDone = { reviewingMatches = false },
+            )
+        }
+    }
+    choosingMatch?.let { match ->
+        SlideDownBottomSheet(
+            onDismissRequest = { choosingMatch = null },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            com.music.bitchord.ui.components.LinkToYouTubeSheet(file = match.file) {
+                // A song picked by hand: the scan's doubt about it is over.
+                LocalMatchScan.settled(match.key)
+                choosingMatch = null
+            }
         }
     }
 
