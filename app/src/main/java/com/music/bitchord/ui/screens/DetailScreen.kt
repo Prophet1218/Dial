@@ -207,6 +207,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.TextLayoutResult
+import com.music.bitchord.ui.components.TRACK_COLUMN_GAP
 import com.music.bitchord.ui.components.trackColumnPadding
 import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.haptics.Haptic
@@ -1503,7 +1504,7 @@ fun DetailScreen(
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = trackColumnPadding(maxWidth, ARTIST_CONTENT_GUTTER),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(TRACK_COLUMN_GAP),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->

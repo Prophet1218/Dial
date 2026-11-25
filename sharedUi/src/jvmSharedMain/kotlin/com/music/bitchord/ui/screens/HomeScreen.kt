@@ -102,6 +102,7 @@ import com.music.bitchord.ui.components.recentlyPlayedSkeleton
 import com.music.bitchord.ui.components.speedDialSkeleton
 import com.music.bitchord.ui.components.heroCardWidth
 import com.music.bitchord.ui.components.thumbnailBorder
+import com.music.bitchord.ui.components.TRACK_COLUMN_GAP
 import com.music.bitchord.ui.components.trackColumnPadding
 import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.player.MeshGradientBackground
@@ -805,7 +806,7 @@ private fun ListShelf(
             val columns = remember(shelf.items) { shelf.items.chunked(RECENT_TRACKS_PER_COLUMN) }
             ShelfRow(
                 contentPadding = trackColumnPadding(maxWidth, PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(TRACK_COLUMN_GAP),
             ) {
                 items(columns) { column ->
                     Column(Modifier.width(columnWidth)) {
@@ -889,7 +890,7 @@ private fun RecentShelf(
                 val columns = remember(shelf.items) { shelf.items.chunked(RECENT_TRACKS_PER_COLUMN) }
                 ShelfRow(
                     contentPadding = trackColumnPadding(maxWidth, PAGE_GUTTER),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(TRACK_COLUMN_GAP),
                 ) {
                     items(columns) { column ->
                         Column(Modifier.width(columnWidth)) {

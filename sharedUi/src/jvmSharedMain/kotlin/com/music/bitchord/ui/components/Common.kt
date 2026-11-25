@@ -234,6 +234,14 @@ fun trackColumnWidth(available: Dp): Dp =
     minOf(available * TRACK_COLUMN_FRACTION, TRACK_COLUMN_MAX_WIDTH)
 
 /**
+ * The gap between two columns of track rows.
+ *
+ * It is the same as the gutter, so the page before ends at the screen edge.
+ * With a smaller gap, the menu dots of the page before show at the left edge.
+ */
+val TRACK_COLUMN_GAP = PAGE_GUTTER
+
+/**
  * The padding of a sideways row of track columns [available] wide.
  *
  * The end padding lets the last column snap to the [gutter] the same as each
