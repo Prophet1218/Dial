@@ -530,6 +530,12 @@ internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int): Long =
 internal fun adjustedLyricsSeekTarget(lineTimeMs: Long, offsetMs: Int): Long =
     (lineTimeMs + offsetMs.toLong()).coerceAtLeast(0L)
 
+/** What [CurrentLyricStrip] shows, and for which song: see [CurrentLyricStrip]. */
+private data class StripShown(val trackKey: String, val state: Int, val lines: List<LyricLine>)
+
+/** How long lyrics without timing wait before the strip shows them, for timed ones to come first. */
+private const val PLAIN_LYRICS_HOLD_MS = 1_500L
+
 /** What [CurrentLyricStrip] shows: the lyrics, the line saying there are none, or nothing yet. */
 private const val STRIP_LINES = 2
 private const val STRIP_UNAVAILABLE = 1
@@ -564,13 +570,28 @@ internal fun CurrentLyricStrip(
         // they come, the first line (or the bar of the intro) fades in and
         // drops into its place; the room it takes is held all along, so
         // nothing under the strip moves.
+        // Lyrics without timing are often what comes first, with the timed
+        // ones a moment behind: shown at once, they flashed up as "Lyrics"
+        // and gave way to the line. Held back a little for each song.
+        val synced = remember(lines) { lines.any { it.timeMs > 0L } }
+        var plainReady by remember(trackKey) { mutableStateOf(false) }
+        LaunchedEffect(trackKey, lines.isNotEmpty() && !synced) {
+            if (lines.isNotEmpty() && !synced) {
+                delay(PLAIN_LYRICS_HOLD_MS)
+                plainReady = true
+            }
+        }
         val stripState = when {
-            lines.isNotEmpty() -> STRIP_LINES
+            lines.isNotEmpty() && (synced || plainReady) -> STRIP_LINES
             lyricsUnavailable -> STRIP_UNAVAILABLE
             else -> STRIP_LOOKING
         }
+        // Each song its own: the last song's line fades out, and the place
+        // stays empty until this song's lyrics are in.
+        val shown = StripShown(trackKey, stripState, lines)
         AnimatedContent(
-            targetState = stripState,
+            targetState = shown,
+            contentKey = { it.trackKey to it.state },
             transitionSpec = {
                 (fadeIn(tween(380, delayMillis = 60, easing = LinearOutSlowInEasing)) +
                     slideInVertically(tween(420, easing = FastOutSlowInEasing)) { height -> -(height * 0.6f).toInt() })
@@ -580,11 +601,11 @@ internal fun CurrentLyricStrip(
             contentAlignment = Alignment.TopStart,
             label = "lyricStripState",
             modifier = Modifier.fillMaxWidth(),
-        ) { state ->
-            when (state) {
+        ) { strip ->
+            when (strip.state) {
                 STRIP_LINES -> CurrentLyricLine(
-                    lines = lines,
-                    trackKey = trackKey,
+                    lines = strip.lines,
+                    trackKey = strip.trackKey,
                     playhead = playhead,
                     isPlaying = isPlaying,
                     durationMs = durationMs,
@@ -595,7 +616,7 @@ internal fun CurrentLyricStrip(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 STRIP_UNAVAILABLE -> LyricsUnavailableLine(
-                    trackKey = trackKey,
+                    trackKey = strip.trackKey,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 // A line's room, empty: the strip keeps its height.
@@ -852,6 +873,11 @@ private fun SweptLyricLine(
             // above and below the playing one — which are in this same state
             // for minutes at a time — cost a comparison per frame rather than
             // a walk of their words.
+            // The last word just finished: its soft edge runs on off the end
+            // of the line rather than the end lighting up in one step.
+            feather && position >= line.endMs && position < line.endMs + FEATHER_TAIL_MS ->
+                layout?.let { featherTail(it, (position - line.endMs).toFloat() / FEATHER_TAIL_MS) }
+                    ?: drawContent()
             position >= line.endMs -> drawContent()
             // Not started: nothing lit, the dim copy is the whole of it.
             position <= line.timeMs -> Unit
@@ -1230,6 +1256,38 @@ private fun horizontalAt(
     val here = layout.xOn(index, visualLine, 0f)
     val next = layout.xOn((index + 1).coerceAtMost(lineEnd), visualLine, 0f)
     return here + (next - here) * (chars - index)
+}
+
+/**
+ * How long the soft edge of the sweep takes to run off the end of the line
+ * once the last word is done. Inside the line's own window ([LyricLine.animatesUntilMs]).
+ */
+private const val FEATHER_TAIL_MS = 320L
+
+/**
+ * The whole line lit, with the sweep's soft edge [tail] (0 to 1) of the way
+ * off the end of its last visual line: at 0 exactly the edge the last word
+ * left, at 1 gone past the end.
+ */
+private fun ContentDrawScope.featherTail(layout: TextLayoutResult, tail: Float) {
+    drawContent()
+    val last = layout.lineCount - 1
+    if (last < 0) return
+    val right = layout.getLineRight(last)
+    val left = layout.getLineLeft(last)
+    val width = WIPE_FEATHER.toPx()
+    val shift = width * tail.coerceIn(0f, 1f)
+    clipRect(top = layout.getLineTop(last), bottom = layout.getLineBottom(last)) {
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0f to Color.White,
+                1f to Color.Transparent,
+                startX = (right - width + shift).coerceAtLeast(left),
+                endX = right + shift,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 }
 
 /**

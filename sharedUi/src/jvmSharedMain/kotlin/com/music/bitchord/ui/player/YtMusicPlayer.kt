@@ -1185,7 +1185,7 @@ private fun YtMusicLandscape(
                                         if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
                                     ),
                                     onClick = onToggleAutoplay,
-                                    tint = playerInk(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
+                                    tint = PlayerInk.copy(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
                                     haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                                 )
                             }
@@ -1470,7 +1470,11 @@ private fun YtDarkSurfaceInk(
     )
 }
 
-/** How strong shuffle, repeat and AutoPlay are when off: on, they are whole. */
+/**
+ * How strong shuffle, repeat and AutoPlay are when off: on, they are whole.
+ * Plain ink at this alpha, not [playerInk]: that lifts faded tones toward
+ * full over a dimmed backdrop, and lifted, off read almost as on.
+ */
 private const val YT_TOGGLE_OFF_ALPHA = 0.2f
 
 /** How far the queue's top band fades out, under the top of the sheet. */
@@ -2319,7 +2323,7 @@ private fun YtTransport(
             icon = BitChordIcons.Shuffle,
             contentDescription = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
             onClick = onToggleShuffle,
-            tint = playerInk(alpha = if (shuffleEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
+            tint = PlayerInk.copy(alpha = if (shuffleEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
             enabled = !controlsLocked,
             modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
@@ -2410,7 +2414,7 @@ private fun YtTransport(
                 ),
                 onClick = onCycleRepeat,
                 modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
-                tint = playerInk(alpha = if (repeatMode != RepeatModes.OFF) 1f else YT_TOGGLE_OFF_ALPHA),
+                tint = PlayerInk.copy(alpha = if (repeatMode != RepeatModes.OFF) 1f else YT_TOGGLE_OFF_ALPHA),
                 haptic = when (repeatMode) {
                     RepeatModes.OFF -> Haptic.ToggleOn
                     RepeatModes.ONE -> Haptic.ToggleOff
@@ -2549,7 +2553,8 @@ private fun YtSheetHeader(
                 Modifier
                     .size(width = 36.dp, height = 4.dp)
                     .clip(CircleShape)
-                    .background(playerInk(alpha = 0.45f)),
+                    // The hint that the sheet is pulled up: there, and quiet.
+                    .background(PlayerInk.copy(alpha = YT_TOGGLE_OFF_ALPHA)),
             )
         }
         Box(
@@ -2617,7 +2622,7 @@ private fun YtSheetHeader(
                                     if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
                                 ),
                                 onClick = onToggleAutoplay,
-                                tint = playerInk(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
+                                tint = PlayerInk.copy(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
                                 haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                             )
                         }
