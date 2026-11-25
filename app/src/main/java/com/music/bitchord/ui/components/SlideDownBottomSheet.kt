@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -168,31 +169,52 @@ fun SlideDownBottomSheet(
             }
         }
         if (ownChrome) {
-            Column(
+            Box(
                 Modifier
                     .fillMaxWidth()
                     .then(fill)
-                    .predictiveBackShrinkContent({ backProgress.value }, { sheetWidth }, { sheetHeight })
-                    .then(
-                        if (useGlass) {
+                    .predictiveBackShrinkContent({ backProgress.value }, { sheetWidth }, { sheetHeight }),
+            ) {
+                if (useGlass) {
+                    // Behind the rows, and on past the foot of the sheet, so
+                    // the glass's rim shows at its top and sides only: open all
+                    // the way, its bottom edge was a line along the screen's foot.
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .layout { measurable, constraints ->
+                                val overhang = SHEET_OVERHANG.roundToPx()
+                                val placeable = measurable.measure(
+                                    constraints.copy(
+                                        minHeight = constraints.minHeight + overhang,
+                                        maxHeight = constraints.maxHeight + overhang,
+                                    ),
+                                )
+                                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+                            }
                             // Over the sheet's scrim, which the backdrop doesn't
                             // record, and frosted at least enough that the page's
                             // text doesn't come through sharp behind the rows.
-                            if (backdrop != null) {
-                                Modifier.glassMenu(SheetShape, backdrop = backdrop, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
-                            } else {
-                                Modifier.glassMenu(SheetShape, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
-                            }
-                        } else {
-                            Modifier
-                        },
+                            .then(
+                                if (backdrop != null) {
+                                    Modifier.glassMenu(SheetShape, backdrop = backdrop, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
+                                } else {
+                                    Modifier.glassMenu(SheetShape, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
+                                },
+                            ),
                     )
-                    .windowInsetsPadding(BottomSheetDefaults.windowInsets),
-            ) {
-                if (dragHandle != null) {
-                    Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
                 }
-                content()
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (fullScreen) Modifier.fillMaxHeight() else Modifier)
+                        .windowInsetsPadding(BottomSheetDefaults.windowInsets),
+                ) {
+                    if (dragHandle != null) {
+                        Box(Modifier.align(Alignment.CenterHorizontally)) { dragHandle() }
+                    }
+                    content()
+                }
             }
         } else {
             content()
@@ -202,6 +224,9 @@ fun SlideDownBottomSheet(
 
 /** M3's own sheet shape, as a [RoundedCornerShape]: the glass's lens needs a corner-based one. */
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+/** How far a glass sheet's glass runs on past the foot of the sheet: see [SlideDownBottomSheet]. */
+private val SHEET_OVERHANG = 48.dp
 
 /** The least frost a glass sheet gives the page behind it, in dp. */
 private const val SHEET_MIN_BLUR_DP = 16f

@@ -7546,6 +7546,9 @@ private fun BitChordApp(
             }
             SlideDownBottomSheet(
                 onDismissRequest = dismiss,
+                // Open all the way at once, so its Add button at the foot is
+                // on screen without a second pull.
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it
                 // is up: over the player, it bends the player's own picture.
@@ -7624,6 +7627,9 @@ private fun BitChordApp(
             }
             SlideDownBottomSheet(
                 onDismissRequest = dismiss,
+                // Open all the way at once, so its Add button at the foot is
+                // on screen without a second pull.
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it
                 // is up: over the player, it bends the player's own picture.

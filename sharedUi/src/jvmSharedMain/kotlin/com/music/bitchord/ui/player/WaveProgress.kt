@@ -108,9 +108,8 @@ class PlayerInkConditions {
     var panelOpen by mutableStateOf(false)
 
     /**
-     * The YT Music layout: its title and controls stand on the dark backdrop
-     * under the cover, not on the cover's foot, so only a nearly white band
-     * turns its ink dark ([STRICT_BAND_DARK_FROM]).
+     * The YT Music layout: its ink is always light, over any cover, unless
+     * the song's own pick in Song fixes ([forcedDark]) asks for dark.
      */
     var strict by mutableStateOf(false)
 
@@ -225,12 +224,19 @@ fun ProvidePlayerInk(
     val bandWasDark = remember { mutableStateOf(false) }
     val bandDark = verdictBand?.let { bandInkIsDark(it, bandWasDark.value, lightTheme, conditions?.strict == true) }
     SideEffect { if (bandDark != null) bandWasDark.value = bandDark }
-    val dark = playerInkDark(
-        forcedDark = conditions?.forcedDark,
-        overClip = conditions?.overClip == true,
-        bandDark = bandDark,
-        artLuminance = artLuminance,
-    )
+    // The YT Music layout does not turn its ink dark on its own: light, on
+    // the scrim, over any cover, as YouTube Music has it. Only the song's
+    // own pick in Song fixes turns it dark.
+    val dark = if (conditions?.strict == true) {
+        conditions.forcedDark ?: false
+    } else {
+        playerInkDark(
+            forcedDark = conditions?.forcedDark,
+            overClip = conditions?.overClip == true,
+            bandDark = bandDark,
+            artLuminance = artLuminance,
+        )
+    }
     // Told to the app as well, for the ⋯ menu it draws over the player.
     val sleeveTone = LocalPlayerSleeveTone.current
     SideEffect { sleeveTone?.bright = dark }

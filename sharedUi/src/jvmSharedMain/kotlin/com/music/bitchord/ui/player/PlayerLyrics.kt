@@ -530,6 +530,11 @@ internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int): Long =
 internal fun adjustedLyricsSeekTarget(lineTimeMs: Long, offsetMs: Int): Long =
     (lineTimeMs + offsetMs.toLong()).coerceAtLeast(0L)
 
+/** What [CurrentLyricStrip] shows: the lyrics, the line saying there are none, or nothing yet. */
+private const val STRIP_LINES = 2
+private const val STRIP_UNAVAILABLE = 1
+private const val STRIP_LOOKING = 0
+
 /**
  * The current lyric, one line, directly above the scrubber — or the line
  * saying why there isn't one.
@@ -555,29 +560,53 @@ internal fun CurrentLyricStrip(
             // back up into it.
             .offset(y = 6.dp),
     ) {
-        if (lines.isNotEmpty()) {
-            CurrentLyricLine(
-                lines = lines,
-                trackKey = trackKey,
-                playhead = playhead,
-                isPlaying = isPlaying,
-                durationMs = durationMs,
-                onClick = {
-                    haptics.play(Haptic.Tap)
-                    onClick()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else if (lyricsUnavailable) {
-            LyricsUnavailableLine(
-                trackKey = trackKey,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            LyricsLoadingLine(
-                text = loadingText,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        // Nothing while the lyrics are looked for: no text saying so. When
+        // they come, the first line (or the bar of the intro) fades in and
+        // drops into its place; the room it takes is held all along, so
+        // nothing under the strip moves.
+        val stripState = when {
+            lines.isNotEmpty() -> STRIP_LINES
+            lyricsUnavailable -> STRIP_UNAVAILABLE
+            else -> STRIP_LOOKING
+        }
+        AnimatedContent(
+            targetState = stripState,
+            transitionSpec = {
+                (fadeIn(tween(380, delayMillis = 60, easing = LinearOutSlowInEasing)) +
+                    slideInVertically(tween(420, easing = FastOutSlowInEasing)) { height -> -(height * 0.6f).toInt() })
+                    .togetherWith(fadeOut(tween(160)))
+                    .using(SizeTransform(clip = false))
+            },
+            contentAlignment = Alignment.TopStart,
+            label = "lyricStripState",
+            modifier = Modifier.fillMaxWidth(),
+        ) { state ->
+            when (state) {
+                STRIP_LINES -> CurrentLyricLine(
+                    lines = lines,
+                    trackKey = trackKey,
+                    playhead = playhead,
+                    isPlaying = isPlaying,
+                    durationMs = durationMs,
+                    onClick = {
+                        haptics.play(Haptic.Tap)
+                        onClick()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                STRIP_UNAVAILABLE -> LyricsUnavailableLine(
+                    trackKey = trackKey,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // A line's room, empty: the strip keeps its height.
+                else -> Text(
+                    text = " ",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.Transparent,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+            }
         }
     }
 }
@@ -2810,6 +2839,8 @@ private fun CurrentLyricLine(
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
                     rise = false,
+                    // The sung part's edge is soft, as on the full lyrics.
+                    feather = true,
                     onLayout = { sweptLayout = it },
                     modifier = Modifier.lyricMarquee { viewport, width ->
                         val rights = wordRights

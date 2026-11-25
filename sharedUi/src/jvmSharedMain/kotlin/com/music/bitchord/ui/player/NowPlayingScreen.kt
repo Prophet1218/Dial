@@ -314,6 +314,12 @@ private const val CANVAS_OUTGOING_FADE_MS = 650
 private const val SONG_VERSION_HOLD_MS = 5_000L
 
 /** How long a skip from a Canvas waits for the next full-size cover before it fades the clip out. */
+/** The YT Music layout's clip hand-over: how long the last clip waits for the next picture, at most. */
+private const val YT_CLIP_HANDOFF_WAIT_MS = 1_200L
+
+/** ...and how long it then takes to fade out over it. */
+private const val YT_CLIP_HANDOFF_FADE_MS = 650
+
 private const val CANVAS_HANDOFF_FULL_COVER_WAIT_MS = 400L
 
 /** Then how long it waits for any copy of that cover, small or full. */
@@ -3500,6 +3506,32 @@ fun NowPlayingScreen(
         LaunchedEffect(lyricsOpen, queueOpen, mixing) {
             if (lyricsOpen || queueOpen || mixing) ytControlsOpen = true
         }
+        // The last song's clip, fading out over the next song's picture
+        // (its clip, or its cover) rather than cut the moment the song
+        // changes. Decided in this pass, the one that hands over the song,
+        // so there is no frame without it.
+        val ytLastClip = remember { arrayOfNulls<CanvasArtwork>(1) }
+        var ytLeavingClip by remember { mutableStateOf<CanvasArtwork?>(null) }
+        val ytHandingOff = ytLeavingClip
+            ?: ytLastClip[0]?.takeIf { it.url != ytBackdropClip?.url }
+        SideEffect {
+            val last = ytLastClip[0]
+            if (last != null && last.url != ytBackdropClip?.url) {
+                if (ytLeavingClip == null) ytLeavingClip = last
+                ytLastClip[0] = null
+            }
+            if (ytBackdropClip != null && canvasRendered) ytLastClip[0] = ytBackdropClip
+        }
+        val ytLeavingFade = remember(ytLeavingClip) { Animatable(1f) }
+        LaunchedEffect(ytLeavingClip) {
+            if (ytLeavingClip == null) return@LaunchedEffect
+            // Held until the next song's picture is in, a moment at most.
+            withTimeoutOrNull(YT_CLIP_HANDOFF_WAIT_MS) {
+                snapshotFlow { art.loaded || canvasRendered }.first { it }
+            }
+            ytLeavingFade.animateTo(0f, tween(YT_CLIP_HANDOFF_FADE_MS, easing = FastOutSlowInEasing))
+            ytLeavingClip = null
+        }
         val ytCompact = animateFloatAsState(
             targetValue = if (ytClipUp && !ytControlsOpen) 1f else 0f,
             animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
@@ -3545,18 +3577,30 @@ fun NowPlayingScreen(
                     canvasRendered = canvasRendered,
                     onCanvasRenderedChange = { canvasRendered = it },
                     fullBleed = fullBleedArt,
-                    backdropClip = ytBackdropClip?.let { clip ->
+                    backdropClip = ytBackdropClip?.let { { _ -> } },
+                    // This song's clip and the last song's fading out over
+                    // it, in one place, each keyed on its clip: the clip that
+                    // was playing goes on as the one leaving, rather than
+                    // being torn down and started again.
+                    clipLayer = if (ytBackdropClip != null || ytHandingOff != null) {
                         { clipModifier ->
-                            key(clip.url) {
-                                CanvasArtworkPlayer(
-                                    canvas = clip,
-                                    isPlaying = isPlaying,
-                                    contentMode = CanvasContentMode.CROP,
-                                    onRenderedChanged = { canvasRendered = it },
-                                    modifier = clipModifier,
-                                )
+                            for (clip in listOfNotNull(ytBackdropClip, ytHandingOff?.takeIf { it.url != ytBackdropClip?.url })) {
+                                key(clip.url) {
+                                    val leavingNow = clip.url != ytBackdropClip?.url
+                                    CanvasArtworkPlayer(
+                                        canvas = clip,
+                                        isPlaying = isPlaying,
+                                        contentMode = CanvasContentMode.CROP,
+                                        onRenderedChanged = { if (!leavingNow) canvasRendered = it },
+                                        presentationAlpha = { if (leavingNow) ytLeavingFade.value else 1f },
+                                        leaving = leavingNow,
+                                        modifier = clipModifier,
+                                    )
+                                }
                             }
                         }
+                    } else {
+                        null
                     },
                     // The drawers' frost and the glass buttons both see the
                     // player through this, as in the other layouts.

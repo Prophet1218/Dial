@@ -200,6 +200,18 @@ private const val YT_COUNTS_DELAY_MS = 900L
 private val LocalYtHaze = compositionLocalOf<HazeState?> { null }
 
 /**
+ * How dark the player has made the place where the chips and round buttons
+ * stand, 0 to 1 (black at that alpha): the dim over a clip there. Their
+ * glass and frost see the picture as it is under that dim, not as it is on
+ * screen, so it is laid under them as well; without it they stood out
+ * clearer and brighter than everything round them.
+ */
+private val LocalYtSurfaceDim = compositionLocalOf { 0f }
+
+/** Of the dim over a clip ([YtMusicPlayer]'s gradient), the share where the chips stand. */
+private const val YT_CLIP_DIM_AT_CHIPS = 0.42f
+
+/**
  * The portrait player in its YT Music layout — see the note at the top of
  * this file.
  */
@@ -242,6 +254,12 @@ internal fun YtMusicPlayer(
      * the song has none; [canvas] is then the clip in the cover, if any.
      */
     backdropClip: (@Composable (Modifier) -> Unit)?,
+    /**
+     * What is drawn for the clips, where it is not [backdropClip] itself: this
+     * song's clip with the last song's fading out over it. Set while either is
+     * up, so the last song's clip can fade out over a song with no clip.
+     */
+    clipLayer: (@Composable (Modifier) -> Unit)? = null,
     /** Records the backdrop for the drawers' frost and for the glass buttons. */
     backdropSource: Modifier,
     /**
@@ -320,7 +338,7 @@ internal fun YtMusicPlayer(
             canvasRendered = canvasRendered, onCanvasRenderedChange = onCanvasRenderedChange,
             videoMode = videoMode, videoRendered = videoRendered, onVideoRenderedChange = onVideoRenderedChange,
             onVideoFullscreen = onVideoFullscreen, lastCoverHidden = lastCoverHidden,
-            backdropClip = backdropClip, backdropSource = backdropSource, accent = accent, haze = haze,
+            backdropClip = backdropClip, clipLayer = clipLayer, backdropSource = backdropSource, accent = accent, haze = haze,
             lyricsAvailable = lyricsAvailable, onOpenComments = onOpenComments, statusBarTop = statusBarTop,
             showRevertCue = showRevertCue, comments = comments, lyricsOpen = lyricsOpen,
             onOpenLyrics = onOpenLyrics, onCloseLyrics = onCloseLyrics, onQueueOpenChange = onQueueOpenChange,
@@ -442,7 +460,19 @@ internal fun YtMusicPlayer(
         )
         val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-        CompositionLocalProvider(LocalYtHaze provides haze) {
+        // A clip playing in the full-bleed cover fades out at its foot by an
+        // effect on the clip's own view, which the glass and the frost do not
+        // see: under the chips they saw the clip whole and bright, where the
+        // screen shows it faded into the backdrop.
+        val bannerClipDim by animateFloatAsState(
+            targetValue = if (banner && backdropClip == null && canvas != null && canvasRendered) 0.55f else 0f,
+            animationSpec = tween(520),
+            label = "ytBannerClipDim",
+        )
+        CompositionLocalProvider(
+            LocalYtHaze provides haze,
+            LocalYtSurfaceDim provides max(clipDim.value * YT_CLIP_DIM_AT_CHIPS, bannerClipDim),
+        ) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -472,7 +502,8 @@ internal fun YtMusicPlayer(
                     foot = { artFoot.floatValue + YT_BANNER_UNDER_TITLE.toPx() },
                 )
             }
-            if (backdropClip != null) backdropClip(Modifier.fillMaxSize())
+            val clips = clipLayer ?: backdropClip
+            if (clips != null) clips(Modifier.fillMaxSize())
             // Darker to the foot, where the title and the controls are read.
             if (clipDimOn) {
                 Box(
@@ -894,6 +925,7 @@ private fun YtMusicLandscape(
     onVideoFullscreen: () -> Unit,
     lastCoverHidden: () -> Boolean,
     backdropClip: (@Composable (Modifier) -> Unit)?,
+    clipLayer: (@Composable (Modifier) -> Unit)?,
     backdropSource: Modifier,
     accent: Color,
     haze: HazeState,
@@ -965,7 +997,10 @@ private fun YtMusicLandscape(
     )
     val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-    CompositionLocalProvider(LocalYtHaze provides haze) {
+    CompositionLocalProvider(
+        LocalYtHaze provides haze,
+        LocalYtSurfaceDim provides clipDim.value * 0.35f,
+    ) {
     Box(modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize().then(backdropSource)) {
             backdrop(Modifier.fillMaxSize())
@@ -990,7 +1025,7 @@ private fun YtMusicLandscape(
                     offset = artOffset,
                 )
             }
-            if (clipShown) backdropClip?.invoke(Modifier.fillMaxSize())
+            (clipLayer ?: backdropClip)?.invoke(Modifier.fillMaxSize())
             if (clipDimOn) {
                 Box(
                     Modifier
@@ -1731,17 +1766,29 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     val glass = LocalPlayerGlass.current
     val haze = LocalYtHaze.current
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    // The dim the player lays over the picture here, under the surface too.
+    val dim = LocalYtSurfaceDim.current
+    val controls = playerControlsUnderlay
+    val underlay = if (dim <= 0f) {
+        controls
+    } else {
+        // The two darkenings one over the other: what is left of the light
+        // after both.
+        val left = (1f - dim) * (1f - if (controls.luminance() < 0.5f) controls.alpha else 0f)
+        if (controls.alpha > 0f && controls.luminance() >= 0.5f) controls else Color.Black.copy(alpha = 1f - left)
+    }
     return when {
         glass != null -> glass.surface(
             this,
             shape,
-            underlay = playerControlsUnderlay,
+            underlay = underlay,
             darkGround = !LocalPlayerInkDark.current,
             button = true,
         ).clip(shape)
         haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> this
             .clip(shape)
             .optimizedHazeEffect(state = haze, style = HazeMaterials.ultraThin(Color.White.copy(alpha = 0.10f)))
+            .background(Color.Black.copy(alpha = dim))
             .background(PlayerInk.copy(alpha = 0.08f))
             .border(0.6.dp, PlayerInk.copy(alpha = 0.20f), shape)
         else -> clip(shape).background(PlayerInk.copy(alpha = 0.14f))

@@ -61,8 +61,11 @@ internal fun OutgoingArtwork(
         val hidden = Snapshot.withoutReadObservation { lastCoverHidden() }
         // A cover nobody saw is not one to fade from on the change after this.
         if (hidden) history.settled = null
-        val from = previous?.from?.takeIf { !hidden && !previous.done && previous.alpha.value > 0.5f }
-            ?: history.settled
+        // Back to the cover that was fading out (a skip and straight back):
+        // fade from the one that was coming in, not from nothing.
+        val from = previous?.from?.takeIf {
+            !hidden && !previous.done && previous.alpha.value > 0.5f && it !== art
+        } ?: history.settled
         ArtworkFade(from?.takeIf { it !== art && !reduceAnimation && !hidden }).also { history.fade = it }
     }
 
