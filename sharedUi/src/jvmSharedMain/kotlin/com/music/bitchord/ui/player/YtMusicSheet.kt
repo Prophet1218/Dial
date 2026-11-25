@@ -89,6 +89,9 @@ internal fun ytSheetRestAfterRelease(value: Float, velocity: Float, flick: Float
     }
 }
 
+/** How much of the way to the next rest down a held back swipe takes the sheet. */
+internal const val YT_BACK_TRAVEL = 0.35f
+
 /** The queue sheet's position, and the drags and animations that move it. */
 @Stable
 internal class YtQueueSheet(initial: Float, private val scope: CoroutineScope) {
@@ -120,6 +123,16 @@ internal class YtQueueSheet(initial: Float, private val scope: CoroutineScope) {
         val before = top()
         value = ytSheetValueAfterDrag(value, dragPx, peekTop, halfTop, fullTop)
         return top() - before
+    }
+
+    /**
+     * A back swipe held at [progress] (0 to 1) from the rest [from]: the
+     * sheet goes part of the way down toward the rest below, and comes back
+     * if the swipe is let go short. See [YT_BACK_TRAVEL].
+     */
+    fun followBack(from: Float, progress: Float) {
+        motion?.cancel()
+        value = (from - progress.coerceIn(0f, 1f) * YT_BACK_TRAVEL).coerceIn(YT_SHEET_PEEK, YT_SHEET_FULL)
     }
 
     /** The finger let go, at [velocity] pixels a second (down is positive). */

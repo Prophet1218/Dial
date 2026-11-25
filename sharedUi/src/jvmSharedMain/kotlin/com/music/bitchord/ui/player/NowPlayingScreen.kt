@@ -1837,7 +1837,8 @@ fun NowPlayingScreen(
     // player has no sleeve to move, so its queue pane keeps the shrink-and-fade.
     val queueBackMovesSleeve = !landscapePlayerAvailable(windowWidth, windowHeight)
     PlayerPredictiveBackHandler(
-        enabled = queueOpen,
+        // The YT Music layout's sheet has its own, which goes one rest at a time.
+        enabled = queueOpen && !ytMusicLayout,
         onProgress = { progress ->
             if (queueBackMovesSleeve) {
                 queueDragging = true
@@ -3483,9 +3484,12 @@ fun NowPlayingScreen(
         // while paused or mixing, and not while the seek bar is held.
         val ytClipUp = ytBackdropClip != null && canvasRendered
         var ytControlsOpen by remember(ytBackdropClip?.url) { mutableStateOf(true) }
+        // Each touch on the player starts the wait again: scrolling the row
+        // of chips, holding a button. Only a player left alone stands down.
+        var ytTouched by remember { mutableIntStateOf(0) }
         LaunchedEffect(
             ytClipUp, ytControlsOpen, spotifyCanvasAutoHide, isPlaying,
-            scrub.scrubbing, lyricsOpen, queueOpen, mixing,
+            scrub.scrubbing, lyricsOpen, queueOpen, mixing, ytTouched,
         ) {
             if (!ytClipUp || !ytControlsOpen || !spotifyCanvasAutoHide || !isPlaying ||
                 scrub.scrubbing || lyricsOpen || queueOpen || mixing
@@ -3504,7 +3508,17 @@ fun NowPlayingScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .leaveTopEdgeToSystem(active = { statusBarAwayState.value }, edge = statusBarTop),
+                .leaveTopEdgeToSystem(active = { statusBarAwayState.value }, edge = statusBarTop)
+                // Seen before anything under it, and left for it: the touch
+                // still scrolls, taps and drags as it would.
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial)
+                            ytTouched++
+                        }
+                    }
+                },
         ) {
             // Everything but the drawers and popups below, recorded whole for
             // their glass to see the player through — see [PlayerGlass.menuSource].

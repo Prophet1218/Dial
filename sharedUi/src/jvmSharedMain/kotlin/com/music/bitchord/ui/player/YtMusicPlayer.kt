@@ -382,6 +382,20 @@ internal fun YtMusicPlayer(
                 sheet.target == YT_SHEET_PEEK -> sheet.animateTo(YT_SHEET_HALF)
             }
         }
+        // Back from the queue goes one rest down: the full queue to the half
+        // one, and the half one to the player. Predictive: while the swipe is
+        // held the sheet goes part of the way down with it, and a swipe let go
+        // short brings it back up. Ahead of the player's own back for the
+        // queue, which took the full queue all the way down in one step.
+        // Not for the lyrics, which back closes as before.
+        val backFrom = sheet.target
+        PlayerPredictiveBackHandler(
+            enabled = !lyricsOpen && backFrom > YT_SHEET_PEEK,
+            onProgress = { progress -> sheet.followBack(backFrom, progress) },
+            onCancel = { sheet.animateTo(backFrom) },
+        ) {
+            sheet.animateTo(if (backFrom > YT_SHEET_HALF) YT_SHEET_HALF else YT_SHEET_PEEK)
+        }
 
         // Composed once for each side of a threshold, not for each frame of the sheet.
         val mainShown by remember { derivedStateOf { sheet.value < 1.7f } }
@@ -1136,7 +1150,7 @@ private fun YtMusicLandscape(
                                         if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
                                     ),
                                     onClick = onToggleAutoplay,
-                                    tint = playerInk(alpha = if (autoplayEnabled) 1f else 0.45f),
+                                    tint = playerInk(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
                                     haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                                 )
                             }
@@ -1420,6 +1434,9 @@ private fun YtDarkSurfaceInk(
         content = content,
     )
 }
+
+/** How strong shuffle, repeat and AutoPlay are when off: on, they are whole. */
+private const val YT_TOGGLE_OFF_ALPHA = 0.2f
 
 /** How far the queue's top band fades out, under the top of the sheet. */
 private val YT_BAND_FADE = 40.dp
@@ -2046,14 +2063,7 @@ private fun YtOptionChips(
                 modifier = gap,
             )
         }
-        YtChip(
-            label = stringResource(Res.string.autoplay),
-            icon = BitChordIcons.Infinity,
-            selected = autoplayEnabled,
-            onClick = onToggleAutoplay,
-            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-            modifier = gap,
-        )
+        // No AutoPlay chip: AutoPlay is the button in the queue's heading.
         AnimatedVisibility(visible = showParty, enter = YtChipEnter, exit = YtChipExit) {
             YtChip(
                 label = stringResource(Res.string.listen_together),
@@ -2262,7 +2272,7 @@ private fun YtTransport(
             icon = BitChordIcons.Shuffle,
             contentDescription = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
             onClick = onToggleShuffle,
-            tint = playerInk(alpha = if (shuffleEnabled) 1f else 0.5f),
+            tint = playerInk(alpha = if (shuffleEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
             enabled = !controlsLocked,
             modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
@@ -2353,7 +2363,7 @@ private fun YtTransport(
                 ),
                 onClick = onCycleRepeat,
                 modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
-                tint = playerInk(alpha = if (repeatMode != RepeatModes.OFF) 1f else 0.5f),
+                tint = playerInk(alpha = if (repeatMode != RepeatModes.OFF) 1f else YT_TOGGLE_OFF_ALPHA),
                 haptic = when (repeatMode) {
                     RepeatModes.OFF -> Haptic.ToggleOn
                     RepeatModes.ONE -> Haptic.ToggleOff
@@ -2560,7 +2570,7 @@ private fun YtSheetHeader(
                                     if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
                                 ),
                                 onClick = onToggleAutoplay,
-                                tint = playerInk(alpha = if (autoplayEnabled) 1f else 0.45f),
+                                tint = playerInk(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
                                 haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                             )
                         }
