@@ -352,6 +352,8 @@ internal fun YtMusicPlayer(
         val miniShown by remember { derivedStateOf { sheet.value > 1.3f } }
 
         val mainScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = false) }
+        // How the small header asks the queue to scroll back to the playing song.
+        val queueRecenter = remember { QueueRecenter() }
         val listScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = true) }
 
         // The full-bleed cover takes the cover's place when the setting is on
@@ -578,15 +580,20 @@ internal fun YtMusicPlayer(
         }
 
         // ---- The small header, above a sheet that is fully open ----
+        // On a band: the backdrop half as bright under light text, or half way
+        // to white under dark text, from the top of the screen to the sheet.
+        // A tap on it scrolls the queue back to the playing song.
         if (miniShown) {
+            val band = if (LocalPlayerInkDark.current) Color.White else Color.Black
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = statusBarTop)
-                    .height(YT_MINI_HEADER)
+                    .height(statusBarTop + YT_MINI_HEADER + 22.dp)
                     .graphicsLayer {
                         alpha = ((sheet.value - 1.4f) / 0.6f).coerceIn(0f, 1f)
-                    },
+                    }
+                    .background(band.copy(alpha = 0.5f))
+                    .padding(top = statusBarTop),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 YtMiniHeader(
@@ -595,8 +602,11 @@ internal fun YtMusicPlayer(
                     isPlaying = isPlaying,
                     isLoading = isLoading,
                     onPlayPause = onPlayPause,
-                    onOpenPlayer = { sheet.animateTo(YT_SHEET_PEEK) },
-                    modifier = Modifier.widthIn(max = YT_MAX_WIDTH),
+                    onOpenPlayer = {
+                        // Back to the playing song; already there, back to the player.
+                        if (queueRecenter.action?.invoke() != true) sheet.animateTo(YT_SHEET_PEEK)
+                    },
+                    modifier = Modifier.widthIn(max = YT_MAX_WIDTH).height(YT_MINI_HEADER),
                 )
             }
         }
@@ -695,6 +705,7 @@ internal fun YtMusicPlayer(
                             },
                             bottomInset = navBottom + 16.dp,
                             swipeRows = true,
+                            recenter = queueRecenter,
                             isPlaying = isPlaying,
                             onNearEnd = onLoadMoreQueue,
                         )

@@ -365,7 +365,6 @@ internal fun InlineQueue(
             info.totalItemsCount > 0 && last >= info.totalItemsCount - 3 && listState.canScrollBackward
         }.distinctUntilChanged().collect { atEnd -> if (atEnd) currentNearEnd?.invoke() }
     }
-    val playingHighlight = if (LocalPlayerInkDark.current) Color.White else Color.Black
 
     Column(modifier.fillMaxWidth()) {
         if (showTitle) {
@@ -407,7 +406,7 @@ internal fun InlineQueue(
             ) {
                 // What has played and what is playing: one list, with no
                 // headings. The played songs are dimmed; the playing one has
-                // the moving bars on its cover and a band behind it, and a tap
+                // the moving bars on its cover, and a tap
                 // on it brings it back to the top of the list.
                 queueSection(
                     rows = if (showNowPlaying) tracks[QueueSection.PLAYED] else tracks.history,
@@ -419,7 +418,6 @@ internal fun InlineQueue(
                     onRemove = onRemove,
                     currentKey = nowPlaying?.key,
                     isPlaying = isPlaying,
-                    highlight = playingHighlight,
                     onCurrentClick = { recenterScope.launch { listState.animateScrollToItem(currentAnchor) } },
                 )
                 if (tracks.user.isNotEmpty()) {
@@ -490,7 +488,6 @@ private fun LazyListScope.queueSection(
     /** The playing song's row, in a list of played songs. */
     currentKey: String? = null,
     isPlaying: Boolean = false,
-    highlight: Color = Color.Black,
     onCurrentClick: () -> Unit = {},
 ) {
     items(rows, key = { it.key }) { track ->
@@ -518,7 +515,8 @@ private fun LazyListScope.queueSection(
             modifier = when {
                 held -> Modifier.alpha(0f)
                 played -> queueMotion().alpha(0.6f)
-                current -> queueMotion().playingBand(highlight)
+                // The band is the small header's, above the list, not this row's.
+                current -> queueMotion()
                 else -> queueMotion()
             },
         )
@@ -943,20 +941,6 @@ private fun InlineQueueRow(
         }
     }
     }
-}
-
-/**
- * The band behind the playing song's row: the backdrop half as bright under
- * light text, or half way to white under dark text. Runs past the list's
- * side margins, to the edges of the screen.
- */
-private fun Modifier.playingBand(color: Color): Modifier = drawBehind {
-    val bleed = PLAYER_GUTTER.toPx()
-    drawRect(
-        color = color.copy(alpha = 0.5f),
-        topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
-        size = androidx.compose.ui.geometry.Size(size.width + bleed * 2, size.height),
-    )
 }
 
 /**
