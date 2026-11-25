@@ -2860,7 +2860,7 @@ private fun CurrentLyricLine(
                                 val radius = CornerRadius(size.height / 2f)
                                 // The part still to come, as faint as the seek
                                 // bar's unplayed part in the YT Music layout.
-                                drawRoundRect(barInk.copy(alpha = 0.2f), cornerRadius = radius)
+                                drawRoundRect(barInk.copy(alpha = 0.3f), cornerRadius = radius)
                                 val through = ((clock.longValue - from).toFloat() / (until - from))
                                     .coerceIn(0f, 1f)
                                 if (through > 0f) {

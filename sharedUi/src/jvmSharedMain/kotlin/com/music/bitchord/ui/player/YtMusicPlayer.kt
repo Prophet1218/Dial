@@ -200,16 +200,19 @@ private const val YT_COUNTS_DELAY_MS = 900L
 private val LocalYtHaze = compositionLocalOf<HazeState?> { null }
 
 /**
- * How dark the player has made the place where the chips and round buttons
- * stand, 0 to 1 (black at that alpha): the dim over a clip there. Their
- * glass and frost see the picture as it is under that dim, not as it is on
- * screen, so it is laid under them as well; without it they stood out
- * clearer and brighter than everything round them.
+ * A tap target with no ripple circle: the layout's buttons and chips answer a
+ * tap with what they do (and a haptic), as YouTube Music's do, not a circle.
  */
-private val LocalYtSurfaceDim = compositionLocalOf { 0f }
+@Composable
+private fun Modifier.ytClick(enabled: Boolean = true, onClick: () -> Unit): Modifier =
+    clickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        enabled = enabled,
+        onClick = onClick,
+    )
 
-/** Of the dim over a clip ([YtMusicPlayer]'s gradient), the share where the chips stand. */
-private const val YT_CLIP_DIM_AT_CHIPS = 0.42f
+
 
 /**
  * The portrait player in its YT Music layout — see the note at the top of
@@ -460,19 +463,7 @@ internal fun YtMusicPlayer(
         )
         val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-        // A clip playing in the full-bleed cover fades out at its foot by an
-        // effect on the clip's own view, which the glass and the frost do not
-        // see: under the chips they saw the clip whole and bright, where the
-        // screen shows it faded into the backdrop.
-        val bannerClipDim by animateFloatAsState(
-            targetValue = if (banner && backdropClip == null && canvas != null && canvasRendered) 0.55f else 0f,
-            animationSpec = tween(520),
-            label = "ytBannerClipDim",
-        )
-        CompositionLocalProvider(
-            LocalYtHaze provides haze,
-            LocalYtSurfaceDim provides max(clipDim.value * YT_CLIP_DIM_AT_CHIPS, bannerClipDim),
-        ) {
+        CompositionLocalProvider(LocalYtHaze provides haze) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -997,10 +988,7 @@ private fun YtMusicLandscape(
     )
     val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-    CompositionLocalProvider(
-        LocalYtHaze provides haze,
-        LocalYtSurfaceDim provides clipDim.value * 0.35f,
-    ) {
+    CompositionLocalProvider(LocalYtHaze provides haze) {
     Box(modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize().then(backdropSource)) {
             backdrop(Modifier.fillMaxSize())
@@ -1475,10 +1463,10 @@ private fun YtDarkSurfaceInk(
  * Plain ink at this alpha, not [playerInk]: that lifts faded tones toward
  * full over a dimmed backdrop, and lifted, off read almost as on.
  */
-private const val YT_TOGGLE_OFF_ALPHA = 0.2f
+private const val YT_TOGGLE_OFF_ALPHA = 0.3f
 
 /** How strong the artist's name under the title is. */
-private const val YT_ARTIST_ALPHA = 0.2f
+private const val YT_ARTIST_ALPHA = 0.5f
 
 /** How far the queue's top band fades out, under the top of the sheet. */
 private val YT_BAND_FADE = 40.dp
@@ -1584,7 +1572,7 @@ private fun YtIconButton(
         modifier = modifier
             .size(44.dp)
             .then(if (disc) Modifier.padding(3.dp).ytSurface(CircleShape) else Modifier.clip(CircleShape))
-            .clickable(enabled = enabled) {
+            .ytClick(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
             },
@@ -1774,17 +1762,11 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     val glass = LocalPlayerGlass.current
     val haze = LocalYtHaze.current
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    // The dim the player lays over the picture here, under the surface too.
-    val dim = LocalYtSurfaceDim.current
-    val controls = playerControlsUnderlay
-    val underlay = if (dim <= 0f) {
-        controls
-    } else {
-        // The two darkenings one over the other: what is left of the light
-        // after both.
-        val left = (1f - dim) * (1f - if (controls.luminance() < 0.5f) controls.alpha else 0f)
-        if (controls.alpha > 0f && controls.luminance() >= 0.5f) controls else Color.Black.copy(alpha = 1f - left)
-    }
+    // Nothing laid under them. The dim over a clip is in the picture their
+    // glass and frost see already, and this layout draws no scrim behind its
+    // controls, so the player's scrim laid under them (as the Apple Music
+    // layout does) made them far darker than the picture round them.
+    val underlay = Color.Transparent
     return when {
         glass != null -> glass.surface(
             this,
@@ -1796,7 +1778,6 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
         haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> this
             .clip(shape)
             .optimizedHazeEffect(state = haze, style = HazeMaterials.ultraThin(Color.White.copy(alpha = 0.10f)))
-            .background(Color.Black.copy(alpha = dim))
             .background(PlayerInk.copy(alpha = 0.08f))
             .border(0.6.dp, PlayerInk.copy(alpha = 0.20f), shape)
         else -> clip(shape).background(PlayerInk.copy(alpha = 0.14f))
@@ -1860,7 +1841,7 @@ private fun YtChip(
                 val alpha = glow?.value ?: (0.92f * fill)
                 if (alpha > 0f) drawRect(ink.copy(alpha = alpha))
             }
-            .clickable(enabled = enabled) {
+            .ytClick(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
             }
@@ -1943,7 +1924,7 @@ private fun YtRatingChip(
         Row(
             modifier = Modifier
                 .height(36.dp)
-                .clickable {
+                .ytClick {
                     haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
                     likeAnimation.onToggle(wasLiked = liked)
                     onToggleLike()
@@ -1982,7 +1963,7 @@ private fun YtRatingChip(
             Box(
                 modifier = Modifier
                     .height(36.dp)
-                    .clickable {
+                    .ytClick {
                         haptics.play(if (disliked) Haptic.ToggleOff else Haptic.ToggleOn)
                         onToggleDislike()
                     }
@@ -2355,7 +2336,7 @@ private fun YtTransport(
                         Modifier
                     },
                 )
-                .clickable(enabled = !isLoading) {
+                .ytClick(enabled = !isLoading) {
                     haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
                     onPlayPause()
                 },
@@ -2511,7 +2492,7 @@ private fun YtMiniHeader(
                     Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .clickable {
+                        .ytClick {
                             haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
                             onPlayPause()
                         },

@@ -3689,7 +3689,7 @@ fun NowPlayingScreen(
                             glow = glowProgressBar,
                             waveArtwork = remoteArt,
                             playing = isPlaying && position.advancing,
-                            unplayedAlpha = 0.2f,
+                            unplayedAlpha = 0.3f,
                         ) {
                             PlaybackQualityLabel(
                                 song = song,
