@@ -32,6 +32,7 @@
     <string name="comments_off">Комментарии отключены</string>
     <string name="comments_unavailable">Не удалось загрузить комментарии</string>
     <string name="more_comments">Ещё комментарии</string>
+    <string name="replies">Ответы</string>
     <string name="no_comments">Нет комментариев</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>

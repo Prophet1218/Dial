@@ -342,6 +342,7 @@ import com.music.bitchord.playback.toDirectYouTubeMediaItem
 import com.music.bitchord.playback.toggleAutoplay
 import com.music.bitchord.playback.AutoplayStyles
 import com.music.bitchord.playback.setAutoplayStyle
+import com.music.bitchord.playback.loadMoreAutoplay
 import com.music.bitchord.playback.shownStyleId
 import com.music.bitchord.data.settings.PlayerLayout
 import com.music.bitchord.ui.player.AutoplayStyleChip
@@ -3413,6 +3414,13 @@ private fun BitChordApp(
             onRemoveFromQueue = { controller?.removeMediaItem(it) },
             onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },
             onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
+            // More AutoPlay songs at the end of the list. Not in a party: its
+            // queue is the server's, and its AutoPlay is shared.
+            onLoadMoreQueue = if (autoplayEnabled && !partyState.inParty) {
+                { controller?.loadMoreAutoplay() }
+            } else {
+                null
+            },
             // The enriched copy, not player.song — otherwise the menu
             // hides the album and artist rows even once their browse
             // ids have been resolved.

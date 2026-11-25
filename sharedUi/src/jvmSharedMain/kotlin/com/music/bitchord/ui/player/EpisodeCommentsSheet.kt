@@ -1,6 +1,20 @@
 package com.music.bitchord.ui.player
 
 import androidx.compose.foundation.background
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.key
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +61,7 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** What the drawer has of a video's comments so far. */
+/** What the drawer has of a video's comments, or of a comment's replies, so far. */
 private data class CommentsState(
     val comments: List<VideoComment> = emptyList(),
     /** What asks for the next page; null when there is none. */
@@ -63,12 +77,21 @@ private data class CommentsState(
 /** A comment longer than this many lines is cut, and opens in full when it is tapped. */
 private const val COMMENT_CLOSED_LINES = 6
 
+/** How long each comment waits after the one before it as a page comes in. */
+private const val COMMENT_STAGGER_MS = 45L
+
+/** The most comments of one page that wait their turn: the rest come in together. */
+private const val COMMENT_STAGGER_MAX = 8
+
 /**
- * The comments under the podcast episode that is playing, in the player's
- * drawer: what the lyrics button opens for an episode, which has no lyrics.
- * YouTube's "Top comments", a page of twenty at a time; "More comments" at
- * the foot asks for the next page. Read only: nothing here writes, likes or
- * replies.
+ * The comments under the song or episode that is playing, in the player's
+ * drawer. YouTube's "Top comments", a page of twenty at a time; "More
+ * comments" at the foot asks for the next page. A tap on a comment's replies
+ * slides a page of them in from the right; back slides it out again. Read
+ * only: nothing here writes, likes or replies.
+ *
+ * The drawer grows upward as the comments come, and each comment comes up
+ * into its place as it fades in.
  *
  * Asked for when the drawer opens and not before, and not kept after it shuts.
  */
@@ -80,6 +103,9 @@ internal fun EpisodeCommentsSheet(
     modifier: Modifier = Modifier,
 ) {
     var state by remember(videoId) { mutableStateOf(CommentsState()) }
+    // The comment whose replies are open, or null for the comments.
+    var thread by remember(videoId) { mutableStateOf<VideoComment?>(null) }
+    var replies by remember(videoId) { mutableStateOf(CommentsState()) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(videoId) {
         val first = VideoComments.first(videoId).getOrNull()
@@ -89,24 +115,39 @@ internal fun EpisodeCommentsSheet(
             CommentsState(first.comments, first.continuation, first.total, loading = false, off = first.off)
         }
     }
-    val loadMore: () -> Unit = {
-        val token = state.continuation
-        if (token != null && !state.loading) {
-            state = state.copy(loading = true, failed = false)
+    LaunchedEffect(thread?.id) {
+        val token = thread?.repliesToken ?: return@LaunchedEffect
+        replies = CommentsState()
+        val first = VideoComments.replies(token).getOrNull()
+        replies = if (first == null) {
+            CommentsState(loading = false, failed = true)
+        } else {
+            CommentsState(first.comments, first.continuation, loading = false)
+        }
+    }
+    val loadMore: (Boolean) -> Unit = { ofReplies ->
+        val current = if (ofReplies) replies else state
+        val token = current.continuation
+        if (token != null && !current.loading) {
+            val waiting = current.copy(loading = true, failed = false)
+            if (ofReplies) replies = waiting else state = waiting
             scope.launch {
                 val next = VideoComments.more(token).getOrNull()
-                state = if (next == null) {
-                    state.copy(loading = false, failed = true)
+                val done = if (next == null) {
+                    waiting.copy(loading = false, failed = true)
                 } else {
-                    state.copy(
-                        comments = (state.comments + next.comments).distinctBy { it.id },
+                    waiting.copy(
+                        comments = (waiting.comments + next.comments).distinctBy { it.id },
                         continuation = next.continuation,
                         loading = false,
                     )
                 }
+                if (ofReplies) replies = done else state = done
             }
         }
     }
+    // Back closes the replies first, and the drawer only after that.
+    PlayerBackHandler(enabled = thread != null) { thread = null }
 
     val title = stringResource(Res.string.comments)
     PlayerDrawer(
@@ -114,43 +155,146 @@ internal fun EpisodeCommentsSheet(
         title = state.total?.let { "$title  $it" } ?: title,
         onDismiss = onDismiss,
         modifier = modifier,
-        handlesBack = true,
+        handlesBack = thread == null,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            state.comments.forEach { comment -> CommentRow(comment) }
-        }
-        when {
-            state.loading -> Box(
-                Modifier.fillMaxWidth().padding(vertical = 22.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    color = Color.White.copy(alpha = 0.85f),
-                    strokeWidth = 2.5.dp,
-                    modifier = Modifier.size(26.dp),
-                )
+        AnimatedContent(
+            targetState = thread,
+            transitionSpec = {
+                val opening = targetState != null
+                // The replies come in from the right and go back out to it.
+                (slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { if (opening) it else -it } +
+                    fadeIn(tween(200))) togetherWith
+                    (slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { if (opening) -it else it } +
+                        fadeOut(tween(160)))
+            },
+            label = "commentsPage",
+        ) { open ->
+            // Grows as the comments come in: the drawer stands on the foot of
+            // the screen, so it grows upward.
+            Column(Modifier.fillMaxWidth().animateContentSize(tween(320, easing = FastOutSlowInEasing))) {
+                if (open == null) {
+                    CommentsPage(
+                        state = state,
+                        onOpenReplies = { thread = it },
+                        onMore = { loadMore(false) },
+                    )
+                } else {
+                    RepliesHeader(onBack = { thread = null })
+                    CommentRow(open, onOpenReplies = null)
+                    Spacer(Modifier.height(14.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 44.dp),
+                    ) {
+                        CommentsPage(
+                            state = replies,
+                            onOpenReplies = null,
+                            onMore = { loadMore(true) },
+                        )
+                    }
+                }
             }
-            state.failed && state.comments.isEmpty() -> CommentsNote(stringResource(Res.string.comments_unavailable))
-            state.off -> CommentsNote(stringResource(Res.string.comments_off))
-            state.comments.isEmpty() -> CommentsNote(stringResource(Res.string.no_comments))
-            state.continuation != null -> Text(
-                text = stringResource(Res.string.more_comments),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .padding(top = 14.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .clickable(onClick = loadMore)
-                    .padding(vertical = 13.dp),
-            )
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+/** One page of comments or replies, its spinner, its note or its "More comments". */
+@Composable
+private fun CommentsPage(
+    state: CommentsState,
+    onOpenReplies: ((VideoComment) -> Unit)?,
+    onMore: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        // The comments already on screen when a page comes in: the new ones
+        // wait their turn after them, and these do not move again.
+        val shown = remember { mutableSetOf<String>() }
+        var order = 0
+        state.comments.forEach { comment ->
+            key(comment.id) {
+                val delayMs = if (comment.id in shown) -1L else COMMENT_STAGGER_MS * minOf(order++, COMMENT_STAGGER_MAX)
+                CommentRow(comment, onOpenReplies, Modifier.riseIn(delayMs))
+            }
+        }
+        LaunchedEffect(state.comments) { state.comments.mapTo(shown) { it.id } }
+    }
+    when {
+        state.loading -> Box(
+            Modifier.fillMaxWidth().padding(vertical = 22.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            CircularProgressIndicator(
+                color = Color.White.copy(alpha = 0.85f),
+                strokeWidth = 2.5.dp,
+                modifier = Modifier.size(26.dp),
+            )
+        }
+        state.failed && state.comments.isEmpty() -> CommentsNote(stringResource(Res.string.comments_unavailable))
+        state.off -> CommentsNote(stringResource(Res.string.comments_off))
+        state.comments.isEmpty() -> CommentsNote(stringResource(Res.string.no_comments))
+        state.continuation != null -> Text(
+            text = stringResource(Res.string.more_comments),
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(top = 14.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.08f))
+                .clickable(onClick = onMore)
+                .padding(vertical = 13.dp),
+        )
+    }
+}
+
+/**
+ * A comment coming in: it fades in as it rises the last few dp into its
+ * place, [delayMs] after the page came. A negative [delayMs] is a comment
+ * that was on screen already, which does not move.
+ */
+@Composable
+private fun Modifier.riseIn(delayMs: Long): Modifier {
+    val progress = remember { Animatable(if (delayMs < 0) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (progress.value >= 1f) return@LaunchedEffect
+        delay(delayMs)
+        progress.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
+    }
+    return graphicsLayer {
+        alpha = progress.value
+        translationY = (1f - progress.value) * 18.dp.toPx()
+    }
+}
+
+/** The top of the replies page: the way back to the comments. */
+@Composable
+private fun RepliesHeader(onBack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onBack)
+            .padding(vertical = 6.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = stringResource(Res.string.replies),
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
+        )
     }
 }
 
@@ -166,9 +310,14 @@ private fun CommentsNote(text: String) {
 }
 
 @Composable
-private fun CommentRow(comment: VideoComment) {
+private fun CommentRow(
+    comment: VideoComment,
+    /** Opens the replies; null where they cannot open (on the replies page). */
+    onOpenReplies: ((VideoComment) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     var open by remember(comment.id) { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         AsyncImage(
             model = comment.avatarUrl,
             contentDescription = null,
@@ -218,7 +367,22 @@ private fun CommentRow(comment: VideoComment) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     comment.likes?.let { CommentCount(Icons.Rounded.ThumbUp, it) }
                     if (comment.likes != null && comment.replies != null) Spacer(Modifier.width(16.dp))
-                    comment.replies?.let { CommentCount(BitChordIcons.Comments, it) }
+                    comment.replies?.let { count ->
+                        val openReplies = onOpenReplies?.takeIf { comment.repliesToken != null }
+                        CommentCount(
+                            icon = BitChordIcons.Comments,
+                            count = count,
+                            modifier = if (openReplies != null) {
+                                Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { openReplies(comment) }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                            } else {
+                                Modifier
+                            },
+                            highlighted = openReplies != null,
+                        )
+                    }
                 }
             }
         }
@@ -226,19 +390,26 @@ private fun CommentRow(comment: VideoComment) {
 }
 
 @Composable
-private fun CommentCount(icon: ImageVector, count: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun CommentCount(
+    icon: ImageVector,
+    count: String,
+    modifier: Modifier = Modifier,
+    /** A count that opens something: brighter, as a link is. */
+    highlighted: Boolean = false,
+) {
+    val tone = Color.White.copy(alpha = if (highlighted) 0.9f else 0.55f)
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.55f),
+            tint = tone,
             modifier = Modifier.size(14.dp),
         )
         Spacer(Modifier.width(5.dp))
         Text(
             text = count,
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.55f),
+            color = tone,
         )
     }
 }

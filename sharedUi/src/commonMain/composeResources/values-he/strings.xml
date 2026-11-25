@@ -32,6 +32,7 @@
     <string name="comments_off">התגובות כבויות</string>
     <string name="comments_unavailable">לא ניתן לטעון את התגובות</string>
     <string name="more_comments">עוד תגובות</string>
+    <string name="replies">תגובות</string>
     <string name="no_comments">אין תגובות</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>

@@ -1127,6 +1127,8 @@ fun NowPlayingScreen(
      * for every neighbour the drag crosses. See [PartySync.beginQueueDrag].
      */
     onQueueDragActiveChange: (Boolean) -> Unit = {},
+    /** The queue is scrolled to its end: load more songs there. Null where none can be added. */
+    onLoadMoreQueue: (() -> Unit)? = null,
     onClearQueue: () -> Unit,
     onOpenMenu: () -> Unit,
     onOpenAlbum: (String) -> Unit,
@@ -3420,6 +3422,8 @@ fun NowPlayingScreen(
                         onMove = onMoveInQueue,
                         onClear = onClearQueue,
                         onDragActiveChange = onQueueDragActiveChange,
+                        isPlaying = isPlaying,
+                        onNearEnd = onLoadMoreQueue,
                         modifier = Modifier.fillMaxSize().panelBackSwipe(panelBack.progress),
                     )
                 },
@@ -3556,6 +3560,7 @@ fun NowPlayingScreen(
                     onRemoveFromQueue = onRemoveFromQueue,
                     onMoveInQueue = onMoveInQueue,
                     onQueueDragActiveChange = onQueueDragActiveChange,
+                    onLoadMoreQueue = onLoadMoreQueue,
                     onClearQueue = onClearQueue,
                     onOpenMenu = onOpenMenu,
                     onOpenAlbum = onOpenAlbum,
@@ -5746,6 +5751,8 @@ fun NowPlayingScreen(
                             onClear = onClearQueue,
                             onScrollingChange = { queueScrolling = it },
                             onDragActiveChange = onQueueDragActiveChange,
+                            isPlaying = isPlaying,
+                            onNearEnd = onLoadMoreQueue,
                             collapsePlayerOnScroll = true,
                             onRevealPlayer = { queueControlsOpen = true },
                             onHidePlayer = { queueControlsOpen = false },

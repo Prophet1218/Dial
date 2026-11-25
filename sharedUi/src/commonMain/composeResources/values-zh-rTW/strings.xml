@@ -32,6 +32,7 @@
     <string name="comments_off">留言已關閉</string>
     <string name="comments_unavailable">無法載入留言</string>
     <string name="more_comments">更多留言</string>
+    <string name="replies">回覆</string>
     <string name="no_comments">沒有留言</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>

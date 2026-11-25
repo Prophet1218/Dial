@@ -32,6 +32,7 @@
     <string name="comments_off">ความคิดเห็นถูกปิดอยู่</string>
     <string name="comments_unavailable">โหลดความคิดเห็นไม่ได้</string>
     <string name="more_comments">ความคิดเห็นเพิ่มเติม</string>
+    <string name="replies">การตอบกลับ</string>
     <string name="no_comments">ไม่มีความคิดเห็น</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>

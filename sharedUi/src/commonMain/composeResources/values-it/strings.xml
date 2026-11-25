@@ -32,6 +32,7 @@
     <string name="comments_off">I commenti sono disattivati</string>
     <string name="comments_unavailable">Impossibile caricare i commenti</string>
     <string name="more_comments">Altri commenti</string>
+    <string name="replies">Risposte</string>
     <string name="no_comments">Nessun commento</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>

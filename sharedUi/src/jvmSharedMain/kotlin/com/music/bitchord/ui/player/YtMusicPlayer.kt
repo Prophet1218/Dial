@@ -1,6 +1,11 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -265,6 +270,7 @@ internal fun YtMusicPlayer(
     onRemoveFromQueue: (Int) -> Unit,
     onMoveInQueue: (Int, Int) -> Unit,
     onQueueDragActiveChange: (Boolean) -> Unit,
+    onLoadMoreQueue: (() -> Unit)?,
     onClearQueue: () -> Unit,
     onOpenMenu: () -> Unit,
     onOpenAlbum: (String) -> Unit,
@@ -640,6 +646,8 @@ internal fun YtMusicPlayer(
                             },
                             bottomInset = navBottom + 16.dp,
                             swipeRows = true,
+                            isPlaying = isPlaying,
+                            onNearEnd = onLoadMoreQueue,
                         )
                     }
                 }
@@ -737,17 +745,9 @@ private fun YtTopBar(
             .padding(horizontal = YT_GUTTER - 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onCollapse != null) {
-            YtIconButton(
-                icon = Icons.Rounded.KeyboardArrowDown,
-                contentDescription = stringResource(Res.string.close_player),
-                onClick = onCollapse,
-                iconSize = 28.dp,
-                disc = true,
-            )
-        } else {
-            Spacer(Modifier.size(44.dp))
-        }
+        // As wide as the two buttons on the other side, so the caption stays
+        // in the middle. A swipe down puts the player away.
+        Spacer(Modifier.width(88.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             if (caption != null) {
                 PlaybackOriginCaption(
@@ -762,18 +762,13 @@ private fun YtTopBar(
             icon = if (cast.supported) Icons.Rounded.Cast else Icons.Rounded.Speaker,
             contentDescription = stringResource(Res.string.audio_output),
             onClick = onOpenOutput,
-            iconSize = 22.dp,
-            disc = true,
         )
-        Spacer(Modifier.width(4.dp))
         // The menu hangs off this button — see [menuAnchor].
         Box(Modifier.menuAnchor()) {
             YtIconButton(
                 icon = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreVert,
                 contentDescription = stringResource(Res.string.more),
                 onClick = onOpenMenu,
-                iconSize = 22.dp,
-                disc = true,
             )
         }
     }
@@ -961,11 +956,12 @@ private fun YtRatingChip(
     likeCount: String?,
     onToggleLike: () -> Unit,
     onToggleDislike: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
     val ink = PlayerInk
     Row(
-        modifier = Modifier.height(36.dp).ytSurface(YtChipShape),
+        modifier = modifier.height(36.dp).ytSurface(YtChipShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -1043,16 +1039,19 @@ private fun YtOptionChips(
 ) {
     val showParty by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val party by PlayerPlatform.host.party.collectAsStateWithLifecycle()
+    // Each chip carries the gap after it, so a chip that comes and goes takes
+    // its gap with it, and the chips after it slide rather than jump.
+    val gap = Modifier.padding(end = 8.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = YT_GUTTER),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = YT_GUTTER, end = YT_GUTTER - 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (canLike) {
             YtRatingChip(
+                modifier = gap,
                 liked = liked,
                 disliked = disliked,
                 likeCount = likeCount,
@@ -1060,20 +1059,36 @@ private fun YtOptionChips(
                 onToggleDislike = quickActions?.onToggleDislike,
             )
         }
-        if (lyricsAvailable) {
+        AnimatedVisibility(
+            visible = lyricsAvailable,
+            enter = expandHorizontally() + fadeIn(),
+            exit = shrinkHorizontally() + fadeOut(),
+        ) {
             YtChip(
                 label = stringResource(Res.string.open_lyrics),
                 icon = Icons.Rounded.FormatQuote,
                 onClick = onOpenLyrics,
                 haptic = Haptic.Expand,
+                modifier = gap,
             )
         }
-        if (onOpenComments != null) {
+        // Only for a song whose upload takes comments and has some: the count
+        // is what says so, and it comes a moment after the song.
+        val commentsShown = onOpenComments != null && commentCount != null
+        val lastCount = remember { arrayOf<String?>(null) }
+        if (commentCount != null) lastCount[0] = commentCount
+        AnimatedVisibility(
+            visible = commentsShown,
+            enter = expandHorizontally() + fadeIn(),
+            exit = shrinkHorizontally() + fadeOut(),
+        ) {
             YtChip(
-                label = commentCount ?: stringResource(Res.string.comments),
+                // Kept while the chip leaves, so it does not change as it goes.
+                label = commentCount ?: lastCount[0].orEmpty(),
                 icon = BitChordIcons.Comments,
-                onClick = onOpenComments,
+                onClick = { onOpenComments?.invoke() },
                 haptic = Haptic.Expand,
+                modifier = gap,
             )
         }
         quickActions?.onSave?.let {
@@ -1081,10 +1096,11 @@ private fun YtOptionChips(
                 label = stringResource(Res.string.save_to_playlist),
                 icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                 onClick = it,
+                modifier = gap,
             )
         }
         quickActions?.onShare?.let {
-            YtChip(label = stringResource(Res.string.share), icon = Icons.Rounded.Share, onClick = it)
+            YtChip(label = stringResource(Res.string.share), icon = Icons.Rounded.Share, onClick = it, modifier = gap)
         }
         quickActions?.onDownload?.let {
             YtChip(
@@ -1093,6 +1109,7 @@ private fun YtOptionChips(
                 ),
                 icon = if (quickActions.downloaded) Icons.Rounded.DownloadDone else BitChordIcons.Download,
                 onClick = it,
+                modifier = gap,
             )
         }
         quickActions?.onStartRadio?.let {
@@ -1101,6 +1118,7 @@ private fun YtOptionChips(
                 icon = Icons.Rounded.Radio,
                 onClick = it,
                 enabled = !controlsLocked,
+                modifier = gap,
             )
         }
         YtChip(
@@ -1109,6 +1127,7 @@ private fun YtOptionChips(
             selected = autoplayEnabled,
             onClick = onToggleAutoplay,
             haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            modifier = gap,
         )
         if (showParty) {
             YtChip(
@@ -1117,6 +1136,7 @@ private fun YtOptionChips(
                 selected = party.inParty,
                 // In a party, who is in it is worth a look before its settings.
                 onClick = if (party.inParty) onOpenListenTogetherMembers else onListenTogether,
+                modifier = gap,
             )
         }
     }

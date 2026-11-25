@@ -202,6 +202,12 @@ const val ACTION_TOGGLE_AUTOPLAY = "com.music.bitchord.action.TOGGLE_AUTOPLAY"
 const val ACTION_SET_AUTOPLAY_STYLE = "com.music.bitchord.action.SET_AUTOPLAY_STYLE"
 const val EXTRA_AUTOPLAY_STYLE_ID = "bitchord.autoplay.styleId"
 
+/**
+ * Session command from the queue, scrolled to its end: AutoPlay adds a
+ * batch of songs past its usual number, as YouTube Music does.
+ */
+const val ACTION_LOAD_MORE_AUTOPLAY = "com.music.bitchord.action.LOAD_MORE_AUTOPLAY"
+
 /** Backoff before each retry of a failed bounded continuation page. */
 private val BOUNDED_CONTINUATION_RETRIES_MS = longArrayOf(2_000L, 5_000L, 15_000L)
 
@@ -824,6 +830,10 @@ class PlaybackService : MediaLibraryService() {
     private val favoriteCommand = SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY)
     private val autoplayCommand = SessionCommand(ACTION_TOGGLE_AUTOPLAY, Bundle.EMPTY)
     private val autoplayStyleCommand = SessionCommand(ACTION_SET_AUTOPLAY_STYLE, Bundle.EMPTY)
+    private val loadMoreAutoplayCommand = SessionCommand(ACTION_LOAD_MORE_AUTOPLAY, Bundle.EMPTY)
+
+    /** The load [loadMoreAutoplay] started, so a second scroll to the end does not start another. */
+    private var autoplayMoreJob: Job? = null
     private val shuffleCommand = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
     private val startStationCommand = SessionCommand(ACTION_START_STATION, Bundle.EMPTY)
     private val revertToOriginalCommand = SessionCommand(ACTION_REVERT_TO_ORIGINAL, Bundle.EMPTY)
@@ -3208,6 +3218,36 @@ class PlaybackService : MediaLibraryService() {
             repeatAllStashSeed = null
         }
         refreshCustomLayouts()
+    }
+
+    /**
+     * Adds one more batch of AutoPlay's songs at the end of the queue, past
+     * [MAX_QUEUED_AUTOPLAY], because the listener scrolled the queue to its
+     * end. The radio goes on from the last song in the queue, in the style
+     * that is selected. Not in a party, where the queue is the server's, and
+     * not while the context (an album, a playlist) still has songs to come.
+     */
+    private fun loadMoreAutoplay() {
+        val exoPlayer = player ?: return
+        val party = ListenTogether.state.value
+        if (party.inParty || !autoplayEnabled(party) || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return
+        if (boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) return
+        if (autoplayMoreJob?.isActive == true || autoplayLoadJob?.isActive == true) return
+        if (exoPlayer.mediaItemCount == 0) return
+        val last = exoPlayer.getMediaItemAt(exoPlayer.mediaItemCount - 1).toSong()
+        autoplayMoreJob = scope.launch {
+            val queueSongs = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
+            val existing = if (AppSettings.dontRepeatSuggestions.value) queueSongs + sessionSongHistory else queueSongs
+            val resolved = loadAutoplayTracks(existing, last, MAX_QUEUED_AUTOPLAY, AutoplayStyles.chosen.value)
+                .getOrElse { emptyList() }
+            val latest = player ?: return@launch
+            if (!autoplayEnabled(ListenTogether.state.value) || ListenTogether.state.value.inParty) return@launch
+            val queuedNow = (0 until latest.mediaItemCount).map { latest.getMediaItemAt(it).toSong() }
+            val fresh = resolved.filterNot { song -> queuedNow.any { QueueBuilder.isSameRecording(it, song) } }
+            if (fresh.isEmpty()) return@launch
+            latest.addMediaItems(fresh.map { it.toMediaItem() })
+            if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += fresh
+        }
     }
 
     /**
@@ -9371,6 +9411,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(clearBoundedContextCommand)
                 .add(autoplayCommand)
                 .add(autoplayStyleCommand)
+                .add(loadMoreAutoplayCommand)
                 .add(shuffleCommand)
                 .add(startStationCommand)
                 .add(revertToOriginalCommand)
@@ -9411,6 +9452,7 @@ class PlaybackService : MediaLibraryService() {
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
                 ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
                 ACTION_SET_AUTOPLAY_STYLE -> setAutoplayStyle(args.getString(EXTRA_AUTOPLAY_STYLE_ID))
+                ACTION_LOAD_MORE_AUTOPLAY -> loadMoreAutoplay()
                 ACTION_TOGGLE_SHUFFLE -> toggleShuffleFromSession()
                 ACTION_START_STATION -> startStationFromSession()
                 ACTION_REVERT_TO_ORIGINAL -> revertCurrentToOriginal()

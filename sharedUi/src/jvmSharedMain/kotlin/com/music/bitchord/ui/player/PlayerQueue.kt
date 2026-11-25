@@ -10,6 +10,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.drawBehind
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -76,6 +84,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -160,7 +169,7 @@ internal fun Modifier.fadingEdges(): Modifier = this
 private data class QueueTrack(val timelineIndex: Int, val song: Song, val key: String)
 
 /** The groups a queue row can be dragged within; a drag never leaves its own. */
-private enum class QueueSection { USER, CONTEXT, AUTOPLAY }
+private enum class QueueSection { PLAYED, USER, CONTEXT, AUTOPLAY }
 
 /** The queue as [InlineQueue] lists it: what's playing, then each section in running order. */
 private class QueueTracks(
@@ -172,6 +181,8 @@ private class QueueTracks(
     val autoplay: List<QueueTrack>,
 ) {
     operator fun get(section: QueueSection): List<QueueTrack> = when (section) {
+        // What has played and what is playing are one list, and a row moves within it.
+        QueueSection.PLAYED -> history + listOfNotNull(nowPlaying)
         QueueSection.USER -> user
         QueueSection.CONTEXT -> context
         QueueSection.AUTOPLAY -> autoplay
@@ -285,6 +296,13 @@ internal fun InlineQueue(
      * and a swipe to the side removes the row.
      */
     swipeRows: Boolean = false,
+    /** The music is moving: the bars on the playing song's cover move with it. */
+    isPlaying: Boolean = false,
+    /**
+     * The list is scrolled to its end, and more songs are wanted there. Null
+     * where nothing can add more.
+     */
+    onNearEnd: (() -> Unit)? = null,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(listState) {
@@ -306,9 +324,9 @@ internal fun InlineQueue(
         ?: nowPlaying?.song?.playbackSource?.takeIf { it.isNotBlank() }
         ?: nowPlaying?.song?.albumName?.takeIf { it.isNotBlank() }
 
-    // Where the list opens: just past what has already played, which sits
-    // above it for scrolling back up to.
-    val anchor = if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
+    // Where the list opens: at the playing song, with what has already played
+    // above it for scrolling back up to. There are no headings above it.
+    val anchor = tracks.history.size
     val currentAnchor by rememberUpdatedState(anchor)
     val recenterScope = rememberCoroutineScope()
     DisposableEffect(recenter, listState) {
@@ -336,6 +354,18 @@ internal fun InlineQueue(
             }
         }
     }
+
+    // More songs as the end of the list comes into view, as YouTube Music
+    // loads them. Asked once for each length of the queue.
+    val currentNearEnd by rememberUpdatedState(onNearEnd)
+    LaunchedEffect(listState, queue.size) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()?.index ?: -1
+            info.totalItemsCount > 0 && last >= info.totalItemsCount - 3 && listState.canScrollBackward
+        }.distinctUntilChanged().collect { atEnd -> if (atEnd) currentNearEnd?.invoke() }
+    }
+    val playingHighlight = if (LocalPlayerInkDark.current) Color.White else Color.Black
 
     Column(modifier.fillMaxWidth()) {
         if (showTitle) {
@@ -375,51 +405,29 @@ internal fun InlineQueue(
                     PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = bottomInset)
                 },
             ) {
-                if (tracks.history.isNotEmpty()) {
-                    item(key = "header-history") {
-                        QueueHeading(
-                            title = stringResource(Res.string.previously_played),
-                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                        )
-                    }
-                    items(tracks.history, key = { it.key }) { track ->
-                        InlineQueueRow(
-                            song = track.song,
-                            isCurrent = false,
-                            onClick = { onJumpTo(track.timelineIndex) },
-                            onRemove = { onRemove(track.timelineIndex) },
-                            locked = controlsLocked,
-                            swipeToRemove = swipeRows,
-                            // Dimmed: already played.
-                            modifier = queueMotion().alpha(0.6f),
-                        )
-                    }
-                }
-                if (nowPlaying != null && showNowPlaying) {
-                    item(key = "header-now-playing") {
-                        QueueHeading(
-                            title = stringResource(Res.string.now_playing),
-                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
-                        )
-                    }
-                    item(key = nowPlaying.key) {
-                        InlineQueueRow(
-                            song = nowPlaying.song,
-                            isCurrent = true,
-                            onClick = { onJumpTo(nowPlaying.timelineIndex) },
-                            onRemove = { onRemove(nowPlaying.timelineIndex) },
-                            locked = controlsLocked,
-                            swipeToRemove = swipeRows,
-                            modifier = queueMotion(),
-                        )
-                    }
-                }
+                // What has played and what is playing: one list, with no
+                // headings. The played songs are dimmed; the playing one has
+                // the moving bars on its cover and a band behind it, and a tap
+                // on it brings it back to the top of the list.
+                queueSection(
+                    rows = if (showNowPlaying) tracks[QueueSection.PLAYED] else tracks.history,
+                    section = QueueSection.PLAYED,
+                    drag = drag,
+                    locked = controlsLocked,
+                    swipeRows = swipeRows,
+                    onJumpTo = onJumpTo,
+                    onRemove = onRemove,
+                    currentKey = nowPlaying?.key,
+                    isPlaying = isPlaying,
+                    highlight = playingHighlight,
+                    onCurrentClick = { recenterScope.launch { listState.animateScrollToItem(currentAnchor) } },
+                )
                 if (tracks.user.isNotEmpty()) {
                     item(key = "header-user-queue") {
                         QueueHeading(
                             title = stringResource(Res.string.next_in_queue),
                             modifier = Modifier
-                                .padding(top = if (showNowPlaying) 16.dp else 12.dp, bottom = 6.dp)
+                                .padding(top = 12.dp, bottom = 6.dp)
                                 .then(queueMotion()),
                         ) {
                             QueueClearButton(MaterialTheme.typography.labelLarge, controlsLocked, onClear)
@@ -428,18 +436,8 @@ internal fun InlineQueue(
                     queueSection(tracks.user, QueueSection.USER, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
                 }
                 if (tracks.context.isNotEmpty()) {
-                    item(key = "header-context") {
-                        QueueHeading(
-                            title = if (contextTitle != null) {
-                                stringResource(Res.string.next_from, contextTitle)
-                            } else {
-                                stringResource(Res.string.queue)
-                            },
-                            modifier = Modifier
-                                .padding(top = if (showNowPlaying || tracks.user.isNotEmpty()) 16.dp else 12.dp, bottom = 6.dp)
-                                .then(queueMotion()),
-                        )
-                    }
+                    // No "Next from" line: the album or playlist runs on from
+                    // the playing song.
                     queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
                 }
                 if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
@@ -489,8 +487,16 @@ private fun LazyListScope.queueSection(
     swipeRows: Boolean,
     onJumpTo: (Int) -> Unit,
     onRemove: (Int) -> Unit,
+    /** The playing song's row, in a list of played songs. */
+    currentKey: String? = null,
+    isPlaying: Boolean = false,
+    highlight: Color = Color.Black,
+    onCurrentClick: () -> Unit = {},
 ) {
     items(rows, key = { it.key }) { track ->
+        val current = track.key == currentKey
+        // Before the playing song in the played list: already played.
+        val played = section == QueueSection.PLAYED && !current
         val held = drag.held?.key == track.key
         if (held) {
             // Scrolled far enough to be disposed, the row takes its gesture
@@ -499,8 +505,9 @@ private fun LazyListScope.queueSection(
         }
         InlineQueueRow(
             song = track.song,
-            isCurrent = false,
-            onClick = { onJumpTo(track.timelineIndex) },
+            isCurrent = current,
+            isPlaying = isPlaying,
+            onClick = if (current) onCurrentClick else ({ onJumpTo(track.timelineIndex) }),
             onRemove = { onRemove(track.timelineIndex) },
             locked = locked,
             draggable = !locked,
@@ -508,7 +515,12 @@ private fun LazyListScope.queueSection(
             onDragStart = { drag.start(track.key, section) },
             onDrag = drag::drag,
             onDragEnd = { drag.end(track.key) },
-            modifier = if (held) Modifier.alpha(0f) else queueMotion(),
+            modifier = when {
+                held -> Modifier.alpha(0f)
+                played -> queueMotion().alpha(0.6f)
+                current -> queueMotion().playingBand(highlight)
+                else -> queueMotion()
+            },
         )
     }
 }
@@ -808,6 +820,8 @@ private class QueueDrag(private val listState: LazyListState) {
 private fun InlineQueueRow(
     song: Song,
     isCurrent: Boolean,
+    /** For the playing song: the music is moving, so the bars on its cover move. */
+    isPlaying: Boolean = false,
     onClick: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
@@ -867,16 +881,32 @@ private fun InlineQueueRow(
             )
             Spacer(Modifier.width(4.dp))
         }
-        AsyncImage(
-            model = rememberRemoteArtworkUrl(song),
-            contentDescription = null,
-            modifier = Modifier
-                .trackArtSize(44.dp, song.isVideo)
-                .clip(RoundedCornerShape(6.dp))
-                .thumbnailBorder(RoundedCornerShape(6.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
+        Box(contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = rememberRemoteArtworkUrl(song),
+                contentDescription = null,
+                modifier = Modifier
+                    .trackArtSize(44.dp, song.isVideo)
+                    .clip(RoundedCornerShape(6.dp))
+                    .thumbnailBorder(RoundedCornerShape(6.dp))
+                    .background(Color.White.copy(alpha = 0.08f)),
                 contentScale = com.music.bitchord.ui.components.thumbnailContentScale(),
-        )
+            )
+            if (isCurrent) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PlayingBars(
+                        playing = isPlaying,
+                        contentDescription = stringResource(Res.string.now_playing),
+                    )
+                }
+            }
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
@@ -891,15 +921,6 @@ private fun InlineQueueRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
-        if (isCurrent) {
-            Icon(
-                Icons.Rounded.GraphicEq,
-                contentDescription = stringResource(Res.string.now_playing),
-                tint = PlayerInk,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(10.dp))
         }
         if (swipeToRemove) {
             // The swipe removes the row, so the end of the row is the handle's.
@@ -921,6 +942,65 @@ private fun InlineQueueRow(
             }
         }
     }
+    }
+}
+
+/**
+ * The band behind the playing song's row: the backdrop half as bright under
+ * light text, or half way to white under dark text. Runs past the list's
+ * side margins, to the edges of the screen.
+ */
+private fun Modifier.playingBand(color: Color): Modifier = drawBehind {
+    val bleed = PLAYER_GUTTER.toPx()
+    drawRect(
+        color = color.copy(alpha = 0.5f),
+        topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
+        size = androidx.compose.ui.geometry.Size(size.width + bleed * 2, size.height),
+    )
+}
+
+/**
+ * Three bars that rise and fall over the playing song's cover, as YouTube
+ * Music has them. Still, at a low height, while the music is paused.
+ */
+@Composable
+private fun PlayingBars(playing: Boolean, contentDescription: String) {
+    val transition = rememberInfiniteTransition(label = "playingBars")
+    val phases = listOf(0, 180, 360).map { delayMs ->
+        transition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 420, delayMillis = delayMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "playingBar",
+        )
+    }
+    Row(
+        modifier = Modifier
+            .size(18.dp)
+            .semantics { this.contentDescription = contentDescription },
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        for (phase in phases) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .drawBehind {
+                        val share = if (playing) phase.value else 0.3f
+                        val h = size.height * share
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - h),
+                            size = androidx.compose.ui.geometry.Size(size.width, h),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.width / 2),
+                        )
+                    },
+            )
+        }
     }
 }
 
