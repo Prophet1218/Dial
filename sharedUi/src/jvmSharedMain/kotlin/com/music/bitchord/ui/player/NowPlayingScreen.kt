@@ -3596,6 +3596,7 @@ fun NowPlayingScreen(
                     onQueueDragActiveChange = onQueueDragActiveChange,
                     onLoadMoreQueue = onLoadMoreQueue,
                     landscape = landscapeLayout,
+                    statusBarHidden = statusBarAway,
                     onClearQueue = onClearQueue,
                     onOpenMenu = onOpenMenu,
                     onOpenAlbum = onOpenAlbum,

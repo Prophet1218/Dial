@@ -306,6 +306,8 @@ internal fun YtMusicPlayer(
     modifier: Modifier = Modifier,
     /** A landscape window: the cover and controls on the left, the queue on the right. */
     landscape: Boolean = false,
+    /** The status bar is hidden: the landscape layout takes its room. */
+    statusBarHidden: Boolean = false,
 ) {
     if (landscape) {
         YtMusicLandscape(
@@ -330,7 +332,7 @@ internal fun YtMusicPlayer(
             onOpenArtist = onOpenArtist, onOpenCaption = onOpenCaption, onOpenOutput = onOpenOutput,
             onListenTogether = onListenTogether, onOpenListenTogetherMembers = onOpenListenTogetherMembers,
             backdrop = backdrop, scrubber = scrubber, lyricStrip = lyricStrip, lyricsPane = lyricsPane,
-            modifier = modifier,
+            modifier = modifier, statusBarHidden = statusBarHidden,
         )
         return
     }
@@ -834,8 +836,12 @@ private fun YtMusicLandscape(
     lyricStrip: (@Composable () -> Unit)?,
     lyricsPane: @Composable () -> Unit,
     modifier: Modifier,
+    statusBarHidden: Boolean,
 ) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // With the status bar hidden, the top bar and the queue's header go up
+    // into its room.
+    val topInset = if (statusBarHidden) 0.dp else statusBarTop
     // The queue is always up on the right here: it is not a place that Back
     // has to leave first.
     LaunchedEffect(Unit) { onQueueOpenChange(false) }
@@ -860,11 +866,25 @@ private fun YtMusicLandscape(
         }
         Row(Modifier.fillMaxSize()) {
             // ---- Left: the cover and the controls ----
+            // The cover fills this side, behind the controls, and fades out
+            // at its foot and toward the queue. A music video keeps its own
+            // picture in the place between the top bar and the title.
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+            if (!videoMode && !clipShown) {
+                YtSideCover(
+                    art = art,
+                    canvas = canvas,
+                    canvasRendered = canvasRendered,
+                    isPlaying = isPlaying,
+                    onCanvasRenderedChange = onCanvasRenderedChange,
+                    lastCoverHidden = lastCoverHidden,
+                    offset = artOffset,
+                )
+            }
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .padding(top = statusBarTop, bottom = navBottom),
+                    .fillMaxSize()
+                    .padding(top = topInset, bottom = navBottom),
             ) {
                 YtTopBar(
                     caption = caption,
@@ -894,8 +914,8 @@ private fun YtMusicLandscape(
                             },
                         ),
                 ) {
-                    // With the clip behind the player, this place is clear to see it through.
-                    if (!clipShown) {
+                    // Only a music video is drawn here: the cover is behind.
+                    if (!clipShown && videoMode) {
                         YtArtwork(
                             song = song,
                             isPlaying = isPlaying,
@@ -956,6 +976,7 @@ private fun YtMusicLandscape(
                 )
                 Spacer(Modifier.height(6.dp))
             }
+            }
             // ---- Right: the queue, or the lyrics ----
             Box(
                 modifier = Modifier
@@ -963,7 +984,7 @@ private fun YtMusicLandscape(
                     .fillMaxHeight(),
             ) {
                 YtPaneSurface(haze)
-                Column(Modifier.fillMaxSize().padding(top = statusBarTop)) {
+                Column(Modifier.fillMaxSize().padding(top = topInset)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1038,6 +1059,75 @@ private fun YtMusicLandscape(
             }
         }
     }
+    }
+}
+
+/**
+ * The cover filling the left side of the landscape layout, behind its
+ * controls: cropped to fill, faded out over its lower half so the title and
+ * the controls stand on the backdrop, and toward the queue's side. A clip
+ * that plays in the cover plays here, under the same fades.
+ */
+@Composable
+private fun YtSideCover(
+    art: PlayerArtwork,
+    canvas: CanvasArtwork?,
+    canvasRendered: Boolean,
+    isPlaying: Boolean,
+    onCanvasRenderedChange: (Boolean) -> Unit,
+    lastCoverHidden: () -> Boolean,
+    offset: () -> Float,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color.Black,
+                        0.38f to Color.Black,
+                        0.92f to Color.Transparent,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0.78f to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
+        Box(Modifier.fillMaxSize().graphicsLayer { translationX = offset() }) {
+            AsyncImage(
+                model = art.request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onState = art::onState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithContent { if (art.loaded || !canvasRendered) drawContent() },
+            )
+            OutgoingArtwork(art, Modifier.fillMaxSize(), lastCoverHidden = lastCoverHidden)
+            canvas?.let { clip ->
+                CanvasArtworkPlayer(
+                    canvas = clip,
+                    isPlaying = isPlaying,
+                    onRenderedChanged = onCanvasRenderedChange,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        // Under the top bar's buttons.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.28f), Color.Transparent))),
+        )
     }
 }
 
