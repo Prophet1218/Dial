@@ -1803,6 +1803,36 @@ private fun rememberSlowLoading(loading: Boolean): Boolean {
     return slow && loading
 }
 
+/**
+ * Whether the play button shows "playing". Between two songs the player is
+ * not playing for a moment, and the button turned to play and back. So a
+ * stop the listener did not ask for (with [tappedAt]) is shown only once it
+ * has lasted [STEADY_HOLD_MS], and not at all while the next song loads; a
+ * tap on the button shows its own change at once.
+ */
+@Composable
+private fun rememberSteadyPlaying(isPlaying: Boolean, isLoading: Boolean, tappedAt: LongArray): Boolean {
+    var shown by remember { mutableStateOf(isPlaying) }
+    LaunchedEffect(isPlaying, isLoading) {
+        when {
+            isPlaying -> shown = true
+            System.currentTimeMillis() - tappedAt[0] < TAP_WINDOW_MS -> shown = false
+            isLoading -> Unit
+            else -> {
+                delay(STEADY_HOLD_MS)
+                shown = false
+            }
+        }
+    }
+    return shown
+}
+
+/** How soon after a tap on the button a stop is the listener's own. */
+private const val TAP_WINDOW_MS = 1_500L
+
+/** How long a stop nobody asked for lasts before the button shows it. */
+private const val STEADY_HOLD_MS = 700L
+
 /** How long a load goes on before the play button shows its spinner. */
 private const val YT_SLOW_LOAD_MS = 700L
 
@@ -2315,6 +2345,10 @@ private fun YtTransport(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    // Play or pause as the music is, held through the moment between two
+    // songs: see [rememberSteadyPlaying].
+    val tappedAt = remember { longArrayOf(0L) }
+    val shownPlaying = rememberSteadyPlaying(isPlaying, isLoading, tappedAt)
     val ink = accent
     // In the app's style: on glass or frost the play button is a glass or
     // frosted circle with a wash of the accent, and its glyph is in the ink;
@@ -2359,7 +2393,8 @@ private fun YtTransport(
                     },
                 )
                 .ytClick(enabled = !isLoading) {
-                    haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                    haptics.play(if (shownPlaying) Haptic.Pause else Haptic.Resume)
+                    tappedAt[0] = System.currentTimeMillis()
                     onPlayPause()
                 },
             contentAlignment = Alignment.Center,
@@ -2385,14 +2420,14 @@ private fun YtTransport(
                         // Two copies, crossfaded on the stand-down: the glyph in the
                         // circle's contrast, and the glyph in the ink, a size larger.
                         PlayPauseGlyph(
-                            isPlaying = isPlaying,
+                            isPlaying = shownPlaying,
                             tint = onInk,
                             contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
                             modifier = Modifier.size(38.dp).graphicsLayer { alpha = 1f - compact() },
                         )
                         // Stood down, the glyph is in the plain ink, as the skip glyphs are.
                         PlayPauseGlyph(
-                            isPlaying = isPlaying,
+                            isPlaying = shownPlaying,
                             tint = PlayerInk,
                             contentDescription = null,
                             modifier = Modifier.size(46.dp).graphicsLayer { alpha = compact() },
@@ -2466,6 +2501,8 @@ private fun YtMiniHeader(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    val tappedAt = remember { longArrayOf(0L) }
+    val shownPlaying = rememberSteadyPlaying(isPlaying, isLoading, tappedAt)
     Row(
         modifier = modifier
             .fillMaxSize()
@@ -2517,13 +2554,14 @@ private fun YtMiniHeader(
                         .size(44.dp)
                         .clip(CircleShape)
                         .ytClick {
-                            haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                            haptics.play(if (shownPlaying) Haptic.Pause else Haptic.Resume)
+                            tappedAt[0] = System.currentTimeMillis()
                             onPlayPause()
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     PlayPauseGlyph(
-                        isPlaying = isPlaying,
+                        isPlaying = shownPlaying,
                         tint = PlayerInk,
                         contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
                         modifier = Modifier.size(30.dp),
