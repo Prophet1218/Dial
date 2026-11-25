@@ -842,6 +842,8 @@ private fun TextureView.applyContentTransform(
     clipAspect: Float,
     contentMode: CanvasContentMode,
     alignPortraitTop: Boolean,
+    /** Black bars in the picture itself, cropped off as well when it covers. */
+    bars: VideoBars.Insets = VideoBars.NONE,
 ): Boolean {
     val bounds = IntSize(width, height)
     if (bounds.width <= 0 || bounds.height <= 0 || !clipAspect.isFinite() || clipAspect <= 0f) {
@@ -849,6 +851,27 @@ private fun TextureView.applyContentTransform(
         return false
     }
     val viewAspect = bounds.width.toFloat() / bounds.height
+    if (contentMode == CanvasContentMode.CROP && !bars.isNone) {
+        // The picture without its bars covers the view: the whole frame is
+        // made as much larger, and its bars fall outside the view.
+        val keepW = (1f - bars.left - bars.right).coerceIn(0.4f, 1f)
+        val keepH = (1f - bars.top - bars.bottom).coerceIn(0.4f, 1f)
+        val kept = clipAspect * keepW / keepH
+        val w = bounds.width.toFloat()
+        val h = bounds.height.toFloat()
+        val (frameW, frameH) = if (kept > viewAspect) {
+            (h / keepH) * clipAspect to h / keepH
+        } else {
+            w / keepW to (w / keepW) / clipAspect
+        }
+        val x0 = w / 2f - frameW * (bars.left + 1f - bars.right) / 2f
+        val y0 = h / 2f - frameH * (bars.top + 1f - bars.bottom) / 2f
+        setTransform(Matrix().apply {
+            setScale(frameW / w, frameH / h)
+            postTranslate(x0, y0)
+        })
+        return true
+    }
     val pivotX = bounds.width / 2f
     val pivotY = if (alignPortraitTop && contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect < 1f) {
         0f
@@ -932,6 +955,7 @@ private class AppliedLook {
     private var aspect = Float.NaN
     private var mode: CanvasContentMode? = null
     private var alignTop = false
+    private var cropBars = VideoBars.NONE
     private var width = -1
     private var height = -1
 
@@ -945,10 +969,12 @@ private class AppliedLook {
         alignPortraitTop: Boolean,
         viewWidth: Int,
         viewHeight: Int,
+        bars: VideoBars.Insets = VideoBars.NONE,
     ): Boolean {
         if (clipAspect == aspect && contentMode == mode && alignPortraitTop == alignTop &&
-            viewWidth == width && viewHeight == height
+            viewWidth == width && viewHeight == height && bars == cropBars
         ) return false
+        cropBars = bars
         aspect = clipAspect
         mode = contentMode
         alignTop = alignPortraitTop
@@ -1148,6 +1174,16 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     val engineAspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
     val playing by MusicVideoEngine.playing.collectAsStateWithLifecycle()
     val rendered = textureView != null && frameOn === textureView && shownId == videoId
+    // Black bars in the video's own picture are cropped off too, moving in
+    // over a moment once they are found.
+    val engineBars by MusicVideoEngine.bars.collectAsStateWithLifecycle()
+    val targetBars = if (shownId == videoId) engineBars else VideoBars.NONE
+    val barLeft by animateFloatAsState(targetBars.left, tween(600), label = "canvasBarLeft")
+    val barTop by animateFloatAsState(targetBars.top, tween(600), label = "canvasBarTop")
+    val barRight by animateFloatAsState(targetBars.right, tween(600), label = "canvasBarRight")
+    val barBottom by animateFloatAsState(targetBars.bottom, tween(600), label = "canvasBarBottom")
+    val bars = VideoBars.Insets(barLeft, barTop, barRight, barBottom)
+    val currentBars by rememberUpdatedState(bars)
     // Unknown until this video's first frame is up: the engine's aspect is
     // the last video's until then.
     val clipAspect = if (rendered) engineAspect else 0f
@@ -1293,7 +1329,7 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
                 addOnLayoutChangeListener { v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                     if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
                         (v as TextureView).applyContentTransform(
-                            MusicVideoEngine.aspect.value, CanvasContentMode.CROP, false,
+                            MusicVideoEngine.aspect.value, CanvasContentMode.CROP, false, currentBars,
                         )
                     }
                 }
@@ -1312,8 +1348,8 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
             view.alpha = alpha * spec.presentationAlpha()
             // Always cropped to cover: the video is the whole screen's
             // backdrop, or a podcast episode's picture in the cover's place.
-            if (frame.applied.transformDiffers(engineAspect, CanvasContentMode.CROP, false, view.width, view.height)) {
-                view.applyContentTransform(engineAspect, CanvasContentMode.CROP, false)
+            if (frame.applied.transformDiffers(engineAspect, CanvasContentMode.CROP, false, view.width, view.height, bars)) {
+                view.applyContentTransform(engineAspect, CanvasContentMode.CROP, false, bars)
             }
             frame.wipe = wipe.value
             // The banner's dissolve into the backdrop, for an episode's picture

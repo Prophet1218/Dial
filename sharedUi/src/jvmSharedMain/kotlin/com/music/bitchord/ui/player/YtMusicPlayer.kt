@@ -842,9 +842,17 @@ private fun YtMusicLandscape(
     // The queue is always up on the right here: it is not a place that Back
     // has to leave first.
     LaunchedEffect(Unit) { onQueueOpenChange(false) }
-    // The clip behind the player, or the cover: the cover first.
-    var showClip by remember(song.videoId) { mutableStateOf(false) }
-    val clipShown = showClip && backdropClip != null
+    // A music video or a clip always plays behind the whole player here. A
+    // tap on its place takes the controls and the queue away, so that only
+    // the picture shows, and a tap anywhere brings them back.
+    val clipShown = backdropClip != null
+    var bare by remember(song.videoId) { mutableStateOf(false) }
+    LaunchedEffect(clipShown) { if (!clipShown) bare = false }
+    val chrome by animateFloatAsState(
+        targetValue = if (bare) 0f else 1f,
+        animationSpec = tween(320),
+        label = "ytLandscapeChrome",
+    )
     val counts by rememberYtCounts(song)
     val haptics = rememberHaptics()
 
@@ -854,7 +862,12 @@ private fun YtMusicLandscape(
             backdrop(Modifier.fillMaxSize())
             if (clipShown) {
                 backdropClip?.invoke(Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = chrome }
+                        .background(Color.Black.copy(alpha = 0.35f)),
+                )
             }
             // The cover on the left half, here so that the blur behind the
             // controls can see it.
@@ -872,7 +885,7 @@ private fun YtMusicLandscape(
                 }
             }
         }
-        Row(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize().graphicsLayer { alpha = chrome }) {
             // ---- Left: the cover and the controls ----
             // The cover fills this side, behind the controls, and fades out
             // at its foot and toward the queue. A music video keeps its own
@@ -908,7 +921,7 @@ private fun YtMusicLandscape(
                                     indication = null,
                                 ) {
                                     haptics.play(Haptic.Tap)
-                                    showClip = !showClip
+                                    bare = true
                                 }
                             } else {
                                 Modifier
@@ -1059,6 +1072,20 @@ private fun YtMusicLandscape(
                 }
             }
         }
+        // Only the picture: a tap anywhere brings the player back.
+        if (bare) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        haptics.play(Haptic.Tap)
+                        bare = false
+                    },
+            )
+        }
     }
     }
 }
@@ -1189,7 +1216,16 @@ private fun BoxScope.YtPaneSurface(haze: HazeState) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val inkDark = LocalPlayerInkDark.current
     val ground = if (inkDark) Color.White else Color(0xFF121212)
-    val base = Modifier.matchParentSize()
+    // Larger than the pane by a margin at the top, the bottom and the right,
+    // so the glass's rim on those sides is off the screen: only its edge
+    // toward the controls shows.
+    val base = Modifier.matchParentSize().layout { measurable, constraints ->
+        val extra = 24.dp.roundToPx()
+        val placeable = measurable.measure(
+            Constraints.fixed(constraints.maxWidth + extra, constraints.maxHeight + extra * 2),
+        )
+        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -extra) }
+    }
     when {
         reduceDynamicBlur || (glass == null && !renderEffectBlurSupported) ->
             Box(base.background(ground.copy(alpha = 0.9f)))

@@ -720,24 +720,35 @@ object MusicVideoEngine {
         barsJob = scope.launch {
             var found: VideoBars.Insets? = null
             var samples = 0
+            // All the frames are read before anything is cropped: once the
+            // bars are cropped off the view, they cannot be seen on it.
             while (isActive && loadedId == id && samples < VideoBars.SAMPLES) {
                 delay(VideoBars.EVERY_MS)
                 val exo = player ?: return@launch
                 val view = _frameOn.value ?: continue
                 if (!exo.isPlaying || _shownVideoId.value != id) continue
+                if (view.width <= 0 || view.height <= 0) continue
                 val bitmap = runCatching { view.getBitmap(VideoBars.SIZE, VideoBars.SIZE) }.getOrNull() ?: continue
                 val pixels = IntArray(VideoBars.SIZE * VideoBars.SIZE)
                 bitmap.getPixels(pixels, 0, VideoBars.SIZE, 0, 0, VideoBars.SIZE, VideoBars.SIZE)
                 bitmap.recycle()
-                val sample = VideoBars.measure(pixels, VideoBars.SIZE, VideoBars.SIZE) ?: continue
+                val seen = VideoBars.measure(pixels, VideoBars.SIZE, VideoBars.SIZE) ?: continue
+                // The read-back frame is the view as drawn, with its crop:
+                // take the bars back to parts of the video's own frame.
+                val m = FloatArray(9).also { view.getTransform(null).getValues(it) }
+                val sample = VideoBars.inFrame(
+                    seen,
+                    scaleX = m[android.graphics.Matrix.MSCALE_X],
+                    scaleY = m[android.graphics.Matrix.MSCALE_Y],
+                    moveX = m[android.graphics.Matrix.MTRANS_X] / view.width,
+                    moveY = m[android.graphics.Matrix.MTRANS_Y] / view.height,
+                )
                 samples++
                 found = found?.min(sample) ?: sample
-                // Two frames that agree are enough to crop; later ones can
-                // only make a bar smaller.
-                if (samples >= 2 && loadedId == id) _bars.value = found
             }
             if (loadedId == id && found != null && samples >= VideoBars.SAMPLES) {
                 knownBars[id] = found
+                _bars.value = found
                 if (!found.isNone) TrackLog.d(TAG, "video: black bars in the picture, cropped off: $found", about = id)
             }
         }

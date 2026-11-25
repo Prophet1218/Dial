@@ -80,6 +80,27 @@ internal object VideoBars {
     }
 
     /**
+     * Bars [seen] on a view that draws the frame scaled by [scaleX], [scaleY]
+     * and moved by [moveX], [moveY] (as parts of the view's size), taken back
+     * to parts of the frame itself. A side whose bar is not seen, being cut
+     * off by the view, counts as none.
+     */
+    fun inFrame(seen: Insets, scaleX: Float, scaleY: Float, moveX: Float, moveY: Float): Insets {
+        if (scaleX <= 0f || scaleY <= 0f) return NONE
+        fun near(bar: Float, scale: Float, move: Float) =
+            if (bar <= 0f) 0f else ((bar - move) / scale).coerceIn(0f, MAX_BAR)
+        fun far(bar: Float, scale: Float, move: Float) =
+            if (bar <= 0f) 0f else (1f - (1f - bar - move) / scale).coerceIn(0f, MAX_BAR)
+        fun keep(f: Float) = if (f < MIN_BAR) 0f else f
+        return Insets(
+            left = keep(near(seen.left, scaleX, moveX)),
+            top = keep(near(seen.top, scaleY, moveY)),
+            right = keep(far(seen.right, scaleX, moveX)),
+            bottom = keep(far(seen.bottom, scaleY, moveY)),
+        )
+    }
+
+    /**
      * A bar of [lines] out of [of]. Half a line more, for the blurred line
      * where the bar meets the picture when the frame is scaled down.
      */

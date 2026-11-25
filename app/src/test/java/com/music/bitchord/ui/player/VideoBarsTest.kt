@@ -57,6 +57,20 @@ class VideoBarsTest {
     }
 
     @Test
+    fun barsSeenOnACroppedViewAreTakenBackToTheFrame() {
+        // A 16:9 frame covering a taller view: twice as wide, moved left by half.
+        val seen = VideoBars.Insets(0f, 0.2f, 0f, 0.2f)
+        val bars = VideoBars.inFrame(seen, scaleX = 2f, scaleY = 1f, moveX = -0.5f, moveY = 0f)
+        assertEquals(0.2f, bars.top, 0.0001f)
+        assertEquals(0.2f, bars.bottom, 0.0001f)
+        assertEquals(0f, bars.left, 0f)
+        // Made taller instead: a bar seen at 10% of the view, with a sixth of the frame cut off at each end.
+        val tall = VideoBars.inFrame(VideoBars.Insets(0f, 0.1f, 0f, 0.1f), 1f, 1.5f, 0f, -0.25f)
+        assertEquals(0.2333f, tall.top, 0.001f)
+        assertEquals(0.2333f, tall.bottom, 0.001f)
+    }
+
+    @Test
     fun smallestBarOfEachSideIsKept() {
         val a = VideoBars.Insets(0f, 0.2f, 0f, 0.25f)
         val b = VideoBars.Insets(0.1f, 0.22f, 0f, 0.2f)
