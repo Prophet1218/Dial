@@ -66,10 +66,31 @@ val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
 /** The app style in force: what [liquidGlass] surfaces are made of. */
 @Composable
 fun appStyle(): AppStyle {
+    // Within the full player, the player's own style: see [LocalStyleOverride].
+    LocalStyleOverride.current?.let { return it }
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     return AppStyle.of(liquidGlass, reduceDynamicBlur)
 }
+
+/**
+ * The style the full player wears: the app's, or the listener's own pick for
+ * the player ([AppSettings.playerStyle]).
+ */
+@Composable
+fun playerStyle(): AppStyle {
+    val chosen by AppSettings.playerStyle.collectAsStateWithLifecycle()
+    val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    return chosen.resolve(AppStyle.of(liquidGlass, reduceDynamicBlur), isGlassSupported())
+}
+
+/**
+ * The style [appStyle] answers with below this point, where it is not the
+ * app's: set around the full player to [playerStyle], so every glass, frost
+ * and solid surface in it wears the player's style.
+ */
+val LocalStyleOverride = staticCompositionLocalOf<AppStyle?> { null }
 
 /** Whether the theme in force is the light one. */
 @Composable

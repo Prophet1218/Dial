@@ -916,6 +916,9 @@
     <string name="player_blur_style_subtitle">Albüm kapağının altındaki bulanıklığın stili</string>
     <string name="player_layout">Oynatıcı düzeni</string>
     <string name="player_layout_subtitle">Oynatıcı ekranının düzeni</string>
+    <string name="player_style">Oynatıcı stili</string>
+    <string name="player_style_subtitle">Oynatıcının düğme ve panellerinin görünümü</string>
+    <string name="player_style_follow">Uygulama</string>
 
     <string name="lyrics_debug_logs">Şarkı sözü hata ayıklama günlükleri</string>
 

@@ -7179,6 +7179,8 @@ private fun BitChordApp(
                     playerSheetBackdrop = playerMenuBackdrop
                     onDispose { if (playerSheetBackdrop === playerMenuBackdrop) playerSheetBackdrop = null }
                 }
+                val playerStyleNow = com.music.bitchord.ui.components.playerStyle()
+                val playerGlassOn = playerStyleNow == com.music.bitchord.data.settings.AppStyle.GLASS
                 val playerGlass = remember(playerBackdrop, playerMenuBackdrop) {
                     com.music.bitchord.ui.player.AppPlayerGlass(playerBackdrop, playerMenuBackdrop)
                 }
@@ -7186,9 +7188,12 @@ private fun BitChordApp(
                 Box {
                     CompositionLocalProvider(
                         LocalPlayerDock provides activeDock,
-                        // The player's glass follows the Liquid Glass options,
-                        // as its ⋯ menu below and every other menu do.
-                        com.music.bitchord.ui.player.LocalPlayerGlass provides playerGlass.takeIf { glassSamplesBackdrop },
+                        // The player's glass: the player's own style, which
+                        // is the app's unless one is chosen for the player.
+                        com.music.bitchord.ui.player.LocalPlayerGlass provides playerGlass.takeIf { playerGlassOn },
+                        // Every glass, frost or solid surface in the player
+                        // wears the player's style, not the app's.
+                        com.music.bitchord.ui.components.LocalStyleOverride provides playerStyleNow,
                         com.music.bitchord.ui.player.LocalPlayerSleeveTone provides playerSleeveTone,
                         com.music.bitchord.ui.player.LocalPlayerLightTheme provides
                             (com.music.bitchord.ui.components.LocalAppThemeDark.current == false),
@@ -7205,19 +7210,22 @@ private fun BitChordApp(
                 // bright sleeve. See [playerMenuDark].
                 val playerMenuDark = com.music.bitchord.ui.components.playerMenuDark(
                     appThemeDark = com.music.bitchord.ui.components.LocalAppThemeDark.current != false,
-                    style = com.music.bitchord.ui.components.appStyle(),
+                    style = com.music.bitchord.ui.components.playerStyle(),
                     sleeveBright = playerSleeveTone.bright,
                 )
                 BitChordTheme(darkTheme = playerMenuDark) {
-                    IosMenuPopover(
-                        item = songActions?.takeIf {
-                            menuFromPlayer && songMenuOrigin == null && dialMenuItem == null
-                        },
-                        anchor = MenuNav.songMenuAnchor,
-                        onDismiss = { songActions = null },
-                        backdrop = playerMenuBackdrop.takeIf { glassSamplesBackdrop },
-                    ) { song ->
-                        songMenuBody(song, SongActionsPresentation.Menu)
+                    // In the player's style, as the player is.
+                    CompositionLocalProvider(com.music.bitchord.ui.components.LocalStyleOverride provides playerStyleNow) {
+                        IosMenuPopover(
+                            item = songActions?.takeIf {
+                                menuFromPlayer && songMenuOrigin == null && dialMenuItem == null
+                            },
+                            anchor = MenuNav.songMenuAnchor,
+                            onDismiss = { songActions = null },
+                            backdrop = playerMenuBackdrop.takeIf { playerGlassOn },
+                        ) { song ->
+                            songMenuBody(song, SongActionsPresentation.Menu)
+                        }
                     }
                 }
             }

@@ -943,6 +943,9 @@
     <string name="player_blur_style_subtitle">Styl rozmycia pod okładką albumu</string>
     <string name="player_layout">Układ odtwarzacza</string>
     <string name="player_layout_subtitle">Układ ekranu odtwarzacza</string>
+    <string name="player_style">Styl odtwarzacza</string>
+    <string name="player_style_subtitle">Z czego są zrobione przyciski i panele odtwarzacza</string>
+    <string name="player_style_follow">Aplikacja</string>
 
     <string name="liquid_glass">Płynne szkło</string>
 

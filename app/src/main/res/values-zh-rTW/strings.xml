@@ -885,6 +885,9 @@
     <string name="player_blur_style_subtitle">專輯封面下方模糊效果的樣式</string>
     <string name="player_layout">播放器版面配置</string>
     <string name="player_layout_subtitle">播放器畫面的排列方式</string>
+    <string name="player_style">播放器樣式</string>
+    <string name="player_style_subtitle">播放器按鈕和面板的材質</string>
+    <string name="player_style_follow">跟隨應用程式</string>
 
     <string name="liquid_glass">液態玻璃 (Liquid Glass)</string>
 

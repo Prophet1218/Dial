@@ -906,6 +906,9 @@
     <string name="player_blur_style_subtitle">Le style du flou sous la pochette de l\'album</string>
     <string name="player_layout">Disposition du lecteur</string>
     <string name="player_layout_subtitle">La disposition de l’écran du lecteur</string>
+    <string name="player_style">Style du lecteur</string>
+    <string name="player_style_subtitle">La matière des boutons et panneaux du lecteur</string>
+    <string name="player_style_follow">App</string>
 
     <string name="liquid_glass">Verre liquide</string>
 

@@ -910,6 +910,9 @@
     <string name="player_blur_style_subtitle">O estilo do desfoque abaixo da capa do álbum</string>
     <string name="player_layout">Layout do player</string>
     <string name="player_layout_subtitle">A disposição da tela do player</string>
+    <string name="player_style">Estilo do player</string>
+    <string name="player_style_subtitle">Do que são feitos os botões e painéis do player</string>
+    <string name="player_style_follow">App</string>
 
     <string name="liquid_glass">Vidro Líquido</string>
 

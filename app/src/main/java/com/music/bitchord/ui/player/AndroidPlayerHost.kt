@@ -88,7 +88,21 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val prioritizeSpotifyCanvas get() = AppSettings.prioritizeSpotifyCanvas
         override val animatedArt get() = AppSettings.animatedArt
         override val reduceAnimation get() = AppSettings.reduceAnimation
-        override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
+        // The player's own style where one is chosen for it, else the app's.
+        override val reduceDynamicBlur = combine(
+            AppSettings.liquidGlass,
+            AppSettings.reduceDynamicBlur,
+            AppSettings.playerStyle,
+        ) { glass, reduce, style -> playerReducesBlur(glass, reduce, style) }
+            .stateIn(
+                scope,
+                SharingStarted.Eagerly,
+                playerReducesBlur(
+                    AppSettings.liquidGlass.value,
+                    AppSettings.reduceDynamicBlur.value,
+                    AppSettings.playerStyle.value,
+                ),
+            )
         override val showNerdStats get() = AppSettings.showNerdStats
         override val showListenTogetherButton get() = AppSettings.showListenTogetherButton
         override val smartAnalysis get() = AppSettings.smartAnalysis
@@ -351,3 +365,13 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
         _level.value = read()
     }
 }
+
+/** Whether the player draws solid fills rather than blur, with the app's style and the player's own. */
+private fun playerReducesBlur(
+    liquidGlass: Boolean,
+    reduceDynamicBlur: Boolean,
+    style: com.music.bitchord.data.settings.PlayerStyle,
+): Boolean = style.resolve(
+    com.music.bitchord.data.settings.AppStyle.of(liquidGlass, reduceDynamicBlur),
+    com.music.bitchord.ui.components.isGlassSupported(),
+) == com.music.bitchord.data.settings.AppStyle.SOLID

@@ -933,6 +933,9 @@
     <string name="player_blur_style_subtitle">Стиль размытия под обложкой альбома</string>
     <string name="player_layout">Макет плеера</string>
     <string name="player_layout_subtitle">Расположение элементов на экране плеера</string>
+    <string name="player_style">Стиль плеера</string>
+    <string name="player_style_subtitle">Из чего сделаны кнопки и панели плеера</string>
+    <string name="player_style_follow">Как в приложении</string>
 
     <string name="liquid_glass">Жидкое стекло</string>
 

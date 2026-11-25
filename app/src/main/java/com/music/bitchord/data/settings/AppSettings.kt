@@ -758,6 +758,12 @@ object AppSettings {
      */
     val playerLayout = MutableStateFlow(PlayerLayout.APPLE_MUSIC)
 
+    /**
+     * What the full player's surfaces are made of — see [PlayerStyle].
+     * [PlayerStyle.FOLLOW_APP] by default: the player wears the app's style.
+     */
+    val playerStyle = MutableStateFlow(PlayerStyle.FOLLOW_APP)
+
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
 
@@ -1281,6 +1287,9 @@ object AppSettings {
         playerLayout.value = runCatching {
             PlayerLayout.valueOf(prefs.getString(KEY_PLAYER_LAYOUT, null).orEmpty())
         }.getOrDefault(PlayerLayout.APPLE_MUSIC)
+        playerStyle.value = runCatching {
+            PlayerStyle.valueOf(prefs.getString(KEY_PLAYER_STYLE, null).orEmpty())
+        }.getOrDefault(PlayerStyle.FOLLOW_APP)
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
@@ -2050,6 +2059,11 @@ object AppSettings {
         prefs.edit().putString(KEY_PLAYER_LAYOUT, value.name).apply()
     }
 
+    fun setPlayerStyle(value: PlayerStyle) {
+        playerStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_STYLE, value.name).apply()
+    }
+
     fun setLastPlayerScreen(value: LastPlayerScreen) {
         if (lastPlayerScreen.value == value) return
         lastPlayerScreen.value = value
@@ -2693,6 +2707,7 @@ object AppSettings {
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
     private const val KEY_PLAYER_THEME = "player_theme"
     private const val KEY_PLAYER_LAYOUT = "player_layout"
+    private const val KEY_PLAYER_STYLE = "player_style"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"

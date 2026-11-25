@@ -1074,6 +1074,33 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            // What the player's buttons and panels are made of, apart from
+            // the app: its own pick, or the app's style.
+            val playerStyleTitle = stringResource(R.string.player_style)
+            row(playerStyleTitle, "player", "style", "glass", "frost", "solid", "blur", "liquid", "theme") {
+                val chosenPlayerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = playerStyleTitle,
+                    subtitle = stringResource(R.string.player_style_subtitle),
+                )
+                val playerStyles = com.music.bitchord.data.settings.PlayerStyle.choices(liquidGlassSupported)
+                SegmentedControl(
+                    options = playerStyles.map {
+                        stringResource(
+                            when (it) {
+                                com.music.bitchord.data.settings.PlayerStyle.FOLLOW_APP -> R.string.player_style_follow
+                                com.music.bitchord.data.settings.PlayerStyle.GLASS -> R.string.app_style_glass
+                                com.music.bitchord.data.settings.PlayerStyle.FROST -> R.string.app_style_frost
+                                com.music.bitchord.data.settings.PlayerStyle.SOLID -> R.string.app_style_solid
+                            },
+                        )
+                    },
+                    selectedIndex = playerStyles.indexOf(chosenPlayerStyle).coerceAtLeast(0),
+                    onSelect = { AppSettings.setPlayerStyle(playerStyles[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
             val playerBlurStyleTitle = stringResource(R.string.player_blur_style)
             row(playerBlurStyleTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur", "theme") {
                 SettingsRow(

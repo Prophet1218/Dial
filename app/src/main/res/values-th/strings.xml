@@ -1009,6 +1009,9 @@
     <string name="player_blur_style_subtitle">รูปแบบการเบลอใต้ภาพปกอัลบั้ม</string>
     <string name="player_layout">เค้าโครงโปรแกรมเล่น</string>
     <string name="player_layout_subtitle">การจัดวางหน้าจอโปรแกรมเล่น</string>
+    <string name="player_style">สไตล์โปรแกรมเล่น</string>
+    <string name="player_style_subtitle">วัสดุของปุ่มและแผงในโปรแกรมเล่น</string>
+    <string name="player_style_follow">แอป</string>
 
     <string name="add_addon">Add an addon</string>
 

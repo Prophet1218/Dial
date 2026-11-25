@@ -910,6 +910,9 @@
     <string name="player_blur_style_subtitle">סגנון הטשטוש מתחת לעטיפת האלבום</string>
     <string name="player_layout">פריסת הנגן</string>
     <string name="player_layout_subtitle">סידור מסך הנגן</string>
+    <string name="player_style">סגנון הנגן</string>
+    <string name="player_style_subtitle">ממה עשויים הכפתורים והחלוניות של הנגן</string>
+    <string name="player_style_follow">אפליקציה</string>
 
     <string name="liquid_glass">זכוכית נוזלית</string>
 

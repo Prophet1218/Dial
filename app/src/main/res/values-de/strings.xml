@@ -905,6 +905,9 @@
     <string name="player_blur_style_subtitle">Der Stil der Unschärfe unter dem Albumcover</string>
     <string name="player_layout">Player-Layout</string>
     <string name="player_layout_subtitle">Die Anordnung des Player-Bildschirms</string>
+    <string name="player_style">Player-Stil</string>
+    <string name="player_style_subtitle">Woraus die Schaltflächen und Felder des Players bestehen</string>
+    <string name="player_style_follow">App</string>
 
     <string name="liquid_glass">Flüssiges Glas</string>
 
