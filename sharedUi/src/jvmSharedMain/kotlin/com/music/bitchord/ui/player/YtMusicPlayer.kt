@@ -633,7 +633,7 @@ internal fun YtMusicPlayer(
                     .graphicsLayer {
                         alpha = ((sheet.value - 1.4f) / 0.6f).coerceIn(0f, 1f)
                     }
-                    .ytFrostedBand(haze, accent)
+                    .ytFrostedBand(haze, accent, solid = statusBarTop + YT_MINI_HEADER)
                     .padding(top = statusBarTop),
                 contentAlignment = Alignment.TopCenter,
             ) {
@@ -863,6 +863,21 @@ private fun YtMusicLandscape(
                 backdropClip?.invoke(Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
             }
+            // The cover on the left half, here so that the blur behind the
+            // controls can see it.
+            if (!videoMode && !clipShown) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(0.5f)) {
+                    YtSideCover(
+                        art = art,
+                        canvas = canvas,
+                        canvasRendered = canvasRendered,
+                        isPlaying = isPlaying,
+                        onCanvasRenderedChange = onCanvasRenderedChange,
+                        lastCoverHidden = lastCoverHidden,
+                        offset = artOffset,
+                    )
+                }
+            }
         }
         Row(Modifier.fillMaxSize()) {
             // ---- Left: the cover and the controls ----
@@ -870,17 +885,10 @@ private fun YtMusicLandscape(
             // at its foot and toward the queue. A music video keeps its own
             // picture in the place between the top bar and the title.
             Box(Modifier.weight(1f).fillMaxHeight()) {
-            if (!videoMode && !clipShown) {
-                YtSideCover(
-                    art = art,
-                    canvas = canvas,
-                    canvasRendered = canvasRendered,
-                    isPlaying = isPlaying,
-                    onCanvasRenderedChange = onCanvasRenderedChange,
-                    lastCoverHidden = lastCoverHidden,
-                    offset = artOffset,
-                )
-            }
+            // Behind the title and the controls: the cover blurred, and darker
+            // under light text or lighter under dark text, coming in from
+            // about the middle of the side.
+            YtControlsBackdrop(haze)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1132,6 +1140,52 @@ private fun YtSideCover(
 }
 
 /**
+ * The blur and the wash behind the landscape layout's title and controls,
+ * coming in over the middle of the left side and whole at its foot. Only
+ * the wash where blur is reduced.
+ */
+@OptIn(ExperimentalHazeApi::class)
+@Composable
+private fun YtControlsBackdrop(haze: HazeState) {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val light = LocalPlayerInkDark.current
+    val wash = if (light) Color.White else Color.Black
+    val mask = remember { Brush.verticalGradient(0f to Color.Transparent, 0.32f to Color.Transparent, 0.62f to Color.Black) }
+    if (!reduceDynamicBlur && renderEffectBlurSupported) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .optimizedHazeEffect(
+                    state = haze,
+                    style = HazeStyle(
+                        backgroundColor = Color.Transparent,
+                        tints = emptyList(),
+                        blurRadius = 24.dp,
+                        noiseFactor = 0f,
+                        fallbackTint = HazeTint(Color.Transparent),
+                    ),
+                ) {
+                    inputScale = HazeInputScale.Fixed(0.25f)
+                    canDrawArea = { true }
+                    this.mask = mask
+                },
+        )
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.3f to Color.Transparent,
+                    0.62f to wash.copy(alpha = if (light) 0.34f else 0.38f),
+                    1f to wash.copy(alpha = if (light) 0.46f else 0.52f),
+                ),
+            ),
+    )
+}
+
+/**
  * The right-hand pane of the landscape layout, in the app's style, square
  * and from the top of the screen to its foot.
  */
@@ -1163,19 +1217,34 @@ private fun BoxScope.YtPaneSurface(haze: HazeState) {
  * instead. A plain wash of the same colour where blur is reduced.
  */
 @Composable
-private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier {
+private fun Modifier.ytFrostedBand(
+    haze: HazeState,
+    accent: Color,
+    /** How far down the band stays whole: to the top of the sheet. It fades out below. */
+    solid: Dp,
+): Modifier {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val light = LocalPlayerInkDark.current
     val wash = androidx.compose.ui.graphics.lerp(if (light) Color.White else Color.Black, accent, 0.22f)
     // Its foot fades out over the last part of its height, so there is no
     // hard line where the band ends as it comes in over the queue.
-    val fadeOut = remember { Brush.verticalGradient(0f to Color.Black, 0.62f to Color.Black, 1f to Color.Transparent) }
+    // Whole down to the top of the sheet, so there is no gap above it, and
+    // fading out under the sheet's top, where the sheet covers the fade.
+    val solidPx = with(LocalDensity.current) { solid.toPx() }
+    val fadePx = with(LocalDensity.current) { 40.dp.toPx() }
+    val fadeOut = remember(solidPx, fadePx) {
+        Brush.verticalGradient(
+            colors = listOf(Color.Black, Color.Transparent),
+            startY = solidPx,
+            endY = solidPx + fadePx,
+        )
+    }
     return if (reduceDynamicBlur || !renderEffectBlurSupported) {
         background(
             Brush.verticalGradient(
-                0f to wash.copy(alpha = 0.88f),
-                0.62f to wash.copy(alpha = 0.88f),
-                1f to Color.Transparent,
+                colors = listOf(wash.copy(alpha = 0.88f), Color.Transparent),
+                startY = solidPx,
+                endY = solidPx + fadePx,
             ),
         )
     } else {

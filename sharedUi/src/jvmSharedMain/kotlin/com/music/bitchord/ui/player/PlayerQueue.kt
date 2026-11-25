@@ -56,6 +56,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -165,6 +166,34 @@ internal fun Modifier.fadingEdges(top: Boolean = true, topFade: Dp = 28.dp): Mod
             ),
             blendMode = BlendMode.DstIn,
         )
+    }
+
+/**
+ * The top of the YT Music queue: nothing at all is drawn in the room above
+ * the first row ([room]), so the song before the playing one does not show
+ * there. Once the list is scrolled ([soft] going to 1), rows fade out over
+ * [fade] as they reach that room, rather than ending on a line.
+ */
+private fun Modifier.queueTopMask(room: Dp, fade: Dp, soft: () -> Float): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val top = room.toPx()
+        val end = top + fade.toPx()
+        val s = soft().coerceIn(0f, 1f)
+        drawRect(Color.Transparent, size = androidx.compose.ui.geometry.Size(size.width, top), blendMode = BlendMode.Clear)
+        if (s > 0f) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Black.copy(alpha = 1f - s), Color.Black),
+                    startY = top,
+                    endY = end,
+                ),
+                topLeft = androidx.compose.ui.geometry.Offset(0f, top),
+                size = androidx.compose.ui.geometry.Size(size.width, end - top),
+                blendMode = BlendMode.DstIn,
+            )
+        }
     }
 
 /** One track in [InlineQueue], and where it sits in the player's timeline. */
@@ -374,6 +403,18 @@ internal fun InlineQueue(
     val currentNearEnd by rememberUpdatedState(onNearEnd)
     // The playing song's row is lit in the song's accent, as YouTube Music lights it.
     val playingAccent = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    // At rest with the playing song at the top, nothing fades: the song sits
+    // just below the room at the top. Scrolled, the rows fade there.
+    val atRest by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == currentAnchor && listState.firstVisibleItemScrollOffset == 0
+        }
+    }
+    val topSoft by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (atRest) 0f else 1f,
+        animationSpec = tween(150),
+        label = "queueTopSoft",
+    )
     LaunchedEffect(listState, queue.size) {
         snapshotFlow {
             val info = listState.layoutInfo
@@ -404,7 +445,14 @@ internal fun InlineQueue(
             modifier = Modifier
                 .fillMaxWidth()
                 .bleedHorizontally(PLAYER_GUTTER)
-                .fadingEdges(top = fadeTop, topFade = shortTopFade ?: 28.dp),
+                .fadingEdges(top = fadeTop && shortTopFade == null)
+                .then(
+                    if (shortTopFade != null) {
+                        Modifier.queueTopMask(room = shortTopFade, fade = shortTopFade) { topSoft }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             LazyColumn(
                 state = listState,
