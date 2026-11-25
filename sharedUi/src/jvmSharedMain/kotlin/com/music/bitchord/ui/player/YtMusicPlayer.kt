@@ -419,6 +419,14 @@ internal fun YtMusicPlayer(
         // The counts on the chips. Asked for a moment after the song settles,
         // and shown at once when they were read before.
         val counts by rememberYtCounts(song)
+        // The dim on a clip and the blur behind the controls come in as the
+        // clip does, and go out when it goes: not on and off in one frame.
+        val clipDim = animateFloatAsState(
+            targetValue = if (backdropClip != null && canvasRendered) 1f else 0f,
+            animationSpec = tween(520),
+            label = "ytClipDim",
+        )
+        val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
         CompositionLocalProvider(LocalYtHaze provides haze) {
         Box(
@@ -431,7 +439,14 @@ internal fun YtMusicPlayer(
                 .then(backdropSource),
         ) {
             backdrop(Modifier.fillMaxSize())
-            if (banner) {
+            // Faded in and out: a song with a music video in the cover's
+            // place has no banner, and the one after it has.
+            AnimatedVisibility(
+                visible = banner,
+                enter = fadeIn(tween(320)),
+                exit = fadeOut(tween(320)),
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 YtBanner(
                     art = art,
                     // The clip behind the whole player plays the clip: not here too.
@@ -443,22 +458,25 @@ internal fun YtMusicPlayer(
                     foot = { artFoot.floatValue + YT_BANNER_UNDER_TITLE.toPx() },
                 )
             }
-            if (backdropClip != null) {
-                backdropClip(Modifier.fillMaxSize())
-                // Darker to the foot, where the title and the controls are read.
+            if (backdropClip != null) backdropClip(Modifier.fillMaxSize())
+            // Darker to the foot, where the title and the controls are read.
+            if (clipDimOn) {
                 Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.28f),
-                            0.4f to Color.Black.copy(alpha = 0.12f),
-                            1f to Color.Black.copy(alpha = 0.62f),
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = clipDim.value }
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.28f),
+                                0.4f to Color.Black.copy(alpha = 0.12f),
+                                1f to Color.Black.copy(alpha = 0.62f),
+                            ),
                         ),
-                    ),
                 )
             }
         }
         // Over a clip, the blur behind the controls, as the Apple Music layout has.
-        if (backdropClip != null) YtControlsBlur(haze = haze, top = { artFoot.floatValue })
+        if (clipDimOn) YtControlsBlur(haze = haze, top = { artFoot.floatValue }, shown = { clipDim.value })
 
         // The foot of the main column: the top of the sheet, down to the half
         // rest. With the controls stood down the sheet goes off the foot of the
@@ -545,21 +563,28 @@ internal fun YtMusicPlayer(
                 ) {
                     // Empty under a full-bleed cover or a clip: the picture is
                     // behind the player then, and this place takes the swipes.
-                    if (artInPlace) YtArtwork(
-                        song = song,
-                        isPlaying = isPlaying,
-                        art = art,
-                        // A clip under a sheet that covers it is work nobody sees.
-                        canvas = canvas.takeIf { mainShown },
-                        canvasRendered = canvasRendered,
-                        onCanvasRenderedChange = onCanvasRenderedChange,
-                        videoMode = videoMode && mainShown,
-                        videoRendered = videoRendered,
-                        onVideoRenderedChange = onVideoRenderedChange,
-                        onVideoFullscreen = onVideoFullscreen,
-                        lastCoverHidden = lastCoverHidden,
-                        offset = artOffset,
-                    )
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = artInPlace,
+                        enter = fadeIn(tween(320)),
+                        exit = fadeOut(tween(320)),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        YtArtwork(
+                            song = song,
+                            isPlaying = isPlaying,
+                            art = art,
+                            // A clip under a sheet that covers it is work nobody sees.
+                            canvas = canvas.takeIf { mainShown },
+                            canvasRendered = canvasRendered,
+                            onCanvasRenderedChange = onCanvasRenderedChange,
+                            videoMode = videoMode && mainShown,
+                            videoRendered = videoRendered,
+                            onVideoRenderedChange = onVideoRenderedChange,
+                            onVideoFullscreen = onVideoFullscreen,
+                            lastCoverHidden = lastCoverHidden,
+                            offset = artOffset,
+                        )
+                    }
                 }
                 YtCredits(
                     song = song,
@@ -591,11 +616,22 @@ internal fun YtMusicPlayer(
                         onOpenListenTogetherMembers = onOpenListenTogetherMembers,
                     )
                     }
-                    if (lyricStrip != null) {
+                    // The line opens its room and fades in when a song has
+                    // lyrics, and closes it when the next has none. The last
+                    // line is kept to draw while it goes.
+                    val keptStrip = remember { androidx.compose.ui.node.Ref<@Composable () -> Unit>() }
+                    if (lyricStrip != null) keptStrip.value = lyricStrip
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = lyricStrip != null,
+                        enter = androidx.compose.animation.expandVertically(tween(280)) + fadeIn(tween(280, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(tween(240)) + fadeOut(tween(160)),
+                    ) {
                         // Room under the line: the strip draws itself 6dp below its
                         // own place (see [CurrentLyricStrip]), and the fold around it
                         // clips to its bounds, which cut off the feet of g, y and p.
-                        Box(Modifier.padding(horizontal = YT_GUTTER).padding(top = 6.dp, bottom = 8.dp)) { lyricStrip() }
+                        Box(Modifier.padding(horizontal = YT_GUTTER).padding(top = 6.dp, bottom = 8.dp)) {
+                            (lyricStrip ?: keptStrip.value)?.invoke()
+                        }
                     }
                 }
                 Column(Modifier.foldAway { compact() }) {
@@ -730,7 +766,12 @@ internal fun YtMusicPlayer(
                         .fillMaxWidth()
                         .padding(horizontal = PLAYER_GUTTER),
                 ) {
-                    if (lyricsOpen) {
+                    Crossfade(
+                        targetState = lyricsOpen,
+                        animationSpec = tween(240),
+                        label = "ytSheetPage",
+                    ) { showLyrics ->
+                    if (showLyrics) {
                         Box(
                             Modifier
                                 .fillMaxSize()
@@ -773,6 +814,7 @@ internal fun YtMusicPlayer(
                             isPlaying = isPlaying,
                             onNearEnd = onLoadMoreQueue,
                         )
+                    }
                     }
                 }
             }
@@ -880,34 +922,47 @@ private fun YtMusicLandscape(
     )
     val counts by rememberYtCounts(song)
     val haptics = rememberHaptics()
+    // The dim on the clip comes in as the clip does: see the portrait layout.
+    val clipDim = animateFloatAsState(
+        targetValue = if (clipShown && canvasRendered) 1f else 0f,
+        animationSpec = tween(520),
+        label = "ytLandscapeClipDim",
+    )
+    val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
     CompositionLocalProvider(LocalYtHaze provides haze) {
     Box(modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize().then(backdropSource)) {
             backdrop(Modifier.fillMaxSize())
-            if (clipShown) {
-                backdropClip?.invoke(Modifier.fillMaxSize())
+            // The cover on the left half, here so that the blur behind the
+            // controls can see it. It stays under a clip, which comes in over
+            // it: taken away when the clip was only on its way, it left the
+            // side empty until the clip was up.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !videoMode,
+                enter = fadeIn(tween(320)),
+                exit = fadeOut(tween(320)),
+                modifier = Modifier.fillMaxHeight().fillMaxWidth(0.5f),
+            ) {
+                YtSideCover(
+                    art = art,
+                    // The clip behind the whole player plays the clip: not here too.
+                    canvas = canvas.takeIf { !clipShown },
+                    canvasRendered = canvasRendered && !clipShown,
+                    isPlaying = isPlaying,
+                    onCanvasRenderedChange = onCanvasRenderedChange,
+                    lastCoverHidden = lastCoverHidden,
+                    offset = artOffset,
+                )
+            }
+            if (clipShown) backdropClip?.invoke(Modifier.fillMaxSize())
+            if (clipDimOn) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .graphicsLayer { alpha = chrome }
+                        .graphicsLayer { alpha = chrome * clipDim.value }
                         .background(Color.Black.copy(alpha = 0.35f)),
                 )
-            }
-            // The cover on the left half, here so that the blur behind the
-            // controls can see it.
-            if (!videoMode && !clipShown) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(0.5f)) {
-                    YtSideCover(
-                        art = art,
-                        canvas = canvas,
-                        canvasRendered = canvasRendered,
-                        isPlaying = isPlaying,
-                        onCanvasRenderedChange = onCanvasRenderedChange,
-                        lastCoverHidden = lastCoverHidden,
-                        offset = artOffset,
-                    )
-                }
             }
         }
         Row(Modifier.fillMaxSize().graphicsLayer { alpha = chrome }) {
@@ -1031,30 +1086,38 @@ private fun YtMusicLandscape(
                             .padding(start = PLAYER_GUTTER, end = PLAYER_GUTTER - 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = if (lyricsOpen) stringResource(Res.string.open_lyrics) else queueTitle(song),
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = PlayerInk,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                        Crossfade(
+                            targetState = if (lyricsOpen) stringResource(Res.string.open_lyrics) else queueTitle(song),
+                            animationSpec = tween(220),
                             modifier = Modifier.weight(1f),
-                        )
-                        if (lyricsOpen) {
-                            YtIconButton(
-                                icon = Icons.Rounded.Close,
-                                contentDescription = stringResource(Res.string.close_lyrics),
-                                onClick = onCloseLyrics,
+                            label = "ytPaneTitle",
+                        ) { heading ->
+                            Text(
+                                text = heading,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = PlayerInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                        } else {
-                            YtIconButton(
-                                icon = BitChordIcons.Infinity,
-                                contentDescription = stringResource(
-                                    if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-                                ),
-                                onClick = onToggleAutoplay,
-                                tint = playerInk(alpha = if (autoplayEnabled) 1f else 0.45f),
-                                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            )
+                        }
+                        Crossfade(targetState = lyricsOpen, animationSpec = tween(220), label = "ytPaneButton") { lyrics ->
+                            if (lyrics) {
+                                YtIconButton(
+                                    icon = Icons.Rounded.Close,
+                                    contentDescription = stringResource(Res.string.close_lyrics),
+                                    onClick = onCloseLyrics,
+                                )
+                            } else {
+                                YtIconButton(
+                                    icon = BitChordIcons.Infinity,
+                                    contentDescription = stringResource(
+                                        if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                                    ),
+                                    onClick = onToggleAutoplay,
+                                    tint = playerInk(alpha = if (autoplayEnabled) 1f else 0.45f),
+                                    haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                                )
+                            }
                         }
                     }
                     Box(
@@ -1063,7 +1126,12 @@ private fun YtMusicLandscape(
                             .fillMaxWidth()
                             .padding(horizontal = PLAYER_GUTTER),
                     ) {
-                        if (lyricsOpen) {
+                        Crossfade(
+                            targetState = lyricsOpen,
+                            animationSpec = tween(240),
+                            label = "ytPanePage",
+                        ) { showLyrics ->
+                        if (showLyrics) {
                             Box(Modifier.fillMaxSize().padding(bottom = navBottom + 8.dp)) { lyricsPane() }
                         } else {
                             val styles = autoplayStyles?.takeUnless { controlsLocked }
@@ -1093,6 +1161,7 @@ private fun YtMusicLandscape(
                                 isPlaying = isPlaying,
                                 onNearEnd = onLoadMoreQueue,
                             )
+                        }
                         }
                     }
                 }
@@ -1393,6 +1462,9 @@ private fun YtIconButton(
     disc: Boolean = false,
 ) {
     val haptics = rememberHaptics()
+    // On or off (shuffle, repeat, AutoPlay) is how strong the glyph is, and a
+    // change of state is a change of glyph for some: both ease, not snap.
+    val strength by animateFloatAsState(tint.alpha, tween(200), label = "ytIconStrength")
     Box(
         modifier = modifier
             .size(44.dp)
@@ -1403,7 +1475,14 @@ private fun YtIconButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize))
+        Crossfade(targetState = icon, animationSpec = tween(180), label = "ytIconGlyph") { glyph ->
+            Icon(
+                glyph,
+                contentDescription = contentDescription,
+                tint = tint.copy(alpha = strength),
+                modifier = Modifier.size(iconSize),
+            )
+        }
     }
 }
 
@@ -1430,13 +1509,15 @@ private fun YtTopBar(
         // in the middle. A swipe down puts the player away.
         Spacer(Modifier.width(88.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (caption != null) {
-                PlaybackOriginCaption(
-                    text = caption,
-                    onClick = onOpenCaption,
-                    textAlign = TextAlign.Center,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
-                )
+            Crossfade(targetState = caption, animationSpec = tween(240), label = "ytCaption") { shown ->
+                if (shown != null) {
+                    PlaybackOriginCaption(
+                        text = shown,
+                        onClick = onOpenCaption,
+                        textAlign = TextAlign.Center,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                    )
+                }
             }
         }
         YtIconButton(
@@ -1471,7 +1552,10 @@ private fun YtArtwork(
     lastCoverHidden: () -> Boolean,
     offset: () -> Float,
 ) {
-    if (videoMode) {
+    // A song with a music video after one with a cover, or the other way:
+    // the two fade into each other.
+    Crossfade(targetState = videoMode, animationSpec = tween(320), label = "ytArtwork") { video ->
+    if (video) {
         val videoAspect by PlayerPlatform.host.musicVideoAspect.collectAsStateWithLifecycle()
         Box(
             modifier = Modifier
@@ -1479,8 +1563,16 @@ private fun YtArtwork(
                 .graphicsLayer { translationX = offset() }
                 .clip(YtArtShape),
         ) {
-            // Black with a spinner under the picture until its first frame.
-            if (!videoRendered) VideoLoadingBackdrop(Modifier.fillMaxSize())
+            // Black with a spinner under the picture until its first frame,
+            // and fading away under the picture as that comes in.
+            AnimatedVisibility(
+                visible = !videoRendered,
+                enter = fadeIn(tween(200)),
+                exit = fadeOut(tween(420)),
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                VideoLoadingBackdrop(Modifier.fillMaxSize())
+            }
             MusicVideoSurface(
                 videoId = song.videoId,
                 onRenderedChanged = onVideoRenderedChange,
@@ -1508,6 +1600,7 @@ private fun YtArtwork(
                 .fitAspect(1f)
                 .graphicsLayer { translationX = offset() },
         )
+    }
     }
 }
 
@@ -1611,6 +1704,12 @@ private fun YtChip(
     val ink = PlayerInk
     val onInk = inkContrast(ink)
     val fill by animateFloatAsState(if (selected && !loading) 1f else 0f, tween(220), label = "ytChipFill")
+    // The glyph and the word change colour with the fill, not ahead of it.
+    val content by androidx.compose.animation.animateColorAsState(
+        targetValue = if (selected && !loading) onInk else ink,
+        animationSpec = tween(220),
+        label = "ytChipContent",
+    )
     val glow = if (loading) {
         val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "ytChipLoading")
         pulse.animateFloat(
@@ -1625,7 +1724,6 @@ private fun YtChip(
     } else {
         null
     }
-    val content = if (selected && !loading) onInk else ink
     Row(
         modifier = modifier
             .height(36.dp)
@@ -1643,17 +1741,37 @@ private fun YtChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+            Crossfade(targetState = icon, animationSpec = tween(200), label = "ytChipIcon") { glyph ->
+                Icon(glyph, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+            }
             Spacer(Modifier.width(7.dp))
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
-            color = content,
-            maxLines = 1,
-        )
+        // A word that changes (a count, Download to Downloaded) fades to the
+        // new one, and the chip grows or shrinks to it.
+        androidx.compose.animation.AnimatedContent(
+            targetState = label,
+            transitionSpec = { ytTextSwap() },
+            label = "ytChipLabel",
+        ) { word ->
+            Text(
+                text = word,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                color = content,
+                maxLines = 1,
+            )
+        }
     }
 }
+
+/** One word or number giving way to another: the old one out, the new one in, the room following. */
+private fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.ytTextSwap():
+    androidx.compose.animation.ContentTransform =
+    (fadeIn(tween(220, delayMillis = 70)) togetherWith fadeOut(tween(110)))
+        .using(androidx.compose.animation.SizeTransform(clip = false))
+
+/** How a chip comes into the row and leaves it: its room opens, and it fades and grows in place. */
+private val YtChipEnter = expandHorizontally(clip = false) + fadeIn() + scaleIn(initialScale = 0.85f)
+private val YtChipExit = shrinkHorizontally(clip = false) + fadeOut() + scaleOut(targetScale = 0.85f)
 
 /**
  * The like and comment counts of [song] for the chips. Counts already read
@@ -1712,14 +1830,23 @@ private fun YtRatingChip(
                 size = 18.dp,
                 contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
             )
-            if (likeCount != null) {
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    text = likeCount,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
-                    color = ink,
-                    maxLines = 1,
-                )
+            // The number comes a moment after the song, and changes with it.
+            androidx.compose.animation.AnimatedContent(
+                targetState = likeCount,
+                transitionSpec = { ytTextSwap() },
+                label = "ytLikeCount",
+            ) { count ->
+                if (count != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            text = count,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                            color = ink,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
         if (onToggleDislike != null) {
@@ -1734,12 +1861,14 @@ private fun YtRatingChip(
                     .padding(start = 11.dp, end = 13.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    if (disliked) Icons.Rounded.HeartBroken else Icons.Outlined.HeartBroken,
-                    contentDescription = stringResource(Res.string.dislike),
-                    tint = ink,
-                    modifier = Modifier.size(18.dp),
-                )
+                Crossfade(targetState = disliked, animationSpec = tween(200), label = "ytDislike") { on ->
+                    Icon(
+                        if (on) Icons.Rounded.HeartBroken else Icons.Outlined.HeartBroken,
+                        contentDescription = stringResource(Res.string.dislike),
+                        tint = ink,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }
@@ -1781,7 +1910,9 @@ private fun YtOptionChips(
             .padding(start = YT_GUTTER, end = YT_GUTTER - 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (canLike) {
+        // Every chip that one song has and the next has not comes and goes
+        // the same way: see [YtChipEnter].
+        AnimatedVisibility(visible = canLike, enter = YtChipEnter, exit = YtChipExit) {
             YtRatingChip(
                 modifier = gap,
                 liked = liked,
@@ -1795,8 +1926,8 @@ private fun YtOptionChips(
             visible = lyricsAvailable,
             // Not clipped while it opens: a clip drew a hard edge across the
             // chip. It fades and grows in place as its room opens.
-            enter = expandHorizontally(clip = false) + fadeIn() + scaleIn(initialScale = 0.85f),
-            exit = shrinkHorizontally(clip = false) + fadeOut() + scaleOut(targetScale = 0.85f),
+            enter = YtChipEnter,
+            exit = YtChipExit,
         ) {
             YtChip(
                 label = stringResource(Res.string.open_lyrics),
@@ -1813,10 +1944,8 @@ private fun YtOptionChips(
         if (commentCount != null) lastCount[0] = commentCount
         AnimatedVisibility(
             visible = commentsShown,
-            // Not clipped while it opens: a clip drew a hard edge across the
-            // chip. It fades and grows in place as its room opens.
-            enter = expandHorizontally(clip = false) + fadeIn() + scaleIn(initialScale = 0.85f),
-            exit = shrinkHorizontally(clip = false) + fadeOut() + scaleOut(targetScale = 0.85f),
+            enter = YtChipEnter,
+            exit = YtChipExit,
         ) {
             YtChip(
                 // Kept while the chip leaves, so it does not change as it goes.
@@ -1827,32 +1956,36 @@ private fun YtOptionChips(
                 modifier = gap,
             )
         }
-        quickActions?.onSave?.let {
+        AnimatedVisibility(visible = quickActions?.onSave != null, enter = YtChipEnter, exit = YtChipExit) {
             YtChip(
                 label = stringResource(Res.string.save_to_playlist),
                 icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                onClick = it,
+                onClick = { quickActions?.onSave?.invoke() },
                 modifier = gap,
             )
         }
-        quickActions?.onShare?.let {
-            YtChip(label = stringResource(Res.string.share), icon = Icons.Rounded.Share, onClick = it, modifier = gap)
-        }
-        quickActions?.onDownload?.let {
+        AnimatedVisibility(visible = quickActions?.onShare != null, enter = YtChipEnter, exit = YtChipExit) {
             YtChip(
-                label = stringResource(
-                    if (quickActions.downloaded) Res.string.downloaded else Res.string.download,
-                ),
-                icon = if (quickActions.downloaded) Icons.Rounded.DownloadDone else BitChordIcons.Download,
-                onClick = it,
+                label = stringResource(Res.string.share),
+                icon = Icons.Rounded.Share,
+                onClick = { quickActions?.onShare?.invoke() },
                 modifier = gap,
             )
         }
-        quickActions?.onStartRadio?.let {
+        AnimatedVisibility(visible = quickActions?.onDownload != null, enter = YtChipEnter, exit = YtChipExit) {
+            val downloaded = quickActions?.downloaded == true
+            YtChip(
+                label = stringResource(if (downloaded) Res.string.downloaded else Res.string.download),
+                icon = if (downloaded) Icons.Rounded.DownloadDone else BitChordIcons.Download,
+                onClick = { quickActions?.onDownload?.invoke() },
+                modifier = gap,
+            )
+        }
+        AnimatedVisibility(visible = quickActions?.onStartRadio != null, enter = YtChipEnter, exit = YtChipExit) {
             YtChip(
                 label = stringResource(Res.string.start_radio),
                 icon = Icons.Rounded.Radio,
-                onClick = it,
+                onClick = { quickActions?.onStartRadio?.invoke() },
                 enabled = !controlsLocked,
                 modifier = gap,
             )
@@ -1865,7 +1998,7 @@ private fun YtOptionChips(
             haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
             modifier = gap,
         )
-        if (showParty) {
+        AnimatedVisibility(visible = showParty, enter = YtChipEnter, exit = YtChipExit) {
             YtChip(
                 label = stringResource(Res.string.listen_together),
                 icon = Icons.Rounded.Group,
@@ -1960,7 +2093,12 @@ private const val BLUR_STEP_PX = 10
  */
 @OptIn(ExperimentalHazeApi::class)
 @Composable
-private fun YtControlsBlur(haze: HazeState, top: () -> Float) {
+private fun YtControlsBlur(
+    haze: HazeState,
+    top: () -> Float,
+    /** 0 to 1: how far the blur has come in. It comes and goes with the clip. */
+    shown: () -> Float = { 1f },
+) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur || !renderEffectBlurSupported) return
     val mask = remember {
@@ -1983,6 +2121,7 @@ private fun YtControlsBlur(haze: HazeState, top: () -> Float) {
                 )
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, y) }
             }
+            .graphicsLayer { alpha = shown() }
             .optimizedHazeEffect(
                 state = haze,
                 style = HazeStyle(
@@ -2125,24 +2264,30 @@ private fun YtTransport(
                         .background(ink.copy(alpha = 0.34f)),
                 )
             }
-            if (isLoading) {
-                CircularProgressIndicator(color = onInk, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
-            } else {
-                // Two copies, crossfaded on the stand-down: the glyph in the
-                // circle's contrast, and the glyph in the ink, a size larger.
-                PlayPauseGlyph(
-                    isPlaying = isPlaying,
-                    tint = onInk,
-                    contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                    modifier = Modifier.size(38.dp).graphicsLayer { alpha = 1f - compact() },
-                )
-                // Stood down, the glyph is in the plain ink, as the skip glyphs are.
-                PlayPauseGlyph(
-                    isPlaying = isPlaying,
-                    tint = PlayerInk,
-                    contentDescription = null,
-                    modifier = Modifier.size(46.dp).graphicsLayer { alpha = compact() },
-                )
+            // The spinner of a song that is loading and the glyph fade into
+            // each other. Both in a box of one size, so each stays in the middle.
+            Crossfade(targetState = isLoading, animationSpec = tween(200), label = "ytPlayLoading") { loading ->
+                Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                    if (loading) {
+                        CircularProgressIndicator(color = onInk, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
+                    } else {
+                        // Two copies, crossfaded on the stand-down: the glyph in the
+                        // circle's contrast, and the glyph in the ink, a size larger.
+                        PlayPauseGlyph(
+                            isPlaying = isPlaying,
+                            tint = onInk,
+                            contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                            modifier = Modifier.size(38.dp).graphicsLayer { alpha = 1f - compact() },
+                        )
+                        // Stood down, the glyph is in the plain ink, as the skip glyphs are.
+                        PlayPauseGlyph(
+                            isPlaying = isPlaying,
+                            tint = PlayerInk,
+                            contentDescription = null,
+                            modifier = Modifier.size(46.dp).graphicsLayer { alpha = compact() },
+                        )
+                    }
+                }
             }
         }
         YtIconButton(
@@ -2175,14 +2320,18 @@ private fun YtTransport(
                 },
                 enabled = !controlsLocked,
             )
-            if (repeatMode == RepeatModes.ONE) {
-                // The "1" of repeat one, on the glyph's corner.
+            // The "1" of repeat one, on the glyph's corner. It grows in and out.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = repeatMode == RepeatModes.ONE,
+                enter = scaleIn(tween(180)) + fadeIn(tween(180)),
+                exit = scaleOut(tween(160)) + fadeOut(tween(160)),
+                modifier = Modifier.align(Alignment.TopEnd).graphicsLayer { alpha = 1f - compact() },
+            ) {
                 Text(
                     text = "1",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = inkContrast(ink),
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
                         .padding(top = 6.dp, end = 4.dp)
                         .size(14.dp)
                         .clip(CircleShape)
@@ -2229,18 +2378,27 @@ private fun YtMiniHeader(
                 .background(Color.White.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            ExplicitSongTitle(song = song, style = MaterialTheme.typography.titleMedium, color = PlayerInk)
-            Text(
-                text = song.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = playerInk(alpha = 0.6f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        // The next song's name fades in over the last one's.
+        Crossfade(
+            targetState = song,
+            animationSpec = tween(260),
+            modifier = Modifier.weight(1f),
+            label = "ytMiniCredits",
+        ) { shown ->
+            Column {
+                ExplicitSongTitle(song = shown, style = MaterialTheme.typography.titleMedium, color = PlayerInk)
+                Text(
+                    text = shown.artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = playerInk(alpha = 0.6f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
+        Crossfade(targetState = isLoading, animationSpec = tween(200), label = "ytMiniLoading") { loading ->
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            if (isLoading) {
+            if (loading) {
                 CircularProgressIndicator(color = PlayerInk, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
             } else {
                 Box(
@@ -2261,6 +2419,7 @@ private fun YtMiniHeader(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -2297,20 +2456,27 @@ private fun YtSheetHeader(
                 .height(YT_SHEET_TITLE_ROW)
                 .padding(start = PLAYER_GUTTER, end = PLAYER_GUTTER - 10.dp),
         ) {
-            // The label of a closed sheet.
-            Text(
-                text = heading,
-                style = MaterialTheme.typography.labelLarge,
-                color = playerInk(alpha = 0.85f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+            // The label of a closed sheet. A new name fades in over the old.
+            Crossfade(
+                targetState = heading,
+                animationSpec = tween(220),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(end = 10.dp, top = 4.dp)
                     .fillMaxWidth()
                     .graphicsLayer { alpha = (1f - open() * 2.5f).coerceIn(0f, 1f) },
-            )
+                label = "ytSheetLabel",
+            ) { name ->
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = playerInk(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             // The heading of an open one.
             Row(
                 modifier = Modifier
@@ -2318,32 +2484,40 @@ private fun YtSheetHeader(
                     .graphicsLayer { alpha = ((open() - 0.4f) / 0.6f).coerceIn(0f, 1f) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = heading,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = PlayerInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Crossfade(
+                    targetState = heading,
+                    animationSpec = tween(220),
                     modifier = Modifier.weight(1f),
-                )
+                    label = "ytSheetHeading",
+                ) { name ->
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = PlayerInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 val shown by remember { derivedStateOf { open() > 0.4f } }
                 if (shown) {
-                    if (lyrics) {
-                        YtIconButton(
-                            icon = Icons.Rounded.Close,
-                            contentDescription = stringResource(Res.string.close_lyrics),
-                            onClick = onCloseLyrics,
-                        )
-                    } else {
-                        YtIconButton(
-                            icon = BitChordIcons.Infinity,
-                            contentDescription = stringResource(
-                                if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-                            ),
-                            onClick = onToggleAutoplay,
-                            tint = playerInk(alpha = if (autoplayEnabled) 1f else 0.45f),
-                            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                        )
+                    Crossfade(targetState = lyrics, animationSpec = tween(220), label = "ytSheetButton") { forLyrics ->
+                        if (forLyrics) {
+                            YtIconButton(
+                                icon = Icons.Rounded.Close,
+                                contentDescription = stringResource(Res.string.close_lyrics),
+                                onClick = onCloseLyrics,
+                            )
+                        } else {
+                            YtIconButton(
+                                icon = BitChordIcons.Infinity,
+                                contentDescription = stringResource(
+                                    if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                                ),
+                                onClick = onToggleAutoplay,
+                                tint = playerInk(alpha = if (autoplayEnabled) 1f else 0.45f),
+                                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                            )
+                        }
                     }
                 }
             }

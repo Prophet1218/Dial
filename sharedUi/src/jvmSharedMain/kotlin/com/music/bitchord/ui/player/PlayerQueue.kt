@@ -274,9 +274,19 @@ internal class QueueRecenter {
     var action: (() -> Boolean)? = null
 }
 
-/** Placement-only item motion; see [QUEUE_ROW_MOTION]. */
-private fun LazyItemScope.queueMotion(): Modifier =
-    Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = QUEUE_ROW_MOTION)
+/**
+ * A row's motion in the list; see [QUEUE_ROW_MOTION]. With [fades] (the YT
+ * Music layout), a row that is new to the queue fades in and one that leaves
+ * fades out. That is safe there, and was not before: rows are now keyed by
+ * their entry and not by their section, so a song that only changes section
+ * moves, and the only rows that fade are ones that came or went.
+ */
+private fun LazyItemScope.queueMotion(fades: Boolean = false): Modifier =
+    Modifier.animateItem(
+        fadeInSpec = if (fades) tween(durationMillis = 280) else null,
+        fadeOutSpec = if (fades) tween(durationMillis = 140) else null,
+        placementSpec = QUEUE_ROW_MOTION,
+    )
 
 /** The live queue, in the player itself. */
 @Composable
@@ -518,7 +528,7 @@ internal fun InlineQueue(
                             title = stringResource(Res.string.next_in_queue),
                             modifier = Modifier
                                 .padding(top = 12.dp, bottom = 6.dp)
-                                .then(queueMotion()),
+                                .then(queueMotion(swipeRows)),
                         ) {
                             QueueClearButton(MaterialTheme.typography.labelLarge, controlsLocked, onClear)
                         }
@@ -540,9 +550,9 @@ internal fun InlineQueue(
                     item(key = "autoplay-heading") {
                         if (autoplayStyles != null) {
                             val hasTracks = tracks.autoplay.isNotEmpty()
-                            Box(queueMotion()) { autoplayStyles { AutoplayHeading(hasTracks = hasTracks) } }
+                            Box(queueMotion(swipeRows)) { autoplayStyles { AutoplayHeading(hasTracks = hasTracks) } }
                         } else {
-                            AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion())
+                            AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion(swipeRows))
                         }
                     }
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
@@ -557,7 +567,7 @@ internal fun InlineQueue(
                                 .fillMaxWidth()
                                 .then(if (autoplayStyleLoading) Modifier.fillParentMaxHeight(0.8f) else Modifier)
                                 .padding(vertical = 18.dp)
-                                .then(queueMotion()),
+                                .then(queueMotion(swipeRows)),
                             contentAlignment = Alignment.TopCenter,
                         ) {
                             androidx.compose.material3.CircularProgressIndicator(
@@ -615,6 +625,19 @@ private fun LazyListScope.queueSection(
         // Before the playing song in the played list: already played.
         val played = section == QueueSection.PLAYED && !current
         val held = drag.held?.key == track.key
+        // A row keeps its place in the list when its song starts or ends
+        // (see [splitQueue]), so its look eases from one state to the next:
+        // the band of the playing song comes in and goes, and a played song dims.
+        val dim = androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (played) 0.6f else 1f,
+            animationSpec = tween(280),
+            label = "queueRowDim",
+        )
+        val band = androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (current) 1f else 0f,
+            animationSpec = tween(280),
+            label = "queueRowBand",
+        )
         if (held) {
             // Scrolled far enough to be disposed, the row takes its gesture
             // with it and neither drag-end callback runs — end the drag here.
@@ -632,11 +655,14 @@ private fun LazyListScope.queueSection(
             onDragStart = { drag.start(track.key, section) },
             onDrag = drag::drag,
             onDragEnd = { drag.end(track.key) },
-            modifier = when {
-                held -> Modifier.alpha(0f)
-                played -> queueMotion().alpha(0.6f)
-                current -> queueMotion().playingBand(highlight)
-                else -> queueMotion()
+            modifier = if (held) {
+                Modifier.alpha(0f)
+            } else {
+                // The band is outside the dim's layer: that layer is cut to the
+                // row, and the band runs past it to the edges of the screen.
+                queueMotion(swipeRows)
+                    .playingBand(highlight) { band.value }
+                    .graphicsLayer { alpha = dim.value }
             },
         )
     }
@@ -1009,10 +1035,18 @@ private fun InlineQueueRow(
                     .background(Color.White.copy(alpha = 0.08f)),
                 contentScale = com.music.bitchord.ui.components.thumbnailContentScale(),
             )
-            if (isCurrent) {
+            // The bars fade in on the song that starts, and out on the one that ends.
+            val bars = androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (isCurrent) 1f else 0f,
+                animationSpec = tween(240),
+                label = "queueRowBars",
+            )
+            val barsOn by remember { derivedStateOf { bars.value > 0f } }
+            if (barsOn) {
                 Box(
                     Modifier
                         .matchParentSize()
+                        .graphicsLayer { alpha = bars.value }
                         .clip(RoundedCornerShape(6.dp))
                         .background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
@@ -1077,10 +1111,12 @@ private fun InlineQueueRow(
  * The band of the song's accent behind the playing song's row. Runs past the
  * list's side margins, to the edges of the screen.
  */
-private fun Modifier.playingBand(color: Color): Modifier = drawBehind {
+private fun Modifier.playingBand(color: Color, strength: () -> Float): Modifier = drawBehind {
+    val shown = strength()
+    if (shown <= 0f) return@drawBehind
     val bleed = PLAYER_GUTTER.toPx()
     drawRect(
-        color = color.copy(alpha = 0.32f),
+        color = color.copy(alpha = 0.32f * shown),
         topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
         size = androidx.compose.ui.geometry.Size(size.width + bleed * 2, size.height),
     )
