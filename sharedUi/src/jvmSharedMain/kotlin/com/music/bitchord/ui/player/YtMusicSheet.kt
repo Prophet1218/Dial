@@ -153,10 +153,20 @@ internal class YtQueueSheet(initial: Float, private val scope: CoroutineScope) {
  * drag does not keep it: there, a move down that the sheet does not use is
  * the move that puts the player away.
  */
-internal fun ytSheetScroll(sheet: YtQueueSheet, keepLeftover: Boolean) = object : NestedScrollConnection {
+internal fun ytSheetScroll(
+    sheet: YtQueueSheet,
+    keepLeftover: Boolean,
+    /**
+     * How far a move up opens the sheet before the list under the finger
+     * scrolls. The queue's own list opens it only to the half rest, as
+     * YouTube Music's does: there the list scrolls, and the sheet goes all
+     * the way up only from its top.
+     */
+    opensTo: Float = YT_SHEET_FULL,
+) = object : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput) return Offset.Zero
-        if (available.y < 0f && sheet.value < YT_SHEET_FULL) return Offset(0f, sheet.dragBy(available.y))
+        if (available.y < 0f && sheet.value < opensTo) return Offset(0f, sheet.dragBy(available.y))
         return Offset.Zero
     }
 

@@ -17,6 +17,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.animation.core.spring
@@ -1185,7 +1187,7 @@ object QueueLoadingMore {
 }
 
 /** How far a queue row must go to the side, as a share of its width, for the release to remove it. */
-internal const val ROW_SWIPE_REMOVE_FRACTION = 0.35f
+internal const val ROW_SWIPE_REMOVE_FRACTION = 0.30f
 
 /**
  * Whether a row let go at [offsetPx] of a [widthPx] wide row is removed.
@@ -1212,7 +1214,8 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
                         if (rowSwipeRemoves(offset.value, width)) {
                             // Off the side it was swiped to, the rest of the
                             // way, and then out of the queue.
-                            offset.animateTo(width + PLAYER_GUTTER.toPx(), tween(180))
+                            val away = width + PLAYER_GUTTER.toPx()
+                            offset.animateTo(if (offset.value < 0f) -away else away, tween(180))
                             remove()
                         } else {
                             offset.animateTo(0f, spring())
@@ -1220,12 +1223,12 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
                     }
                 },
                 onDragCancel = { scope.launch { offset.animateTo(0f, spring()) } },
-                // To the right only, as YouTube Music's queue has it.
+                // Either way: the bin is on the side the row leaves.
                 onHorizontalDrag = { change, amount ->
                     change.consume()
                     val width = size.width.toFloat()
                     val before = offset.value
-                    val after = (before + amount).coerceAtLeast(0f)
+                    val after = before + amount
                     if (rowSwipeRemoves(before, width) != rowSwipeRemoves(after, width)) {
                         haptics.play(com.music.bitchord.ui.haptics.Haptic.Tick)
                     }
@@ -1239,9 +1242,11 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
 
 /**
  * What a row leaves behind as it is swiped away, as YouTube Music has it: a
- * dark band from the screen's edge as wide as the row has gone, with the bin
- * in it. Once the row has gone far enough for the release to remove it, the
- * band turns red, fading to it rather than changing at once, and back.
+ * band from the edge of the screen that the row leaves, exactly as wide as
+ * the row has gone, so nothing is there until the row moves. The bin stands
+ * near that edge and the band uncovers it as it widens, the bin growing to
+ * its size as the swipe nears the point where a release removes the row.
+ * From there the band is red, fading to it rather than changing at once.
  */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.RowSwipeBackground(swipe: RowSwipe) {
@@ -1254,33 +1259,62 @@ private fun androidx.compose.foundation.layout.BoxScope.RowSwipeBackground(swipe
         animationSpec = tween(220),
         label = "rowSwipeBand",
     )
+    // The band's sides in the row's own place: from the screen's edge, past
+    // the list's margin, to as far as the row has gone.
+    fun androidx.compose.ui.unit.Density.bandSides(moved: Float, rowWidth: Float): Pair<Float, Float> {
+        val bleed = PLAYER_GUTTER.toPx()
+        return if (moved > 0f) -bleed to (-bleed + moved) else (rowWidth + bleed + moved) to (rowWidth + bleed)
+    }
     Box(
         Modifier
             .matchParentSize()
             .onSizeChanged { width = it.width.toFloat() }
-            .drawBehind {
+            .drawWithContent {
                 val moved = swipe.offset.value
-                if (moved <= 0f) return@drawBehind
-                // From the screen's edge, past the list's margin.
-                val bleed = PLAYER_GUTTER.toPx()
+                if (moved == 0f) return@drawWithContent
+                val (left, right) = bandSides(moved, size.width)
                 drawRect(
                     color = band,
-                    topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
-                    size = androidx.compose.ui.geometry.Size(moved + bleed, size.height),
+                    topLeft = androidx.compose.ui.geometry.Offset(left, 0f),
+                    size = androidx.compose.ui.geometry.Size(right - left, size.height),
                 )
+                // The bin only where the band is.
+                clipRect(left = left, top = 0f, right = right, bottom = size.height) {
+                    this@drawWithContent.drawContent()
+                }
             },
     ) {
+        val grow: androidx.compose.ui.graphics.GraphicsLayerScope.() -> Unit = {
+            val reach = (kotlin.math.abs(swipe.offset.value) / (width * ROW_SWIPE_REMOVE_FRACTION).coerceAtLeast(1f))
+                .coerceIn(0f, 1f)
+            val scale = 0.8f + 0.2f * reach
+            scaleX = scale
+            scaleY = scale
+        }
         Icon(
             Icons.Rounded.DeleteOutline,
             contentDescription = stringResource(Res.string.remove_from_queue),
             tint = Color.White,
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .padding(start = 4.dp)
+                .offset(x = 18.dp - PLAYER_GUTTER)
                 .size(24.dp)
                 .graphicsLayer {
-                    val moved = swipe.offset.value
-                    alpha = (moved / 40.dp.toPx()).coerceIn(0f, 1f)
+                    grow()
+                    alpha = if (swipe.offset.value > 0f) 1f else 0f
+                },
+        )
+        Icon(
+            Icons.Rounded.DeleteOutline,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .offset(x = PLAYER_GUTTER - 18.dp)
+                .size(24.dp)
+                .graphicsLayer {
+                    grow()
+                    alpha = if (swipe.offset.value < 0f) 1f else 0f
                 },
         )
     }

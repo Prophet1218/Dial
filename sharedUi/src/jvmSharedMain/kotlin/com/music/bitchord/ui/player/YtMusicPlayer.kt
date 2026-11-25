@@ -390,7 +390,7 @@ internal fun YtMusicPlayer(
         val mainScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = false) }
         // How the small header asks the queue to scroll back to the playing song.
         val queueRecenter = remember { QueueRecenter() }
-        val listScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = true) }
+        val listScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = true, opensTo = YT_SHEET_HALF) }
 
         // The full-bleed cover takes the cover's place when the setting is on
         // and no clip has the whole screen.
@@ -694,20 +694,18 @@ internal fun YtMusicPlayer(
                     .padding(top = statusBarTop),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                YtDarkSurfaceInk(accent) {
-                    YtMiniHeader(
-                        song = song,
-                        art = art,
-                        isPlaying = isPlaying,
-                        isLoading = isLoading,
-                        onPlayPause = onPlayPause,
-                        onOpenPlayer = {
-                            // Back to the playing song; already there, back to the player.
-                            if (queueRecenter.action?.invoke() != true) sheet.animateTo(YT_SHEET_PEEK)
-                        },
-                        modifier = Modifier.widthIn(max = YT_MAX_WIDTH).height(YT_MINI_HEADER),
-                    )
-                }
+                YtMiniHeader(
+                    song = song,
+                    art = art,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    onPlayPause = onPlayPause,
+                    onOpenPlayer = {
+                        // Back to the playing song; already there, back to the player.
+                        if (queueRecenter.action?.invoke() != true) sheet.animateTo(YT_SHEET_PEEK)
+                    },
+                    modifier = Modifier.widthIn(max = YT_MAX_WIDTH).height(YT_MINI_HEADER),
+                )
             }
         }
 
@@ -730,7 +728,13 @@ internal fun YtMusicPlayer(
             Box(Modifier.widthIn(max = YT_MAX_WIDTH).fillMaxSize()) {
             // The card is not there with the sheet closed: only the handle and
             // the label are. It comes in as the sheet is pulled up.
-            YtSheetSurface(haze = haze, accent = accent, shown = { (sheet.value / 0.4f).coerceIn(0f, 1f) })
+            // No card at the half rest, as YouTube Music has it: the list
+            // stands on the player. It comes in on the way to full.
+            YtSheetSurface(
+                haze = haze,
+                accent = accent,
+                shown = { ((sheet.value - YT_SHEET_HALF) / (YT_SHEET_FULL - YT_SHEET_HALF)).coerceIn(0f, 1f) },
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -738,8 +742,10 @@ internal fun YtMusicPlayer(
             ) {
                 val sheetDrag = rememberDraggableState { delta -> sheet.dragBy(delta) }
                 val haptics = rememberHaptics()
+                val headerOnCard by remember { derivedStateOf { sheet.value > (YT_SHEET_HALF + YT_SHEET_FULL) / 2f } }
                 YtSheetHeader(
                     accent = accent,
+                    onCard = headerOnCard,
                     title = queueTitle(song),
                     lyrics = lyricsOpen,
                     autoplayEnabled = autoplayEnabled,
@@ -769,7 +775,10 @@ internal fun YtMusicPlayer(
                         .fillMaxWidth()
                         .padding(horizontal = PLAYER_GUTTER),
                 ) {
-                    YtDarkSurfaceInk(accent) {
+                    // Light on the dark card; at the half rest, with no card,
+                    // the player's own ink over the player.
+                    val cardUp by remember { derivedStateOf { sheet.value > (YT_SHEET_HALF + YT_SHEET_FULL) / 2f } }
+                    YtDarkSurfaceInk(accent, onCard = cardUp) {
                     Crossfade(
                         targetState = lyricsOpen,
                         animationSpec = tween(240),
@@ -1328,11 +1337,14 @@ private fun BoxScope.YtPaneSurface(haze: HazeState, accent: Color) {
 }
 
 /**
- * The frosted band behind the small header at the top of the full queue: the
- * same dark frost as the queue under it ([ytDarkFrost]).
+ * The band behind the small header at the top of the full queue: solid
+ * black under the player's light ink, and solid white under its dark ink,
+ * for the most contrast with the header's text over any cover.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier = ytDarkFrost(haze, accent)
+private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier =
+    background(if (LocalPlayerInkDark.current) Color.White else Color.Black)
 
 /**
  * The dark wash of the queue, its small header and the landscape pane: near
@@ -1372,8 +1384,31 @@ private fun Modifier.ytDarkFrost(haze: HazeState, accent: Color): Modifier {
  * where the player's own is dark over a bright one.
  */
 @Composable
-private fun YtDarkSurfaceInk(accent: Color, content: @Composable () -> Unit) {
-    val ink = remember(accent) { androidx.compose.ui.graphics.lerp(Color.White, accent, 0.10f) }
+private fun YtDarkSurfaceInk(
+    accent: Color,
+    /**
+     * Whether the dark card is under it now. Off (the queue at its half rest,
+     * with no card), the player's own ink, light or dark as the cover asks;
+     * the change eases from one to the other.
+     */
+    onCard: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val light = remember(accent) { androidx.compose.ui.graphics.lerp(Color.White, accent, 0.10f) }
+    val own = PlayerInk
+    if (!onCard && own == light) {
+        content()
+        return
+    }
+    val ink by androidx.compose.animation.animateColorAsState(
+        targetValue = if (onCard) light else own,
+        animationSpec = tween(260),
+        label = "ytSurfaceInk",
+    )
+    if (!onCard) {
+        CompositionLocalProvider(LocalPlayerInk provides ink, content = content)
+        return
+    }
     CompositionLocalProvider(
         LocalPlayerInk provides ink,
         LocalPlayerInkDark provides false,
@@ -2438,6 +2473,8 @@ private fun YtMiniHeader(
 private fun YtSheetHeader(
     /** For the light ink of the open heading, on the dark card. */
     accent: Color,
+    /** The dark card is under the heading: see [YtDarkSurfaceInk]. */
+    onCard: Boolean,
     title: String,
     lyrics: Boolean,
     autoplayEnabled: Boolean,
@@ -2484,8 +2521,8 @@ private fun YtSheetHeader(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            // The heading of an open one, on the dark card: light ink.
-            YtDarkSurfaceInk(accent) {
+            // The heading of an open one: light ink on the dark card.
+            YtDarkSurfaceInk(accent, onCard = onCard) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()

@@ -86,7 +86,8 @@ class YtMusicSheetTest {
     @Test
     fun `a queue row is removed only when it is swiped far enough`() {
         assertFalse(rowSwipeRemoves(offsetPx = 100f, widthPx = 1000f))
-        assertFalse(rowSwipeRemoves(offsetPx = -340f, widthPx = 1000f))
+        assertFalse(rowSwipeRemoves(offsetPx = -280f, widthPx = 1000f))
+        assertTrue(rowSwipeRemoves(offsetPx = -300f, widthPx = 1000f))
         assertTrue(rowSwipeRemoves(offsetPx = 350f, widthPx = 1000f))
         assertTrue(rowSwipeRemoves(offsetPx = -900f, widthPx = 1000f))
         // A row with no width yet is not removed by a stray release.
