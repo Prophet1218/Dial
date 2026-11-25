@@ -632,7 +632,18 @@ internal fun YtMusicPlayer(
                 // the sheet comes up to the half rest. The chips also go when
                 // the controls stand down over a clip; the lyric line stays.
                 Column(Modifier.foldAway { sheet.value.coerceIn(YT_SHEET_PEEK, YT_SHEET_HALF) }) {
-                    Column(Modifier.foldAway { compact() }) {
+                    Column(
+                        Modifier
+                            .foldAway { compact() }
+                            // The chips shrink as their room folds away over a
+                            // clip, and grow back as it opens.
+                            .graphicsLayer {
+                                val scale = 1f - YT_CHIPS_SHRINK * compact()
+                                scaleX = scale
+                                scaleY = scale
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
+                            },
+                    ) {
                     Spacer(Modifier.height(14.dp))
                     YtOptionChips(
                         canLike = canLike,
@@ -1464,6 +1475,9 @@ private fun YtDarkSurfaceInk(
  * full over a dimmed backdrop, and lifted, off read almost as on.
  */
 private const val YT_TOGGLE_OFF_ALPHA = 0.3f
+
+/** How much smaller the chips get as the controls stand down over a clip. */
+private const val YT_CHIPS_SHRINK = 0.25f
 
 /** How strong the artist's name under the title is. */
 private const val YT_ARTIST_ALPHA = 0.5f

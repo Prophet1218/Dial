@@ -417,7 +417,15 @@ internal fun InlineQueue(
     // after — but never mid-drag, which would pull the list from under the finger.
     var hasScrolledOnce by remember { mutableStateOf(false) }
     // Keyed on the entry too, because trimming history can leave the index unchanged.
+    // Only for a new song, though: the playing song moved by a drag (or the
+    // played songs above it trimmed) changes its place in the list, not the
+    // song, and the list then stays where the finger left it. Pulled back to
+    // the song after a drop, it jumped under the finger.
+    val anchoredKey = remember { arrayOfNulls<String>(1) }
     LaunchedEffect(currentIndex, nowPlaying?.key, showHistory) {
+        val sameSong = hasScrolledOnce && anchoredKey[0] != null && anchoredKey[0] == nowPlaying?.key
+        anchoredKey[0] = nowPlaying?.key
+        if (sameSong) return@LaunchedEffect
         val scrolledAway = listState.firstVisibleItemIndex != anchor || listState.firstVisibleItemScrollOffset != 0
         if (drag.held == null && nowPlaying != null && (scrolledAway || !hasScrolledOnce)) {
             if (hasScrolledOnce) {
