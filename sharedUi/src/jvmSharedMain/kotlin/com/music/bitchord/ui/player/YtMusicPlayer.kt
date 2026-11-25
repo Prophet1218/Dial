@@ -342,7 +342,17 @@ internal fun YtMusicPlayer(
         // that place is laid out and read in layout, so the sheet's travel
         // moves the banner without a recomposition.
         val artFoot = remember { mutableFloatStateOf(0f) }
-        val root = remember { arrayOfNulls<LayoutCoordinates>(1) }
+        // [0] the backdrop's box, [1] the cover's place. Both are kept, and the
+        // foot is worked out when either is placed: the two are placed in no
+        // set order, and the cover's place, placed first, was never asked again.
+        val placed = remember { arrayOfNulls<LayoutCoordinates>(2) }
+        val measureFoot: () -> Unit = {
+            val base = placed[0]?.takeIf { it.isAttached }
+            val place = placed[1]?.takeIf { it.isAttached }
+            if (base != null && place != null) {
+                artFoot.floatValue = base.localPositionOf(place, Offset(0f, place.size.height.toFloat())).y
+            }
+        }
         // The counts on the chips. Asked for a moment after the song settles.
         val counts by produceState<SongInfo?>(initialValue = null, song.videoId) {
             value = null
@@ -354,7 +364,10 @@ internal fun YtMusicPlayer(
         Box(
             Modifier
                 .fillMaxSize()
-                .onGloballyPositioned { root[0] = it }
+                .onGloballyPositioned {
+                    placed[0] = it
+                    measureFoot()
+                }
                 .then(backdropSource),
         ) {
             backdrop(Modifier.fillMaxSize())
@@ -434,10 +447,9 @@ internal fun YtMusicPlayer(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .onGloballyPositioned { place ->
-                            val base = root[0]?.takeIf { it.isAttached } ?: return@onGloballyPositioned
-                            artFoot.floatValue =
-                                base.localPositionOf(place, Offset(0f, place.size.height.toFloat())).y
+                        .onGloballyPositioned {
+                            placed[1] = it
+                            measureFoot()
                         }
                         .padding(horizontal = YT_GUTTER, vertical = 10.dp)
                         .then(artGesture),
