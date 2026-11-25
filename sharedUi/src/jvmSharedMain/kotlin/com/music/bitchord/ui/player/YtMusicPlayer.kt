@@ -1796,11 +1796,27 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
             darkGround = !LocalPlayerInkDark.current,
             button = true,
         ).clip(shape)
-        haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> this
-            .clip(shape)
-            .optimizedHazeEffect(state = haze, style = HazeMaterials.ultraThin(Color.White.copy(alpha = 0.10f)))
-            .background(PlayerInk.copy(alpha = 0.08f))
-            .border(0.6.dp, PlayerInk.copy(alpha = 0.20f), shape)
+        // The app's own Frost, as the mini player wears it: the backdrop
+        // blurred under a see-through fill of the theme's surface, dark under
+        // the player's light ink and light under its dark ink. Before, a thin
+        // white frost made the chips bright where the mini player is dark.
+        haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> {
+            val light = LocalPlayerInkDark.current
+            val fill = if (light) YT_FROST_LIGHT.copy(alpha = 0.60f) else YT_FROST_DARK.copy(alpha = 0.65f)
+            this
+                .clip(shape)
+                .optimizedHazeEffect(
+                    state = haze,
+                    style = HazeStyle(
+                        backgroundColor = fill.copy(alpha = 1f),
+                        tints = listOf(HazeTint(fill)),
+                        blurRadius = 24.dp,
+                        noiseFactor = 0f,
+                        fallbackTint = HazeTint(fill.copy(alpha = 0.9f)),
+                    ),
+                )
+                .border(0.6.dp, if (light) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f), shape)
+        }
         else -> clip(shape).background(PlayerInk.copy(alpha = 0.14f))
     }
 }
@@ -1856,6 +1872,10 @@ private const val STEADY_HOLD_MS = 700L
 
 /** How long a load goes on before the play button shows its spinner. */
 private const val YT_SLOW_LOAD_MS = 700L
+
+/** The app's Frost surfaces: see [ytSurface]. */
+private val YT_FROST_DARK = Color(0xFF0D0D0F)
+private val YT_FROST_LIGHT = Color(0xFFF7F7F9)
 
 /** Whether [ytSurface] is a plain fill here: the app is solid, or blur is reduced. */
 @Composable
