@@ -1540,6 +1540,14 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     }
 }
 
+/** Whether [ytSurface] is a plain fill here: the app is solid, or blur is reduced. */
+@Composable
+private fun ytSurfaceIsPlain(): Boolean {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    return LocalPlayerGlass.current == null &&
+        (LocalYtHaze.current == null || reduceDynamicBlur || !renderEffectBlurSupported)
+}
+
 /** One chip: a glyph and a word. A selected chip is filled with the ink. */
 @Composable
 private fun YtChip(
@@ -1986,7 +1994,11 @@ private fun YtTransport(
 ) {
     val haptics = rememberHaptics()
     val ink = accent
-    val onInk = inkContrast(ink)
+    // In the app's style: on glass or frost the play button is a glass or
+    // frosted circle with a wash of the accent, and its glyph is in the ink;
+    // in the solid style it is filled with the accent.
+    val plain = ytSurfaceIsPlain()
+    val onInk = if (plain) inkContrast(ink) else PlayerInk
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2017,13 +2029,28 @@ private fun YtTransport(
                 .clip(CircleShape)
                 // The circle goes as the controls stand down, and the glyph
                 // is then drawn in the ink on its own.
-                .drawBehind { drawRect(ink.copy(alpha = ink.alpha * (1f - compact()))) }
+                .then(
+                    if (plain) {
+                        Modifier.drawBehind { drawRect(ink.copy(alpha = ink.alpha * (1f - compact()))) }
+                    } else {
+                        Modifier
+                    },
+                )
                 .clickable(enabled = !isLoading) {
                     haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
                     onPlayPause()
                 },
             contentAlignment = Alignment.Center,
         ) {
+            if (!plain) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = 1f - compact() }
+                        .ytSurface(CircleShape)
+                        .background(ink.copy(alpha = 0.34f)),
+                )
+            }
             if (isLoading) {
                 CircularProgressIndicator(color = onInk, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
             } else {
@@ -2079,7 +2106,7 @@ private fun YtTransport(
                 Text(
                     text = "1",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = onInk,
+                    color = inkContrast(ink),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 6.dp, end = 4.dp)
