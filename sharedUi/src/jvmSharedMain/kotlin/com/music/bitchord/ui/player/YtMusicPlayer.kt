@@ -1784,6 +1784,28 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     }
 }
 
+/**
+ * [loading], once it has gone on for [YT_SLOW_LOAD_MS]. Most loads are over
+ * in a fraction of a second, and the spinner shown for each of them flickered
+ * over the play button; it now shows only for a song that is slow to start.
+ */
+@Composable
+private fun rememberSlowLoading(loading: Boolean): Boolean {
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(loading) {
+        if (loading) {
+            delay(YT_SLOW_LOAD_MS)
+            slow = true
+        } else {
+            slow = false
+        }
+    }
+    return slow && loading
+}
+
+/** How long a load goes on before the play button shows its spinner. */
+private const val YT_SLOW_LOAD_MS = 700L
+
 /** Whether [ytSurface] is a plain fill here: the app is solid, or blur is reduced. */
 @Composable
 private fun ytSurfaceIsPlain(): Boolean {
@@ -2353,7 +2375,9 @@ private fun YtTransport(
             }
             // The spinner of a song that is loading and the glyph fade into
             // each other. Both in a box of one size, so each stays in the middle.
-            Crossfade(targetState = isLoading, animationSpec = tween(200), label = "ytPlayLoading") { loading ->
+            // Only for a load that takes a while: see [rememberSlowLoading].
+            val slowLoading = rememberSlowLoading(isLoading)
+            Crossfade(targetState = slowLoading, animationSpec = tween(200), label = "ytPlayLoading") { loading ->
                 Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
                     if (loading) {
                         CircularProgressIndicator(color = onInk, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
@@ -2483,7 +2507,7 @@ private fun YtMiniHeader(
                 )
             }
         }
-        Crossfade(targetState = isLoading, animationSpec = tween(200), label = "ytMiniLoading") { loading ->
+        Crossfade(targetState = rememberSlowLoading(isLoading), animationSpec = tween(200), label = "ytMiniLoading") { loading ->
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             if (loading) {
                 CircularProgressIndicator(color = PlayerInk, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))

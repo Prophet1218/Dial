@@ -581,9 +581,9 @@ internal fun CurrentLyricStrip(
                 plainReady = true
             }
         }
+        // No line saying there are none either: the place is left empty.
         val stripState = when {
             lines.isNotEmpty() && (synced || plainReady) -> STRIP_LINES
-            lyricsUnavailable -> STRIP_UNAVAILABLE
             else -> STRIP_LOOKING
         }
         // Each song its own: the last song's line fades out, and the place
