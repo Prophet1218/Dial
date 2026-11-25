@@ -35,6 +35,7 @@
     <string name="no_comments">אין תגובות</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">לא אוהב</string>
     <string name="downgraded_from">↓ מ-%1$s</string>
     <string name="drag_to_reorder">גרור כדי לשנות סדר</string>
     <string name="failed">נכשל</string>

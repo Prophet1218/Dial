@@ -35,6 +35,7 @@
     <string name="no_comments">कोई टिप्पणी नहीं</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">नापसंद</string>
     <string name="downgraded_from">↓ %1$s से</string>
     <string name="drag_to_reorder">क्रम बदलने के लिए खींचें</string>
     <string name="failed">विफल</string>

@@ -50,8 +50,53 @@ fun compactCount(raw: String): String {
     return if (tenth == 0L) "$whole$suffix" else "$whole$separator$tenth$suffix"
 }
 
+/**
+ * The number in a count as YouTube words it, short: "5.7K" from "5.7K",
+ * "21" from "21 Comments", "1.2K" from "1,234 likes". Null when [raw] has no
+ * number in it.
+ */
+fun countLabel(raw: String?): String? {
+    val found = COUNT_IN_TEXT.find(raw ?: return null) ?: return null
+    val number = found.groupValues[1]
+    val suffix = found.groupValues[2]
+    // "5.7K" is short already. A plain number can have group separators.
+    return if (suffix.isNotEmpty()) number + suffix.uppercase() else compactCount(number.filter(Char::isDigit))
+}
+
+private val COUNT_IN_TEXT = Regex("""(\d[\d.,\u00A0\u202F ]*\d|\d)\s?([KMBkmb]?)(?![A-Za-z])""")
+
 /** Loaded only when requested. Counts belong to this exact upload, never a search match. */
 object SongInfoRepository {
+    /** The counts already read this session, by video id: see [counts]. */
+    private val knownCounts = object : LinkedHashMap<String, SongInfo>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SongInfo>?): Boolean = size > 64
+    }
+
+    /**
+     * Only the like and comment counts of [song]'s upload, for the player's
+     * chips: one request, with no album lookup. Null for a file on the
+     * device, a track with no YouTube id, and a page that cannot be read.
+     */
+    suspend fun counts(song: Song): SongInfo? = withContext(Dispatchers.IO) {
+        if (song.localUri != null || !Regex("[A-Za-z0-9_-]{11}").matches(song.videoId)) return@withContext null
+        synchronized(knownCounts) { knownCounts[song.videoId] }?.let { return@withContext it }
+        val info = attempt { statistics(song) }.getOrNull() ?: return@withContext null
+        synchronized(knownCounts) { knownCounts[song.videoId] = info }
+        info
+    }
+
+    private suspend fun statistics(song: Song): SongInfo {
+        val response = client.get("https://www.youtube.com/watch") {
+            header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+            // See [load] for the consent cookie.
+            header("Cookie", "SOCS=CAI")
+            parameter("v", song.videoId)
+            parameter("hl", Innertube.currentLanguage)
+        }
+        check(response.status.value == 200)
+        return SongInfoParser.parse(response.bodyAsText(), song.videoId, episode = song.isEpisode)
+    }
+
     private val client = HttpClient(OkHttp) {
         engine { preconfigured = Http.client }
         install(HttpTimeout) { requestTimeoutMillis = 15_000 }

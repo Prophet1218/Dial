@@ -35,6 +35,7 @@
     <string name="no_comments">Keine Kommentare</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">Nicht gefällt mir</string>
     <string name="downgraded_from">↓ von %1$s</string>
     <string name="drag_to_reorder">Ziehen, um die Reihenfolge zu ändern</string>
     <string name="failed">Fehlgeschlagen</string>

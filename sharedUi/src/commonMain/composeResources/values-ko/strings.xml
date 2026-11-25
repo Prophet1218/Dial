@@ -35,6 +35,7 @@
     <string name="no_comments">댓글이 없습니다</string>
     <string name="data_saver">데이터 절약</string>
     <string name="decrease_lyrics_offset">가사 오프셋 줄이기</string>
+    <string name="dislike">싫어요</string>
     <string name="downgraded_from">%1$s에서 ↓</string>
     <string name="drag_to_reorder">드래그하여 순서 변경</string>
     <string name="failed">실패</string>

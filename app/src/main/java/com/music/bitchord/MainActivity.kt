@@ -3262,6 +3262,25 @@ private fun BitChordApp(
                 } else {
                     null
                 },
+                // As the menu's Dislike: a song that is playing when it is
+                // disliked is skipped.
+                onToggleDislike = if (!onDevice && signedIn) {
+                    {
+                        val previousStatus = viewModel.toggleDislike(song.videoId)
+                        if (
+                            previousStatus != null &&
+                            shouldSkipAfterDislike(
+                                previousStatus = previousStatus,
+                                targetVideoId = song.videoId,
+                                currentVideoId = player.song?.videoId,
+                            )
+                        ) {
+                            controller?.seekToNextMediaItem()
+                        }
+                    }
+                } else {
+                    null
+                },
             )
         } else {
             null

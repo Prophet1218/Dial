@@ -35,6 +35,7 @@
     <string name="no_comments">Yorum yok</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">Beğenme</string>
     <string name="downgraded_from">↓ %1$s kaynağından</string>
     <string name="drag_to_reorder">Yeniden sıralamak için sürükleyin</string>
     <string name="failed">Başarısız</string>

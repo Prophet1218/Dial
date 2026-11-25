@@ -4,6 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -14,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,13 +32,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.outlined.HeartBroken
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
@@ -45,6 +51,28 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import com.music.bitchord.data.SongInfo
+import com.music.bitchord.data.SongInfoRepository
+import com.music.bitchord.data.countLabel
+import com.music.bitchord.ui.components.optimizedHazeEffect
+import dev.chrisbanes.haze.ExperimentalHazeApi
+import dev.chrisbanes.haze.HazeInputScale
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
+import dev.chrisbanes.haze.materials.HazeMaterials
+import kotlinx.coroutines.delay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -133,11 +161,29 @@ private val YT_MAX_WIDTH = 620.dp
 
 private val YtSheetShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
 private val YtArtShape = RoundedCornerShape(14.dp)
-private val YtChipShape = RoundedCornerShape(50)
-private val YtStyleChipShape = RoundedCornerShape(9.dp)
+private val YtChipShape: CornerBasedShape = RoundedCornerShape(50)
+private val YtStyleChipShape: CornerBasedShape = RoundedCornerShape(9.dp)
 
 /** A flick of the sheet, in dp a second. */
 private val YT_SHEET_FLICK = 420.dp
+
+/** How much of the full-bleed cover's height its foot fades out over. */
+private const val YT_BANNER_FADE = 0.42f
+
+/** How far the full-bleed cover runs on below the cover's place, under the title. */
+private val YT_BANNER_UNDER_TITLE = 56.dp
+
+/** How far above the title the blur behind the controls starts, over a clip. */
+private val YT_CONTROLS_BLUR_LEAD = 64.dp
+
+/** How long the player waits on a song before it asks for its counts, so a run of skips asks for none. */
+private const val YT_COUNTS_DELAY_MS = 900L
+
+/**
+ * What the layout's frosted surfaces sample: the player's backdrop. Null
+ * outside the layout.
+ */
+private val LocalYtHaze = compositionLocalOf<HazeState?> { null }
 
 /**
  * The portrait player in its YT Music layout — see the note at the top of
@@ -174,6 +220,23 @@ internal fun YtMusicPlayer(
     onVideoFullscreen: () -> Unit,
     /** See [OutgoingArtwork]. */
     lastCoverHidden: () -> Boolean,
+    /** "Full-screen cover art" is on: the cover runs edge to edge at the top of the screen. */
+    fullBleed: Boolean,
+    /**
+     * The clip that runs under the whole screen, as in the Apple Music
+     * layout: a Spotify Canvas, or a music video in its place. Null when
+     * the song has none; [canvas] is then the clip in the cover, if any.
+     */
+    backdropClip: (@Composable (Modifier) -> Unit)?,
+    /** Records the backdrop for the drawers' frost and for the glass buttons. */
+    backdropSource: Modifier,
+    /** What the frosted surfaces of this layout sample. */
+    haze: HazeState,
+    disliked: Boolean,
+    /** The song has lyrics, or they are not found yet. False takes the Lyrics chip away. */
+    lyricsAvailable: Boolean,
+    /** Opens the comments of the song's upload. Null where it has none to read. */
+    onOpenComments: (() -> Unit)?,
     statusBarTop: Dp,
     /** The menu's glyph is the undo arrow for a moment after a quality upgrade. */
     showRevertCue: Boolean,
@@ -271,7 +334,57 @@ internal fun YtMusicPlayer(
         val mainScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = false) }
         val listScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = true) }
 
-        backdrop(Modifier.fillMaxSize())
+        // The full-bleed cover takes the cover's place when the setting is on
+        // and no clip has the whole screen.
+        val banner = fullBleed && backdropClip == null && !videoMode
+        val artInPlace = !banner && backdropClip == null
+        // The foot of the cover's place, in this layout's pixels. Written when
+        // that place is laid out and read in layout, so the sheet's travel
+        // moves the banner without a recomposition.
+        val artFoot = remember { mutableFloatStateOf(0f) }
+        val root = remember { arrayOfNulls<LayoutCoordinates>(1) }
+        // The counts on the chips. Asked for a moment after the song settles.
+        val counts by produceState<SongInfo?>(initialValue = null, song.videoId) {
+            value = null
+            delay(YT_COUNTS_DELAY_MS)
+            value = SongInfoRepository.counts(song)
+        }
+
+        CompositionLocalProvider(LocalYtHaze provides haze) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { root[0] = it }
+                .then(backdropSource),
+        ) {
+            backdrop(Modifier.fillMaxSize())
+            if (banner) {
+                YtBanner(
+                    art = art,
+                    canvas = canvas.takeIf { mainShown },
+                    canvasRendered = canvasRendered,
+                    isPlaying = isPlaying,
+                    onCanvasRenderedChange = onCanvasRenderedChange,
+                    lastCoverHidden = lastCoverHidden,
+                    foot = { artFoot.floatValue + YT_BANNER_UNDER_TITLE.toPx() },
+                )
+            }
+            if (backdropClip != null) {
+                backdropClip(Modifier.fillMaxSize())
+                // Darker to the foot, where the title and the controls are read.
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.28f),
+                            0.4f to Color.Black.copy(alpha = 0.12f),
+                            1f to Color.Black.copy(alpha = 0.62f),
+                        ),
+                    ),
+                )
+            }
+        }
+        // Over a clip, the blur behind the controls, as the Apple Music layout has.
+        if (backdropClip != null) YtControlsBlur(haze = haze, top = { artFoot.floatValue })
 
         // ---- The main player: everything above the sheet ----
         Box(
@@ -321,10 +434,17 @@ internal fun YtMusicPlayer(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        .onGloballyPositioned { place ->
+                            val base = root[0]?.takeIf { it.isAttached } ?: return@onGloballyPositioned
+                            artFoot.floatValue =
+                                base.localPositionOf(place, Offset(0f, place.size.height.toFloat())).y
+                        }
                         .padding(horizontal = YT_GUTTER, vertical = 10.dp)
                         .then(artGesture),
                 ) {
-                    YtArtwork(
+                    // Empty under a full-bleed cover or a clip: the picture is
+                    // behind the player then, and this place takes the swipes.
+                    if (artInPlace) YtArtwork(
                         song = song,
                         isPlaying = isPlaying,
                         art = art,
@@ -353,14 +473,17 @@ internal fun YtMusicPlayer(
                     YtOptionChips(
                         canLike = canLike,
                         liked = liked,
-                        comments = comments,
+                        disliked = disliked,
+                        likeCount = countLabel(counts?.likes),
+                        commentCount = countLabel(counts?.comments),
+                        lyricsAvailable = lyricsAvailable && !comments,
                         autoplayEnabled = autoplayEnabled,
                         controlsLocked = controlsLocked,
                         quickActions = quickActions,
                         onToggleLike = onToggleLike,
                         onOpenLyrics = onOpenLyrics,
+                        onOpenComments = onOpenComments,
                         onToggleAutoplay = onToggleAutoplay,
-                        onOpenOutput = onOpenOutput,
                         onListenTogether = onListenTogether,
                         onOpenListenTogetherMembers = onOpenListenTogetherMembers,
                     )
@@ -427,12 +550,14 @@ internal fun YtMusicPlayer(
                 },
             contentAlignment = Alignment.TopCenter,
         ) {
+            Box(Modifier.widthIn(max = YT_MAX_WIDTH).fillMaxSize()) {
+            // The card is not there with the sheet closed: only the handle and
+            // the label are. It comes in as the sheet is pulled up.
+            YtSheetSurface(haze = haze, shown = { (sheet.value / 0.4f).coerceIn(0f, 1f) })
             Column(
                 modifier = Modifier
-                    .widthIn(max = YT_MAX_WIDTH)
                     .fillMaxSize()
-                    .clip(YtSheetShape)
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .clip(YtSheetShape),
             ) {
                 val sheetDrag = rememberDraggableState { delta -> sheet.dragBy(delta) }
                 val haptics = rememberHaptics()
@@ -507,6 +632,8 @@ internal fun YtMusicPlayer(
                     }
                 }
             }
+            }
+        }
         }
     }
 }
@@ -562,12 +689,14 @@ private fun YtIconButton(
     haptic: Haptic = Haptic.Tap,
     enabled: Boolean = true,
     iconSize: Dp = 24.dp,
+    /** A disc in the app's style under the glyph, for a button that stands on the artwork. */
+    disc: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     Box(
         modifier = modifier
             .size(44.dp)
-            .clip(CircleShape)
+            .then(if (disc) Modifier.padding(3.dp).ytSurface(CircleShape) else Modifier.clip(CircleShape))
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -601,7 +730,8 @@ private fun YtTopBar(
                 icon = Icons.Rounded.KeyboardArrowDown,
                 contentDescription = stringResource(Res.string.close_player),
                 onClick = onCollapse,
-                iconSize = 30.dp,
+                iconSize = 28.dp,
+                disc = true,
             )
         } else {
             Spacer(Modifier.size(44.dp))
@@ -620,13 +750,18 @@ private fun YtTopBar(
             icon = if (cast.supported) Icons.Rounded.Cast else Icons.Rounded.Speaker,
             contentDescription = stringResource(Res.string.audio_output),
             onClick = onOpenOutput,
+            iconSize = 22.dp,
+            disc = true,
         )
+        Spacer(Modifier.width(4.dp))
         // The menu hangs off this button — see [menuAnchor].
         Box(Modifier.menuAnchor()) {
             YtIconButton(
                 icon = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreVert,
                 contentDescription = stringResource(Res.string.more),
                 onClick = onOpenMenu,
+                iconSize = 22.dp,
+                disc = true,
             )
         }
     }
@@ -731,6 +866,34 @@ private fun YtCredits(
     }
 }
 
+/**
+ * The surface of a chip or a round button, in the app's style: liquid glass
+ * when the app has glass, the frosted blur of the backdrop when it has frost,
+ * and a plain fill when it is solid (or blur is reduced).
+ */
+@OptIn(ExperimentalHazeMaterialsApi::class)
+@Composable
+private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
+    val glass = LocalPlayerGlass.current
+    val haze = LocalYtHaze.current
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    return when {
+        glass != null -> glass.surface(
+            this,
+            shape,
+            underlay = playerControlsUnderlay,
+            darkGround = !LocalPlayerInkDark.current,
+            button = true,
+        ).clip(shape)
+        haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> this
+            .clip(shape)
+            .optimizedHazeEffect(state = haze, style = HazeMaterials.ultraThin(Color.White.copy(alpha = 0.10f)))
+            .background(PlayerInk.copy(alpha = 0.08f))
+            .border(0.6.dp, PlayerInk.copy(alpha = 0.20f), shape)
+        else -> clip(shape).background(PlayerInk.copy(alpha = 0.14f))
+    }
+}
+
 /** One chip: a glyph and a word. A selected chip is filled with the ink. */
 @Composable
 private fun YtChip(
@@ -740,7 +903,7 @@ private fun YtChip(
     icon: ImageVector? = null,
     selected: Boolean = false,
     enabled: Boolean = true,
-    shape: Shape = YtChipShape,
+    shape: CornerBasedShape = YtChipShape,
     haptic: Haptic = Haptic.Tap,
 ) {
     val haptics = rememberHaptics()
@@ -751,8 +914,8 @@ private fun YtChip(
     Row(
         modifier = modifier
             .height(36.dp)
-            .clip(shape)
-            .background(ink.copy(alpha = 0.14f + (0.92f - 0.14f) * fill))
+            .ytSurface(shape)
+            .background(ink.copy(alpha = 0.92f * fill))
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -774,19 +937,95 @@ private fun YtChip(
     }
 }
 
-/** The row of options under the title. It scrolls sideways, edge to edge. */
+/**
+ * Like and dislike in one chip, as YouTube Music has them: the heart with
+ * the number of likes, a line, and the cracked heart. YouTube does not give
+ * the number of dislikes, so the cracked heart has no number.
+ */
+@Composable
+private fun YtRatingChip(
+    liked: Boolean,
+    disliked: Boolean,
+    likeCount: String?,
+    onToggleLike: () -> Unit,
+    onToggleDislike: (() -> Unit)?,
+) {
+    val haptics = rememberHaptics()
+    val ink = PlayerInk
+    Row(
+        modifier = Modifier.height(36.dp).ytSurface(YtChipShape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .height(36.dp)
+                .clickable {
+                    haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
+                    onToggleLike()
+                }
+                .padding(start = 13.dp, end = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
+                contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
+                tint = ink,
+                modifier = Modifier.size(18.dp),
+            )
+            if (likeCount != null) {
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = likeCount,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                    color = ink,
+                    maxLines = 1,
+                )
+            }
+        }
+        if (onToggleDislike != null) {
+            Box(Modifier.width(1.dp).height(18.dp).background(ink.copy(alpha = 0.25f)))
+            Box(
+                modifier = Modifier
+                    .height(36.dp)
+                    .clickable {
+                        haptics.play(if (disliked) Haptic.ToggleOff else Haptic.ToggleOn)
+                        onToggleDislike()
+                    }
+                    .padding(start = 11.dp, end = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    if (disliked) Icons.Rounded.HeartBroken else Icons.Outlined.HeartBroken,
+                    contentDescription = stringResource(Res.string.dislike),
+                    tint = ink,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The row of options under the title, in YouTube Music's order: like and
+ * dislike, lyrics, comments, save, share, download and radio. Dial's own two,
+ * AutoPlay and Listen together, come after them. It scrolls sideways, edge
+ * to edge.
+ */
 @Composable
 private fun YtOptionChips(
     canLike: Boolean,
     liked: Boolean,
-    comments: Boolean,
+    disliked: Boolean,
+    likeCount: String?,
+    commentCount: String?,
+    lyricsAvailable: Boolean,
     autoplayEnabled: Boolean,
     controlsLocked: Boolean,
     quickActions: PlayerQuickActions?,
     onToggleLike: () -> Unit,
     onOpenLyrics: () -> Unit,
+    onOpenComments: (() -> Unit)?,
     onToggleAutoplay: () -> Unit,
-    onOpenOutput: () -> Unit,
     onListenTogether: () -> Unit,
     onOpenListenTogetherMembers: () -> Unit,
 ) {
@@ -801,20 +1040,30 @@ private fun YtOptionChips(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (canLike) {
-            YtChip(
-                label = stringResource(Res.string.like),
-                icon = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
-                selected = liked,
-                onClick = onToggleLike,
-                haptic = if (liked) Haptic.ToggleOff else Haptic.ToggleOn,
+            YtRatingChip(
+                liked = liked,
+                disliked = disliked,
+                likeCount = likeCount,
+                onToggleLike = onToggleLike,
+                onToggleDislike = quickActions?.onToggleDislike,
             )
         }
-        YtChip(
-            label = stringResource(if (comments) Res.string.comments else Res.string.open_lyrics),
-            icon = if (comments) BitChordIcons.Comments else BitChordIcons.LyricsQuote,
-            onClick = onOpenLyrics,
-            haptic = Haptic.Expand,
-        )
+        if (lyricsAvailable) {
+            YtChip(
+                label = stringResource(Res.string.open_lyrics),
+                icon = Icons.Rounded.FormatQuote,
+                onClick = onOpenLyrics,
+                haptic = Haptic.Expand,
+            )
+        }
+        if (onOpenComments != null) {
+            YtChip(
+                label = commentCount ?: stringResource(Res.string.comments),
+                icon = BitChordIcons.Comments,
+                onClick = onOpenComments,
+                haptic = Haptic.Expand,
+            )
+        }
         quickActions?.onSave?.let {
             YtChip(
                 label = stringResource(Res.string.save_to_playlist),
@@ -849,11 +1098,6 @@ private fun YtOptionChips(
             onClick = onToggleAutoplay,
             haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
         )
-        YtChip(
-            label = stringResource(Res.string.audio_output),
-            icon = Icons.Rounded.Speaker,
-            onClick = onOpenOutput,
-        )
         if (showParty) {
             YtChip(
                 label = stringResource(Res.string.listen_together),
@@ -863,6 +1107,146 @@ private fun YtOptionChips(
                 onClick = if (party.inParty) onOpenListenTogetherMembers else onListenTogether,
             )
         }
+    }
+}
+
+/**
+ * The cover at the top of the screen, edge to edge, down to [foot] pixels:
+ * the layout's "Full-screen cover art". Its foot fades into the backdrop,
+ * and the title stands on that fade. A clip that plays in the cover plays
+ * here, with the same fade.
+ */
+@Composable
+private fun YtBanner(
+    art: PlayerArtwork,
+    canvas: CanvasArtwork?,
+    canvasRendered: Boolean,
+    isPlaying: Boolean,
+    onCanvasRenderedChange: (Boolean) -> Unit,
+    lastCoverHidden: () -> Boolean,
+    foot: androidx.compose.ui.unit.Density.() -> Float,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val height = foot().roundToInt().coerceIn(0, constraints.maxHeight)
+                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+            },
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.Black,
+                            1f - YT_BANNER_FADE to Color.Black,
+                            1f to Color.Transparent,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
+        ) {
+            AsyncImage(
+                model = art.request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onState = art::onState,
+                // Not drawn under a clip that is up and has no cover yet.
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithContent { if (art.loaded || !canvasRendered) drawContent() },
+            )
+            OutgoingArtwork(art, Modifier.fillMaxSize(), lastCoverHidden = lastCoverHidden)
+        }
+        canvas?.let { clip ->
+            CanvasArtworkPlayer(
+                canvas = clip,
+                isPlaying = isPlaying,
+                onRenderedChanged = onCanvasRenderedChange,
+                bottomFade = YT_BANNER_FADE,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // Under the status bar and the top bar's buttons.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Transparent))),
+        )
+    }
+}
+
+/**
+ * The blur behind the title and the controls when a clip has the whole
+ * screen: the clip is sharp above it and comes in soft from [top] down.
+ * Nothing where blur is reduced; the dim on the clip does the work alone.
+ */
+@OptIn(ExperimentalHazeApi::class)
+@Composable
+private fun YtControlsBlur(haze: HazeState, top: () -> Float) {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    if (reduceDynamicBlur || !renderEffectBlurSupported) return
+    val mask = remember {
+        Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Black, 1f to Color.Black)
+    }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val y = (top() - YT_CONTROLS_BLUR_LEAD.toPx()).roundToInt().coerceIn(0, constraints.maxHeight)
+                val placeable = measurable.measure(
+                    Constraints.fixed(constraints.maxWidth, constraints.maxHeight - y),
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, y) }
+            }
+            .optimizedHazeEffect(
+                state = haze,
+                style = HazeStyle(
+                    backgroundColor = Color.Transparent,
+                    tints = emptyList(),
+                    blurRadius = 26.dp,
+                    noiseFactor = 0f,
+                    fallbackTint = HazeTint(Color.Transparent),
+                ),
+            ) {
+                // At this radius a tenth of the resolution is all that is left.
+                inputScale = HazeInputScale.Fixed(0.10f)
+                canDrawArea = { true }
+                this.mask = mask
+            },
+    )
+}
+
+/**
+ * The card of the queue sheet, in the app's style, shown by [shown] (0 to
+ * 1): the app's menu glass, its frost, or a plain fill. The ground is dark
+ * under the player's light ink and light under its dark ink.
+ */
+@OptIn(ExperimentalHazeMaterialsApi::class)
+@Composable
+private fun BoxScope.YtSheetSurface(haze: HazeState, shown: () -> Float) {
+    val glass = LocalPlayerGlass.current
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val inkDark = LocalPlayerInkDark.current
+    val ground = if (inkDark) Color.White else Color(0xFF121212)
+    val base = Modifier.matchParentSize().graphicsLayer { alpha = shown() }
+    when {
+        reduceDynamicBlur || (glass == null && !renderEffectBlurSupported) ->
+            Box(base.clip(YtSheetShape).background(ground.copy(alpha = 0.94f)))
+        glass != null ->
+            Box(base.then(glass.surface(Modifier, YtSheetShape, menu = true, darkGround = !inkDark)))
+        else -> Box(
+            base
+                .clip(YtSheetShape)
+                .optimizedHazeEffect(state = haze, style = HazeMaterials.regular(ground))
+                .background(ground.copy(alpha = 0.5f)),
+        )
     }
 }
 

@@ -35,6 +35,7 @@
     <string name="no_comments">Không có bình luận</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">Không thích</string>
     <string name="downgraded_from">↓ từ %1$s</string>
     <string name="drag_to_reorder">Kéo để sắp xếp lại</string>
     <string name="failed">Thất bại</string>

@@ -35,6 +35,7 @@
     <string name="no_comments">暂无评论</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">不喜欢</string>
     <string name="downgraded_from">↓ 来自 %1$s</string>
     <string name="drag_to_reorder">拖动以重新排序</string>
     <string name="failed">失败</string>

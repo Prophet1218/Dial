@@ -1357,12 +1357,10 @@ fun NowPlayingScreen(
     // an episode's picture is the episode.
     val episodeVideo = musicVideo && song.isEpisode
     val videoBesideLyrics = musicVideo && !episodeVideo && landscapeLayout && lyricsOpen
-    // The YT Music layout has no clip under the whole screen: there a music
-    // video keeps its 16:9 picture, where the cover is.
     val videoAsCanvas = musicVideo && if (episodeVideo) {
         !landscapeLayout
     } else {
-        (playerFillsWindow(windowWidth) && videoArtAllowed && !ytMusicLayout) || videoBesideLyrics
+        (playerFillsWindow(windowWidth) && videoArtAllowed) || videoBesideLyrics
     }
     val videoMode = musicVideo && !videoAsCanvas
     val clipBehindPlayer = playerFillsWindow(windowWidth) || landscapeLayout
@@ -1433,6 +1431,13 @@ fun NowPlayingScreen(
     // not a backdrop, so it stays in the sleeve.
     val landscapeBackdropClip = canvas?.takeIf {
         landscapeLayout && !videoMode &&
+            (it.source == CanvasSource.SPOTIFY || it.musicVideoId != null)
+    }
+    // The YT Music layout runs the same clips under its whole screen, as the
+    // Apple Music layout does on a phone: a Spotify Canvas, or a music video
+    // in its place. An animated cover stays where the cover is.
+    val ytBackdropClip = canvas?.takeIf {
+        ytMusicLayout && !videoMode &&
             (it.source == CanvasSource.SPOTIFY || it.musicVideoId != null)
     }
     // The music video behind the landscape player, watched full screen from
@@ -2229,7 +2234,7 @@ fun NowPlayingScreen(
         // have, so its ink is theirs in every state.
         if (lyricsOpen || queueOpen || ytMusicLayout) SUBVIEW_INK_DIM else 0f,
         if (canvasPanelBackdrop) CANVAS_PANEL_DIM else 0f,
-        if (landscapeBackdropClip != null) {
+        if (landscapeBackdropClip != null || ytBackdropClip != null) {
             landscapeCanvasDim(panelOpen = lyricsOpen || queueOpen)
         } else 0f,
     )
@@ -2339,8 +2344,11 @@ fun NowPlayingScreen(
         } else if (heroClip == null) {
             lastShownClip[0] = null
         }
-        sleeveClipUp[0] = canvas != null && canvasRendered &&
-            (if (landscapeLayout) landscapeBackdropClip == null else !heroMode)
+        sleeveClipUp[0] = canvas != null && canvasRendered && when {
+            landscapeLayout -> landscapeBackdropClip == null
+            ytMusicLayout -> ytBackdropClip == null
+            else -> !heroMode
+        }
         // Only the clips that can still be asked for are worth remembering.
         preloads.keys.retainAll(setOfNotNull(nextClip?.url, canvas?.url))
     }
@@ -2676,7 +2684,8 @@ fun NowPlayingScreen(
                 hidden = showAudioPipeline || showCast,
             )
         }
-        if (showComments && song.isEpisode) {
+        // A song's comments open from the YT Music layout's chip.
+        if (showComments && (song.isEpisode || ytMusicLayout)) {
             EpisodeCommentsSheet(
                 hazeState = playerHaze,
                 videoId = song.videoId,
@@ -3487,9 +3496,37 @@ fun NowPlayingScreen(
                     controlsLocked = controlsLocked,
                     caption = if (hideSongStatus) null else playbackOriginText(song, playedBy),
                     art = art,
-                    canvas = canvas,
+                    // A clip that has the whole screen is not also in the cover.
+                    canvas = canvas.takeIf { ytBackdropClip == null },
                     canvasRendered = canvasRendered,
                     onCanvasRenderedChange = { canvasRendered = it },
+                    fullBleed = fullBleedArt,
+                    backdropClip = ytBackdropClip?.let { clip ->
+                        { clipModifier ->
+                            key(clip.url) {
+                                CanvasArtworkPlayer(
+                                    canvas = clip,
+                                    isPlaying = isPlaying,
+                                    contentMode = CanvasContentMode.CROP,
+                                    onRenderedChanged = { canvasRendered = it },
+                                    modifier = clipModifier,
+                                )
+                            }
+                        }
+                    },
+                    // The drawers' frost and the glass buttons both see the
+                    // player through this, as in the other layouts.
+                    backdropSource = Modifier.hazeSource(playerHaze)
+                        .let { source -> LocalPlayerGlass.current?.source(source) ?: source },
+                    haze = playerHaze,
+                    disliked = likeStatus == LikeStatus.DISLIKE,
+                    lyricsAvailable = !lyricsInstrumental && !lyricsUnavailable,
+                    // The comments of a YouTube upload: not a file on the device.
+                    onOpenComments = if (song.localUri == null && song.videoId.length == 11) {
+                        { showComments = true }
+                    } else {
+                        null
+                    },
                     videoMode = videoMode,
                     videoRendered = videoRendered,
                     onVideoRenderedChange = { videoRendered = it },
@@ -3527,14 +3564,7 @@ fun NowPlayingScreen(
                     onOpenOutput = openAudioOutput,
                     onListenTogether = onListenTogether,
                     onOpenListenTogetherMembers = openListenTogetherMembers,
-                    backdrop = { backdropModifier ->
-                        // The drawers' frost and the glass buttons both see
-                        // the player through this, as in the other layouts.
-                        val glass = LocalPlayerGlass.current
-                        Box(backdropModifier.hazeSource(playerHaze).let { glass?.source(it) ?: it }) {
-                            fullArtworkBlurContent(Modifier.fillMaxSize())
-                        }
-                    },
+                    backdrop = { backdropModifier -> fullArtworkBlurContent(backdropModifier) },
                     scrubber = {
                         PlayerScrubber(
                             shown = shown,

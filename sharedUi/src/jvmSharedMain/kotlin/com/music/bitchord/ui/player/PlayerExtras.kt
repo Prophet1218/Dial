@@ -14,6 +14,8 @@ class PlayerQuickActions(
     val downloaded: Boolean = false,
     /** Starts a radio from the song. */
     val onStartRadio: (() -> Unit)? = null,
+    /** Dislikes the song, or takes the dislike back. */
+    val onToggleDislike: (() -> Unit)? = null,
 )
 
 /** One chip of [PlayerAutoplayStyles]. */

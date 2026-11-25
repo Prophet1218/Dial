@@ -35,6 +35,7 @@
     <string name="no_comments">ไม่มีความคิดเห็น</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">ไม่ชอบ</string>
     <string name="downgraded_from">↓ จาก %1$s</string>
     <string name="drag_to_reorder">ลากเพื่อจัดลำดับใหม่</string>
     <string name="failed">ล้มเหลว</string>

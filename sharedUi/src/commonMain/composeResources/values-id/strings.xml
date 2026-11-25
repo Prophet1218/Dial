@@ -35,6 +35,7 @@
     <string name="no_comments">Tidak ada komentar</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">Tidak suka</string>
     <string name="downgraded_from">↓ dari %1$s</string>
     <string name="drag_to_reorder">Seret untuk mengatur ulang urutan</string>
     <string name="failed">Gagal</string>
