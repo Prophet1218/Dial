@@ -77,6 +77,9 @@ object SongInfoRepository {
      * chips: one request, with no album lookup. Null for a file on the
      * device, a track with no YouTube id, and a page that cannot be read.
      */
+    /** The counts of [videoId] already read this session, or null. Does not ask. */
+    fun knownCounts(videoId: String): SongInfo? = synchronized(knownCounts) { knownCounts[videoId] }
+
     suspend fun counts(song: Song): SongInfo? = withContext(Dispatchers.IO) {
         if (song.localUri != null || !Regex("[A-Za-z0-9_-]{11}").matches(song.videoId)) return@withContext null
         synchronized(knownCounts) { knownCounts[song.videoId] }?.let { return@withContext it }

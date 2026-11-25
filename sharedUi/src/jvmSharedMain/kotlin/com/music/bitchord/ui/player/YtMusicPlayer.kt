@@ -411,12 +411,9 @@ internal fun YtMusicPlayer(
                 artFoot.floatValue = base.localPositionOf(place, Offset(0f, place.size.height.toFloat())).y
             }
         }
-        // The counts on the chips. Asked for a moment after the song settles.
-        val counts by produceState<SongInfo?>(initialValue = null, song.videoId) {
-            value = null
-            delay(YT_COUNTS_DELAY_MS)
-            value = SongInfoRepository.counts(song)
-        }
+        // The counts on the chips. Asked for a moment after the song settles,
+        // and shown at once when they were read before.
+        val counts by rememberYtCounts(song)
 
         CompositionLocalProvider(LocalYtHaze provides haze) {
         Box(
@@ -848,11 +845,7 @@ private fun YtMusicLandscape(
     // The clip behind the player, or the cover: the cover first.
     var showClip by remember(song.videoId) { mutableStateOf(false) }
     val clipShown = showClip && backdropClip != null
-    val counts by produceState<SongInfo?>(initialValue = null, song.videoId) {
-        value = null
-        delay(YT_COUNTS_DELAY_MS)
-        value = SongInfoRepository.counts(song)
-    }
+    val counts by rememberYtCounts(song)
     val haptics = rememberHaptics()
 
     CompositionLocalProvider(LocalYtHaze provides haze) {
@@ -1549,6 +1542,23 @@ private fun YtChip(
         )
     }
 }
+
+/**
+ * The like and comment counts of [song] for the chips. Counts already read
+ * this session show at once, so opening the player again does not load
+ * them again. Others are asked for a moment after the song settles.
+ */
+@Composable
+private fun rememberYtCounts(song: Song): androidx.compose.runtime.State<SongInfo?> =
+    produceState(initialValue = SongInfoRepository.knownCounts(song.videoId), song.videoId) {
+        SongInfoRepository.knownCounts(song.videoId)?.let {
+            value = it
+            return@produceState
+        }
+        value = null
+        delay(YT_COUNTS_DELAY_MS)
+        value = SongInfoRepository.counts(song)
+    }
 
 /**
  * Like and dislike in one chip, as YouTube Music has them: the heart with
