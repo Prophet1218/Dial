@@ -325,6 +325,8 @@ internal fun InlineQueue(
      * heading, to draw when it has no chips. Null keeps the heading.
      */
     autoplayStyles: (@Composable (heading: @Composable () -> Unit) -> Unit)? = null,
+    /** A chip was picked and its songs are on their way: see [autoplayStyles]. */
+    autoplayStyleLoading: Boolean = false,
     /** Room below the last row, for a list that runs to the foot of the screen. */
     bottomInset: Dp = 0.dp,
     /**
@@ -531,7 +533,10 @@ internal fun InlineQueue(
                 // The YT Music layout's chips go where AutoPlay's songs begin,
                 // and so only once there are some: not after the last song of
                 // a playlist that is put in the queue a few songs at a time.
-                if (tracks.autoplay.isNotEmpty() || (autoplayEnabled && autoplayStyles == null)) {
+                // Kept while a chip's songs are on their way, too: taken out
+                // with the old songs, the chips went and the list jumped.
+                val styleLoading = autoplayStyleLoading
+                if (tracks.autoplay.isNotEmpty() || (autoplayEnabled && autoplayStyles == null) || styleLoading) {
                     item(key = "autoplay-heading") {
                         if (autoplayStyles != null) {
                             val hasTracks = tracks.autoplay.isNotEmpty()
@@ -543,11 +548,17 @@ internal fun InlineQueue(
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
                 }
                 // More songs on their way to the foot of the list.
-                if (showLoadingMore && onNearEnd != null) {
+                // While a chip's songs are on their way, it holds the room the
+                // old ones had, so the list does not jump up to fill it.
+                if ((showLoadingMore && onNearEnd != null) || autoplayStyleLoading) {
                     item(key = "loading-more") {
                         Box(
-                            Modifier.fillMaxWidth().padding(vertical = 18.dp).then(queueMotion()),
-                            contentAlignment = Alignment.Center,
+                            Modifier
+                                .fillMaxWidth()
+                                .then(if (autoplayStyleLoading) Modifier.fillParentMaxHeight(0.8f) else Modifier)
+                                .padding(vertical = 18.dp)
+                                .then(queueMotion()),
+                            contentAlignment = Alignment.TopCenter,
                         ) {
                             androidx.compose.material3.CircularProgressIndicator(
                                 color = playerInk(alpha = 0.7f),

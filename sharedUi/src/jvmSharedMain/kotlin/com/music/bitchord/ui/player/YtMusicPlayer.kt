@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -752,6 +753,7 @@ internal fun YtMusicPlayer(
                             modifier = Modifier.fillMaxSize(),
                             showTitle = false,
                             listScroll = listScroll,
+                            autoplayStyleLoading = styles?.loadingId != null,
                             autoplayStyles = if (styles != null) {
                                 { heading ->
                                     // Asked for only when the queue is open
@@ -759,7 +761,7 @@ internal fun YtMusicPlayer(
                                     val open by remember { derivedStateOf { sheet.value > 0.05f } }
                                     LaunchedEffect(styles.songId, open) { if (open) styles.onShown() }
                                     // A song that offers no styles keeps the heading.
-                                    if (styles.chips.isNotEmpty()) YtAutoplayStyleChips(styles) else heading()
+                                    YtAutoplayHeadingOrChips(styles, heading)
                                 }
                             } else {
                                 null
@@ -1077,10 +1079,11 @@ private fun YtMusicLandscape(
                                 onDragActiveChange = onQueueDragActiveChange,
                                 modifier = Modifier.fillMaxSize(),
                                 showTitle = false,
+                                autoplayStyleLoading = styles?.loadingId != null,
                                 autoplayStyles = if (styles != null) {
                                     { heading ->
                                         LaunchedEffect(styles.songId) { styles.onShown() }
-                                        if (styles.chips.isNotEmpty()) YtAutoplayStyleChips(styles) else heading()
+                                        YtAutoplayHeadingOrChips(styles, heading)
                                     }
                                 } else {
                                     null
@@ -2345,6 +2348,25 @@ private fun YtSheetHeader(
                 }
             }
         }
+    }
+}
+
+/**
+ * The AutoPlay line until the chips are read, and then the chips, faded and
+ * grown in rather than put in its place at once.
+ */
+@Composable
+private fun YtAutoplayHeadingOrChips(styles: PlayerAutoplayStyles, heading: @Composable () -> Unit) {
+    androidx.compose.animation.AnimatedContent(
+        targetState = styles.chips.isNotEmpty(),
+        transitionSpec = {
+            (androidx.compose.animation.fadeIn(tween(260, delayMillis = 90)))
+                .togetherWith(androidx.compose.animation.fadeOut(tween(120)))
+                .using(androidx.compose.animation.SizeTransform(clip = false))
+        },
+        label = "ytAutoplayChips",
+    ) { chips ->
+        if (chips) YtAutoplayStyleChips(styles) else heading()
     }
 }
 

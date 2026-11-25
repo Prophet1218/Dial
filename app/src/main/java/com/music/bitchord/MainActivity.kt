@@ -3296,7 +3296,12 @@ private fun BitChordApp(
         // with no chips is asked again the next time, not left at none.
         var stylesAsks by remember { mutableIntStateOf(0) }
         LaunchedEffect(stylesAskedFor, stylesAsks, song.videoId, stylesWanted) {
-            if (stylesWanted && stylesAskedFor == song.videoId) AutoplayStyles.show(song)
+            if (!stylesWanted) return@LaunchedEffect
+            // Read a moment after the song starts, not only once the queue
+            // shows their place: asked then, the AutoPlay line stood there
+            // for as long as the request took before the chips came in.
+            if (stylesAskedFor != song.videoId) kotlinx.coroutines.delay(1_500)
+            AutoplayStyles.show(song)
         }
         // The chip just picked, while its songs are on their way.
         var styleLoading by remember { mutableStateOf<String?>(null) }
