@@ -1239,8 +1239,12 @@ private fun BoxScope.YtSheetSurface(haze: HazeState, shown: () -> Float) {
     when {
         reduceDynamicBlur || (glass == null && !renderEffectBlurSupported) ->
             Box(base.clip(YtSheetShape).background(ground.copy(alpha = 0.94f)))
+        // Not the menu glass: that samples the whole player as it is drawn,
+        // and the sheet is in the player, so it sampled itself. The render
+        // thread then went round that loop until its stack ran out. The
+        // button glass samples only the backdrop, which the sheet is not in.
         glass != null ->
-            Box(base.then(glass.surface(Modifier, YtSheetShape, menu = true, darkGround = !inkDark)))
+            Box(base.then(glass.surface(Modifier, YtSheetShape, darkGround = !inkDark)))
         else -> Box(
             base
                 .clip(YtSheetShape)
