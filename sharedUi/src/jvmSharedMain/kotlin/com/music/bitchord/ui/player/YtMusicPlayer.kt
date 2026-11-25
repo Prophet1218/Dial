@@ -625,7 +625,9 @@ internal fun YtMusicPlayer(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(statusBarTop + YT_MINI_HEADER + 22.dp)
+                    // Down past the top of the sheet, so the band's fade runs
+                    // out over the sheet and not above it.
+                    .height(statusBarTop + YT_MINI_HEADER + 48.dp)
                     .graphicsLayer {
                         alpha = ((sheet.value - 1.4f) / 0.6f).coerceIn(0f, 1f)
                     }
@@ -743,7 +745,7 @@ internal fun YtMusicPlayer(
                             bottomInset = navBottom + 16.dp,
                             swipeRows = true,
                             recenter = queueRecenter,
-                            fadeTop = false,
+                            shortTopFade = 14.dp,
                             isPlaying = isPlaying,
                             onNearEnd = onLoadMoreQueue,
                         )
@@ -1075,8 +1077,17 @@ private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val light = LocalPlayerInkDark.current
     val wash = androidx.compose.ui.graphics.lerp(if (light) Color.White else Color.Black, accent, 0.22f)
+    // Its foot fades out over the last part of its height, so there is no
+    // hard line where the band ends as it comes in over the queue.
+    val fadeOut = remember { Brush.verticalGradient(0f to Color.Black, 0.62f to Color.Black, 1f to Color.Transparent) }
     return if (reduceDynamicBlur || !renderEffectBlurSupported) {
-        background(wash.copy(alpha = 0.88f))
+        background(
+            Brush.verticalGradient(
+                0f to wash.copy(alpha = 0.88f),
+                0.62f to wash.copy(alpha = 0.88f),
+                1f to Color.Transparent,
+            ),
+        )
     } else {
         optimizedHazeEffect(
             state = haze,
@@ -1087,7 +1098,9 @@ private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier {
                 noiseFactor = 0f,
                 fallbackTint = HazeTint(wash.copy(alpha = 0.88f)),
             ),
-        )
+        ) {
+            mask = fadeOut
+        }
     }
 }
 
