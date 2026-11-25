@@ -228,6 +228,11 @@ internal fun PlayerScrubber(
     waveArtwork: String? = null,
     /** Whether the music is moving, so the waves drift; paused, they settle into the line. */
     playing: Boolean = false,
+    /**
+     * How strong the unplayed part of the bar is, as plain ink, where the
+     * layout sets it (the YT Music layout's 20%). Null keeps the player's own.
+     */
+    unplayedAlpha: Float? = null,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
     val shown = shown()
@@ -264,7 +269,7 @@ internal fun PlayerScrubber(
             glowLean = glowLean.takeIf { glow && !reduceAnimation },
             // The plain bar wears the player's own ink, like the times and controls around it.
             activeColor = playerInk(alpha = 0.92f),
-            inactiveColor = playerInk(alpha = 0.26f),
+            inactiveColor = unplayedAlpha?.let { PlayerInk.copy(alpha = it) } ?: playerInk(alpha = 0.26f),
             markerColor = playerInk(alpha = 0.5f),
         )
         Box(

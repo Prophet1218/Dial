@@ -1477,6 +1477,9 @@ private fun YtDarkSurfaceInk(
  */
 private const val YT_TOGGLE_OFF_ALPHA = 0.2f
 
+/** How strong the artist's name under the title is. */
+private const val YT_ARTIST_ALPHA = 0.2f
+
 /** How far the queue's top band fades out, under the top of the sheet. */
 private val YT_BAND_FADE = 40.dp
 
@@ -1751,7 +1754,8 @@ private fun YtCredits(
                     artistCredits(song.artist, song.artists, song.artistId)
                 },
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
-                color = playerInk(alpha = 0.7f),
+                // Plain ink at this alpha: see [YT_TOGGLE_OFF_ALPHA].
+                color = PlayerInk.copy(alpha = YT_ARTIST_ALPHA),
                 startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                 onOpenArtist = onOpenArtist,
             )
