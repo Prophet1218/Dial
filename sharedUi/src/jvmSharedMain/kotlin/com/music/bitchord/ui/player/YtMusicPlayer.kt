@@ -1335,10 +1335,14 @@ private fun Modifier.foldAway(fraction: () -> Float): Modifier = this
         if (f <= 0f) return@drawWithContent
         val left = size.height * (1f - f)
         val fade = min(left, FOLD_FADE.toPx())
+        // The fade comes in with the fold, over its first part, rather than
+        // whole on the first frame: put on at once, it dimmed the foot of the
+        // chips in one step as the fold began, and lifted in one as it ended.
+        val strength = (f / FOLD_FADE_IN).coerceIn(0f, 1f)
         if (fade > 0f) {
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.Black, Color.Transparent),
+                    colors = listOf(Color.Black, Color.Black.copy(alpha = 1f - strength)),
                     startY = left - fade,
                     endY = left,
                 ),
@@ -1357,6 +1361,9 @@ private fun Modifier.foldAway(fraction: () -> Float): Modifier = this
 
 /** The soft foot of a block that [foldAway] is giving away. */
 private val FOLD_FADE = 28.dp
+
+/** How far into the fold its soft foot is fully on. */
+private const val FOLD_FADE_IN = 0.25f
 
 /** As wide as the room allows at [aspect] (width over height), and in the middle of it. */
 private fun Modifier.fitAspect(aspect: Float): Modifier = layout { measurable, constraints ->
