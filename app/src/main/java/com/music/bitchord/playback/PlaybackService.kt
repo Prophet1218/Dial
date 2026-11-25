@@ -3253,30 +3253,33 @@ class PlaybackService : MediaLibraryService() {
      * that is selected. Not in a party, where the queue is the server's, and
      * not while the context (an album, a playlist) still has songs to come.
      */
-    private fun loadMoreAutoplay() {
-        val exoPlayer = player ?: return
+    private fun loadMoreAutoplay(): Job? {
+        val exoPlayer = player ?: return null
         val party = ListenTogether.state.value
         // An album or playlist with more songs than the queue holds yet: the
         // foot of the queue brings in its next songs, as the web player does.
         // AutoPlay comes only after its last one.
         // Once all of it is in the queue, the foot goes on into AutoPlay.
         if (!party.inParty && boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) {
-            if (crossfade?.isTransitioning() == true) return
+            if (crossfade?.isTransitioning() == true) return null
             val before = exoPlayer.mediaItemCount
             applyBoundedContextTopUp(more = WINDOW_AHEAD)
             if (exoPlayer.mediaItemCount != before) {
                 saveBoundedContextSnapshot(exoPlayer)
-                return
+                return null
             }
-            if (!boundedContextFullyQueued(exoPlayer)) return
+            if (!boundedContextFullyQueued(exoPlayer)) return null
         }
-        if (party.inParty || !autoplayEnabled(party) || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return
-        if (autoplayMoreJob?.isActive == true || autoplayLoadJob?.isActive == true) return
-        if (exoPlayer.mediaItemCount == 0) return
+        if (party.inParty || !autoplayEnabled(party) || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return null
+        // A load already on its way: the queue waits for that one.
+        autoplayMoreJob?.takeIf { it.isActive }?.let { return it }
+        // Not held back by the usual top-up, which can wait on a watchdog
+        // for a long time: the two do not add the same song (see below).
+        if (exoPlayer.mediaItemCount == 0) return null
         // Here the album or playlist is all in the queue (see above), so the
         // radio goes on from the last song, whichever kind it is.
         val last = exoPlayer.getMediaItemAt(exoPlayer.mediaItemCount - 1).toSong()
-        autoplayMoreJob = scope.launch {
+        val job = scope.launch {
             val queueSongs = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
             val existing = if (AppSettings.dontRepeatSuggestions.value) queueSongs + sessionSongHistory else queueSongs
             val resolved = loadAutoplayTracks(existing, last, MAX_QUEUED_AUTOPLAY, AutoplayStyles.chosen.value)
@@ -3289,6 +3292,8 @@ class PlaybackService : MediaLibraryService() {
             latest.addMediaItems(fresh.map { it.toMediaItem() })
             if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += fresh
         }
+        autoplayMoreJob = job
+        return job
     }
 
     /**
@@ -9493,7 +9498,16 @@ class PlaybackService : MediaLibraryService() {
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
                 ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
                 ACTION_SET_AUTOPLAY_STYLE -> setAutoplayStyle(args.getString(EXTRA_AUTOPLAY_STYLE_ID))
-                ACTION_LOAD_MORE_AUTOPLAY -> loadMoreAutoplay()
+                ACTION_LOAD_MORE_AUTOPLAY -> {
+                    // Answered once the songs are in, so the queue can show
+                    // that it is loading until then.
+                    val job = loadMoreAutoplay()
+                    if (job != null && job.isActive) {
+                        val answer = com.google.common.util.concurrent.SettableFuture.create<SessionResult>()
+                        job.invokeOnCompletion { answer.set(SessionResult(SessionResult.RESULT_SUCCESS)) }
+                        return answer
+                    }
+                }
                 ACTION_TOGGLE_SHUFFLE -> toggleShuffleFromSession()
                 ACTION_START_STATION -> startStationFromSession()
                 ACTION_REVERT_TO_ORIGINAL -> revertCurrentToOriginal()

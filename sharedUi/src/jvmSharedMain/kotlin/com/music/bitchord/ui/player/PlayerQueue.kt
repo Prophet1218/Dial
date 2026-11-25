@@ -57,6 +57,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -402,6 +403,21 @@ internal fun InlineQueue(
     // More songs as the end of the list comes into view, as YouTube Music
     // loads them. Asked once for each length of the queue.
     val currentNearEnd by rememberUpdatedState(onNearEnd)
+    // Shown a moment after the ask, so an answer that comes at once does not
+    // flash it.
+    val loadingMore by QueueLoadingMore.loading.collectAsState()
+    var showLoadingMore by remember { mutableStateOf(false) }
+    LaunchedEffect(loadingMore) {
+        if (loadingMore) {
+            kotlinx.coroutines.delay(200)
+            showLoadingMore = true
+            // Never for good, should an answer not come.
+            kotlinx.coroutines.delay(20_000)
+            showLoadingMore = false
+        } else {
+            showLoadingMore = false
+        }
+    }
     // The playing song's row is lit in the song's accent, as YouTube Music lights it.
     val playingAccent = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     // At rest with the playing song at the top, nothing fades: the song sits
@@ -522,6 +538,21 @@ internal fun InlineQueue(
                         }
                     }
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
+                }
+                // More songs on their way to the foot of the list.
+                if (showLoadingMore && onNearEnd != null) {
+                    item(key = "loading-more") {
+                        Box(
+                            Modifier.fillMaxWidth().padding(vertical = 18.dp).then(queueMotion()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = playerInk(alpha = 0.7f),
+                                strokeWidth = 2.5.dp,
+                                modifier = Modifier.size(26.dp),
+                            )
+                        }
+                    }
                 }
             }
             // The held row, drawn over the list where the finger is. Positioned
@@ -1084,6 +1115,14 @@ private fun PlayingBars(playing: Boolean, contentDescription: String) {
             )
         }
     }
+}
+
+/**
+ * Whether more songs are on their way to the foot of the queue: set by the
+ * app around its ask, read by [InlineQueue] for its spinner.
+ */
+object QueueLoadingMore {
+    val loading = kotlinx.coroutines.flow.MutableStateFlow(false)
 }
 
 /** How far a queue row must go to the side, as a share of its width, for the release to remove it. */

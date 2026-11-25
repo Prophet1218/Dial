@@ -3425,7 +3425,13 @@ private fun BitChordApp(
             // More of the album or playlist first, then AutoPlay's songs:
             // the service decides which the foot of the queue gets.
             onLoadMoreQueue = if (!partyState.inParty) {
-                { controller?.loadMoreAutoplay() }
+                {
+                    controller?.loadMoreAutoplay()?.let { answer ->
+                        val loading = com.music.bitchord.ui.player.QueueLoadingMore.loading
+                        loading.value = true
+                        answer.addListener({ loading.value = false }, ContextCompat.getMainExecutor(context))
+                    }
+                }
             } else {
                 null
             },

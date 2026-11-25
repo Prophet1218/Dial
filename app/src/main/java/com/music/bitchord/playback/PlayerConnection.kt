@@ -116,10 +116,12 @@ fun MediaController.setAutoplayStyle(id: String?) {
     )
 }
 
-/** The queue is scrolled to its end: AutoPlay adds a batch of songs there. */
-fun MediaController.loadMoreAutoplay() {
+/**
+ * The queue is scrolled to its end: more of the album or playlist, or a
+ * batch of AutoPlay's songs, goes in there. Done once the songs are in.
+ */
+fun MediaController.loadMoreAutoplay(): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> =
     sendCustomCommand(SessionCommand(ACTION_LOAD_MORE_AUTOPLAY, Bundle.EMPTY), Bundle.EMPTY)
-}
 
 /**
  * Routes Shuffle through the playback service so changing its state and
