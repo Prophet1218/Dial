@@ -190,6 +190,14 @@ object MusicVideoEngine {
 
     private val _aspect = MutableStateFlow(16f / 9f)
 
+    /** Black bars measured in each video's own picture this session. See [VideoBars]. */
+    private val knownBars = HashMap<String, VideoBars.Insets>()
+    private var barsJob: Job? = null
+    private val _bars = MutableStateFlow(VideoBars.NONE)
+
+    /** The black bars in the shown video's own picture, which the player crops off. */
+    internal val bars: StateFlow<VideoBars.Insets> = _bars.asStateFlow()
+
     /** The picture's width over its height. */
     val aspect: StateFlow<Float> = _aspect.asStateFlow()
 
@@ -216,6 +224,7 @@ object MusicVideoEngine {
             _frameOn.value = top()
             _shownVideoId.value = loadedId
             probeStill()
+            probeBars()
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -575,6 +584,9 @@ object MusicVideoEngine {
         loadJob = null
         probeJob?.cancel()
         probeJob = null
+        barsJob?.cancel()
+        barsJob = null
+        _bars.value = VideoBars.NONE
         syncJob?.cancel()
         syncJob = null
         measureJob?.cancel()
@@ -692,6 +704,45 @@ object MusicVideoEngine {
         }
     }
 
+    /**
+     * Measures the black bars in the shown video's picture on a few frames,
+     * while it plays, and keeps the smallest bar of each side. Once per video
+     * per session: after that, its bars are known from the first frame.
+     */
+    private fun probeBars() {
+        val id = loadedId ?: return
+        knownBars[id]?.let {
+            _bars.value = it
+            return
+        }
+        if (barsJob?.isActive == true) return
+        _bars.value = VideoBars.NONE
+        barsJob = scope.launch {
+            var found: VideoBars.Insets? = null
+            var samples = 0
+            while (isActive && loadedId == id && samples < VideoBars.SAMPLES) {
+                delay(VideoBars.EVERY_MS)
+                val exo = player ?: return@launch
+                val view = _frameOn.value ?: continue
+                if (!exo.isPlaying || _shownVideoId.value != id) continue
+                val bitmap = runCatching { view.getBitmap(VideoBars.SIZE, VideoBars.SIZE) }.getOrNull() ?: continue
+                val pixels = IntArray(VideoBars.SIZE * VideoBars.SIZE)
+                bitmap.getPixels(pixels, 0, VideoBars.SIZE, 0, 0, VideoBars.SIZE, VideoBars.SIZE)
+                bitmap.recycle()
+                val sample = VideoBars.measure(pixels, VideoBars.SIZE, VideoBars.SIZE) ?: continue
+                samples++
+                found = found?.min(sample) ?: sample
+                // Two frames that agree are enough to crop; later ones can
+                // only make a bar smaller.
+                if (samples >= 2 && loadedId == id) _bars.value = found
+            }
+            if (loadedId == id && found != null && samples >= VideoBars.SAMPLES) {
+                knownBars[id] = found
+                if (!found.isNone) TrackLog.d(TAG, "video: black bars in the picture, cropped off: $found", about = id)
+            }
+        }
+    }
+
     /** Narrower than this is a cover held still, not a picture worth showing. */
     private const val MIN_VIDEO_ASPECT = 1.2f
 
@@ -726,7 +777,15 @@ internal fun AndroidMusicVideo(
     val shown by MusicVideoEngine.shownVideoId.collectAsStateWithLifecycle()
     val frameOn by MusicVideoEngine.frameOn.collectAsStateWithLifecycle()
     val aspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
+    val engineBars by MusicVideoEngine.bars.collectAsStateWithLifecycle()
     val rendered = view != null && frameOn === view && shown == videoId
+    // The bars in the picture are cropped off, so the picture itself fills
+    // the place. They move in over a moment once found, not in one jump.
+    val bars = if (shown == videoId) engineBars else VideoBars.NONE
+    val barLeft by animateFloatAsState(bars.left, tween(600), label = "barLeft")
+    val barTop by animateFloatAsState(bars.top, tween(600), label = "barTop")
+    val barRight by animateFloatAsState(bars.right, tween(600), label = "barRight")
+    val barBottom by animateFloatAsState(bars.bottom, tween(600), label = "barBottom")
     val playing by MusicVideoEngine.playing.collectAsStateWithLifecycle()
 
     // A video being watched keeps the screen awake, as any video player does —
@@ -763,23 +822,33 @@ internal fun AndroidMusicVideo(
             onRelease = { if (view === it) view = null },
             // The picture at its own shape: letterboxed into the bounds, or
             // overflowing them and cropped by the clip above.
+            // The shape is the picture's without its black bars; the whole
+            // frame is made as much larger, and its bars fall outside.
             modifier = Modifier.layout { measurable, constraints ->
+                val keepW = (1f - barLeft - barRight).coerceIn(0.4f, 1f)
+                val keepH = (1f - barTop - barBottom).coerceIn(0.4f, 1f)
+                val picture = aspect * keepW / keepH
                 val width = constraints.maxWidth
                 val height = if (constraints.hasBoundedHeight) {
                     constraints.maxHeight
                 } else {
-                    (width / aspect).roundToInt()
+                    (width / picture).roundToInt()
                 }
                 val boundsAspect = width.toFloat() / height.coerceAtLeast(1)
-                val wider = boundsAspect > aspect
-                val (w, h) = if (wider == fit) {
-                    (height * aspect).roundToInt() to height
+                val wider = boundsAspect > picture
+                val (pw, ph) = if (wider == fit) {
+                    height * picture to height.toFloat()
                 } else {
-                    width to (width / aspect).roundToInt()
+                    width.toFloat() to width / picture
                 }
-                val placeable = measurable.measure(Constraints.fixed(w.coerceAtLeast(1), h.coerceAtLeast(1)))
+                val w = (pw / keepW).roundToInt().coerceAtLeast(1)
+                val h = (ph / keepH).roundToInt().coerceAtLeast(1)
+                val placeable = measurable.measure(Constraints.fixed(w, h))
                 layout(width, height) {
-                    placeable.place((width - w) / 2, (height - h) / 2)
+                    placeable.place(
+                        ((width - pw) / 2f - barLeft * w).roundToInt(),
+                        ((height - ph) / 2f - barTop * h).roundToInt(),
+                    )
                 }
             },
         )
