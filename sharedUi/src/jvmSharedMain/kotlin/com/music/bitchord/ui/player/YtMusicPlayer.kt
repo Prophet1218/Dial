@@ -934,7 +934,7 @@ private fun YtCredits(
                     artistCredits(song.artist, song.artists, song.artistId)
                 },
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
-                color = playerInk(alpha = 0.6f),
+                color = playerInk(alpha = 0.7f),
                 startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                 onOpenArtist = onOpenArtist,
             )
