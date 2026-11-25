@@ -1566,6 +1566,8 @@ private fun YtRatingChip(
 ) {
     val haptics = rememberHaptics()
     val ink = PlayerInk
+    // The same burst as the like button of the Apple Music layout.
+    val likeAnimation = com.music.bitchord.ui.components.rememberLikeAnimation()
     Row(
         modifier = modifier.height(36.dp).ytSurface(YtChipShape),
         verticalAlignment = Alignment.CenterVertically,
@@ -1575,16 +1577,18 @@ private fun YtRatingChip(
                 .height(36.dp)
                 .clickable {
                     haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
+                    likeAnimation.onToggle(wasLiked = liked)
                     onToggleLike()
                 }
                 .padding(start = 13.dp, end = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
-                contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
+            com.music.bitchord.ui.components.LikeHeart(
+                liked = liked,
+                animation = likeAnimation,
                 tint = ink,
-                modifier = Modifier.size(18.dp),
+                size = 18.dp,
+                contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
             )
             if (likeCount != null) {
                 Spacer(Modifier.width(7.dp))
