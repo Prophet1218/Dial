@@ -3061,6 +3061,26 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /**
+     * Whether every song still to come of the album or playlist is in the
+     * queue already, its last page loaded: the foot of the queue can then go
+     * on into AutoPlay, ahead of the last song playing.
+     */
+    private fun boundedContextFullyQueued(exoPlayer: ExoPlayer): Boolean {
+        val window = boundedContextWindow ?: return false
+        val snapshot = boundedContextRegistry.snapshot() ?: return false
+        if (snapshot.contextToken != boundedContextToken) return false
+        if (exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return false
+        if (!BoundedQueuePlanner.canRepeat(snapshot.continuationState)) return false
+        val now = exoPlayer.currentMediaItemIndex
+        if (now !in 0 until exoPlayer.mediaItemCount) return false
+        val queued = (now + 1 until exoPlayer.mediaItemCount)
+            .count { exoPlayer.getMediaItemAt(it).queueTier == QueueTier.CONTEXT }
+        val size = snapshot.songs.size
+        val toCome = window.upcoming(size, repeatAll = false, limit = size).size
+        return queued >= toCome
+    }
+
     private fun applyBoundedContextTopUp(more: Int = 0) {
         val exoPlayer = player ?: return
         val window = boundedContextWindow ?: return
@@ -3239,23 +3259,23 @@ class PlaybackService : MediaLibraryService() {
         // An album or playlist with more songs than the queue holds yet: the
         // foot of the queue brings in its next songs, as the web player does.
         // AutoPlay comes only after its last one.
+        // Once all of it is in the queue, the foot goes on into AutoPlay.
         if (!party.inParty && boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) {
-            if (crossfade?.isTransitioning() != true) {
-                applyBoundedContextTopUp(more = WINDOW_AHEAD)
+            if (crossfade?.isTransitioning() == true) return
+            val before = exoPlayer.mediaItemCount
+            applyBoundedContextTopUp(more = WINDOW_AHEAD)
+            if (exoPlayer.mediaItemCount != before) {
                 saveBoundedContextSnapshot(exoPlayer)
+                return
             }
-            return
+            if (!boundedContextFullyQueued(exoPlayer)) return
         }
         if (party.inParty || !autoplayEnabled(party) || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return
-        if (boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) return
         if (autoplayMoreJob?.isActive == true || autoplayLoadJob?.isActive == true) return
         if (exoPlayer.mediaItemCount == 0) return
-        // Only past AutoPlay's own songs. A queue that ends on an album or a
-        // playlist song can have more of it to come (a long playlist is put
-        // in the queue a few songs at a time), and AutoPlay waits for its end.
-        val lastItem = exoPlayer.getMediaItemAt(exoPlayer.mediaItemCount - 1)
-        if (!lastItem.fromAutoplay) return
-        val last = lastItem.toSong()
+        // Here the album or playlist is all in the queue (see above), so the
+        // radio goes on from the last song, whichever kind it is.
+        val last = exoPlayer.getMediaItemAt(exoPlayer.mediaItemCount - 1).toSong()
         autoplayMoreJob = scope.launch {
             val queueSongs = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
             val existing = if (AppSettings.dontRepeatSuggestions.value) queueSongs + sessionSongHistory else queueSongs
