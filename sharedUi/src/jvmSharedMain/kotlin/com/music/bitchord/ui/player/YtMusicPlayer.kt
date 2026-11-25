@@ -508,7 +508,10 @@ internal fun YtMusicPlayer(
                         onOpenListenTogetherMembers = onOpenListenTogetherMembers,
                     )
                     if (lyricStrip != null) {
-                        Box(Modifier.padding(horizontal = YT_GUTTER).padding(top = 6.dp)) { lyricStrip() }
+                        // Room under the line: the strip draws itself 6dp below its
+                        // own place (see [CurrentLyricStrip]), and the fold around it
+                        // clips to its bounds, which cut off the feet of g, y and p.
+                        Box(Modifier.padding(horizontal = YT_GUTTER).padding(top = 6.dp, bottom = 8.dp)) { lyricStrip() }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
