@@ -4658,6 +4658,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * [browseId] is [libraryGroupId]'s, which nothing can fetch with: the page
      * is whole as it is pushed.
      */
+    /**
+     * The YouTube Music album or artist that most of [songs] are matched to,
+     * when it is at least half of them: a library group of files made from
+     * one release. Null for any other group.
+     */
+    private fun matchedPageOf(songs: List<Song>, type: BrowseType): String? {
+        if (songs.isEmpty() || (type != BrowseType.ALBUM && type != BrowseType.ARTIST)) return null
+        val ids = songs.mapNotNull { song ->
+            val link = com.music.bitchord.data.LocalLinks.linkFor(song) ?: return@mapNotNull null
+            if (type == BrowseType.ALBUM) link.albumId else link.artistId
+        }
+        val (id, count) = ids.groupingBy { it }.eachCount().maxByOrNull { it.value } ?: return null
+        return id.takeIf { count * 2 >= songs.size }
+    }
+
     fun openSongGroup(
         browseId: String,
         title: String,
@@ -4667,6 +4682,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         songs: List<Song>,
     ) {
         if (_detailStack.value.lastOrNull()?.browseId == browseId) return
+        // Files matched to their songs on YouTube Music: the album or artist
+        // there, whole, in place of the few files on the device.
+        matchedPageOf(songs, type)?.let { id ->
+            openDetail(id, title, subtitle, thumbnailUrl.takeIf { type == BrowseType.ALBUM }, type)
+            return
+        }
         val cover = thumbnailUrl ?: songs.firstNotNullOfOrNull { it.thumbnailUrl }
         val sections = if (type == BrowseType.ARTIST) {
             val albums = songs

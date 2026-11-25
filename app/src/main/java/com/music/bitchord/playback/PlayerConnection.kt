@@ -762,6 +762,8 @@ private fun Song.buildMediaItem(): MediaItem {
     // leaves that path unguarded.
     val offlineUri = localUri?.takeUnless(Downloads::isMissingLocalFile)
         ?: Downloads.verifiedSavedUri(videoId)
+        // A song a file of the listener's is matched to: the file plays.
+        ?: com.music.bitchord.data.LocalLinks.fileFor(videoId)?.takeUnless(Downloads::isMissingLocalFile)
     val uriString = offlineUri ?: when {
         videoId.startsWith("content://") || videoId.startsWith("file://") -> videoId
         // Title, artist and runtime ride along in the URI because they are what

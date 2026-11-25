@@ -953,6 +953,8 @@
     <string name="match_files_failed">Skanowanie zostało zatrzymane. Sprawdź połączenie.</string>
     <string name="match_files_access">Dotknij, aby Dial mógł odczytać Twoje pliki muzyczne</string>
     <string name="match_files_none">Brak plików do dopasowania. Każdy plik jest dopasowany.</string>
+    <string name="song_fix_compare_link">Użyj jako tego utworu z YT Music</string>
+    <string name="song_fix_compare_link_about">Pokazuje jego polubienia i komentarze oraz otwiera strony albumu i wykonawcy. Nadal odtwarzany jest plik.</string>
     <string name="match_review">Dopasowania do sprawdzenia</string>
     <string name="match_review_about">Dial nie ma pewności co do tych pozycji. Dotknij „Ten sam utwór”, jeśli oba są takie same.</string>
     <string name="match_doubt_runtime">Inny czas trwania</string>

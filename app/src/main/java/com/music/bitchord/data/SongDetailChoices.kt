@@ -59,6 +59,11 @@ data class SongDetailChoices(
     val fileCover: String?,
     val foundCover: String?,
     val useFoundCover: Boolean = true,
+    /**
+     * The file is matched to the found song: it shows that song's likes and
+     * comments, is rated and saved as it, and opens its pages (LocalLinks).
+     */
+    val linkToFound: Boolean = true,
 ) {
     /** There are two pictures to choose between. */
     val coverDiffers: Boolean get() = foundCover != null && foundCover != fileCover

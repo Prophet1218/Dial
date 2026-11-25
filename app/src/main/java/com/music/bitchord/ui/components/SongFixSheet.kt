@@ -57,6 +57,7 @@ import androidx.media3.session.MediaController
 import com.music.bitchord.R
 import com.music.bitchord.data.CanvasAudioFixes
 import com.music.bitchord.data.LocalLinks
+import com.music.bitchord.data.LocalMatchScan
 import com.music.bitchord.data.SongDetailChoices
 import com.music.bitchord.data.SongMetadataFixes
 import com.music.bitchord.data.VideoCanvases
@@ -375,6 +376,7 @@ fun SongFixHost(
                         },
                         fromFile = FileRetagger.fileOf(base) != null,
                         canSaveToFile = FileRetagger.fileOf(base) != null,
+                        canLink = LocalLinks.keyOf(open.song) != null,
                         onBack = { comparing = null },
                     ) { choices ->
                         dismiss()
@@ -387,7 +389,15 @@ fun SongFixHost(
                             val renamed = SongMetadataFixes.fix(playingNow, choices.resolve(match)) ?: return@launch
                             // A file is tied to the track too, which is what its menu's
                             // Open artist and Open album follow.
-                            if (LocalLinks.keyOf(open.song) != null) LocalLinks.link(open.song, match)
+                            // Or not, when the listener turned that off: a match made before is let go.
+                            if (LocalLinks.keyOf(open.song) != null) {
+                                if (choices.linkToFound) {
+                                    LocalLinks.link(open.song, match)
+                                    LocalMatchScan.settled(LocalLinks.keyOf(open.song)!!)
+                                } else if (LocalLinks.linkFor(open.song)?.videoId == match.videoId) {
+                                    LocalLinks.unlink(open.song)
+                                }
+                            }
                             c?.retagCurrent(renamed)
                             val file = FileRetagger.fileOf(playingNow).takeIf { AppSettings.writeSongFixToFile.value }
                             if (file == null) {

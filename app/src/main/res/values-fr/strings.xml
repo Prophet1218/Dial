@@ -916,6 +916,8 @@
     <string name="match_files_failed">L’analyse s’est arrêtée. Vérifiez la connexion.</string>
     <string name="match_files_access">Touchez pour que Dial puisse lire vos fichiers audio</string>
     <string name="match_files_none">Aucun fichier à associer. Chaque fichier est associé.</string>
+    <string name="song_fix_compare_link">Utiliser comme ce titre YT Music</string>
+    <string name="song_fix_compare_link_about">Affiche ses mentions J’aime et commentaires, et ouvre ses pages d’album et d’artiste. Le fichier est toujours lu.</string>
     <string name="match_review">Correspondances à vérifier</string>
     <string name="match_review_about">Dial n’est pas sûr de celles-ci. Touchez « Même titre » si les deux sont identiques.</string>
     <string name="match_doubt_runtime">Durée différente</string>

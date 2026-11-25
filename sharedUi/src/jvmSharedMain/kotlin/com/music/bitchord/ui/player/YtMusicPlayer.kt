@@ -17,6 +17,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.rememberScrollableState
@@ -199,6 +205,37 @@ private const val YT_COUNTS_DELAY_MS = 900L
  * outside the layout.
  */
 private val LocalYtHaze = compositionLocalOf<HazeState?> { null }
+
+/**
+ * Held, the cover goes to the album it is the cover of: the same page the
+ * album name opens. Only a hold: a tap or a swipe here is still the
+ * player's own, so nothing short of a hold is consumed. Nothing for a song
+ * with no album page.
+ */
+@Composable
+private fun rememberHoldToOpen(albumId: String?, onOpen: (String) -> Unit): Modifier {
+    val haptics = rememberHaptics()
+    val open by rememberUpdatedState(onOpen)
+    if (albumId == null) return Modifier
+    return Modifier.pointerInput(albumId) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            var released = false
+            withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                waitForUpOrCancellation()
+                released = true
+            }
+            if (released) return@awaitEachGesture
+            haptics.play(Haptic.Expand)
+            open(albumId)
+            // The rest of the hold is this gesture's, not a tap's.
+            do {
+                val event = awaitPointerEvent()
+                event.changes.forEach { it.consume() }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+}
 
 /**
  * A tap target with no ripple circle: the layout's buttons and chips answer a
@@ -589,6 +626,7 @@ internal fun YtMusicPlayer(
                         }
                         .padding(horizontal = YT_GUTTER, vertical = 10.dp)
                         .then(artGesture)
+                        .then(rememberHoldToOpen(song.albumId, onOpenAlbum))
                         .then(
                             if (onClipTap != null) {
                                 Modifier.clickable(
@@ -1069,6 +1107,7 @@ private fun YtMusicLandscape(
                         .fillMaxWidth()
                         .padding(horizontal = YT_GUTTER, vertical = 8.dp)
                         .then(artGesture)
+                        .then(rememberHoldToOpen(song.albumId, onOpenAlbum))
                         .then(
                             if (backdropClip != null) {
                                 Modifier.clickable(

@@ -914,6 +914,8 @@
     <string name="match_files_failed">El análisis se detuvo. Comprueba la conexión.</string>
     <string name="match_files_access">Toca para que Dial pueda leer tus archivos de música</string>
     <string name="match_files_none">No hay archivos por vincular. Cada archivo ya está vinculado.</string>
+    <string name="song_fix_compare_link">Usar como esta canción de YT Music</string>
+    <string name="song_fix_compare_link_about">Muestra sus me gusta y comentarios, y abre sus páginas de álbum y artista. Se sigue reproduciendo el archivo.</string>
     <string name="match_review">Coincidencias por revisar</string>
     <string name="match_review_about">Dial no está seguro de estas. Toca «Misma canción» si las dos son la misma.</string>
     <string name="match_doubt_runtime">Duración distinta</string>

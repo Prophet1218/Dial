@@ -72,6 +72,42 @@ object LocalLinks {
         return file.linkedTo(link).copy(videoId = link.videoId, localUri = null, localPath = null)
     }
 
+    // The file each song is matched from, built again only when the links change.
+    @Volatile
+    private var byVideo: Pair<Map<String, Link>, Map<String, String>> = emptyMap<String, Link>() to emptyMap()
+
+    // The files the last read of the device found. A link outlives a file
+    // deleted from under it, and a content uri cannot be checked off the disk.
+    @Volatile
+    private var present: Set<String> = emptySet()
+
+    /** Called with every file a read of the device found. */
+    fun seen(files: Collection<String>) {
+        present = files.toHashSet()
+    }
+
+    /**
+     * The file matched to the YouTube Music song [videoId], or null. A song
+     * that is on the device plays from there wherever it is opened from: an
+     * album page, a search, a radio. Only a file the device was last seen to
+     * hold.
+     */
+    fun fileFor(videoId: String): String? = fileKeyFor(videoId)?.takeIf { it in present }
+
+    private fun fileKeyFor(videoId: String): String? {
+        val links = _links.value
+        if (links.isEmpty()) return null
+        val cached = byVideo
+        val map = if (cached.first === links) {
+            cached.second
+        } else {
+            HashMap<String, String>(links.size).also { out ->
+                links.forEach { (key, link) -> out.putIfAbsent(link.videoId, key) }
+            }.also { byVideo = links to it }
+        }
+        return map[videoId]
+    }
+
     /** The key a file is linked by: its content uri. Null for anything that isn't a file of the listener's own. */
     fun keyOf(song: Song): String? = song.localUri?.takeUnless { song.hasYouTubeId() }
 
@@ -118,7 +154,22 @@ object LocalLinks {
      * the same recording. Null when nothing passes, or the network is out.
      */
     suspend fun resolve(file: Song): Link? {
-        linkFor(file)?.let { return it }
+        linkFor(file)?.let { link ->
+            if (link.albumId != null && link.artistId != null) return link
+            val track = Song(
+                videoId = link.videoId,
+                title = file.title,
+                artist = file.artist,
+                thumbnailUrl = null,
+                artistId = link.artistId,
+                albumId = link.albumId,
+                artists = link.artists,
+            )
+            val filled = runCatching { withIds(track) }.getOrNull() ?: return link
+            if (filled.albumId == link.albumId && filled.artistId == link.artistId) return link
+            link(file, filled)
+            return linkFor(file)
+        }
         val key = keyOf(file) ?: return null
         if (key in missed) return null
         val target = TrackMatcher.targetOf(file)
@@ -217,6 +268,8 @@ object LocalLinks {
     }
 
     private fun persist() {
+        // Before the app has loaded the store there is nowhere to write it.
+        val p = prefs ?: return
         val array = JSONArray()
         _links.value.forEach { (key, link) ->
             array.put(
@@ -233,7 +286,7 @@ object LocalLinks {
                     ),
             )
         }
-        prefs?.edit()?.putString(KEY_LINKS, array.toString())?.apply()
+        p.edit().putString(KEY_LINKS, array.toString()).apply()
     }
 
     private fun read(raw: String?): Map<String, Link> {
