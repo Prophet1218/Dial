@@ -3292,7 +3292,10 @@ private fun BitChordApp(
         val chosenStyle by AutoplayStyles.chosen.collectAsStateWithLifecycle()
         // The song whose styles the queue asked for: they are read only then.
         var stylesAskedFor by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(stylesAskedFor, song.videoId, stylesWanted) {
+        // Each time the queue shows the chips' place: a look that came back
+        // with no chips is asked again the next time, not left at none.
+        var stylesAsks by remember { mutableIntStateOf(0) }
+        LaunchedEffect(stylesAskedFor, stylesAsks, song.videoId, stylesWanted) {
             if (stylesWanted && stylesAskedFor == song.videoId) AutoplayStyles.show(song)
         }
         val autoplayStyles = if (stylesWanted) {
@@ -3302,7 +3305,10 @@ private fun BitChordApp(
                 chips = styles.map { AutoplayStyleChip(it.id, it.label) },
                 selectedId = shownStyleId(chosenStyle, styles),
                 onSelect = { id -> controller?.setAutoplayStyle(id) },
-                onShown = { stylesAskedFor = song.videoId },
+                onShown = {
+                    stylesAskedFor = song.videoId
+                    stylesAsks++
+                },
             )
         } else {
             null

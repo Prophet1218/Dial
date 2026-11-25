@@ -53,7 +53,10 @@ object AutoplayStyles {
 
     /** Keeps the [styles] that came with the radio of [songId]. */
     fun remember(songId: String, styles: List<RadioStyle>) {
-        synchronized(known) { known[songId] = styles }
+        // An empty list is not kept: it can be a request that came back with
+        // no chips, and kept, the song showed no chips for the rest of the
+        // session. The next look asks again.
+        if (styles.isNotEmpty()) synchronized(known) { known[songId] = styles }
         // The queue can be open on this song with an empty list from before.
         if (_offer.value?.songId == songId) _offer.value = Offer(songId, styles)
     }

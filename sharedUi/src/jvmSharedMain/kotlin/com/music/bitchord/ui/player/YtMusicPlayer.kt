@@ -622,7 +622,6 @@ internal fun YtMusicPlayer(
         // to white under dark text, from the top of the screen to the sheet.
         // A tap on it scrolls the queue back to the playing song.
         if (miniShown) {
-            val band = if (LocalPlayerInkDark.current) Color.White else Color.Black
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -630,7 +629,7 @@ internal fun YtMusicPlayer(
                     .graphicsLayer {
                         alpha = ((sheet.value - 1.4f) / 0.6f).coerceIn(0f, 1f)
                     }
-                    .background(band.copy(alpha = 0.5f))
+                    .ytFrostedBand(haze, accent)
                     .padding(top = statusBarTop),
                 contentAlignment = Alignment.TopCenter,
             ) {
@@ -744,6 +743,7 @@ internal fun YtMusicPlayer(
                             bottomInset = navBottom + 16.dp,
                             swipeRows = true,
                             recenter = queueRecenter,
+                            fadeTop = false,
                             isPlaying = isPlaying,
                             onNearEnd = onLoadMoreQueue,
                         )
@@ -1060,6 +1060,33 @@ private fun BoxScope.YtPaneSurface(haze: HazeState) {
             base
                 .optimizedHazeEffect(state = haze, style = HazeMaterials.regular(ground))
                 .background(ground.copy(alpha = 0.45f)),
+        )
+    }
+}
+
+/**
+ * The frosted band behind the small header at the top of the full queue: the
+ * backdrop (and a clip behind the player) blurred, under a dark wash with a
+ * cast of the song's [accent]. Under the player's dark ink the wash is light
+ * instead. A plain wash of the same colour where blur is reduced.
+ */
+@Composable
+private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val light = LocalPlayerInkDark.current
+    val wash = androidx.compose.ui.graphics.lerp(if (light) Color.White else Color.Black, accent, 0.22f)
+    return if (reduceDynamicBlur || !renderEffectBlurSupported) {
+        background(wash.copy(alpha = 0.88f))
+    } else {
+        optimizedHazeEffect(
+            state = haze,
+            style = HazeStyle(
+                backgroundColor = wash,
+                tints = listOf(HazeTint(wash.copy(alpha = if (light) 0.62f else 0.58f))),
+                blurRadius = 28.dp,
+                noiseFactor = 0f,
+                fallbackTint = HazeTint(wash.copy(alpha = 0.88f)),
+            ),
         )
     }
 }

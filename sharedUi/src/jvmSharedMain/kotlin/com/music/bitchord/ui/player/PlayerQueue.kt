@@ -142,19 +142,21 @@ internal fun keepScrollInList(listState: LazyListState) = object : NestedScrollC
 private val QUEUE_ROW_MOTION = tween<IntOffset>(durationMillis = 200, easing = FastOutSlowInEasing)
 
 /** Softens the list where it meets the header and the scrubber. */
-internal fun Modifier.fadingEdges(): Modifier = this
+internal fun Modifier.fadingEdges(top: Boolean = true): Modifier = this
     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
     .drawWithContent {
         drawContent()
         val fade = 28.dp.toPx()
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, Color.Black),
-                startY = 0f,
-                endY = fade,
-            ),
-            blendMode = BlendMode.DstIn,
-        )
+        if (top) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color.Black),
+                    startY = 0f,
+                    endY = fade,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(Color.Black, Color.Transparent),
@@ -303,6 +305,12 @@ internal fun InlineQueue(
      * where nothing can add more.
      */
     onNearEnd: (() -> Unit)? = null,
+    /**
+     * Whether the list fades out at its top. Off where the playing song
+     * stands at the top of the list on its own band, which the fade
+     * washed out.
+     */
+    fadeTop: Boolean = true,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(listState) {
@@ -390,7 +398,7 @@ internal fun InlineQueue(
             modifier = Modifier
                 .fillMaxWidth()
                 .bleedHorizontally(PLAYER_GUTTER)
-                .fadingEdges(),
+                .fadingEdges(top = fadeTop),
         ) {
             LazyColumn(
                 state = listState,
