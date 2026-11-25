@@ -2232,9 +2232,9 @@ fun NowPlayingScreen(
             canvasCompactMode -> 0.15f
             else -> 0f
         },
-        // The YT Music layout stands on the backdrop the lyrics and the queue
-        // have, so its ink is theirs in every state.
-        if (lyricsOpen || queueOpen || ytMusicLayout) SUBVIEW_INK_DIM else 0f,
+        // Not the YT Music layout's main player: a dim there lifts the ink
+        // to plain white, and its controls lost the accent's cast.
+        if (lyricsOpen || queueOpen) SUBVIEW_INK_DIM else 0f,
         if (canvasPanelBackdrop) CANVAS_PANEL_DIM else 0f,
         if (landscapeBackdropClip != null || ytBackdropClip != null) {
             landscapeCanvasDim(panelOpen = lyricsOpen || queueOpen)
@@ -3545,6 +3545,9 @@ fun NowPlayingScreen(
                     // The drawers' frost and the glass buttons both see the
                     // player through this, as in the other layouts.
                     compact = { ytCompact.value },
+                    // The play button wears the accent the seek bar's glow and
+                    // waves wear: the same colour, from the same artwork.
+                    accent = rememberWaveAccents(remoteArt).let { androidx.compose.ui.graphics.lerp(it.accent, it.light, 0.4f) },
                     onClipTap = if (ytClipUp) {
                         { ytControlsOpen = !ytControlsOpen }
                     } else {

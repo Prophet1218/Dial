@@ -245,6 +245,8 @@ internal fun YtMusicPlayer(
      * next stay, low on the screen. Read in layout and draw.
      */
     compact: () -> Float,
+    /** The song's accent, as the seek bar wears it: the play button's fill. */
+    accent: Color,
     /** A tap on the clip: the controls stand down, or come back. Null with no clip. */
     onClipTap: (() -> Unit)?,
     /** What the frosted surfaces of this layout sample. */
@@ -557,6 +559,7 @@ internal fun YtMusicPlayer(
                 }
                 YtTransport(
                     compact = compact,
+                    accent = accent,
                     isPlaying = isPlaying,
                     isLoading = isLoading,
                     hasNext = hasNext,
@@ -1352,6 +1355,8 @@ private fun BoxScope.YtSheetSurface(haze: HazeState, shown: () -> Float) {
 private fun YtTransport(
     /** See [YtMusicPlayer]'s compact: shuffle and repeat go, and play loses its circle. */
     compact: () -> Float,
+    /** The play button's fill, and its glyph's colour once the circle has gone. */
+    accent: Color,
     isPlaying: Boolean,
     isLoading: Boolean,
     hasNext: Boolean,
@@ -1366,7 +1371,7 @@ private fun YtTransport(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    val ink = PlayerInk
+    val ink = accent
     val onInk = inkContrast(ink)
     Row(
         modifier = modifier.fillMaxWidth(),
