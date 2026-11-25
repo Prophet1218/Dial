@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -77,6 +78,9 @@ private data class CommentsState(
 /** A comment longer than this many lines is cut, and opens in full when it is tapped. */
 private const val COMMENT_CLOSED_LINES = 6
 
+/** The height of a page of comments or replies: the drawer then stays at its full height. */
+private val COMMENTS_PAGE_HEIGHT = 520.dp
+
 /** How long each comment waits after the one before it as a page comes in. */
 private const val COMMENT_STAGGER_MS = 45L
 
@@ -90,8 +94,8 @@ private const val COMMENT_STAGGER_MAX = 8
  * slides a page of them in from the right; back slides it out again. Read
  * only: nothing here writes, likes or replies.
  *
- * The drawer grows upward as the comments come, and each comment comes up
- * into its place as it fades in.
+ * The drawer stays at one height, and each comment comes up into its place
+ * as it fades in.
  *
  * Asked for when the drawer opens and not before, and not kept after it shuts.
  */
@@ -169,9 +173,10 @@ internal fun EpisodeCommentsSheet(
             },
             label = "commentsPage",
         ) { open ->
-            // Grows as the comments come in: the drawer stands on the foot of
-            // the screen, so it grows upward.
-            Column(Modifier.fillMaxWidth().animateContentSize(tween(320, easing = FastOutSlowInEasing))) {
+            // One height whatever is in it: as tall as the drawer goes, so a
+            // page of comments, a page of replies and a spinner all take the
+            // same room, and the drawer does not change size between them.
+            Column(Modifier.fillMaxWidth().heightIn(min = COMMENTS_PAGE_HEIGHT)) {
                 if (open == null) {
                     CommentsPage(
                         state = state,
