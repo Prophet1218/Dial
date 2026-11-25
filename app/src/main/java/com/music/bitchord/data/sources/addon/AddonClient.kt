@@ -73,6 +73,9 @@ class AddonClient(rawBaseUrl: String) {
     @Volatile
     private var quietUntilMs = 0L
 
+    /** Skips this addon for a while after it fails a few times in a row: see [AddonFailureGate]. */
+    private val gate = AddonFailureGate()
+
     // ── Manifest ──────────────────────────────────────────────────────────
 
     /**
@@ -149,7 +152,7 @@ class AddonClient(rawBaseUrl: String) {
             key = keyOf(trimmed, params.toString()),
             describe = { "▶ addon search(${redact(baseUrl)}) q=\"$trimmed\" tier=$tier" },
         ) {
-            fetch<AddonSearchResponse>(endpoint(listOf("search"), params + ("q" to trimmed)))
+            guarded { fetch<AddonSearchResponse>(endpoint(listOf("search"), params + ("q" to trimmed))) }
         }.map { it.tracks }
     }
 
@@ -169,8 +172,31 @@ class AddonClient(rawBaseUrl: String) {
             key = keyOf(trackId, params.toString()),
             describe = { "▶ addon stream(${redact(baseUrl)}) id=$trackId tier=$tier" },
         ) {
-            fetch<AddonStream>(endpoint(listOf("stream", trackId), params))
+            guarded { fetch<AddonStream>(endpoint(listOf("stream", trackId), params)) }
         }
+    }
+
+    /**
+     * A search or stream call through [gate]: not made while the addon is
+     * being skipped, and its outcome counted. The manifest and the probe are
+     * not: those are the sources screen asking on purpose, and they must
+     * reach the addon.
+     */
+    private suspend inline fun <T> guarded(call: () -> Result<T>): Result<T> {
+        if (gate.skipping(System.currentTimeMillis())) {
+            return Result.failure(AddonUnavailable("Skipped for a moment after failing several times"))
+        }
+        val result = call()
+        val failure = result.exceptionOrNull()
+        when {
+            failure == null || failure is AddonNotFound -> gate.recordAnswer()
+            // A wrong URL or an expired token fails at once; it is not slow,
+            // and the sources screen reports it.
+            failure is AddonException -> gate.recordAnswer()
+            gate.recordFailure(System.currentTimeMillis()) ->
+                TrackLog.w(TAG, "  ⏸ addon ${redact(baseUrl)} failed ${AddonFailureGate.FAILURES_TO_SKIP} times in a row; skipped for ${AddonFailureGate.SKIP_MS / 1000}s")
+        }
+        return result
     }
 
     /** The last manifest this addon answered with; see [manifestForRequest]. */
@@ -556,10 +582,20 @@ class AddonClient(rawBaseUrl: String) {
          */
         private val client: OkHttpClient by lazy {
             Http.client.newBuilder()
-                .readTimeout(60, TimeUnit.SECONDS)
-                .callTimeout(55, TimeUnit.SECONDS)
+                .readTimeout(CALL_LIMIT_S + 1, TimeUnit.SECONDS)
+                .callTimeout(CALL_LIMIT_S, TimeUnit.SECONDS)
                 .build()
         }
+
+        /**
+         * The most one addon call may take, in seconds. It was 55, for the
+         * cold-caching addons above; but a track then waited that long on an
+         * addon that was simply down, before the next source was tried. Now
+         * a slow addon fails fast, and [AddonFailureGate] skips one that keeps
+         * failing. An addon that needs longer for a cold track answers the
+         * next time it is asked, from its own cache.
+         */
+        private const val CALL_LIMIT_S = 12L
     }
 }
 
