@@ -17,10 +17,13 @@ your phone. You do not need CI for this. The script is
 | Command | Gradle task | Build | App speed |
 |---|---|---|---|
 | `.\scripts\dev-install.ps1` | `:app:assembleDevDebug -Parm64Only` | Fast (no R8) | Slow (debug Compose) |
-| `.\scripts\dev-install.ps1 -Benchmark` | `:app:assembleDevBenchmark -Parm64Only -PnoBenchmarkSuffix` | Slow (R8) | Real speed, as CI |
+| `.\scripts\dev-install.ps1 -Benchmark` | `:app:assembleDevBenchmark -Parm64Only -PnoBenchmarkSuffix`, then `cmd package compile -m speed` | Slow (R8) | Real speed, as CI |
 
-Use the debug build to test a change quickly. Use `-Benchmark` to examine
-speed, scroll or start time. The two builds have the same package
+Use the debug build to test a change quickly. The debug build is slow and
+it stutters on the phone. Do not use it to examine speed. Use `-Benchmark`
+to examine speed, scroll or start time. After the install, `-Benchmark`
+compiles the app ahead of time on the phone, so the first start is also at
+real speed. The two builds have the same package
 (`com.steeben.dial`) and the same key. Thus each build installs over the
 other.
 

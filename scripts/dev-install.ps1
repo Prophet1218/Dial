@@ -18,8 +18,10 @@
 
 .PARAMETER Benchmark
     Build the benchmark variant (R8, not debuggable), as CI does. The build is
-    slower, but the app runs at its real speed. Without this switch, the script
-    builds the debug variant, which builds faster.
+    slower, but the app runs at its real speed. After the install, the script
+    compiles the app ahead of time on the phone, so it is fast from the first
+    start. Without this switch, the script builds the debug variant, which
+    builds faster.
 
 .PARAMETER Device
     The phone to use: an adb serial such as "192.168.1.20:41234", or the
@@ -237,6 +239,11 @@ if (-not $Benchmark) {
     # task verifyDevInstall does).
     Write-Step "Pre-verify the debug build on the phone"
     & $adb -s $Device shell cmd package compile -m verify -f $Package | Write-Host
+} else {
+    # Android compiles an app from adb only in the background, some time after
+    # the install. Compile all of it now, so the first start runs at real speed.
+    Write-Step "Compile the benchmark build ahead of time on the phone"
+    & $adb -s $Device shell cmd package compile -m speed -f $Package | Write-Host
 }
 
 # --- 8. Log -----------------------------------------------------------------
