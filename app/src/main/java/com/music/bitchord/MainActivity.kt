@@ -3422,7 +3422,9 @@ private fun BitChordApp(
             onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
             // More AutoPlay songs at the end of the list. Not in a party: its
             // queue is the server's, and its AutoPlay is shared.
-            onLoadMoreQueue = if (autoplayEnabled && !partyState.inParty) {
+            // More of the album or playlist first, then AutoPlay's songs:
+            // the service decides which the foot of the queue gets.
+            onLoadMoreQueue = if (!partyState.inParty) {
                 { controller?.loadMoreAutoplay() }
             } else {
                 null

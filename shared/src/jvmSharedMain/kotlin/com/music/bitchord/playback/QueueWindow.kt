@@ -312,8 +312,10 @@ class QueueWindow(
     fun upcoming(
         count: Int = WINDOW_AHEAD,
         repeatAll: Boolean = false,
+        /** The most it gives: the look-ahead, unless the listener asked for more of it. */
+        limit: Int = WINDOW_AHEAD,
     ): List<QueueWindowEntry> {
-        val boundedCount = count.coerceAtMost(WINDOW_AHEAD)
+        val boundedCount = count.coerceAtMost(limit)
         if (boundedCount <= 0 || currentIndex == null || logicalOrder.isEmpty()) return emptyList()
 
         val result = ArrayList<QueueWindowEntry>(boundedCount)

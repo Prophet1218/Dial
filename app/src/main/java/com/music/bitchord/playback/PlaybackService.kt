@@ -3061,7 +3061,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun applyBoundedContextTopUp() {
+    private fun applyBoundedContextTopUp(more: Int = 0) {
         val exoPlayer = player ?: return
         val window = boundedContextWindow ?: return
         val snapshot = boundedContextRegistry.snapshot() ?: return
@@ -3083,11 +3083,15 @@ class PlaybackService : MediaLibraryService() {
             }
         val repeatAll = exoPlayer.repeatMode == Player.REPEAT_MODE_ALL &&
             BoundedQueuePlanner.canRepeat(snapshot.continuationState)
-        val additions = BoundedQueuePlanner.topUpEntries(
-            window = window,
-            materialized = existingEntries,
-            repeatAll = repeatAll,
-        )
+        val additions = if (more > 0) {
+            BoundedQueuePlanner.moreEntries(window, existingEntries, repeatAll, more)
+        } else {
+            BoundedQueuePlanner.topUpEntries(
+                window = window,
+                materialized = existingEntries,
+                repeatAll = repeatAll,
+            )
+        }
         if (additions.isEmpty()) return
         val autoplayIndex = (now + 1 until exoPlayer.mediaItemCount)
             .firstOrNull { exoPlayer.getMediaItemAt(it).queueTier == QueueTier.AUTOPLAY }
@@ -3232,6 +3236,16 @@ class PlaybackService : MediaLibraryService() {
     private fun loadMoreAutoplay() {
         val exoPlayer = player ?: return
         val party = ListenTogether.state.value
+        // An album or playlist with more songs than the queue holds yet: the
+        // foot of the queue brings in its next songs, as the web player does.
+        // AutoPlay comes only after its last one.
+        if (!party.inParty && boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) {
+            if (crossfade?.isTransitioning() != true) {
+                applyBoundedContextTopUp(more = WINDOW_AHEAD)
+                saveBoundedContextSnapshot(exoPlayer)
+            }
+            return
+        }
         if (party.inParty || !autoplayEnabled(party) || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return
         if (boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) return
         if (autoplayMoreJob?.isActive == true || autoplayLoadJob?.isActive == true) return
