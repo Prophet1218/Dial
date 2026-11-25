@@ -342,7 +342,9 @@ internal fun YtMusicPlayer(
 
         // The full-bleed cover takes the cover's place when the setting is on
         // and no clip has the whole screen.
-        val banner = fullBleed && backdropClip == null && !videoMode
+        // Also while a clip that will have the whole screen is still on its way:
+        // the cover is there until the clip's first frame, not a dark screen.
+        val banner = fullBleed && !videoMode && (backdropClip == null || !canvasRendered)
         val artInPlace = !banner && backdropClip == null
         // The foot of the cover's place, in this layout's pixels. Written when
         // that place is laid out and read in layout, so the sheet's travel
