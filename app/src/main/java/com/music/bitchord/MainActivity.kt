@@ -7123,6 +7123,10 @@ private fun BitChordApp(
         }
 
         val playerRaised = showNowPlaying && playerSong != null
+        // The player's recording of itself, for the glass of a sheet that
+        // opens over it (Save to playlist): the pages' glass cannot see the
+        // player, so those sheets were a solid colour.
+        var playerSheetBackdrop by remember { mutableStateOf<LayerBackdrop?>(null) }
 
         // ---- Now Playing ----
         if (playerRaised && playerSong != null) {
@@ -7140,6 +7144,10 @@ private fun BitChordApp(
                 // Recorded by the player itself, around everything but its
                 // drawers: they bend it, so they cannot be in it.
                 val playerMenuBackdrop = rememberLayerBackdrop()
+                DisposableEffect(playerMenuBackdrop) {
+                    playerSheetBackdrop = playerMenuBackdrop
+                    onDispose { if (playerSheetBackdrop === playerMenuBackdrop) playerSheetBackdrop = null }
+                }
                 val playerGlass = remember(playerBackdrop, playerMenuBackdrop) {
                     com.music.bitchord.ui.player.AppPlayerGlass(playerBackdrop, playerMenuBackdrop)
                 }
@@ -7508,8 +7516,10 @@ private fun BitChordApp(
             SlideDownBottomSheet(
                 onDismissRequest = dismiss,
                 containerColor = MaterialTheme.colorScheme.background,
-                // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Glass samples the pages, which the player covers while it
+                // is up: over the player, it bends the player's own picture.
+                glass = !showNowPlaying || (playerSheetBackdrop != null && glassSamplesBackdrop),
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
             ) {
                 PlaylistPickerSheet(
                     playlists = playlists,
@@ -7584,8 +7594,10 @@ private fun BitChordApp(
             SlideDownBottomSheet(
                 onDismissRequest = dismiss,
                 containerColor = MaterialTheme.colorScheme.background,
-                // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Glass samples the pages, which the player covers while it
+                // is up: over the player, it bends the player's own picture.
+                glass = !showNowPlaying || (playerSheetBackdrop != null && glassSamplesBackdrop),
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
             ) {
                 PlaylistPickerSheet(
                     playlists = choices,

@@ -365,7 +365,7 @@ internal fun AndroidCanvasArtworkPlayer(
     // site can forget it. The player now runs continuously in the foreground
     // regardless of playback state, so coming back from background always has
     // a surface ready and `onRenderedFirstFrame()` fires naturally.
-    val foreground = rememberIsForeground()
+    val foreground = rememberIsForeground(whileVisible = true)
     LaunchedEffect(foreground, pausedForTransition) {
         player.playWhenReady = foreground && !pausedForTransition
     }
@@ -1154,7 +1154,7 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
 @OptIn(UnstableApi::class)
 @Composable
 private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modifier: Modifier) {
-    val foreground = rememberIsForeground()
+    val foreground = rememberIsForeground(whileVisible = true)
     var textureView by remember { mutableStateOf<TextureView?>(null) }
     // Leaving (its song has moved on, see [CanvasVideoSpec.leaving]), the
     // view gives the one decoder up at once: the next song's picture must not

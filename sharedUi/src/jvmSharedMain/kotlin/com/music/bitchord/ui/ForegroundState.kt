@@ -29,22 +29,27 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * dialog or in the background half of split screen, which is not a case worth
  * animating for either.
  *
+ * [whileVisible] takes STARTED instead, for a picture that must stay up
+ * while a system sheet (the share sheet) is over the app: the app is still
+ * on screen under it, and a clip that stopped there showed the still cover.
+ *
  * Playback itself is not gated on this and must not be — audio comes from
  * [com.music.bitchord.playback.PlaybackService], which is a foreground service
  * precisely so that it goes on running when this does not.
  */
 @Composable
-fun rememberIsForeground(): Boolean {
+fun rememberIsForeground(whileVisible: Boolean = false): Boolean {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var foreground by remember(lifecycle) {
-        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    val least = if (whileVisible) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
+    var foreground by remember(lifecycle, least) {
+        mutableStateOf(lifecycle.currentState.isAtLeast(least))
     }
-    DisposableEffect(lifecycle) {
+    DisposableEffect(lifecycle, least) {
         // Every event rather than ON_RESUME/ON_PAUSE alone: the state is read
         // back off the lifecycle instead of inferred from which event arrived,
         // so there is no transition this can be left out of step by.
         val observer = LifecycleEventObserver { owner, _ ->
-            foreground = owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            foreground = owner.lifecycle.currentState.isAtLeast(least)
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }

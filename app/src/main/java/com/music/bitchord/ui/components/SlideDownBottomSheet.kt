@@ -70,6 +70,11 @@ fun SlideDownBottomSheet(
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     glass: Boolean = true,
+    /**
+     * What the glass bends, in place of the app's pages: the player's own
+     * recording, for a sheet that opens over the player.
+     */
+    backdrop: com.music.bitchord.ui.components.backdrop.Backdrop? = null,
     // A sheet that is always the whole screen below the status bar, however
     // much it holds. Give it a [sheetState] that skips the half-open stop.
     fullScreen: Boolean = false,
@@ -173,7 +178,11 @@ fun SlideDownBottomSheet(
                             // Over the sheet's scrim, which the backdrop doesn't
                             // record, and frosted at least enough that the page's
                             // text doesn't come through sharp behind the rows.
-                            Modifier.glassMenu(SheetShape, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
+                            if (backdrop != null) {
+                                Modifier.glassMenu(SheetShape, backdrop = backdrop, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
+                            } else {
+                                Modifier.glassMenu(SheetShape, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
+                            }
                         } else {
                             Modifier
                         },
