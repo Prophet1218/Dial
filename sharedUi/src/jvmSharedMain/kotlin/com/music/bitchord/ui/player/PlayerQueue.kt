@@ -434,7 +434,15 @@ internal fun InlineQueue(
         }
     }
     // The playing song's row is lit in the song's accent, as YouTube Music lights it.
-    val playingAccent = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    val accentTint = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    // On the YT Music layout's dark queue, the playing song stands on a dark
+    // tone of the accent, near solid, for the light text on it. Elsewhere,
+    // the accent at a third.
+    val playingAccent = if (swipeRows) {
+        androidx.compose.ui.graphics.lerp(accentTint, Color.Black, 0.62f).copy(alpha = 0.92f)
+    } else {
+        accentTint.copy(alpha = 0.32f)
+    }
     // At rest with the playing song at the top, nothing fades: the song sits
     // just below the room at the top. Scrolled, the rows fade there.
     val atRest by remember(listState) {
@@ -1116,7 +1124,8 @@ private fun Modifier.playingBand(color: Color, strength: () -> Float): Modifier 
     if (shown <= 0f) return@drawBehind
     val bleed = PLAYER_GUTTER.toPx()
     drawRect(
-        color = color.copy(alpha = 0.32f * shown),
+        // [color] carries its own strength: see [InlineQueue]'s playingAccent.
+        color = color.copy(alpha = color.alpha * shown),
         topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
         size = androidx.compose.ui.geometry.Size(size.width + bleed * 2, size.height),
     )

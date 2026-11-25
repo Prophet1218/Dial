@@ -694,18 +694,20 @@ internal fun YtMusicPlayer(
                     .padding(top = statusBarTop),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                YtMiniHeader(
-                    song = song,
-                    art = art,
-                    isPlaying = isPlaying,
-                    isLoading = isLoading,
-                    onPlayPause = onPlayPause,
-                    onOpenPlayer = {
-                        // Back to the playing song; already there, back to the player.
-                        if (queueRecenter.action?.invoke() != true) sheet.animateTo(YT_SHEET_PEEK)
-                    },
-                    modifier = Modifier.widthIn(max = YT_MAX_WIDTH).height(YT_MINI_HEADER),
-                )
+                YtDarkSurfaceInk(accent) {
+                    YtMiniHeader(
+                        song = song,
+                        art = art,
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        onPlayPause = onPlayPause,
+                        onOpenPlayer = {
+                            // Back to the playing song; already there, back to the player.
+                            if (queueRecenter.action?.invoke() != true) sheet.animateTo(YT_SHEET_PEEK)
+                        },
+                        modifier = Modifier.widthIn(max = YT_MAX_WIDTH).height(YT_MINI_HEADER),
+                    )
+                }
             }
         }
 
@@ -728,7 +730,7 @@ internal fun YtMusicPlayer(
             Box(Modifier.widthIn(max = YT_MAX_WIDTH).fillMaxSize()) {
             // The card is not there with the sheet closed: only the handle and
             // the label are. It comes in as the sheet is pulled up.
-            YtSheetSurface(haze = haze, shown = { (sheet.value / 0.4f).coerceIn(0f, 1f) })
+            YtSheetSurface(haze = haze, accent = accent, shown = { (sheet.value / 0.4f).coerceIn(0f, 1f) })
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -737,6 +739,7 @@ internal fun YtMusicPlayer(
                 val sheetDrag = rememberDraggableState { delta -> sheet.dragBy(delta) }
                 val haptics = rememberHaptics()
                 YtSheetHeader(
+                    accent = accent,
                     title = queueTitle(song),
                     lyrics = lyricsOpen,
                     autoplayEnabled = autoplayEnabled,
@@ -766,6 +769,7 @@ internal fun YtMusicPlayer(
                         .fillMaxWidth()
                         .padding(horizontal = PLAYER_GUTTER),
                 ) {
+                    YtDarkSurfaceInk(accent) {
                     Crossfade(
                         targetState = lyricsOpen,
                         animationSpec = tween(240),
@@ -814,6 +818,7 @@ internal fun YtMusicPlayer(
                             isPlaying = isPlaying,
                             onNearEnd = onLoadMoreQueue,
                         )
+                    }
                     }
                     }
                 }
@@ -1077,7 +1082,8 @@ private fun YtMusicLandscape(
                     .weight(1f)
                     .fillMaxHeight(),
             ) {
-                YtPaneSurface(haze)
+                YtPaneSurface(haze, accent)
+                YtDarkSurfaceInk(accent) {
                 Column(Modifier.fillMaxSize().padding(top = topInset)) {
                     Row(
                         modifier = Modifier
@@ -1164,6 +1170,7 @@ private fun YtMusicLandscape(
                         }
                         }
                     }
+                }
                 }
             }
         }
@@ -1301,68 +1308,81 @@ private fun YtControlsBackdrop(haze: HazeState) {
 }
 
 /**
- * The right-hand pane of the landscape layout, in the app's style, square
- * and from the top of the screen to its foot.
+ * The right-hand pane of the landscape layout: the queue's dark frost
+ * ([ytDarkFrost]), from the top of the screen to its foot.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun BoxScope.YtPaneSurface(haze: HazeState) {
-    val glass = LocalPlayerGlass.current
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val inkDark = LocalPlayerInkDark.current
-    val ground = if (inkDark) Color.White else Color(0xFF121212)
-    // Larger than the pane by a margin at the top, the bottom and the right,
-    // so the glass's rim on those sides is off the screen: only its edge
-    // toward the controls shows.
-    val base = Modifier.matchParentSize().layout { measurable, constraints ->
-        val extra = 24.dp.roundToPx()
-        val placeable = measurable.measure(
-            Constraints.fixed(constraints.maxWidth + extra, constraints.maxHeight + extra * 2),
-        )
-        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, -extra) }
-    }
-    when {
-        reduceDynamicBlur || (glass == null && !renderEffectBlurSupported) ->
-            Box(base.background(ground.copy(alpha = 0.9f)))
-        glass != null ->
-            Box(base.then(glass.surface(Modifier, RoundedCornerShape(0.dp), darkGround = !inkDark)))
-        else -> Box(
-            base
-                .optimizedHazeEffect(state = haze, style = HazeMaterials.regular(ground))
-                .background(ground.copy(alpha = 0.45f)),
-        )
-    }
+private fun BoxScope.YtPaneSurface(haze: HazeState, accent: Color) {
+    Box(
+        Modifier
+            .matchParentSize()
+            .ytDarkFrost(haze, accent)
+            // Only its edge toward the controls has a rim.
+            .drawBehind {
+                drawRect(
+                    color = Color.White.copy(alpha = 0.10f),
+                    size = androidx.compose.ui.geometry.Size(0.6.dp.toPx(), size.height),
+                )
+            },
+    )
 }
 
 /**
  * The frosted band behind the small header at the top of the full queue: the
- * backdrop (and a clip behind the player) blurred, under a dark wash with a
- * cast of the song's [accent]. Under the player's dark ink the wash is light
- * instead. A plain wash of the same colour where blur is reduced.
+ * same dark frost as the queue under it ([ytDarkFrost]).
  */
 @Composable
-private fun Modifier.ytFrostedBand(
-    haze: HazeState,
-    accent: Color,
-): Modifier {
+private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier = ytDarkFrost(haze, accent)
+
+/**
+ * The dark wash of the queue, its small header and the landscape pane: near
+ * black with a cast of the song's [accent], as YouTube Music's queue is dark
+ * whatever the cover. Frosted over the backdrop where blur is on.
+ */
+private fun ytDarkWash(accent: Color): Color =
+    androidx.compose.ui.graphics.lerp(Color(0xFF0B0B0D), accent, 0.20f)
+
+/**
+ * The frost of [ytDarkWash] on [this]: the backdrop blurred under the wash,
+ * or the wash alone, nearly solid, where blur is reduced.
+ */
+@Composable
+private fun Modifier.ytDarkFrost(haze: HazeState, accent: Color): Modifier {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val light = LocalPlayerInkDark.current
-    val wash = androidx.compose.ui.graphics.lerp(if (light) Color.White else Color.Black, accent, 0.22f)
-    // The fade at its foot is put on by the caller, over the whole band.
+    val wash = ytDarkWash(accent)
     return if (reduceDynamicBlur || !renderEffectBlurSupported) {
-        background(wash.copy(alpha = 0.88f))
+        background(wash.copy(alpha = 0.94f))
     } else {
         optimizedHazeEffect(
             state = haze,
             style = HazeStyle(
                 backgroundColor = wash,
-                tints = listOf(HazeTint(wash.copy(alpha = if (light) 0.62f else 0.58f))),
+                tints = listOf(HazeTint(wash.copy(alpha = 0.72f))),
                 blurRadius = 28.dp,
                 noiseFactor = 0f,
-                fallbackTint = HazeTint(wash.copy(alpha = 0.88f)),
+                fallbackTint = HazeTint(wash.copy(alpha = 0.94f)),
             ),
         )
     }
+}
+
+/**
+ * The player's light ink, with its faint cast of [accent], for what stands on
+ * [ytDarkWash]: the queue is dark over every cover, so its text is light even
+ * where the player's own is dark over a bright one.
+ */
+@Composable
+private fun YtDarkSurfaceInk(accent: Color, content: @Composable () -> Unit) {
+    val ink = remember(accent) { androidx.compose.ui.graphics.lerp(Color.White, accent, 0.10f) }
+    CompositionLocalProvider(
+        LocalPlayerInk provides ink,
+        LocalPlayerInkDark provides false,
+        LocalPlayerInkLift provides 0f,
+        LocalPlayerInkVeil provides 0f,
+        LocalPlayerControlsScrim provides 0f,
+        LocalPlayerControlsVeil provides 0f,
+        content = content,
+    )
 }
 
 /** How far the queue's top band fades out, under the top of the sheet. */
@@ -2141,48 +2161,33 @@ private fun YtControlsBlur(
 }
 
 /**
- * The card of the queue sheet, in the app's style, shown by [shown] (0 to
- * 1): the app's menu glass, its frost, or a plain fill. The ground is dark
- * under the player's light ink and light under its dark ink.
+ * The card of the queue sheet, shown by [shown] (0 to 1): the dark frost of
+ * the small header above it ([ytDarkFrost]), whatever the cover, with a thin
+ * light rim at its top. Not the menu glass: that samples the whole player as
+ * it is drawn, and the sheet is in the player, so it sampled itself.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
-private fun BoxScope.YtSheetSurface(haze: HazeState, shown: () -> Float) {
-    val glass = LocalPlayerGlass.current
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val inkDark = LocalPlayerInkDark.current
-    val ground = if (inkDark) Color.White else Color(0xFF121212)
+private fun BoxScope.YtSheetSurface(haze: HazeState, accent: Color, shown: () -> Float) {
     // Run on past the foot of the screen, as the player's drawers do, so the
-    // rim and the round corners of the card show at its top and sides only.
-    val base = Modifier
-        .matchParentSize()
-        .layout { measurable, constraints ->
-            val overhang = YT_SHEET_OVERHANG.roundToPx()
-            val placeable = measurable.measure(
-                constraints.copy(
-                    minHeight = constraints.minHeight + overhang,
-                    maxHeight = constraints.maxHeight + overhang,
-                ),
-            )
-            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-        }
-        .graphicsLayer { alpha = shown() }
-    when {
-        reduceDynamicBlur || (glass == null && !renderEffectBlurSupported) ->
-            Box(base.clip(YtSheetShape).background(ground.copy(alpha = 0.94f)))
-        // Not the menu glass: that samples the whole player as it is drawn,
-        // and the sheet is in the player, so it sampled itself. The render
-        // thread then went round that loop until its stack ran out. The
-        // button glass samples only the backdrop, which the sheet is not in.
-        glass != null ->
-            Box(base.then(glass.surface(Modifier, YtSheetShape, darkGround = !inkDark)))
-        else -> Box(
-            base
-                .clip(YtSheetShape)
-                .optimizedHazeEffect(state = haze, style = HazeMaterials.regular(ground))
-                .background(ground.copy(alpha = 0.5f)),
-        )
-    }
+    // round corners of the card show at its top only.
+    Box(
+        Modifier
+            .matchParentSize()
+            .layout { measurable, constraints ->
+                val overhang = YT_SHEET_OVERHANG.roundToPx()
+                val placeable = measurable.measure(
+                    constraints.copy(
+                        minHeight = constraints.minHeight + overhang,
+                        maxHeight = constraints.maxHeight + overhang,
+                    ),
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+            }
+            .graphicsLayer { alpha = shown() }
+            .clip(YtSheetShape)
+            .ytDarkFrost(haze, accent)
+            .border(0.6.dp, Color.White.copy(alpha = 0.10f), YtSheetShape),
+    )
 }
 
 /** Shuffle, previous, play or pause, next and repeat, as YouTube Music has them. */
@@ -2431,6 +2436,8 @@ private fun YtMiniHeader(
  */
 @Composable
 private fun YtSheetHeader(
+    /** For the light ink of the open heading, on the dark card. */
+    accent: Color,
     title: String,
     lyrics: Boolean,
     autoplayEnabled: Boolean,
@@ -2477,7 +2484,8 @@ private fun YtSheetHeader(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            // The heading of an open one.
+            // The heading of an open one, on the dark card: light ink.
+            YtDarkSurfaceInk(accent) {
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2520,6 +2528,7 @@ private fun YtSheetHeader(
                         }
                     }
                 }
+            }
             }
         }
     }
