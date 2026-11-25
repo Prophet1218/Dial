@@ -3644,6 +3644,7 @@ fun NowPlayingScreen(
                     lyricsOpen = lyricsOpen,
                     queueOpen = queueOpen,
                     onOpenLyrics = openLyrics,
+                    onLyricsSources = if (song.isEpisode) null else ({ showLyricsProviders = true }),
                     onCloseLyrics = closeLyrics,
                     onQueueOpenChange = { queueOpen = it },
                     artGesture = skipSwipeGesture,

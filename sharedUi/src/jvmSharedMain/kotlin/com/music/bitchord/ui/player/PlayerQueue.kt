@@ -391,6 +391,19 @@ internal fun InlineQueue(
     val showHistory by PlayerSettings.showQueueHistory.collectAsStateWithLifecycle()
     val tracks = remember(queue, currentIndex, showHistory) { splitQueue(queue, currentIndex, showHistory) }
     val drag = rememberQueueDrag(listState, tracks, onMove, onDragActiveChange)
+    // A row let go glides into its place rather than snapping there.
+    LaunchedEffect(drag.dropping) {
+        if (!drag.dropping) return@LaunchedEffect
+        val target = drag.slotTop()
+        if (target != null) {
+            androidx.compose.animation.core.animate(
+                initialValue = drag.heldTop,
+                targetValue = target,
+                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+            ) { value, _ -> drag.moveHeldTo(value) }
+        }
+        drag.finish()
+    }
     val nowPlaying = tracks.nowPlaying
     val contextSong = tracks.context.firstOrNull()?.song
     val contextTitle = contextSong?.playbackSource?.takeIf { it.isNotBlank() }
@@ -886,7 +899,17 @@ private class QueueDrag(private val listState: LazyListState) {
     /** Where the last swap sent will put the row, until the list shows it there. */
     private var awaiting: Int? = null
 
+    /**
+     * Let go, and gliding from where the finger left it into its place in the
+     * list. [held] stays set until it is there, so its slot stays empty and
+     * the copy is what moves; see [finish].
+     */
+    var dropping by mutableStateOf(false)
+        private set
+
     fun start(key: String, section: QueueSection) {
+        // A new drag while the last row is still settling: that one lands now.
+        if (dropping) finish()
         val track = tracks[section].firstOrNull { it.key == key } ?: return
         val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return
         this.section = section
@@ -903,14 +926,36 @@ private class QueueDrag(private val listState: LazyListState) {
     fun scrolled() = settle(0f)
 
     fun end(key: String) {
-        if (held?.key != key) return
-        held = null
+        if (held?.key != key || dropping) return
         awaiting = null
         setAutoScroll(0f)
+        dropping = true
+    }
+
+    /** The top of the held row's own slot in the list, or null where it is not on screen. */
+    fun slotTop(): Float? {
+        val key = held?.key ?: return null
+        return listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset?.toFloat()
+    }
+
+    /** Moves the held copy, for the glide into its slot. */
+    fun moveHeldTo(top: Float) {
+        heldTop = top
+    }
+
+    /** Landed: the copy goes, and the row in the list shows. */
+    fun finish() {
+        if (held == null) {
+            dropping = false
+            return
+        }
+        held = null
+        dropping = false
         onActiveChange(false)
     }
 
     private fun settle(deltaY: Float) {
+        if (dropping) return
         val key = held?.key ?: return
         val rows = tracks[section]
         val info = listState.layoutInfo

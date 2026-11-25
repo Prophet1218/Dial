@@ -15,6 +15,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -290,6 +291,8 @@ internal fun YtMusicPlayer(
     lyricsOpen: Boolean,
     queueOpen: Boolean,
     onOpenLyrics: () -> Unit,
+    /** A long press on the lyrics chip: the lyrics sources and their settings. */
+    onLyricsSources: (() -> Unit)? = null,
     onCloseLyrics: () -> Unit,
     onQueueOpenChange: (Boolean) -> Unit,
     /** Skips the song with a sideways swipe on the cover. */
@@ -344,7 +347,8 @@ internal fun YtMusicPlayer(
             backdropClip = backdropClip, clipLayer = clipLayer, backdropSource = backdropSource, accent = accent, haze = haze,
             lyricsAvailable = lyricsAvailable, onOpenComments = onOpenComments, statusBarTop = statusBarTop,
             showRevertCue = showRevertCue, comments = comments, lyricsOpen = lyricsOpen,
-            onOpenLyrics = onOpenLyrics, onCloseLyrics = onCloseLyrics, onQueueOpenChange = onQueueOpenChange,
+            onOpenLyrics = onOpenLyrics, onLyricsSources = onLyricsSources,
+            onCloseLyrics = onCloseLyrics, onQueueOpenChange = onQueueOpenChange,
             artGesture = artGesture, artOffset = artOffset, quickActions = quickActions,
             autoplayStyles = autoplayStyles, onToggleLike = onToggleLike, onPlayPause = onPlayPause,
             onNext = onNext, onPrevious = onPrevious, onToggleShuffle = onToggleShuffle,
@@ -641,7 +645,7 @@ internal fun YtMusicPlayer(
                                 val scale = 1f - YT_CHIPS_SHRINK * compact()
                                 scaleX = scale
                                 scaleY = scale
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
+                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
                             },
                     ) {
                     Spacer(Modifier.height(14.dp))
@@ -657,6 +661,7 @@ internal fun YtMusicPlayer(
                         quickActions = quickActions,
                         onToggleLike = onToggleLike,
                         onOpenLyrics = onOpenLyrics,
+                        onLyricsSources = onLyricsSources,
                         onOpenComments = onOpenComments,
                         onToggleAutoplay = onToggleAutoplay,
                         onListenTogether = onListenTogether,
@@ -938,6 +943,7 @@ private fun YtMusicLandscape(
     comments: Boolean,
     lyricsOpen: Boolean,
     onOpenLyrics: () -> Unit,
+    onLyricsSources: (() -> Unit)?,
     onCloseLyrics: () -> Unit,
     onQueueOpenChange: (Boolean) -> Unit,
     artGesture: Modifier,
@@ -1114,6 +1120,7 @@ private fun YtMusicLandscape(
                     quickActions = quickActions,
                     onToggleLike = onToggleLike,
                     onOpenLyrics = { if (lyricsOpen) onCloseLyrics() else onOpenLyrics() },
+                    onLyricsSources = onLyricsSources,
                     onOpenComments = onOpenComments,
                     onToggleAutoplay = onToggleAutoplay,
                     onListenTogether = onListenTogether,
@@ -1874,6 +1881,8 @@ private fun YtChip(
      * rising and falling, as YouTube Music's does, until they are in.
      */
     loading: Boolean = false,
+    /** A long press, where the chip has one: see [YtOptionChips]. */
+    onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
     val ink = PlayerInk
@@ -1907,10 +1916,27 @@ private fun YtChip(
                 val alpha = glow?.value ?: (0.92f * fill)
                 if (alpha > 0f) drawRect(ink.copy(alpha = alpha))
             }
-            .ytClick(enabled = enabled) {
-                haptics.play(haptic)
-                onClick()
-            }
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = enabled,
+                        onLongClick = {
+                            haptics.play(Haptic.Expand)
+                            onLongClick()
+                        },
+                    ) {
+                        haptics.play(haptic)
+                        onClick()
+                    }
+                } else {
+                    Modifier.ytClick(enabled = enabled) {
+                        haptics.play(haptic)
+                        onClick()
+                    }
+                },
+            )
             .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1945,8 +1971,10 @@ private fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.ytT
         .using(androidx.compose.animation.SizeTransform(clip = false))
 
 /** How a chip comes into the row and leaves it: its room opens, and it fades and grows in place. */
-private val YtChipEnter = expandHorizontally(clip = false) + fadeIn() + scaleIn(initialScale = 0.85f)
-private val YtChipExit = shrinkHorizontally(clip = false) + fadeOut() + scaleOut(targetScale = 0.85f)
+private val YtChipEnter =
+    expandHorizontally(expandFrom = Alignment.CenterHorizontally, clip = false) + fadeIn() + scaleIn(initialScale = 0.85f)
+private val YtChipExit =
+    shrinkHorizontally(shrinkTowards = Alignment.CenterHorizontally, clip = false) + fadeOut() + scaleOut(targetScale = 0.85f)
 
 /**
  * The like and comment counts of [song] for the chips. Counts already read
@@ -2068,6 +2096,7 @@ private fun YtOptionChips(
     quickActions: PlayerQuickActions?,
     onToggleLike: () -> Unit,
     onOpenLyrics: () -> Unit,
+    onLyricsSources: (() -> Unit)?,
     onOpenComments: (() -> Unit)?,
     onToggleAutoplay: () -> Unit,
     onListenTogether: () -> Unit,
@@ -2108,6 +2137,7 @@ private fun YtOptionChips(
                 label = stringResource(Res.string.open_lyrics),
                 icon = Icons.Rounded.FormatQuote,
                 onClick = onOpenLyrics,
+                onLongClick = onLyricsSources,
                 haptic = Haptic.Expand,
                 modifier = gap,
             )
