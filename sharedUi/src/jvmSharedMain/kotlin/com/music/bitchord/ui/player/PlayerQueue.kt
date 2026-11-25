@@ -17,6 +17,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.onSizeChanged
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -908,6 +909,7 @@ private fun InlineQueueRow(
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
 ) {
+    val swipe = if (swipeToRemove && !locked && !lifted) rememberRowSwipe(onRemove) else null
     val handle: @Composable (Modifier) -> Unit = { handleModifier ->
         Icon(
             Icons.Rounded.DragHandle,
@@ -927,7 +929,6 @@ private fun InlineQueueRow(
                 },
         )
     }
-    val swipe = if (swipeToRemove && !locked && !lifted) rememberRowSwipe(onRemove) else null
     Box(modifier.fillMaxWidth()) {
     if (swipe != null) RowSwipeBackground(swipe)
     Row(
@@ -995,7 +996,18 @@ private fun InlineQueueRow(
         }
         if (swipeToRemove) {
             // The swipe removes the row, so the end of the row is the handle's.
-            if (draggable) handle(Modifier.padding(start = 8.dp).size(24.dp))
+            // It goes as the row is swiped, as YouTube Music's does.
+            if (draggable) {
+                handle(
+                    Modifier
+                        .padding(start = 8.dp)
+                        .size(24.dp)
+                        .graphicsLayer {
+                            val moved = swipe?.offset?.value ?: 0f
+                            alpha = (1f - moved / 32.dp.toPx()).coerceIn(0f, 1f)
+                        },
+                )
+            }
         } else if (!locked) {
             Box(
                 modifier = Modifier
@@ -1092,6 +1104,7 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     val remove by rememberUpdatedState(onRemove)
+    val haptics = com.music.bitchord.ui.haptics.rememberHaptics()
     val modifier = Modifier
         .pointerInput(Unit) {
             detectHorizontalDragGestures(
@@ -1099,7 +1112,9 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
                     val width = size.width.toFloat()
                     scope.launch {
                         if (rowSwipeRemoves(offset.value, width)) {
-                            offset.animateTo(if (offset.value < 0f) -width else width, tween(140))
+                            // Off the side it was swiped to, the rest of the
+                            // way, and then out of the queue.
+                            offset.animateTo(width + PLAYER_GUTTER.toPx(), tween(180))
                             remove()
                         } else {
                             offset.animateTo(0f, spring())
@@ -1107,9 +1122,16 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
                     }
                 },
                 onDragCancel = { scope.launch { offset.animateTo(0f, spring()) } },
+                // To the right only, as YouTube Music's queue has it.
                 onHorizontalDrag = { change, amount ->
                     change.consume()
-                    scope.launch { offset.snapTo(offset.value + amount) }
+                    val width = size.width.toFloat()
+                    val before = offset.value
+                    val after = (before + amount).coerceAtLeast(0f)
+                    if (rowSwipeRemoves(before, width) != rowSwipeRemoves(after, width)) {
+                        haptics.play(com.music.bitchord.ui.haptics.Haptic.Tick)
+                    }
+                    scope.launch { offset.snapTo(after) }
                 },
             )
         }
@@ -1117,35 +1139,51 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
     return RowSwipe(offset, modifier)
 }
 
-/** What a row leaves behind as it is swiped away: red, with the bin at the side it came from. */
+/**
+ * What a row leaves behind as it is swiped away, as YouTube Music has it: a
+ * dark band from the screen's edge as wide as the row has gone, with the bin
+ * in it. Once the row has gone far enough for the release to remove it, the
+ * band turns red, fading to it rather than changing at once, and back.
+ */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.RowSwipeBackground(swipe: RowSwipe) {
+    var width by remember { mutableStateOf(0f) }
+    val armed by remember(swipe) {
+        derivedStateOf { rowSwipeRemoves(swipe.offset.value, width) }
+    }
+    val band by androidx.compose.animation.animateColorAsState(
+        targetValue = if (armed) Color(0xFFE5484D) else Color.Black.copy(alpha = 0.45f),
+        animationSpec = tween(220),
+        label = "rowSwipeBand",
+    )
     Box(
         Modifier
             .matchParentSize()
-            .graphicsLayer { alpha = if (swipe.offset.value == 0f) 0f else 1f }
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFFE5484D)),
+            .onSizeChanged { width = it.width.toFloat() }
+            .drawBehind {
+                val moved = swipe.offset.value
+                if (moved <= 0f) return@drawBehind
+                // From the screen's edge, past the list's margin.
+                val bleed = PLAYER_GUTTER.toPx()
+                drawRect(
+                    color = band,
+                    topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
+                    size = androidx.compose.ui.geometry.Size(moved + bleed, size.height),
+                )
+            },
     ) {
-        Icon(
-            Icons.Rounded.DeleteOutline,
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 16.dp)
-                .size(22.dp)
-                .graphicsLayer { alpha = if (swipe.offset.value > 0f) 1f else 0f },
-        )
         Icon(
             Icons.Rounded.DeleteOutline,
             contentDescription = stringResource(Res.string.remove_from_queue),
             tint = Color.White,
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 16.dp)
-                .size(22.dp)
-                .graphicsLayer { alpha = if (swipe.offset.value < 0f) 1f else 0f },
+                .align(Alignment.CenterStart)
+                .padding(start = 4.dp)
+                .size(24.dp)
+                .graphicsLayer {
+                    val moved = swipe.offset.value
+                    alpha = (moved / 40.dp.toPx()).coerceIn(0f, 1f)
+                },
         )
     }
 }
