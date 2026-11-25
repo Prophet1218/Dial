@@ -408,6 +408,14 @@ class CanvasVideoSpec(
      * rather than fading itself out the moment its song stops feeding it.
      */
     val leaving: Boolean = false,
+    /**
+     * Start without the clip's remembered frame. Shown at once on a song
+     * change, that frame is where the clip was last left, and the live
+     * picture then jumped to where it starts now. Instead the live picture
+     * fades in (a clip played before this session) or sweeps in as on its
+     * first time, over the cover.
+     */
+    val freshStart: Boolean = false,
 )
 
 /**
@@ -433,6 +441,7 @@ fun CanvasArtworkPlayer(
     bottomFadeEndPx: Float? = null,
     pausedForTransition: Boolean = false,
     leaving: Boolean = false,
+    freshStart: Boolean = false,
 ) {
     PlayerPlatform.host.CanvasVideo(
         CanvasVideoSpec(
@@ -452,6 +461,7 @@ fun CanvasArtworkPlayer(
             bottomFadeEndPx = bottomFadeEndPx,
             pausedForTransition = pausedForTransition,
             leaving = leaving,
+            freshStart = freshStart,
         ),
         modifier,
     )

@@ -185,6 +185,8 @@ internal fun AndroidCanvasArtworkPlayer(
      * while paused, so there is nothing to fade back in once it lifts.
      */
     pausedForTransition: Boolean = false,
+    /** See [CanvasVideoSpec.freshStart]. */
+    freshStart: Boolean = false,
 ) {
     val context = LocalContext.current
 
@@ -202,7 +204,11 @@ internal fun AndroidCanvasArtworkPlayer(
     // this session: shown in its place until the new player has a frame of its
     // own, so coming back to a clip already loaded never flashes the still
     // sleeve first. Given up after a moment if no frame arrives.
-    var placeholder by remember(canvas) { mutableStateOf(CanvasFrameMemory.get(canvas.url)) }
+    // Played before this session: it fades in, rather than sweeping in as new.
+    val playedBefore = remember(canvas) { CanvasFrameMemory.get(canvas.url) != null }
+    var placeholder by remember(canvas) {
+        mutableStateOf(CanvasFrameMemory.get(canvas.url)?.takeUnless { freshStart })
+    }
     LaunchedEffect(placeholder != null, rendered) {
         if (placeholder == null) return@LaunchedEffect
         // Held through the clip's own fade in over it, then dropped.
@@ -214,9 +220,10 @@ internal fun AndroidCanvasArtworkPlayer(
             revealed = false
             return@LaunchedEffect
         }
-        if (revealedOnce || placeholder != null) {
+        if (revealedOnce || placeholder != null || (freshStart && playedBefore)) {
             // Back from a lost surface, or over its own remembered frame:
-            // nothing new is arriving, so no ceremony about it.
+            // nothing new is arriving, so no ceremony about it. A clip played
+            // before, started afresh, fades in over the cover (see [alpha]).
             wipe.snapTo(1f)
             revealedOnce = true
             revealed = true
@@ -1139,6 +1146,7 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
         bottomFade = spec.bottomFade,
         bottomFadeEndPx = spec.bottomFadeEndPx,
         pausedForTransition = spec.pausedForTransition,
+        freshStart = spec.freshStart,
     )
 }
 
@@ -1203,7 +1211,7 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     val memoryKey = "$MUSIC_VIDEO_FRAME_KEY$videoId"
     var revealedOnce by remember(videoId) { mutableStateOf(videoId in MusicVideoCanvasMemory.revealed) }
     var placeholder by remember(videoId) {
-        mutableStateOf(CanvasFrameMemory.get(memoryKey)?.takeIf { revealedOnce })
+        mutableStateOf(CanvasFrameMemory.get(memoryKey)?.takeIf { revealedOnce && !spec.freshStart })
     }
     var revealed by remember(videoId) { mutableStateOf(placeholder != null) }
     val wipe = remember { Animatable(1f) }

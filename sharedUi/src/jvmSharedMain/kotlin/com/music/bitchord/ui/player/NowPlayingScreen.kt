@@ -1528,7 +1528,10 @@ fun NowPlayingScreen(
     // snapping open mid-loop. A different clip resets them with itself.
     // A Canvas coming back (see [lastPresentedCanvasUrl]) is taken to be up
     // from the first frame; the clip says otherwise at once if it can't be.
-    val canvasReturning = canvasSeed.rendered
+    // Not in the YT Music layout, whose clips start afresh rather than on
+    // their remembered frame (see [CanvasVideoSpec.freshStart]): there the
+    // clip is up only once its live picture is.
+    val canvasReturning = canvasSeed.rendered && !ytMusicLayout
     val canvasRenderedState = remember(canvas?.url) { mutableStateOf(canvasReturning) }
     var canvasRendered by canvasRenderedState
     var canvasFrame by remember(canvas?.url) { mutableStateOf(canvasSeed.frame) }
@@ -3525,9 +3528,13 @@ fun NowPlayingScreen(
         val ytLeavingFade = remember(ytLeavingClip) { Animatable(1f) }
         LaunchedEffect(ytLeavingClip) {
             if (ytLeavingClip == null) return@LaunchedEffect
-            // Held until the next song's picture is in, a moment at most.
+            // Held until the next song's picture is in, a moment at most: its
+            // clip, where that has played before and comes straight back, so
+            // the one clip goes into the other; else its cover, which the
+            // clip then sweeps in over as on its first time.
+            val clipComingBack = ytBackdropClip != null && canvasSeed.rendered
             withTimeoutOrNull(YT_CLIP_HANDOFF_WAIT_MS) {
-                snapshotFlow { art.loaded || canvasRendered }.first { it }
+                snapshotFlow { if (clipComingBack) canvasRendered else art.loaded || canvasRendered }.first { it }
             }
             ytLeavingFade.animateTo(0f, tween(YT_CLIP_HANDOFF_FADE_MS, easing = FastOutSlowInEasing))
             ytLeavingClip = null
@@ -3594,6 +3601,8 @@ fun NowPlayingScreen(
                                         onRenderedChanged = { if (!leavingNow) canvasRendered = it },
                                         presentationAlpha = { if (leavingNow) ytLeavingFade.value else 1f },
                                         leaving = leavingNow,
+                                        // Not the frame it was last left on: see [CanvasVideoSpec.freshStart].
+                                        freshStart = true,
                                         modifier = clipModifier,
                                     )
                                 }
