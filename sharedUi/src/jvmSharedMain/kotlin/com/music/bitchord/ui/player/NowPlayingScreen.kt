@@ -930,6 +930,12 @@ private fun tabletSizedPlayer(windowWidth: Dp): Boolean =
 fun landscapePlayerAvailable(windowWidth: Dp, windowHeight: Dp): Boolean =
     windowWidth > windowHeight && windowWidth >= LANDSCAPE_PLAYER_MIN_WIDTH
 
+/**
+ * Below this height, a landscape window is a phone on its side (its short
+ * side, as Android's own phone and tablet line), not a tablet or a foldable.
+ */
+private val PHONE_LANDSCAPE_MAX_HEIGHT = 600.dp
+
 /** How long the player stands under the lyrics untouched before standing down. */
 private const val LYRICS_CONTROLS_IDLE_MS = 5_000L
 /** Default Spotify Canvas delay before its optional automatic collapse. */
@@ -1348,6 +1354,10 @@ fun NowPlayingScreen(
     // because it runs a Canvas (or a music video standing in for one) under
     // the whole screen, so the stand-in is looked for here as on a phone.
     val landscapeLayout = landscapePlayerAvailable(windowWidth, windowHeight)
+    // A phone on its side has too little height for the status bar as well:
+    // there the player hides it whatever "Hide status bar" says. A tablet or
+    // an open foldable has the room, and keeps the setting.
+    val hideStatusBarNow = hidePlayerStatusBar || (landscapeLayout && windowHeight < PHONE_LANDSCAPE_MAX_HEIGHT)
     // The YT Music layout has a shape of its own sideways too: YouTube
     // Music's tablet player — see YtMusicLandscape.
     val playerLayout by PlayerSettings.playerLayout.collectAsStateWithLifecycle()
@@ -2477,7 +2487,7 @@ fun NowPlayingScreen(
     // With "Hide status bar" on, the bar's height whether or not it is showing:
     // the bar goes as the player lands and comes back as it leaves, and the
     // player must not move under it either time.
-    val statusBarTop = if (hidePlayerStatusBar) {
+    val statusBarTop = if (hideStatusBarNow) {
         stableStatusBarTop()
     } else {
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -3478,8 +3488,8 @@ fun NowPlayingScreen(
         // "Hide status bar", as the Apple Music layout does it: the bar goes
         // only when the player has landed, and comes back when it starts down.
         var statusBarAway by statusBarAwayState
-        LaunchedEffect(playerLanded, hidePlayerStatusBar, dock == null) {
-            if (playerLanded && hidePlayerStatusBar) {
+        LaunchedEffect(playerLanded, hideStatusBarNow, dock == null) {
+            if (playerLanded && hideStatusBarNow) {
                 delay(if (dock == null) 450L else 120L)
                 statusBarAway = true
             } else {
@@ -4258,8 +4268,8 @@ fun NowPlayingScreen(
             derivedStateOf { dock == null || dock.openFraction() >= 1f }
         }
         var statusBarAway by statusBarAwayState
-        LaunchedEffect(playerLanded, hidePlayerStatusBar, dock == null) {
-            if (playerLanded && hidePlayerStatusBar) {
+        LaunchedEffect(playerLanded, hideStatusBarNow, dock == null) {
+            if (playerLanded && hideStatusBarNow) {
                 // Without the dock ("Reduce animation") the sheet slides up on
                 // its own and does not say where it is: its slide's length.
                 delay(if (dock == null) 450L else 120L)
@@ -4273,7 +4283,7 @@ fun NowPlayingScreen(
         // without recomposing the player. With the status bar hidden there is
         // nothing for the scrim to hold up, so it goes with the bar.
         val topScrimFade = animateFloatAsState(
-            targetValue = if (statusIconsDark || hidePlayerStatusBar) 0f else 1f,
+            targetValue = if (statusIconsDark || hideStatusBarNow) 0f else 1f,
             animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing),
             label = "statusScrimFade",
         )
@@ -4297,7 +4307,7 @@ fun NowPlayingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (hidePlayerStatusBar) {
+                    if (hideStatusBarNow) {
                         // The same space as statusBarsPadding(), kept while
                         // the bar is hidden — see statusBarTop.
                         Modifier.padding(top = statusBarTop).consumeWindowInsets(WindowInsets.statusBars)
