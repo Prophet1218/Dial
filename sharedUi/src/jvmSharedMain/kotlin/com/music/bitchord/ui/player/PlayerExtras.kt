@@ -39,4 +39,6 @@ class PlayerAutoplayStyles(
      * song's styles only then, because each read is a request.
      */
     val onShown: () -> Unit,
+    /** The chip just picked whose songs are still on their way, or null. */
+    val loadingId: String? = null,
 )

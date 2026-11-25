@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -1597,17 +1598,39 @@ private fun YtChip(
     enabled: Boolean = true,
     shape: CornerBasedShape = YtChipShape,
     haptic: Haptic = Haptic.Tap,
+    /**
+     * Picked, and its songs still on their way: the chip glows part-filled,
+     * rising and falling, as YouTube Music's does, until they are in.
+     */
+    loading: Boolean = false,
 ) {
     val haptics = rememberHaptics()
     val ink = PlayerInk
     val onInk = inkContrast(ink)
-    val fill by animateFloatAsState(if (selected) 1f else 0f, tween(180), label = "ytChipFill")
-    val content = if (selected) onInk else ink
+    val fill by animateFloatAsState(if (selected && !loading) 1f else 0f, tween(220), label = "ytChipFill")
+    val glow = if (loading) {
+        val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "ytChipLoading")
+        pulse.animateFloat(
+            initialValue = 0.22f,
+            targetValue = 0.48f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+            ),
+            label = "ytChipGlow",
+        )
+    } else {
+        null
+    }
+    val content = if (selected && !loading) onInk else ink
     Row(
         modifier = modifier
             .height(36.dp)
             .ytSurface(shape)
-            .background(ink.copy(alpha = 0.92f * fill))
+            .drawBehind {
+                val alpha = glow?.value ?: (0.92f * fill)
+                if (alpha > 0f) drawRect(ink.copy(alpha = alpha))
+            }
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -2344,6 +2367,7 @@ private fun YtAutoplayStyleChips(styles: PlayerAutoplayStyles) {
             YtChip(
                 label = chip.label,
                 selected = chip.id == styles.selectedId,
+                loading = chip.id == styles.loadingId,
                 onClick = { styles.onSelect(chip.id) },
                 shape = YtStyleChipShape,
                 haptic = Haptic.Select,

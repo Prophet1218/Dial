@@ -109,12 +109,12 @@ fun MediaController.toggleAutoplay() {
  * owns AutoPlay, so it changes the selection and loads the songs again.
  * A null [id] is the default selection.
  */
-fun MediaController.setAutoplayStyle(id: String?) {
+fun MediaController.setAutoplayStyle(id: String?): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> =
+    // Done once the new selection's songs are in.
     sendCustomCommand(
         SessionCommand(ACTION_SET_AUTOPLAY_STYLE, Bundle.EMPTY),
         bundleOf(EXTRA_AUTOPLAY_STYLE_ID to id),
     )
-}
 
 /**
  * The queue is scrolled to its end: more of the album or playlist, or a

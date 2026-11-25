@@ -3298,13 +3298,31 @@ private fun BitChordApp(
         LaunchedEffect(stylesAskedFor, stylesAsks, song.videoId, stylesWanted) {
             if (stylesWanted && stylesAskedFor == song.videoId) AutoplayStyles.show(song)
         }
+        // The chip just picked, while its songs are on their way.
+        var styleLoading by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(styleLoading) {
+            // Never for good, should an answer not come.
+            if (styleLoading != null) {
+                kotlinx.coroutines.delay(15_000)
+                styleLoading = null
+            }
+        }
         val autoplayStyles = if (stylesWanted) {
             val styles = styleOffer?.takeIf { it.songId == song.videoId }?.styles.orEmpty()
             PlayerAutoplayStyles(
                 songId = song.videoId,
                 chips = styles.map { AutoplayStyleChip(it.id, it.label) },
                 selectedId = shownStyleId(chosenStyle, styles),
-                onSelect = { id -> controller?.setAutoplayStyle(id) },
+                onSelect = { id ->
+                    controller?.setAutoplayStyle(id)?.let { answer ->
+                        styleLoading = id
+                        answer.addListener(
+                            { if (styleLoading == id) styleLoading = null },
+                            ContextCompat.getMainExecutor(context),
+                        )
+                    }
+                },
+                loadingId = styleLoading,
                 onShown = {
                     stylesAskedFor = song.videoId
                     stylesAsks++

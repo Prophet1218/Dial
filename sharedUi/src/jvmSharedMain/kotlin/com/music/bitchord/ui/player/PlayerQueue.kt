@@ -241,9 +241,12 @@ private fun splitQueue(queue: List<Song>, currentIndex: Int, showHistory: Boolea
     // (a queue restored twice, an add replayed); the repeat gets a suffix
     // instead of taking the whole player down.
     val usedKeys = HashSet<String>()
-    fun track(index: Int, prefix: String): QueueTrack {
+    fun track(index: Int, @Suppress("UNUSED_PARAMETER") prefix: String): QueueTrack {
         val song = queue[index]
-        val base = prefix + "_" + (song.queueEntryId ?: "${song.videoId}#${occurrence[index]}")
+        // Not by section: a song that moves from one to the next (AutoPlay's
+        // next song coming up, and going above the chips) keeps its row, and
+        // the list slides it there rather than taking it out and putting it in.
+        val base = "q_" + (song.queueEntryId ?: "${song.videoId}#${occurrence[index]}")
         var key = base
         var repeat = 1
         while (!usedKeys.add(key)) key = base + "~" + repeat++

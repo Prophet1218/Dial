@@ -3302,13 +3302,13 @@ class PlaybackService : MediaLibraryService() {
      * played are taken out, and the new selection goes in their place. The
      * playing song and the songs the listener queued stay.
      */
-    private fun setAutoplayStyle(id: String?) {
+    private fun setAutoplayStyle(id: String?): Job? {
         val before = AutoplayStyles.chosen.value
         AutoplayStyles.choose(id)
-        if (AutoplayStyles.chosen.value == before) return
+        if (AutoplayStyles.chosen.value == before) return null
         val party = ListenTogether.state.value
         // The party's queue is the server's, and its AutoPlay is shared.
-        if (party.inParty || !autoplayEnabled(party)) return
+        if (party.inParty || !autoplayEnabled(party)) return null
         autoplayLoadJob?.cancel()
         autoplayLoadJob = null
         autoplaySeed = null
@@ -3324,7 +3324,15 @@ class PlaybackService : MediaLibraryService() {
         autoplayLoadJob?.cancel()
         autoplayLoadJob = null
         autoplaySeed = null
+        autoplayMoreJob?.cancel()
+        autoplayMoreJob = null
         loadAutoplayForCurrentTrack()
+        autoplayLoadJob?.takeIf { it.isActive }?.let { return it }
+        // AutoPlay's songs after an album or playlist that is all in the
+        // queue but still playing: put back from its last song, in the new
+        // selection, as the foot of the queue had them.
+        if (dropped.isNotEmpty()) return loadMoreAutoplay()
+        return null
     }
 
     /**
@@ -9497,7 +9505,16 @@ class PlaybackService : MediaLibraryService() {
                 ACTION_START_BOUNDED_CONTEXT -> startBoundedContext(args)
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
                 ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
-                ACTION_SET_AUTOPLAY_STYLE -> setAutoplayStyle(args.getString(EXTRA_AUTOPLAY_STYLE_ID))
+                ACTION_SET_AUTOPLAY_STYLE -> {
+                    // Answered once the new selection's songs are in, so the
+                    // chip can show that it is loading until then.
+                    val job = setAutoplayStyle(args.getString(EXTRA_AUTOPLAY_STYLE_ID))
+                    if (job != null && job.isActive) {
+                        val answer = com.google.common.util.concurrent.SettableFuture.create<SessionResult>()
+                        job.invokeOnCompletion { answer.set(SessionResult(SessionResult.RESULT_SUCCESS)) }
+                        return answer
+                    }
+                }
                 ACTION_LOAD_MORE_AUTOPLAY -> {
                     // Answered once the songs are in, so the queue can show
                     // that it is loading until then.
