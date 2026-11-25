@@ -447,9 +447,15 @@ internal fun YtMusicPlayer(
                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                 }
                 .drawWithContent {
-                    // Not drawn under the sheet, which is not opaque.
-                    val bottom = sheet.top() + compact() * (size.height - sheet.peekTop)
-                    clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
+                    // Not drawn under the sheet, which is not opaque. With the
+                    // sheet closed nothing is cut: there is only its handle and
+                    // label there, and while the controls stood down or came
+                    // back the cut ran across the foot of the play button.
+                    if (sheet.value <= 0.001f) {
+                        drawContent()
+                    } else {
+                        clipRect(bottom = sheet.top()) { this@drawWithContent.drawContent() }
+                    }
                 }
                 .graphicsLayer {
                     alpha = (1f - (sheet.value - YT_SHEET_HALF) / 0.6f).coerceIn(0f, 1f)
@@ -1438,9 +1444,10 @@ private fun YtTransport(
                     contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
                     modifier = Modifier.size(38.dp).graphicsLayer { alpha = 1f - compact() },
                 )
+                // Stood down, the glyph is in the plain ink, as the skip glyphs are.
                 PlayPauseGlyph(
                     isPlaying = isPlaying,
-                    tint = ink,
+                    tint = PlayerInk,
                     contentDescription = null,
                     modifier = Modifier.size(46.dp).graphicsLayer { alpha = compact() },
                 )
