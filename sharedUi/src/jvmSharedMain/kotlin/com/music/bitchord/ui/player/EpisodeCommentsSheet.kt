@@ -207,6 +207,9 @@ private fun CommentsPage(
     onOpenReplies: ((VideoComment) -> Unit)?,
     onMore: () -> Unit,
 ) {
+    // One column: the page is put in a Box on the replies page, and a Box
+    // laid the list and "More comments" over each other.
+    Column(Modifier.fillMaxWidth()) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -250,6 +253,7 @@ private fun CommentsPage(
                 .clickable(onClick = onMore)
                 .padding(vertical = 13.dp),
         )
+    }
     }
 }
 
