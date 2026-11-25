@@ -108,6 +108,13 @@ class PlayerInkConditions {
     var panelOpen by mutableStateOf(false)
 
     /**
+     * The YT Music layout: its title and controls stand on the dark backdrop
+     * under the cover, not on the cover's foot, so only a nearly white band
+     * turns its ink dark ([STRICT_BAND_DARK_FROM]).
+     */
+    var strict by mutableStateOf(false)
+
+    /**
      * A Canvas or music video is the picture behind the credits and controls. A clip
      * moves, so a bright frame now is a dark one a second later, and a frame read off it
      * can be stale or cropped differently from what is on screen: the ink stays light
@@ -216,7 +223,7 @@ fun ProvidePlayerInk(
     // The band's verdict is held between frames, so a clip hovering around the
     // line doesn't flip the ink back and forth (see [bandInkIsDark]).
     val bandWasDark = remember { mutableStateOf(false) }
-    val bandDark = verdictBand?.let { bandInkIsDark(it, bandWasDark.value, lightTheme) }
+    val bandDark = verdictBand?.let { bandInkIsDark(it, bandWasDark.value, lightTheme, conditions?.strict == true) }
     SideEffect { if (bandDark != null) bandWasDark.value = bandDark }
     val dark = playerInkDark(
         forcedDark = conditions?.forcedDark,
@@ -338,7 +345,15 @@ private const val CLIP_UNKNOWN_BAND = 0.45f
  * keeps a moving clip from flickering the ink. The light theme goes dark sooner still,
  * and lifts the band with a veil ([lightVeilAlpha]).
  */
-internal fun bandInkIsDark(band: Float, wasDark: Boolean, lightTheme: Boolean = false): Boolean = when {
+internal fun bandInkIsDark(
+    band: Float,
+    wasDark: Boolean,
+    lightTheme: Boolean = false,
+    strict: Boolean = false,
+): Boolean = when {
+    strict && lightTheme ->
+        if (wasDark) band >= STRICT_LIGHT_THEME_BAND_LIGHT_BELOW else band >= STRICT_LIGHT_THEME_BAND_DARK_FROM
+    strict -> if (wasDark) band >= STRICT_BAND_LIGHT_BELOW else band >= STRICT_BAND_DARK_FROM
     lightTheme -> if (wasDark) band >= LIGHT_THEME_BAND_LIGHT_BELOW else band >= LIGHT_THEME_BAND_DARK_FROM
     else -> if (wasDark) band >= BAND_LIGHT_BELOW else band >= BAND_DARK_FROM
 }
@@ -389,6 +404,16 @@ private const val BAND_DARK_FROM = 0.55f
 
 /** ...and where it hands back to light ink, once it has. */
 private const val BAND_LIGHT_BELOW = 0.45f
+
+/** Where dark ink takes over in the YT Music layout: a nearly white band only. */
+private const val STRICT_BAND_DARK_FROM = 0.80f
+
+/** ...and where it hands back to light ink there. */
+private const val STRICT_BAND_LIGHT_BELOW = 0.70f
+
+/** In the light theme, in the YT Music layout. */
+private const val STRICT_LIGHT_THEME_BAND_DARK_FROM = 0.65f
+private const val STRICT_LIGHT_THEME_BAND_LIGHT_BELOW = 0.55f
 
 /** Band brightness that is white enough for the dark ink as it is: no veil, no deeper ink. */
 private const val BAND_WHITE_FROM = 0.90f

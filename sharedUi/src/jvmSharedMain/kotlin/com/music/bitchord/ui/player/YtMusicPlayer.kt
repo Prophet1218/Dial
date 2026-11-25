@@ -394,7 +394,10 @@ internal fun YtMusicPlayer(
         // and no clip has the whole screen.
         // Also while a clip that will have the whole screen is still on its way:
         // the cover is there until the clip's first frame, not a dark screen.
-        val banner = fullBleed && !videoMode && (backdropClip == null || !canvasRendered)
+        // Kept under a clip once it is up, as well: the clip comes in over the
+        // cover with its own sweep, and the cover taken away at its first
+        // frame left a dark screen until the sweep had run.
+        val banner = fullBleed && !videoMode
         val artInPlace = !banner && backdropClip == null
         // The foot of the cover's place, in this layout's pixels. Written when
         // that place is laid out and read in layout, so the sheet's travel
@@ -429,8 +432,9 @@ internal fun YtMusicPlayer(
             if (banner) {
                 YtBanner(
                     art = art,
-                    canvas = canvas.takeIf { mainShown },
-                    canvasRendered = canvasRendered,
+                    // The clip behind the whole player plays the clip: not here too.
+                    canvas = canvas.takeIf { mainShown && backdropClip == null },
+                    canvasRendered = canvasRendered && backdropClip == null,
                     isPlaying = isPlaying,
                     onCanvasRenderedChange = onCanvasRenderedChange,
                     lastCoverHidden = lastCoverHidden,

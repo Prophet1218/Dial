@@ -2265,6 +2265,7 @@ fun NowPlayingScreen(
         inkConditions.band = inkBand
         inkConditions.panelOpen = inkPanelOpen
         inkConditions.overClip = inkOverClip
+        inkConditions.strict = ytMusicLayout
     }
     val canvasCompact = animateFloatAsState(
         targetValue = if (canvasCompactMode) 1f else 0f,
