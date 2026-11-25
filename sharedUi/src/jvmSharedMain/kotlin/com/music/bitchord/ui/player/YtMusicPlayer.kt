@@ -94,6 +94,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -238,6 +239,14 @@ internal fun YtMusicPlayer(
     backdropClip: (@Composable (Modifier) -> Unit)?,
     /** Records the backdrop for the drawers' frost and for the glass buttons. */
     backdropSource: Modifier,
+    /**
+     * How far the controls have stood down over a clip that has the whole
+     * screen, 0 to 1: only the title, the lyric line and previous, play and
+     * next stay, low on the screen. Read in layout and draw.
+     */
+    compact: () -> Float,
+    /** A tap on the clip: the controls stand down, or come back. Null with no clip. */
+    onClipTap: (() -> Unit)?,
     /** What the frosted surfaces of this layout sample. */
     haze: HazeState,
     disliked: Boolean,
@@ -410,6 +419,15 @@ internal fun YtMusicPlayer(
         // Over a clip, the blur behind the controls, as the Apple Music layout has.
         if (backdropClip != null) YtControlsBlur(haze = haze, top = { artFoot.floatValue })
 
+        // The foot of the main column: the top of the sheet, down to the half
+        // rest. With the controls stood down the sheet goes off the foot of the
+        // screen, and the column runs on to the navigation bar.
+        fun mainFoot(height: Float, nav: Float): Float {
+            val withSheet = max(sheet.top(), sheet.halfTop)
+            val c = compact()
+            return withSheet + (height - nav - withSheet) * c
+        }
+
         // ---- The main player: everything above the sheet ----
         Box(
             modifier = Modifier
@@ -417,14 +435,15 @@ internal fun YtMusicPlayer(
                 // The foot of this column is the top of the sheet, down to the
                 // half rest. Above that the sheet goes over it.
                 .layout { measurable, constraints ->
-                    val foot = max(sheet.top(), sheet.halfTop).roundToInt()
+                    val foot = mainFoot(constraints.maxHeight.toFloat(), navBottom.toPx()).roundToInt()
                         .coerceIn(0, constraints.maxHeight)
                     val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = foot))
                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                 }
                 .drawWithContent {
                     // Not drawn under the sheet, which is not opaque.
-                    clipRect(bottom = sheet.top()) { this@drawWithContent.drawContent() }
+                    val bottom = sheet.top() + compact() * (size.height - sheet.peekTop)
+                    clipRect(bottom = bottom) { this@drawWithContent.drawContent() }
                 }
                 .graphicsLayer {
                     alpha = (1f - (sheet.value - YT_SHEET_HALF) / 0.6f).coerceIn(0f, 1f)
@@ -447,6 +466,7 @@ internal fun YtMusicPlayer(
                     .padding(top = statusBarTop),
             ) {
                 YtTopBar(
+                    modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
                     caption = caption,
                     showRevertCue = showRevertCue,
                     onCollapse = onCollapse,
@@ -463,7 +483,18 @@ internal fun YtMusicPlayer(
                             measureFoot()
                         }
                         .padding(horizontal = YT_GUTTER, vertical = 10.dp)
-                        .then(artGesture),
+                        .then(artGesture)
+                        .then(
+                            if (onClipTap != null) {
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = onClipTap,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
                 ) {
                     // Empty under a full-bleed cover or a clip: the picture is
                     // behind the player then, and this place takes the swipes.
@@ -490,8 +521,10 @@ internal fun YtMusicPlayer(
                     modifier = Modifier.padding(horizontal = YT_GUTTER),
                 )
                 // The chips and the lyric line give their room to the queue as
-                // the sheet comes up to the half rest.
+                // the sheet comes up to the half rest. The chips also go when
+                // the controls stand down over a clip; the lyric line stays.
                 Column(Modifier.foldAway { sheet.value.coerceIn(YT_SHEET_PEEK, YT_SHEET_HALF) }) {
+                    Column(Modifier.foldAway { compact() }) {
                     Spacer(Modifier.height(14.dp))
                     YtOptionChips(
                         canLike = canLike,
@@ -510,6 +543,7 @@ internal fun YtMusicPlayer(
                         onListenTogether = onListenTogether,
                         onOpenListenTogetherMembers = onOpenListenTogetherMembers,
                     )
+                    }
                     if (lyricStrip != null) {
                         // Room under the line: the strip draws itself 6dp below its
                         // own place (see [CurrentLyricStrip]), and the fold around it
@@ -517,9 +551,12 @@ internal fun YtMusicPlayer(
                         Box(Modifier.padding(horizontal = YT_GUTTER).padding(top = 6.dp, bottom = 8.dp)) { lyricStrip() }
                     }
                 }
-                Spacer(Modifier.height(6.dp))
-                Box(Modifier.padding(horizontal = YT_GUTTER)) { scrubber() }
+                Column(Modifier.foldAway { compact() }) {
+                    Spacer(Modifier.height(6.dp))
+                    Box(Modifier.padding(horizontal = YT_GUTTER)) { scrubber() }
+                }
                 YtTransport(
+                    compact = compact,
                     isPlaying = isPlaying,
                     isLoading = isLoading,
                     hasNext = hasNext,
@@ -571,7 +608,8 @@ internal fun YtMusicPlayer(
                     val height = (constraints.maxHeight - sheet.fullTop).roundToInt().coerceAtLeast(0)
                     val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
                     layout(constraints.maxWidth, constraints.maxHeight) {
-                        placeable.place(0, sheet.top().roundToInt())
+                        val away = compact() * (constraints.maxHeight - sheet.peekTop)
+                        placeable.place(0, (sheet.top() + away).roundToInt())
                     }
                 },
             contentAlignment = Alignment.TopCenter,
@@ -738,6 +776,7 @@ private fun YtIconButton(
 /** The bar at the top: close, what the music is playing from, the output and the menu. */
 @Composable
 private fun YtTopBar(
+    modifier: Modifier = Modifier,
     caption: String?,
     showRevertCue: Boolean,
     onCollapse: (() -> Unit)?,
@@ -747,7 +786,7 @@ private fun YtTopBar(
 ) {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(YT_TOP_BAR)
             .padding(horizontal = YT_GUTTER - 12.dp),
@@ -1311,6 +1350,8 @@ private fun BoxScope.YtSheetSurface(haze: HazeState, shown: () -> Float) {
 /** Shuffle, previous, play or pause, next and repeat, as YouTube Music has them. */
 @Composable
 private fun YtTransport(
+    /** See [YtMusicPlayer]'s compact: shuffle and repeat go, and play loses its circle. */
+    compact: () -> Float,
     isPlaying: Boolean,
     isLoading: Boolean,
     hasNext: Boolean,
@@ -1339,6 +1380,7 @@ private fun YtTransport(
             tint = playerInk(alpha = if (shuffleEnabled) 1f else 0.5f),
             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
             enabled = !controlsLocked,
+            modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
         )
         YtIconButton(
             icon = Icons.Rounded.SkipPrevious,
@@ -1354,7 +1396,9 @@ private fun YtTransport(
             modifier = Modifier
                 .size(72.dp)
                 .clip(CircleShape)
-                .background(ink)
+                // The circle goes as the controls stand down, and the glyph
+                // is then drawn in the ink on its own.
+                .drawBehind { drawRect(ink.copy(alpha = ink.alpha * (1f - compact()))) }
                 .clickable(enabled = !isLoading) {
                     haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
                     onPlayPause()
@@ -1364,11 +1408,19 @@ private fun YtTransport(
             if (isLoading) {
                 CircularProgressIndicator(color = onInk, strokeWidth = 3.dp, modifier = Modifier.size(30.dp))
             } else {
+                // Two copies, crossfaded on the stand-down: the glyph in the
+                // circle's contrast, and the glyph in the ink, a size larger.
                 PlayPauseGlyph(
                     isPlaying = isPlaying,
                     tint = onInk,
                     contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(38.dp).graphicsLayer { alpha = 1f - compact() },
+                )
+                PlayPauseGlyph(
+                    isPlaying = isPlaying,
+                    tint = ink,
+                    contentDescription = null,
+                    modifier = Modifier.size(46.dp).graphicsLayer { alpha = compact() },
                 )
             }
         }
@@ -1393,6 +1445,7 @@ private fun YtTransport(
                     },
                 ),
                 onClick = onCycleRepeat,
+                modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
                 tint = playerInk(alpha = if (repeatMode != RepeatModes.OFF) 1f else 0.5f),
                 haptic = when (repeatMode) {
                     RepeatModes.OFF -> Haptic.ToggleOn

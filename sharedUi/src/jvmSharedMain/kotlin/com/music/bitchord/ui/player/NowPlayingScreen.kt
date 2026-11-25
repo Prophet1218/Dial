@@ -3475,6 +3475,30 @@ fun NowPlayingScreen(
             }
         }
         HideStatusBar(hidden = statusBarAway)
+        // Over a clip that has the whole screen, the controls stand down after
+        // the same wait as in the Apple Music layout, or on a tap on the clip,
+        // and a tap brings them back. Not with the lyrics or the queue up, not
+        // while paused or mixing, and not while the seek bar is held.
+        val ytClipUp = ytBackdropClip != null && canvasRendered
+        var ytControlsOpen by remember(ytBackdropClip?.url) { mutableStateOf(true) }
+        LaunchedEffect(
+            ytClipUp, ytControlsOpen, spotifyCanvasAutoHide, isPlaying,
+            scrub.scrubbing, lyricsOpen, queueOpen, mixing,
+        ) {
+            if (!ytClipUp || !ytControlsOpen || !spotifyCanvasAutoHide || !isPlaying ||
+                scrub.scrubbing || lyricsOpen || queueOpen || mixing
+            ) return@LaunchedEffect
+            delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
+            ytControlsOpen = false
+        }
+        LaunchedEffect(lyricsOpen, queueOpen, mixing) {
+            if (lyricsOpen || queueOpen || mixing) ytControlsOpen = true
+        }
+        val ytCompact = animateFloatAsState(
+            targetValue = if (ytClipUp && !ytControlsOpen) 1f else 0f,
+            animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
+            label = "ytCompact",
+        )
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -3520,6 +3544,12 @@ fun NowPlayingScreen(
                     },
                     // The drawers' frost and the glass buttons both see the
                     // player through this, as in the other layouts.
+                    compact = { ytCompact.value },
+                    onClipTap = if (ytClipUp) {
+                        { ytControlsOpen = !ytControlsOpen }
+                    } else {
+                        null
+                    },
                     backdropSource = Modifier.hazeSource(playerHaze)
                         .let { source -> LocalPlayerGlass.current?.source(source) ?: source },
                     haze = playerHaze,
