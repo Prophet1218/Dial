@@ -358,6 +358,8 @@ internal fun InlineQueue(
     // More songs as the end of the list comes into view, as YouTube Music
     // loads them. Asked once for each length of the queue.
     val currentNearEnd by rememberUpdatedState(onNearEnd)
+    // The playing song's row is lit in the song's accent, as YouTube Music lights it.
+    val playingAccent = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     LaunchedEffect(listState, queue.size) {
         snapshotFlow {
             val info = listState.layoutInfo
@@ -418,6 +420,7 @@ internal fun InlineQueue(
                     onRemove = onRemove,
                     currentKey = nowPlaying?.key,
                     isPlaying = isPlaying,
+                    highlight = playingAccent,
                     onCurrentClick = { recenterScope.launch { listState.animateScrollToItem(currentAnchor) } },
                 )
                 if (tracks.user.isNotEmpty()) {
@@ -488,6 +491,7 @@ private fun LazyListScope.queueSection(
     /** The playing song's row, in a list of played songs. */
     currentKey: String? = null,
     isPlaying: Boolean = false,
+    highlight: Color = Color.Transparent,
     onCurrentClick: () -> Unit = {},
 ) {
     items(rows, key = { it.key }) { track ->
@@ -515,8 +519,7 @@ private fun LazyListScope.queueSection(
             modifier = when {
                 held -> Modifier.alpha(0f)
                 played -> queueMotion().alpha(0.6f)
-                // The band is the small header's, above the list, not this row's.
-                current -> queueMotion()
+                current -> queueMotion().playingBand(highlight)
                 else -> queueMotion()
             },
         )
@@ -941,6 +944,19 @@ private fun InlineQueueRow(
         }
     }
     }
+}
+
+/**
+ * The band of the song's accent behind the playing song's row. Runs past the
+ * list's side margins, to the edges of the screen.
+ */
+private fun Modifier.playingBand(color: Color): Modifier = drawBehind {
+    val bleed = PLAYER_GUTTER.toPx()
+    drawRect(
+        color = color.copy(alpha = 0.32f),
+        topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
+        size = androidx.compose.ui.geometry.Size(size.width + bleed * 2, size.height),
+    )
 }
 
 /**
