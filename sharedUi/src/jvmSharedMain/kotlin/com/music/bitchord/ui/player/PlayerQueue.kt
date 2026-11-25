@@ -508,7 +508,10 @@ internal fun InlineQueue(
                     // the playing song.
                     queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
                 }
-                if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
+                // The YT Music layout's chips go where AutoPlay's songs begin,
+                // and so only once there are some: not after the last song of
+                // a playlist that is put in the queue a few songs at a time.
+                if (tracks.autoplay.isNotEmpty() || (autoplayEnabled && autoplayStyles == null)) {
                     item(key = "autoplay-heading") {
                         if (autoplayStyles != null) {
                             val hasTracks = tracks.autoplay.isNotEmpty()

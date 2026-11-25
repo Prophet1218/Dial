@@ -3234,7 +3234,12 @@ class PlaybackService : MediaLibraryService() {
         if (boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) return
         if (autoplayMoreJob?.isActive == true || autoplayLoadJob?.isActive == true) return
         if (exoPlayer.mediaItemCount == 0) return
-        val last = exoPlayer.getMediaItemAt(exoPlayer.mediaItemCount - 1).toSong()
+        // Only past AutoPlay's own songs. A queue that ends on an album or a
+        // playlist song can have more of it to come (a long playlist is put
+        // in the queue a few songs at a time), and AutoPlay waits for its end.
+        val lastItem = exoPlayer.getMediaItemAt(exoPlayer.mediaItemCount - 1)
+        if (!lastItem.fromAutoplay) return
+        val last = lastItem.toSong()
         autoplayMoreJob = scope.launch {
             val queueSongs = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
             val existing = if (AppSettings.dontRepeatSuggestions.value) queueSongs + sessionSongHistory else queueSongs
