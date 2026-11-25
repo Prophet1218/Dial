@@ -82,6 +82,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -231,6 +232,16 @@ private val TRACK_COLUMN_MAX_WIDTH = 400.dp
  */
 fun trackColumnWidth(available: Dp): Dp =
     minOf(available * TRACK_COLUMN_FRACTION, TRACK_COLUMN_MAX_WIDTH)
+
+/**
+ * The padding of a sideways row of track columns [available] wide.
+ *
+ * The end padding lets the last column snap to the [gutter] the same as each
+ * other column. Without it the row stops when the last column touches the end,
+ * and the menu dots of the column before it show at the left edge.
+ */
+fun trackColumnPadding(available: Dp, gutter: Dp): PaddingValues =
+    PaddingValues(start = gutter, end = maxOf(gutter, available - gutter - trackColumnWidth(available)))
 
 /** How many cards sit across a library grid row, and how wide each lands. */
 data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)

@@ -207,6 +207,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.TextLayoutResult
+import com.music.bitchord.ui.components.trackColumnPadding
 import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -1501,7 +1502,7 @@ fun DetailScreen(
                             val topSongsState = rememberLazyListState()
                             LazyRow(
                                 state = topSongsState,
-                                contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
+                                contentPadding = trackColumnPadding(maxWidth, ARTIST_CONTENT_GUTTER),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
