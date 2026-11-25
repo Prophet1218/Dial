@@ -6,6 +6,8 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -1122,8 +1124,10 @@ private fun YtOptionChips(
         }
         AnimatedVisibility(
             visible = lyricsAvailable,
-            enter = expandHorizontally() + fadeIn(),
-            exit = shrinkHorizontally() + fadeOut(),
+            // Not clipped while it opens: a clip drew a hard edge across the
+            // chip. It fades and grows in place as its room opens.
+            enter = expandHorizontally(clip = false) + fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = shrinkHorizontally(clip = false) + fadeOut() + scaleOut(targetScale = 0.85f),
         ) {
             YtChip(
                 label = stringResource(Res.string.open_lyrics),
@@ -1140,8 +1144,10 @@ private fun YtOptionChips(
         if (commentCount != null) lastCount[0] = commentCount
         AnimatedVisibility(
             visible = commentsShown,
-            enter = expandHorizontally() + fadeIn(),
-            exit = shrinkHorizontally() + fadeOut(),
+            // Not clipped while it opens: a clip drew a hard edge across the
+            // chip. It fades and grows in place as its room opens.
+            enter = expandHorizontally(clip = false) + fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = shrinkHorizontally(clip = false) + fadeOut() + scaleOut(targetScale = 0.85f),
         ) {
             YtChip(
                 // Kept while the chip leaves, so it does not change as it goes.
