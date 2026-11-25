@@ -1318,14 +1318,45 @@ private fun queueTitle(song: Song): String =
  * out ahead of that. Read in layout and draw, so the fold does not recompose.
  */
 private fun Modifier.foldAway(fraction: () -> Float): Modifier = this
-    // To the height that is left, not to the block's own.
-    .clipToBounds()
     .layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
         val height = (placeable.height * (1f - fraction().coerceIn(0f, 1f))).roundToInt()
         layout(placeable.width, height) { placeable.place(0, 0) }
     }
-    .graphicsLayer { alpha = (1f - fraction() * 2f).coerceIn(0f, 1f) }
+    .graphicsLayer {
+        alpha = (1f - fraction() * 2f).coerceIn(0f, 1f)
+        compositingStrategy = CompositingStrategy.Offscreen
+    }
+    // To the height that is left, not to the block's own, and with a soft
+    // foot: a hard clip drew a line across the chips as they went.
+    .drawWithContent {
+        drawContent()
+        val f = fraction().coerceIn(0f, 1f)
+        if (f <= 0f) return@drawWithContent
+        val left = size.height * (1f - f)
+        val fade = min(left, FOLD_FADE.toPx())
+        if (fade > 0f) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Black, Color.Transparent),
+                    startY = left - fade,
+                    endY = left,
+                ),
+                topLeft = Offset(0f, left - fade),
+                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        drawRect(
+            color = Color.Black,
+            topLeft = Offset(0f, left),
+            size = androidx.compose.ui.geometry.Size(size.width, size.height - left),
+            blendMode = BlendMode.Clear,
+        )
+    }
+
+/** The soft foot of a block that [foldAway] is giving away. */
+private val FOLD_FADE = 28.dp
 
 /** As wide as the room allows at [aspect] (width over height), and in the middle of it. */
 private fun Modifier.fitAspect(aspect: Float): Modifier = layout { measurable, constraints ->
@@ -1886,6 +1917,9 @@ private fun YtBanner(
     }
 }
 
+/** See [YtControlsBlur]: one pixel of its blur's input, at a tenth of the resolution. */
+private const val BLUR_STEP_PX = 10
+
 /**
  * The blur behind the title and the controls when a clip has the whole
  * screen: the clip is sharp above it and comes in soft from [top] down.
@@ -1903,7 +1937,14 @@ private fun YtControlsBlur(haze: HazeState, top: () -> Float) {
         Modifier
             .fillMaxSize()
             .layout { measurable, constraints ->
-                val y = (top() - YT_CONTROLS_BLUR_LEAD.toPx()).roundToInt().coerceIn(0, constraints.maxHeight)
+                // On a step of 10 px, the blur's own pixel at a tenth of the
+                // resolution: a height between two steps moved the scaled-down
+                // picture under the blur by part of a pixel on every frame of
+                // the controls' stand-down, and its foot flickered.
+                val free = (top() - YT_CONTROLS_BLUR_LEAD.toPx()).roundToInt().coerceIn(0, constraints.maxHeight)
+                val step = BLUR_STEP_PX
+                val y = (constraints.maxHeight - ((constraints.maxHeight - free) / step) * step)
+                    .coerceIn(0, constraints.maxHeight)
                 val placeable = measurable.measure(
                     Constraints.fixed(constraints.maxWidth, constraints.maxHeight - y),
                 )
