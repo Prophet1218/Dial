@@ -339,6 +339,12 @@ internal fun InlineQueue(
     autoplayStyles: (@Composable (heading: @Composable () -> Unit) -> Unit)? = null,
     /** A chip was picked and its songs are on their way: see [autoplayStyles]. */
     autoplayStyleLoading: Boolean = false,
+    /**
+     * How strong the band behind the playing song is, 0 to 1, where the
+     * layout sets it: the YT Music queue's half rest, with no card, has it
+     * lighter. Null keeps the list's own.
+     */
+    playingBandAlpha: Float? = null,
     /** Room below the last row, for a list that runs to the foot of the screen. */
     bottomInset: Dp = 0.dp,
     /**
@@ -441,9 +447,9 @@ internal fun InlineQueue(
     // tone of the accent, near solid, for the light text on it. Elsewhere,
     // the accent at a third.
     val playingAccent = if (swipeRows) {
-        androidx.compose.ui.graphics.lerp(accentTint, Color.Black, 0.62f).copy(alpha = 0.92f)
+        androidx.compose.ui.graphics.lerp(accentTint, Color.Black, 0.62f).copy(alpha = playingBandAlpha ?: 0.92f)
     } else {
-        accentTint.copy(alpha = 0.32f)
+        accentTint.copy(alpha = playingBandAlpha ?: 0.32f)
     }
     // At rest with the playing song at the top, nothing fades: the song sits
     // just below the room at the top. Scrolled, the rows fade there.

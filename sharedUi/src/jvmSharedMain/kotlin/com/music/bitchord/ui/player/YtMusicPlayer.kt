@@ -808,6 +808,13 @@ internal fun YtMusicPlayer(
                             showTitle = false,
                             listScroll = listScroll,
                             autoplayStyleLoading = styles?.loadingId != null,
+                            // Lighter at the half rest, where the list is on the
+                            // player with no card; near solid on the card.
+                            playingBandAlpha = animateFloatAsState(
+                                targetValue = if (cardUp) 0.92f else 0.35f,
+                                animationSpec = tween(260),
+                                label = "ytPlayingBand",
+                            ).value,
                             autoplayStyles = if (styles != null) {
                                 { heading ->
                                     // Asked for only when the queue is open
