@@ -169,6 +169,9 @@ private val YtArtShape = RoundedCornerShape(14.dp)
 private val YtChipShape: CornerBasedShape = RoundedCornerShape(50)
 private val YtStyleChipShape: CornerBasedShape = RoundedCornerShape(9.dp)
 
+/** How far the queue card runs on below the foot of the screen, to keep its rim off screen. */
+private val YT_SHEET_OVERHANG = 64.dp
+
 /** A flick of the sheet, in dp a second. */
 private val YT_SHEET_FLICK = 420.dp
 
@@ -1272,7 +1275,21 @@ private fun BoxScope.YtSheetSurface(haze: HazeState, shown: () -> Float) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val inkDark = LocalPlayerInkDark.current
     val ground = if (inkDark) Color.White else Color(0xFF121212)
-    val base = Modifier.matchParentSize().graphicsLayer { alpha = shown() }
+    // Run on past the foot of the screen, as the player's drawers do, so the
+    // rim and the round corners of the card show at its top and sides only.
+    val base = Modifier
+        .matchParentSize()
+        .layout { measurable, constraints ->
+            val overhang = YT_SHEET_OVERHANG.roundToPx()
+            val placeable = measurable.measure(
+                constraints.copy(
+                    minHeight = constraints.minHeight + overhang,
+                    maxHeight = constraints.maxHeight + overhang,
+                ),
+            )
+            layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+        }
+        .graphicsLayer { alpha = shown() }
     when {
         reduceDynamicBlur || (glass == null && !renderEffectBlurSupported) ->
             Box(base.clip(YtSheetShape).background(ground.copy(alpha = 0.94f)))
