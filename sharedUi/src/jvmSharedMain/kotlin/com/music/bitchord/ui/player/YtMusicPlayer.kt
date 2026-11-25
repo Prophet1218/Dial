@@ -1333,15 +1333,16 @@ private fun Modifier.foldAway(fraction: () -> Float): Modifier = this
         val f = fraction().coerceIn(0f, 1f)
         if (f <= 0f) return@drawWithContent
         val left = size.height * (1f - f)
-        val fade = min(left, FOLD_FADE.toPx())
-        // The fade comes in with the fold, over its first part, rather than
-        // whole on the first frame: put on at once, it dimmed the foot of the
-        // chips in one step as the fold began, and lifted in one as it ended.
+        // Always out to nothing at the edge, so there is never a line there,
+        // and as tall as the fold has gone over its first part: whole on the
+        // first frame, it dimmed the foot of the chips in one step as the fold
+        // began, and lifted in one as it ended.
         val strength = (f / FOLD_FADE_IN).coerceIn(0f, 1f)
+        val fade = min(left, FOLD_FADE.toPx() * strength)
         if (fade > 0f) {
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.Black, Color.Black.copy(alpha = 1f - strength)),
+                    colors = listOf(Color.Black, Color.Transparent),
                     startY = left - fade,
                     endY = left,
                 ),
