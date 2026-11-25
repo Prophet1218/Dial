@@ -628,13 +628,31 @@ internal fun YtMusicPlayer(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // Down past the top of the sheet, so the band's fade runs
-                    // out over the sheet and not above it.
-                    .height(statusBarTop + YT_MINI_HEADER + 48.dp)
+                    // Whole down to where the sheet's top is now, and fading
+                    // out under it, so the fade is under the sheet and there
+                    // is no line where the band ends above it.
+                    .layout { measurable, constraints ->
+                        val h = (sheet.top() + YT_BAND_FADE.toPx()).roundToInt().coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, h))
+                        layout(constraints.maxWidth, h) { placeable.place(0, 0) }
+                    }
                     .graphicsLayer {
                         alpha = ((sheet.value - 1.4f) / 0.6f).coerceIn(0f, 1f)
+                        compositingStrategy = CompositingStrategy.Offscreen
                     }
-                    .ytFrostedBand(haze, accent, solid = statusBarTop + YT_MINI_HEADER)
+                    .drawWithContent {
+                        drawContent()
+                        val solid = sheet.top()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color.Black, Color.Transparent),
+                                startY = solid,
+                                endY = solid + YT_BAND_FADE.toPx(),
+                            ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
+                    .ytFrostedBand(haze, accent)
                     .padding(top = statusBarTop),
                 contentAlignment = Alignment.TopCenter,
             ) {
@@ -1253,33 +1271,13 @@ private fun BoxScope.YtPaneSurface(haze: HazeState) {
 private fun Modifier.ytFrostedBand(
     haze: HazeState,
     accent: Color,
-    /** How far down the band stays whole: to the top of the sheet. It fades out below. */
-    solid: Dp,
 ): Modifier {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val light = LocalPlayerInkDark.current
     val wash = androidx.compose.ui.graphics.lerp(if (light) Color.White else Color.Black, accent, 0.22f)
-    // Its foot fades out over the last part of its height, so there is no
-    // hard line where the band ends as it comes in over the queue.
-    // Whole down to the top of the sheet, so there is no gap above it, and
-    // fading out under the sheet's top, where the sheet covers the fade.
-    val solidPx = with(LocalDensity.current) { solid.toPx() }
-    val fadePx = with(LocalDensity.current) { 40.dp.toPx() }
-    val fadeOut = remember(solidPx, fadePx) {
-        Brush.verticalGradient(
-            colors = listOf(Color.Black, Color.Transparent),
-            startY = solidPx,
-            endY = solidPx + fadePx,
-        )
-    }
+    // The fade at its foot is put on by the caller, over the whole band.
     return if (reduceDynamicBlur || !renderEffectBlurSupported) {
-        background(
-            Brush.verticalGradient(
-                colors = listOf(wash.copy(alpha = 0.88f), Color.Transparent),
-                startY = solidPx,
-                endY = solidPx + fadePx,
-            ),
-        )
+        background(wash.copy(alpha = 0.88f))
     } else {
         optimizedHazeEffect(
             state = haze,
@@ -1290,11 +1288,12 @@ private fun Modifier.ytFrostedBand(
                 noiseFactor = 0f,
                 fallbackTint = HazeTint(wash.copy(alpha = 0.88f)),
             ),
-        ) {
-            mask = fadeOut
-        }
+        )
     }
 }
+
+/** How far the queue's top band fades out, under the top of the sheet. */
+private val YT_BAND_FADE = 40.dp
 
 /**
  * What reads on a surface filled with [ink]: black on the light ink the
