@@ -372,7 +372,13 @@ internal fun InlineQueue(
      */
     shortTopFade: Dp? = null,
 ) {
-    val listState = rememberLazyListState()
+    // Opened at the playing song from its first frame. Opened at the top and
+    // then scrolled there a frame later, the songs played before it showed
+    // for that one frame each time the queue came up, as a flicker.
+    val showHistoryAtStart = PlayerSettings.showQueueHistory.value
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = if (showHistoryAtStart) currentIndex.coerceAtLeast(0) else 0,
+    )
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.collect(onScrollingChange)
     }

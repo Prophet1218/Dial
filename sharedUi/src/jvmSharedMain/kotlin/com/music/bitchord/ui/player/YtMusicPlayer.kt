@@ -1402,27 +1402,21 @@ private fun YtDarkSurfaceInk(
     content: @Composable () -> Unit,
 ) {
     val light = remember(accent) { androidx.compose.ui.graphics.lerp(Color.White, accent, 0.10f) }
-    val own = PlayerInk
-    if (!onCard && own == light) {
-        content()
-        return
-    }
     val ink by androidx.compose.animation.animateColorAsState(
-        targetValue = if (onCard) light else own,
+        targetValue = if (onCard) light else PlayerInk,
         animationSpec = tween(260),
         label = "ytSurfaceInk",
     )
-    if (!onCard) {
-        CompositionLocalProvider(LocalPlayerInk provides ink, content = content)
-        return
-    }
+    // One shape whether or not the card is under it: [content] is never put
+    // somewhere else in the tree. Moved, it was made again, and the queue in
+    // it lost its place and flickered as the sheet came up.
     CompositionLocalProvider(
         LocalPlayerInk provides ink,
-        LocalPlayerInkDark provides false,
-        LocalPlayerInkLift provides 0f,
-        LocalPlayerInkVeil provides 0f,
-        LocalPlayerControlsScrim provides 0f,
-        LocalPlayerControlsVeil provides 0f,
+        LocalPlayerInkDark provides (if (onCard) false else LocalPlayerInkDark.current),
+        LocalPlayerInkLift provides (if (onCard) 0f else LocalPlayerInkLift.current),
+        LocalPlayerInkVeil provides (if (onCard) 0f else LocalPlayerInkVeil.current),
+        LocalPlayerControlsScrim provides (if (onCard) 0f else LocalPlayerControlsScrim.current),
+        LocalPlayerControlsVeil provides (if (onCard) 0f else LocalPlayerControlsVeil.current),
         content = content,
     )
 }
