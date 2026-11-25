@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -303,7 +304,36 @@ internal fun YtMusicPlayer(
     /** The lyrics, for the sheet. */
     lyricsPane: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    /** A landscape window: the cover and controls on the left, the queue on the right. */
+    landscape: Boolean = false,
 ) {
+    if (landscape) {
+        YtMusicLandscape(
+            song = song, isPlaying = isPlaying, isLoading = isLoading, queue = queue, queueIndex = queueIndex,
+            hasNext = hasNext, repeatMode = repeatMode, shuffleEnabled = shuffleEnabled,
+            autoplayEnabled = autoplayEnabled, canLike = canLike, liked = liked, disliked = disliked,
+            controlsLocked = controlsLocked, caption = caption, art = art, canvas = canvas,
+            canvasRendered = canvasRendered, onCanvasRenderedChange = onCanvasRenderedChange,
+            videoMode = videoMode, videoRendered = videoRendered, onVideoRenderedChange = onVideoRenderedChange,
+            onVideoFullscreen = onVideoFullscreen, lastCoverHidden = lastCoverHidden,
+            backdropClip = backdropClip, backdropSource = backdropSource, accent = accent, haze = haze,
+            lyricsAvailable = lyricsAvailable, onOpenComments = onOpenComments, statusBarTop = statusBarTop,
+            showRevertCue = showRevertCue, comments = comments, lyricsOpen = lyricsOpen,
+            onOpenLyrics = onOpenLyrics, onCloseLyrics = onCloseLyrics, onQueueOpenChange = onQueueOpenChange,
+            artGesture = artGesture, artOffset = artOffset, quickActions = quickActions,
+            autoplayStyles = autoplayStyles, onToggleLike = onToggleLike, onPlayPause = onPlayPause,
+            onNext = onNext, onPrevious = onPrevious, onToggleShuffle = onToggleShuffle,
+            onCycleRepeat = onCycleRepeat, onToggleAutoplay = onToggleAutoplay, onJumpTo = onJumpTo,
+            onRemoveFromQueue = onRemoveFromQueue, onMoveInQueue = onMoveInQueue,
+            onQueueDragActiveChange = onQueueDragActiveChange, onLoadMoreQueue = onLoadMoreQueue,
+            onClearQueue = onClearQueue, onOpenMenu = onOpenMenu, onOpenAlbum = onOpenAlbum,
+            onOpenArtist = onOpenArtist, onOpenCaption = onOpenCaption, onOpenOutput = onOpenOutput,
+            onListenTogether = onListenTogether, onOpenListenTogetherMembers = onOpenListenTogetherMembers,
+            backdrop = backdrop, scrubber = scrubber, lyricStrip = lyricStrip, lyricsPane = lyricsPane,
+            modifier = modifier,
+        )
+        return
+    }
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black)) {
         val density = LocalDensity.current
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -723,6 +753,314 @@ internal fun YtMusicPlayer(
             }
         }
         }
+    }
+}
+
+/**
+ * The YT Music layout in a landscape window, after YouTube Music's tablet
+ * player: the cover and the controls on the left, with the cover as large
+ * as that side allows, and the queue on the right. The lyrics take the
+ * queue's place when they are open.
+ *
+ * A tap on the cover shows the song's clip (a Canvas, or its music video)
+ * behind the whole player, when it has one, and a second tap the cover again.
+ */
+@Composable
+private fun YtMusicLandscape(
+    song: Song,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    queue: List<Song>,
+    queueIndex: Int,
+    hasNext: Boolean,
+    repeatMode: Int,
+    shuffleEnabled: Boolean,
+    autoplayEnabled: Boolean,
+    canLike: Boolean,
+    liked: Boolean,
+    disliked: Boolean,
+    controlsLocked: Boolean,
+    caption: String?,
+    art: PlayerArtwork,
+    canvas: CanvasArtwork?,
+    canvasRendered: Boolean,
+    onCanvasRenderedChange: (Boolean) -> Unit,
+    videoMode: Boolean,
+    videoRendered: Boolean,
+    onVideoRenderedChange: (Boolean) -> Unit,
+    onVideoFullscreen: () -> Unit,
+    lastCoverHidden: () -> Boolean,
+    backdropClip: (@Composable (Modifier) -> Unit)?,
+    backdropSource: Modifier,
+    accent: Color,
+    haze: HazeState,
+    lyricsAvailable: Boolean,
+    onOpenComments: (() -> Unit)?,
+    statusBarTop: Dp,
+    showRevertCue: Boolean,
+    comments: Boolean,
+    lyricsOpen: Boolean,
+    onOpenLyrics: () -> Unit,
+    onCloseLyrics: () -> Unit,
+    onQueueOpenChange: (Boolean) -> Unit,
+    artGesture: Modifier,
+    artOffset: () -> Float,
+    quickActions: PlayerQuickActions?,
+    autoplayStyles: PlayerAutoplayStyles?,
+    onToggleLike: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleAutoplay: () -> Unit,
+    onJumpTo: (Int) -> Unit,
+    onRemoveFromQueue: (Int) -> Unit,
+    onMoveInQueue: (Int, Int) -> Unit,
+    onQueueDragActiveChange: (Boolean) -> Unit,
+    onLoadMoreQueue: (() -> Unit)?,
+    onClearQueue: () -> Unit,
+    onOpenMenu: () -> Unit,
+    onOpenAlbum: (String) -> Unit,
+    onOpenArtist: (browseId: String?, name: String) -> Unit,
+    onOpenCaption: () -> Unit,
+    onOpenOutput: () -> Unit,
+    onListenTogether: () -> Unit,
+    onOpenListenTogetherMembers: () -> Unit,
+    backdrop: @Composable (Modifier) -> Unit,
+    scrubber: @Composable () -> Unit,
+    lyricStrip: (@Composable () -> Unit)?,
+    lyricsPane: @Composable () -> Unit,
+    modifier: Modifier,
+) {
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // The queue is always up on the right here: it is not a place that Back
+    // has to leave first.
+    LaunchedEffect(Unit) { onQueueOpenChange(false) }
+    // The clip behind the player, or the cover: the cover first.
+    var showClip by remember(song.videoId) { mutableStateOf(false) }
+    val clipShown = showClip && backdropClip != null
+    val counts by produceState<SongInfo?>(initialValue = null, song.videoId) {
+        value = null
+        delay(YT_COUNTS_DELAY_MS)
+        value = SongInfoRepository.counts(song)
+    }
+    val haptics = rememberHaptics()
+
+    CompositionLocalProvider(LocalYtHaze provides haze) {
+    Box(modifier.fillMaxSize().background(Color.Black)) {
+        Box(Modifier.fillMaxSize().then(backdropSource)) {
+            backdrop(Modifier.fillMaxSize())
+            if (clipShown) {
+                backdropClip?.invoke(Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+            }
+        }
+        Row(Modifier.fillMaxSize()) {
+            // ---- Left: the cover and the controls ----
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(top = statusBarTop, bottom = navBottom),
+            ) {
+                YtTopBar(
+                    caption = caption,
+                    showRevertCue = showRevertCue,
+                    onCollapse = null,
+                    onOpenCaption = onOpenCaption,
+                    onOpenOutput = onOpenOutput,
+                    onOpenMenu = onOpenMenu,
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = YT_GUTTER, vertical = 8.dp)
+                        .then(artGesture)
+                        .then(
+                            if (backdropClip != null) {
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    haptics.play(Haptic.Tap)
+                                    showClip = !showClip
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    // With the clip behind the player, this place is clear to see it through.
+                    if (!clipShown) {
+                        YtArtwork(
+                            song = song,
+                            isPlaying = isPlaying,
+                            art = art,
+                            canvas = canvas,
+                            canvasRendered = canvasRendered,
+                            onCanvasRenderedChange = onCanvasRenderedChange,
+                            videoMode = videoMode,
+                            videoRendered = videoRendered,
+                            onVideoRenderedChange = onVideoRenderedChange,
+                            onVideoFullscreen = onVideoFullscreen,
+                            lastCoverHidden = lastCoverHidden,
+                            offset = artOffset,
+                        )
+                    }
+                }
+                YtCredits(
+                    song = song,
+                    onOpenAlbum = onOpenAlbum,
+                    onOpenArtist = onOpenArtist,
+                    modifier = Modifier.padding(horizontal = YT_GUTTER),
+                )
+                Spacer(Modifier.height(10.dp))
+                YtOptionChips(
+                    canLike = canLike,
+                    liked = liked,
+                    disliked = disliked,
+                    likeCount = countLabel(counts?.likes),
+                    commentCount = countLabel(counts?.comments),
+                    lyricsAvailable = lyricsAvailable && !comments,
+                    autoplayEnabled = autoplayEnabled,
+                    controlsLocked = controlsLocked,
+                    quickActions = quickActions,
+                    onToggleLike = onToggleLike,
+                    onOpenLyrics = { if (lyricsOpen) onCloseLyrics() else onOpenLyrics() },
+                    onOpenComments = onOpenComments,
+                    onToggleAutoplay = onToggleAutoplay,
+                    onListenTogether = onListenTogether,
+                    onOpenListenTogetherMembers = onOpenListenTogetherMembers,
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(Modifier.padding(horizontal = YT_GUTTER)) { scrubber() }
+                YtTransport(
+                    compact = { 0f },
+                    accent = accent,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    hasNext = hasNext,
+                    repeatMode = repeatMode,
+                    shuffleEnabled = shuffleEnabled,
+                    controlsLocked = controlsLocked,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onToggleShuffle = onToggleShuffle,
+                    onCycleRepeat = onCycleRepeat,
+                    modifier = Modifier.padding(horizontal = YT_GUTTER - 12.dp),
+                )
+                Spacer(Modifier.height(6.dp))
+            }
+            // ---- Right: the queue, or the lyrics ----
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+            ) {
+                YtPaneSurface(haze)
+                Column(Modifier.fillMaxSize().padding(top = statusBarTop)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(64.dp)
+                            .padding(start = PLAYER_GUTTER, end = PLAYER_GUTTER - 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (lyricsOpen) stringResource(Res.string.open_lyrics) else queueTitle(song),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = PlayerInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (lyricsOpen) {
+                            YtIconButton(
+                                icon = Icons.Rounded.Close,
+                                contentDescription = stringResource(Res.string.close_lyrics),
+                                onClick = onCloseLyrics,
+                            )
+                        } else {
+                            YtIconButton(
+                                icon = BitChordIcons.Infinity,
+                                contentDescription = stringResource(
+                                    if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                                ),
+                                onClick = onToggleAutoplay,
+                                tint = playerInk(alpha = if (autoplayEnabled) 1f else 0.45f),
+                                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                            )
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = PLAYER_GUTTER),
+                    ) {
+                        if (lyricsOpen) {
+                            Box(Modifier.fillMaxSize().padding(bottom = navBottom + 8.dp)) { lyricsPane() }
+                        } else {
+                            val styles = autoplayStyles?.takeUnless { controlsLocked }
+                            InlineQueue(
+                                queue = queue,
+                                currentIndex = queueIndex,
+                                autoplayEnabled = autoplayEnabled,
+                                controlsLocked = controlsLocked,
+                                onJumpTo = onJumpTo,
+                                onRemove = onRemoveFromQueue,
+                                onMove = onMoveInQueue,
+                                onClear = onClearQueue,
+                                onDragActiveChange = onQueueDragActiveChange,
+                                modifier = Modifier.fillMaxSize(),
+                                showTitle = false,
+                                autoplayStyles = if (styles != null) {
+                                    { heading ->
+                                        LaunchedEffect(styles.songId) { styles.onShown() }
+                                        if (styles.chips.isNotEmpty()) YtAutoplayStyleChips(styles) else heading()
+                                    }
+                                } else {
+                                    null
+                                },
+                                bottomInset = navBottom + 16.dp,
+                                swipeRows = true,
+                                isPlaying = isPlaying,
+                                onNearEnd = onLoadMoreQueue,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    }
+}
+
+/**
+ * The right-hand pane of the landscape layout, in the app's style, square
+ * and from the top of the screen to its foot.
+ */
+@OptIn(ExperimentalHazeMaterialsApi::class)
+@Composable
+private fun BoxScope.YtPaneSurface(haze: HazeState) {
+    val glass = LocalPlayerGlass.current
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val inkDark = LocalPlayerInkDark.current
+    val ground = if (inkDark) Color.White else Color(0xFF121212)
+    val base = Modifier.matchParentSize()
+    when {
+        reduceDynamicBlur || (glass == null && !renderEffectBlurSupported) ->
+            Box(base.background(ground.copy(alpha = 0.9f)))
+        glass != null ->
+            Box(base.then(glass.surface(Modifier, RoundedCornerShape(0.dp), darkGround = !inkDark)))
+        else -> Box(
+            base
+                .optimizedHazeEffect(state = haze, style = HazeMaterials.regular(ground))
+                .background(ground.copy(alpha = 0.45f)),
+        )
     }
 }
 

@@ -1342,10 +1342,10 @@ fun NowPlayingScreen(
     // because it runs a Canvas (or a music video standing in for one) under
     // the whole screen, so the stand-in is looked for here as on a phone.
     val landscapeLayout = landscapePlayerAvailable(windowWidth, windowHeight)
-    // The YT Music layout is a shape of the upright player. Sideways, the
-    // player keeps its two columns, whatever the layout setting is.
+    // The YT Music layout has a shape of its own sideways too: YouTube
+    // Music's tablet player — see YtMusicLandscape.
     val playerLayout by PlayerSettings.playerLayout.collectAsStateWithLifecycle()
-    val ytMusicLayout = playerLayout == PlayerLayout.YT_MUSIC && !landscapeLayout
+    val ytMusicLayout = playerLayout == PlayerLayout.YT_MUSIC
     // Sideways with the lyrics open, a music video is not the whole screen
     // but the left of it, with the lyrics on the right: it runs as the clip
     // behind the landscape player, which draws it aside for them — see
@@ -1358,7 +1358,8 @@ fun NowPlayingScreen(
     // player's own controls. Whatever Appearance says about video as artwork:
     // an episode's picture is the episode.
     val episodeVideo = musicVideo && song.isEpisode
-    val videoBesideLyrics = musicVideo && !episodeVideo && landscapeLayout && lyricsOpen
+    // Not in the YT Music layout, which keeps the video where the cover is.
+    val videoBesideLyrics = musicVideo && !episodeVideo && landscapeLayout && lyricsOpen && !ytMusicLayout
     val videoAsCanvas = musicVideo && if (episodeVideo) {
         !landscapeLayout
     } else {
@@ -1432,7 +1433,7 @@ fun NowPlayingScreen(
     // cover (the square motion artwork Apple and others publish) is artwork,
     // not a backdrop, so it stays in the sleeve.
     val landscapeBackdropClip = canvas?.takeIf {
-        landscapeLayout && !videoMode &&
+        landscapeLayout && !ytMusicLayout && !videoMode &&
             (it.source == CanvasSource.SPOTIFY || it.musicVideoId != null)
     }
     // The YT Music layout runs the same clips under its whole screen, as the
@@ -2347,8 +2348,8 @@ fun NowPlayingScreen(
             lastShownClip[0] = null
         }
         sleeveClipUp[0] = canvas != null && canvasRendered && when {
-            landscapeLayout -> landscapeBackdropClip == null
             ytMusicLayout -> ytBackdropClip == null
+            landscapeLayout -> landscapeBackdropClip == null
             else -> !heroMode
         }
         // Only the clips that can still be asked for are worth remembering.
@@ -2920,7 +2921,7 @@ fun NowPlayingScreen(
         // look at and keeps the subtree drawing.
         .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
 
-    if (landscape && videoMode) {
+    if (landscape && videoMode && !ytMusicLayout) {
         val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
         val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
         Box(modifier = modifier.fillMaxSize().then(dockHost)) {
@@ -2978,7 +2979,7 @@ fun NowPlayingScreen(
         return@ProvidePlayerInk
     }
 
-    if (landscape) {
+    if (landscape && !ytMusicLayout) {
         // A method of its own, not part of the one above: see [SeparateMethod].
         SeparateMethod {
         // Paused always wins outright over a scrub in progress — see
@@ -3594,6 +3595,7 @@ fun NowPlayingScreen(
                     onMoveInQueue = onMoveInQueue,
                     onQueueDragActiveChange = onQueueDragActiveChange,
                     onLoadMoreQueue = onLoadMoreQueue,
+                    landscape = landscapeLayout,
                     onClearQueue = onClearQueue,
                     onOpenMenu = onOpenMenu,
                     onOpenAlbum = onOpenAlbum,
