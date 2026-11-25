@@ -1017,6 +1017,8 @@
     <string name="match_files_progress">ตรวจแล้ว %1$d จาก %2$d</string>
     <string name="match_files_result">จับคู่แล้ว %1$d · ต้องตรวจ %2$d</string>
     <string name="match_files_failed">การสแกนหยุดแล้ว โปรดตรวจสอบการเชื่อมต่อ</string>
+    <string name="match_files_access">แตะเพื่อให้ Dial อ่านไฟล์เพลงของคุณได้</string>
+    <string name="match_files_none">ไม่มีไฟล์ที่ต้องจับคู่ ทุกไฟล์จับคู่แล้ว</string>
     <string name="match_review">รายการจับคู่ที่ต้องตรวจ</string>
     <string name="match_review_about">Dial ไม่แน่ใจเกี่ยวกับรายการเหล่านี้ แตะ \"เพลงเดียวกัน\" หากทั้งสองเป็นเพลงเดียวกัน</string>
     <string name="match_doubt_runtime">ความยาวต่างกัน</string>

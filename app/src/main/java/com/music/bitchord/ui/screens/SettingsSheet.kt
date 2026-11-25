@@ -441,6 +441,11 @@ fun SettingsScreen(
     var confirmClearSongCache by remember { mutableStateOf(false) }
     val backupScope = rememberCoroutineScope()
 
+    // Asked for by the match scan when the app may not read the music files yet.
+    val matchAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Refused, this records that there is no access, and the row says so.
+        LocalMatchScan.start(context)
+    }
     val localMusicFolderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { folder ->
@@ -1992,7 +1997,10 @@ fun SettingsScreen(
                         matchScan.running && matchScan.total > 0 ->
                             stringResource(R.string.match_files_progress, matchScan.checked, matchScan.total)
                         matchScan.running -> stringResource(R.string.match_files_subtitle)
+                        matchScan.noAccess -> stringResource(R.string.match_files_access)
                         matchScan.failed -> stringResource(R.string.match_files_failed)
+                        matchScan.finished && matchScan.total == 0 && matchUnsure.isEmpty() ->
+                            stringResource(R.string.match_files_none)
                         matchScan.finished ->
                             stringResource(R.string.match_files_result, matchScan.matched, matchUnsure.size)
                         else -> stringResource(R.string.match_files_subtitle)
@@ -2008,7 +2016,20 @@ fun SettingsScreen(
                     } else {
                         null
                     },
-                    onClick = { if (matchScan.running) LocalMatchScan.stop() else LocalMatchScan.start(context) },
+                    onClick = {
+                        when {
+                            matchScan.running -> LocalMatchScan.stop()
+                            // The files are read first: ask for that, and the scan starts when it is given.
+                            !LocalMediaRepository.hasStoragePermission(context) -> matchAccess.launch(
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                                    android.Manifest.permission.READ_MEDIA_AUDIO
+                                } else {
+                                    android.Manifest.permission.READ_EXTERNAL_STORAGE
+                                },
+                            )
+                            else -> LocalMatchScan.start(context)
+                        }
+                    },
                 )
             }
             if (matchUnsure.isNotEmpty()) {

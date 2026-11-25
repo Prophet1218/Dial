@@ -914,6 +914,8 @@
     <string name="match_files_progress">%1$d sur %2$d vérifiés</string>
     <string name="match_files_result">%1$d associés · %2$d à vérifier</string>
     <string name="match_files_failed">L’analyse s’est arrêtée. Vérifiez la connexion.</string>
+    <string name="match_files_access">Touchez pour que Dial puisse lire vos fichiers audio</string>
+    <string name="match_files_none">Aucun fichier à associer. Chaque fichier est associé.</string>
     <string name="match_review">Correspondances à vérifier</string>
     <string name="match_review_about">Dial n’est pas sûr de celles-ci. Touchez « Même titre » si les deux sont identiques.</string>
     <string name="match_doubt_runtime">Durée différente</string>

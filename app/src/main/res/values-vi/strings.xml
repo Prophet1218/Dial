@@ -287,6 +287,8 @@
     <string name="match_files_progress">Đã kiểm tra %1$d trên %2$d</string>
     <string name="match_files_result">Đã khớp %1$d · Cần kiểm tra %2$d</string>
     <string name="match_files_failed">Quá trình quét đã dừng. Hãy kiểm tra kết nối.</string>
+    <string name="match_files_access">Nhấn để cho Dial đọc tệp nhạc của bạn</string>
+    <string name="match_files_none">Không có tệp nào cần khớp. Mọi tệp đều đã khớp.</string>
     <string name="match_review">Kết quả khớp cần kiểm tra</string>
     <string name="match_review_about">Dial không chắc về các mục này. Nhấn \"Cùng bài hát\" nếu hai bài là một.</string>
     <string name="match_doubt_runtime">Khác thời lượng</string>

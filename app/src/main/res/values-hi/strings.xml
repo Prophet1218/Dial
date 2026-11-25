@@ -913,6 +913,8 @@
     <string name="match_files_progress">%2$d में से %1$d जाँची गईं</string>
     <string name="match_files_result">%1$d मिलीं · %2$d जाँचनी हैं</string>
     <string name="match_files_failed">स्कैन रुक गया। कनेक्शन जाँचें।</string>
+    <string name="match_files_access">Dial को आपकी संगीत फ़ाइलें पढ़ने देने के लिए टैप करें</string>
+    <string name="match_files_none">मिलाने के लिए कोई फ़ाइल नहीं। हर फ़ाइल मिल चुकी है।</string>
     <string name="match_review">जाँचने वाले मिलान</string>
     <string name="match_review_about">Dial को इन पर भरोसा नहीं है। अगर दोनों एक ही गाना हैं, तो \"वही गाना\" पर टैप करें।</string>
     <string name="match_doubt_runtime">अलग अवधि</string>

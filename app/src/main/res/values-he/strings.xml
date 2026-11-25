@@ -918,6 +918,8 @@
     <string name="match_files_progress">נבדקו %1$d מתוך %2$d</string>
     <string name="match_files_result">%1$d הותאמו · %2$d לבדיקה</string>
     <string name="match_files_failed">הסריקה נעצרה. יש לבדוק את החיבור.</string>
+    <string name="match_files_access">יש להקיש כדי ש-Dial יוכל לקרוא את קובצי המוזיקה</string>
+    <string name="match_files_none">אין קבצים להתאמה. כל קובץ כבר הותאם.</string>
     <string name="match_review">התאמות לבדיקה</string>
     <string name="match_review_about">Dial לא בטוח לגבי אלה. יש להקיש על \"אותו שיר\" אם שניהם זהים.</string>
     <string name="match_doubt_runtime">אורך שונה</string>

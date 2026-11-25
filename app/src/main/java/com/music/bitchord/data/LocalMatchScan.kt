@@ -52,6 +52,8 @@ object LocalMatchScan {
         val finished: Boolean = false,
         /** The scan stopped because YouTube Music did not answer. */
         val failed: Boolean = false,
+        /** The app may not read the music files, so there was nothing to scan. */
+        val noAccess: Boolean = false,
     )
 
     private const val PREF_NAME = "local_match_scan"
@@ -92,6 +94,12 @@ object LocalMatchScan {
     fun start(context: Context) {
         if (job?.isActive == true) return
         val app = context.applicationContext
+        // With no access the file list is empty, which would read as a
+        // finished scan that found nothing.
+        if (!LocalMediaRepository.hasStoragePermission(app)) {
+            _state.value = State(finished = true, noAccess = true)
+            return
+        }
         _state.value = State(running = true)
         job = scope.launch {
             val files = LocalMediaRepository.getLocalMusic(app).filter { file ->

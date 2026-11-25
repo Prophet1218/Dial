@@ -913,6 +913,8 @@
     <string name="match_files_progress">%1$d von %2$d geprüft</string>
     <string name="match_files_result">%1$d zugeordnet · %2$d zu prüfen</string>
     <string name="match_files_failed">Der Scan wurde angehalten. Prüfe die Verbindung.</string>
+    <string name="match_files_access">Tippe, damit Dial deine Musikdateien lesen kann</string>
+    <string name="match_files_none">Keine Dateien abzugleichen. Jede Datei ist zugeordnet.</string>
     <string name="match_review">Zu prüfende Treffer</string>
     <string name="match_review_about">Dial ist sich bei diesen nicht sicher. Tippe auf „Gleicher Song“, wenn beide gleich sind.</string>
     <string name="match_doubt_runtime">Andere Laufzeit</string>

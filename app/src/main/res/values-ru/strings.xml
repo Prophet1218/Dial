@@ -941,6 +941,8 @@
     <string name="match_files_progress">Проверено %1$d из %2$d</string>
     <string name="match_files_result">Найдено: %1$d · Проверить: %2$d</string>
     <string name="match_files_failed">Сканирование остановлено. Проверьте подключение.</string>
+    <string name="match_files_access">Нажмите, чтобы Dial мог читать ваши музыкальные файлы</string>
+    <string name="match_files_none">Нет файлов для сопоставления. Каждый файл уже сопоставлен.</string>
     <string name="match_review">Совпадения для проверки</string>
     <string name="match_review_about">Dial не уверен в этих совпадениях. Нажмите «Тот же трек», если это один и тот же трек.</string>
     <string name="match_doubt_runtime">Другая длительность</string>

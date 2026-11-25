@@ -893,6 +893,8 @@
     <string name="match_files_progress">已檢查 %1$d／%2$d</string>
     <string name="match_files_result">已配對 %1$d 首 · 待確認 %2$d 首</string>
     <string name="match_files_failed">掃描已停止。請檢查網路連線。</string>
+    <string name="match_files_access">點選即可允許 Dial 讀取你的音樂檔案</string>
+    <string name="match_files_none">沒有要配對的檔案。每個檔案都已配對。</string>
     <string name="match_review">待確認的配對</string>
     <string name="match_review_about">Dial 不確定這些配對。如果兩者是同一首歌，請點選「同一首歌」。</string>
     <string name="match_doubt_runtime">長度不同</string>

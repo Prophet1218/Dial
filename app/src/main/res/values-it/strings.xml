@@ -942,6 +942,8 @@
     <string name="match_files_progress">%1$d di %2$d controllati</string>
     <string name="match_files_result">%1$d abbinati · %2$d da controllare</string>
     <string name="match_files_failed">La scansione si è fermata. Controlla la connessione.</string>
+    <string name="match_files_access">Tocca per permettere a Dial di leggere i tuoi file musicali</string>
+    <string name="match_files_none">Nessun file da abbinare. Ogni file è già abbinato.</string>
     <string name="match_review">Abbinamenti da controllare</string>
     <string name="match_review_about">Dial non è sicuro di questi. Tocca «Stesso brano» se i due sono uguali.</string>
     <string name="match_doubt_runtime">Durata diversa</string>

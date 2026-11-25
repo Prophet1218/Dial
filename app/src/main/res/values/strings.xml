@@ -421,6 +421,8 @@
     <string name="match_files_progress">Checked %1$d of %2$d</string>
     <string name="match_files_result">%1$d matched · %2$d to check</string>
     <string name="match_files_failed">The scan stopped. Check the connection.</string>
+    <string name="match_files_access">Tap to let Dial read your music files</string>
+    <string name="match_files_none">No files to match. Each file has a match.</string>
     <string name="match_review">Matches to check</string>
     <string name="match_review_about">Dial is not sure about these. Tap Same song where the two are the same.</string>
     <string name="match_doubt_runtime">Different run time</string>

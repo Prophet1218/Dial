@@ -918,6 +918,8 @@
     <string name="match_files_progress">%1$d de %2$d verificados</string>
     <string name="match_files_result">%1$d associados · %2$d para verificar</string>
     <string name="match_files_failed">A busca parou. Verifique a conexão.</string>
+    <string name="match_files_access">Toque para permitir que o Dial leia seus arquivos de música</string>
+    <string name="match_files_none">Não há arquivos para associar. Cada arquivo já está associado.</string>
     <string name="match_review">Correspondências para verificar</string>
     <string name="match_review_about">O Dial não tem certeza sobre estas. Toque em \"Mesma música\" se as duas forem iguais.</string>
     <string name="match_doubt_runtime">Duração diferente</string>
