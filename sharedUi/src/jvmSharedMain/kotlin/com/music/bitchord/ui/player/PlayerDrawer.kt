@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.border
@@ -115,6 +116,9 @@ private val DRAWER_EDGE_LIGHT_GROUND = Color.Black.copy(alpha = 0.10f)
 
 /** How far above the navigation bar the rows start to fade out, while there is more to scroll. */
 private val DRAWER_FOOT_FADE = 28.dp
+
+/** How far down from the drawer's top the rows fade in, once they are scrolled. */
+private val DRAWER_TOP_FADE = 28.dp
 
 /** The Frost style's fill and blur for a drawer: the mini player's. */
 private const val DRAWER_FROST_FILL = 0.65f
@@ -372,11 +376,23 @@ fun PlayerDrawer(
                                     noiseFactor = 0f,
                                     fallbackTint = dev.chrisbanes.haze.HazeTint(surfaceColor.copy(alpha = 0.92f)),
                                 ),
-                            ).border(
-                                DRAWER_EDGE_WIDTH,
-                                if (contentColor.luminance() > 0.5f) DRAWER_EDGE_DARK_GROUND else DRAWER_EDGE_LIGHT_GROUND,
-                                DRAWER_SHAPE,
-                            )
+                            ).drawWithContent {
+                                drawContent()
+                                // Along the top and down the sides, not across
+                                // the foot: the outline runs on past the bottom
+                                // edge, where nothing of it is drawn.
+                                val overhang = GLASS_OVERHANG.toPx()
+                                val outline = DRAWER_SHAPE.createOutline(
+                                    size.copy(height = size.height + overhang),
+                                    layoutDirection,
+                                    this,
+                                )
+                                drawOutline(
+                                    outline = outline,
+                                    color = if (contentColor.luminance() > 0.5f) DRAWER_EDGE_DARK_GROUND else DRAWER_EDGE_LIGHT_GROUND,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(DRAWER_EDGE_WIDTH.toPx()),
+                                )
+                            }
                         }
                     }
                 )
@@ -400,26 +416,38 @@ fun PlayerDrawer(
                 // A menu's rename field comes up with the keyboard under it.
                 .imePadding()
                 .padding(horizontal = horizontalPadding)
-                .padding(top = 10.dp)
-                // The rows scroll on to the drawer's foot, under the navigation
-                // bar, and fade out there; before, they were cut off in a hard
-                // line above it.
+                // The rows scroll on to the drawer's edges, under the
+                // navigation bar at the foot, and fade out at both; before,
+                // they were cut off in a hard line.
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
-                    if (!scrollState.canScrollForward) return@drawWithContent
-                    val fade = DRAWER_FOOT_FADE.toPx() + navBottomPx
-                    drawRect(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            0f to Color.Black,
-                            1f to Color.Transparent,
-                            startY = size.height - fade,
-                            endY = size.height - navBottomPx * 0.5f,
-                        ),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
-                    )
+                    if (scrollState.canScrollBackward) {
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                1f to Color.Black,
+                                startY = 0f,
+                                endY = DRAWER_TOP_FADE.toPx(),
+                            ),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    }
+                    if (scrollState.canScrollForward) {
+                        val fade = DRAWER_FOOT_FADE.toPx() + navBottomPx
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color.Black,
+                                1f to Color.Transparent,
+                                startY = size.height - fade,
+                                endY = size.height - navBottomPx * 0.5f,
+                            ),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    }
                 }
                 .verticalScroll(scrollState)
+                .padding(top = 10.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

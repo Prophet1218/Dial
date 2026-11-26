@@ -219,7 +219,23 @@ fun SlideDownBottomSheet(
                     }
                 }
                 if (style == com.music.bitchord.data.settings.AppStyle.FROST) {
-                    Box(Modifier.matchParentSize().border(GLASS_EDGE_WIDTH, surfaceEdgeColor(), SheetShape))
+                    // Run on past the foot, as the glass is, so the hairline
+                    // is along the top and down the sides only.
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .layout { measurable, constraints ->
+                                val overhang = SHEET_OVERHANG.roundToPx()
+                                val placeable = measurable.measure(
+                                    constraints.copy(
+                                        minHeight = constraints.minHeight + overhang,
+                                        maxHeight = constraints.maxHeight + overhang,
+                                    ),
+                                )
+                                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+                            }
+                            .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(), SheetShape),
+                    )
                 }
                 Column(
                     Modifier
