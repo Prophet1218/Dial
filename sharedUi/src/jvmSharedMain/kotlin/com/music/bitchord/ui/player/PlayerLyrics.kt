@@ -784,6 +784,12 @@ private fun SweptLyricLine(
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
 
+    // The Pop style, for a line with a time for each word: the word being
+    // sung lights up whole and grows a little, with no sweep across it. A
+    // translation has no words of its own to time, and keeps the sweep.
+    val popStyle by PlayerSettings.lyricWordPop.collectAsStateWithLifecycle()
+    val pop = popStyle && line.words.isNotEmpty() && line.timingSource == null
+
     // Filled in and read back a letter at a time inside the draw lambdas, and
     // shared by all three copies of the line — they draw one after another on
     // the same thread, so there is only ever one letter in hand. Held here
@@ -843,7 +849,25 @@ private fun SweptLyricLine(
     // and the slider it has nothing to rise away from and reads as the strip
     // itself twitching.
     val riseAgainst: (Modifier) -> Modifier = { inner ->
-        if (!rise) {
+        if (pop) {
+            // On the strip as well: the growth is the whole of this style.
+            Modifier
+                .drawWithContent {
+                    val measured = layout
+                    if (measured == null) {
+                        drawContent()
+                    } else {
+                        popWith(
+                            layout = measured,
+                            line = line,
+                            positionMs = drawnAt(),
+                            inset = glowRoom.toPx(),
+                            lift = POP_LIFT.toPx(),
+                        )
+                    }
+                }
+                .then(inner)
+        } else if (!rise) {
             inner
         } else {
             Modifier
@@ -869,6 +893,8 @@ private fun SweptLyricLine(
     val sweep = Modifier.drawWithContent {
         val position = drawnAt()
         when {
+            // The Pop style: whole words, each lit as it starts.
+            pop -> if (position >= line.endMs) drawContent() else layout?.let { litWords(it, line, position) }
             // Sung and done with: all of it is lit. Checked first so the lines
             // above and below the playing one — which are in this same state
             // for minutes at a time — cost a comparison per frame rather than
@@ -908,7 +934,9 @@ private fun SweptLyricLine(
             },
             modifier = riseAgainst(room),
         )
-        if (glowAlpha > 0.01f) {
+        // No bloom in the Pop style: it is cut letter by letter for a held
+        // word's swell, which that style does not draw.
+        if (glowAlpha > 0.01f && !pop) {
             Text(
                 text = line.text,
                 style = style,
@@ -1113,6 +1141,114 @@ private fun ContentDrawScope.riseWith(
         }
         if (at < lineEnd) {
             sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+        }
+    }
+}
+
+/** How much a word grows in the Pop style, and how far it comes up off the line as it does. */
+private const val POP_GROWTH = 0.10f
+private val POP_LIFT = 1.5.dp
+
+/** How long a word takes to come alight in the Pop style: at once, to the eye, with no step. */
+private const val POP_LIGHT_MS = 90f
+
+/**
+ * The Pop style's movement: redraws this row with the word being sung grown
+ * by [POP_GROWTH] about its own middle, and the one before it going back.
+ *
+ * Cut at word boundaries as [riseWith] is, so no glyph is sliced, and the
+ * words at rest go down in one piece between them. Each grown piece is
+ * clipped to where its word is going: the box it was laid out in, grown by
+ * the same amount, which is exactly that word and nothing of its neighbours.
+ */
+private fun ContentDrawScope.popWith(
+    layout: TextLayoutResult,
+    line: LyricLine,
+    positionMs: Long,
+    inset: Float,
+    lift: Float,
+) {
+    if (!line.isPopping(positionMs)) {
+        drawContent()
+        return
+    }
+    for (visualLine in 0 until layout.lineCount) {
+        val lineStart = layout.getLineStart(visualLine)
+        val lineEnd = layout.getLineEnd(visualLine, visibleEnd = true)
+        val top = layout.getLineTop(visualLine) + inset
+        val bottom = layout.getLineBottom(visualLine) + inset
+        val middle = (top + bottom) / 2f
+        var at = lineStart
+        var edge = layout.getLineLeft(visualLine) + inset
+        for (index in line.words.indices) {
+            val span = line.wordSpans[index]
+            val start = maxOf(span.first, lineStart)
+            val end = minOf(span.last + 1, lineEnd)
+            if (start >= end) continue
+            val pop = line.wordPop(index, positionMs)
+            if (pop <= 0.001f) continue
+            val from = layout.xOn(start, visualLine, inset)
+            val to = layout.xOn(end, visualLine, inset)
+            if (to <= from) continue
+            if (start > at) sliceRisen(edge, top, from, bottom, 0f)
+            val grown = 1f + POP_GROWTH * pop
+            val centre = (from + to) / 2f
+            val halfWidth = (to - from) / 2f * grown
+            val halfHeight = (bottom - top) / 2f * grown
+            val dy = -lift * pop.coerceIn(0f, 1f)
+            clipRect(
+                left = centre - halfWidth,
+                top = middle - halfHeight + dy,
+                right = centre + halfWidth,
+                bottom = middle + halfHeight + dy,
+            ) {
+                translate(top = dy) {
+                    scale(grown, grown, Offset(centre, middle)) {
+                        this@popWith.drawContent()
+                    }
+                }
+            }
+            at = end
+            edge = to
+        }
+        if (at < lineEnd) {
+            sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+        }
+    }
+}
+
+/**
+ * The Pop style's light: this text clipped to the words that have started,
+ * each of them whole. The word being sung comes alight over [POP_LIGHT_MS],
+ * so it is all lit at once without a hard step, and what follows it up to
+ * the next word (a space, a comma) is lit with it.
+ */
+private fun ContentDrawScope.litWords(layout: TextLayoutResult, line: LyricLine, positionMs: Long) {
+    val index = line.wordAt(positionMs)
+    if (index < 0) return
+    val from = line.wordSpans[index].first
+    val to = line.wordSpans.getOrNull(index + 1)?.first ?: layout.layoutInput.text.length
+    val light = ((positionMs - line.words[index].startMs) / POP_LIGHT_MS).coerceIn(0f, 1f)
+    if (light >= 1f) {
+        sweepTo(layout, to.toFloat(), emptyList(), feather = false)
+        return
+    }
+    sweepTo(layout, from.toFloat(), emptyList(), feather = false)
+    val paint = androidx.compose.ui.graphics.Paint().apply { alpha = light }
+    for (visualLine in 0 until layout.lineCount) {
+        val start = maxOf(from, layout.getLineStart(visualLine))
+        val end = minOf(to, layout.getLineEnd(visualLine, visibleEnd = true))
+        if (start >= end) continue
+        val left = layout.xOn(start, visualLine, 0f)
+        val right = layout.xOn(end, visualLine, 0f)
+        if (right <= left) continue
+        val top = layout.getLineTop(visualLine)
+        val bottom = layout.getLineBottom(visualLine)
+        clipRect(left = left, top = top, right = right, bottom = bottom) {
+            val canvas = drawContext.canvas
+            canvas.saveLayer(androidx.compose.ui.geometry.Rect(left, top, right, bottom), paint)
+            this@litWords.drawContent()
+            canvas.restore()
         }
     }
 }

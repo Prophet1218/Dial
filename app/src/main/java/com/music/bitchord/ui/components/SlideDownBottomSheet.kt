@@ -76,13 +76,21 @@ fun SlideDownBottomSheet(
      * recording, for a sheet that opens over the player.
      */
     backdrop: com.music.bitchord.ui.components.backdrop.Backdrop? = null,
+    /**
+     * The style its surface wears, where that is not the app's: the player's
+     * own, for a sheet that opens over the player.
+     */
+    style: com.music.bitchord.data.settings.AppStyle? = null,
     // A sheet that is always the whole screen below the status bar, however
     // much it holds. Give it a [sheetState] that skips the half-open stop.
     fullScreen: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val useGlass = glass && LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceDynamicBlur
+    // A style of its own decides for itself whether it blurs: the player's
+    // Frost holds over an app that is Solid.
+    val blurs = style?.let { it != com.music.bitchord.data.settings.AppStyle.SOLID } ?: !reduceDynamicBlur
+    val useGlass = glass && LocalLiquidGlassEnabled.current && isGlassSupported() && blurs
     val scrim = BottomSheetDefaults.ScrimColor
     val scope = rememberCoroutineScope()
     val dismiss by rememberUpdatedState(onDismissRequest)
@@ -179,6 +187,10 @@ fun SlideDownBottomSheet(
                     // Behind the rows, and on past the foot of the sheet, so
                     // the glass's rim shows at its top and sides only: open all
                     // the way, its bottom edge was a line along the screen's foot.
+                    // In [style] where one is given: glass, frost or solid.
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalStyleOverride provides (style ?: LocalStyleOverride.current),
+                    ) {
                     Box(
                         Modifier
                             .matchParentSize()
@@ -203,6 +215,7 @@ fun SlideDownBottomSheet(
                                 },
                             ),
                     )
+                    }
                 }
                 Column(
                     Modifier

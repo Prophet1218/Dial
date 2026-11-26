@@ -75,6 +75,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val playerTheme get() = AppSettings.playerTheme
         override val playerLayout get() = AppSettings.playerLayout
         override val lyricsBlur get() = AppSettings.lyricsBlur
+        override val lyricWordPop get() = AppSettings.lyricWordPop
         override val lyricsOffsetMs get() = AppSettings.lyricsOffsetMs
         override val lyricsSourceOrder get() = AppSettings.lyricsSourceOrder
         override val preferredLyricsSource get() = AppSettings.preferredLyricsSource

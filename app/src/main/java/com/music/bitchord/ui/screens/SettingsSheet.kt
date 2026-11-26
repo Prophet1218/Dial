@@ -323,6 +323,7 @@ fun SettingsScreen(
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val lyricWordPop by AppSettings.lyricWordPop.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
@@ -1426,6 +1427,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
+                )
+            }
+            val lyricWordPopTitle = stringResource(R.string.lyric_word_pop)
+            row(lyricWordPopTitle, "lyrics", "word", "pop", "karaoke", "highlight", "style") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = lyricWordPopTitle,
+                    subtitle = stringResource(R.string.lyric_word_pop_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lyricWordPop,
+                            onCheckedChange = AppSettings::setLyricWordPop,
+                        )
+                    },
+                    onClick = { AppSettings.setLyricWordPop(!lyricWordPop) },
                 )
             }
             val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)

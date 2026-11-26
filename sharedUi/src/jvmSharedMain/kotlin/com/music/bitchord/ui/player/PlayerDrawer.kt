@@ -103,6 +103,10 @@ private const val DISMISS_DRAG_FRACTION = 0.25f
 private val DRAWER_GLASS_TINT = Color(0xFF121212).copy(alpha = 0.6f)
 private val DRAWER_SURFACE = Color(0xFF121212)
 
+/** The Frost style's fill and blur for a drawer: the mini player's. */
+private const val DRAWER_FROST_FILL = 0.65f
+private val DRAWER_FROST_BLUR = 24.dp
+
 private const val DRAWER_EXIT_MS = 200
 
 /** How far the drawer's glass runs on below its bottom edge, to keep its rim off screen. */
@@ -339,12 +343,22 @@ fun PlayerDrawer(
                     when {
                         reduceDynamicBlur -> Modifier.background(surfaceColor)
                         glass != null -> Modifier
-                        else -> Modifier
-                            .optimizedHazeEffect(
+                        // The Frost style's own material, as the mini player
+                        // wears it: the player blurred under a see-through
+                        // fill. Before, a 90% fill over it left a solid grey.
+                        else -> {
+                            val fill = surfaceColor.copy(alpha = DRAWER_FROST_FILL)
+                            Modifier.optimizedHazeEffect(
                                 state = hazeState,
-                                style = HazeMaterials.regular(surfaceColor),
+                                style = dev.chrisbanes.haze.HazeStyle(
+                                    backgroundColor = surfaceColor,
+                                    tints = listOf(dev.chrisbanes.haze.HazeTint(fill)),
+                                    blurRadius = DRAWER_FROST_BLUR,
+                                    noiseFactor = 0f,
+                                    fallbackTint = dev.chrisbanes.haze.HazeTint(surfaceColor.copy(alpha = 0.92f)),
+                                ),
                             )
-                            .background(surfaceColor.copy(alpha = 0.9f))
+                        }
                     }
                 )
                 .clickable(

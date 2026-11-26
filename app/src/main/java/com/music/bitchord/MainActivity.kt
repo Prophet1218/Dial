@@ -7222,6 +7222,12 @@ private fun BitChordApp(
                         // The player's glass: the player's own style, which
                         // is the app's unless one is chosen for the player.
                         com.music.bitchord.ui.player.LocalPlayerGlass provides playerGlass.takeIf { playerGlassOn },
+                        // In Frost the player is recorded too, for the sheets
+                        // that open over it in their own window.
+                        com.music.bitchord.ui.player.LocalPlayerMenuSource provides
+                            (playerGlass::menuSource).takeIf {
+                                playerStyleNow == com.music.bitchord.data.settings.AppStyle.FROST
+                            },
                         // Every glass, frost or solid surface in the player
                         // wears the player's style, not the app's.
                         com.music.bitchord.ui.components.LocalStyleOverride provides playerStyleNow,
@@ -7592,8 +7598,11 @@ private fun BitChordApp(
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it
                 // is up: over the player, it bends the player's own picture.
-                glass = !showNowPlaying || (playerSheetBackdrop != null && glassSamplesBackdrop),
+                glass = !showNowPlaying || playerSheetBackdrop != null,
                 backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                // Over the player, the player's style and not the app's:
+                // glass, the frost of the mini player, or a solid fill.
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 PlaylistPickerSheet(
                     playlists = playlists,
@@ -7673,8 +7682,11 @@ private fun BitChordApp(
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it
                 // is up: over the player, it bends the player's own picture.
-                glass = !showNowPlaying || (playerSheetBackdrop != null && glassSamplesBackdrop),
+                glass = !showNowPlaying || playerSheetBackdrop != null,
                 backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                // Over the player, the player's style and not the app's:
+                // glass, the frost of the mini player, or a solid fill.
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 PlaylistPickerSheet(
                     playlists = choices,
