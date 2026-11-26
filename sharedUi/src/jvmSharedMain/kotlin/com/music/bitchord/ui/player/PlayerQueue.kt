@@ -146,6 +146,9 @@ internal fun keepScrollInList(listState: LazyListState) = object : NestedScrollC
  */
 private val QUEUE_ROW_MOTION = tween<IntOffset>(durationMillis = 200, easing = FastOutSlowInEasing)
 
+/** How much bigger a held row is while it is lifted out of the list. */
+private const val QUEUE_LIFT_GROWTH = 0.03f
+
 /** Softens the list where it meets the header and the scrubber. */
 internal fun Modifier.fadingEdges(top: Boolean = true, topFade: Dp = 28.dp): Modifier = this
     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
@@ -625,6 +628,13 @@ internal fun InlineQueue(
             // The held row, drawn over the list where the finger is. Positioned
             // from the finger alone, so nothing the list does underneath — a
             // swap, a relayout, a scroll — can move it.
+            // Lifted as it is picked up, and set down as it glides into its
+            // place, so its card and its size come and go in step with it.
+            val lift by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = if (drag.held != null && !drag.dropping) 1f else 0f,
+                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                label = "queueRowLift",
+            )
             drag.held?.let { held ->
                 Box(Modifier.matchParentSize().padding(horizontal = PLAYER_GUTTER)) {
                     InlineQueueRow(
@@ -634,8 +644,15 @@ internal fun InlineQueue(
                         onRemove = {},
                         draggable = true,
                         lifted = true,
+                        liftAmount = lift,
                         swipeToRemove = swipeRows,
-                        modifier = Modifier.offset { IntOffset(0, drag.heldTop.roundToInt()) },
+                        modifier = Modifier
+                            .offset { IntOffset(0, drag.heldTop.roundToInt()) }
+                            .graphicsLayer {
+                                val grown = 1f + QUEUE_LIFT_GROWTH * lift
+                                scaleX = grown
+                                scaleY = grown
+                            },
                     )
                 }
             }
@@ -830,6 +847,8 @@ private fun rememberQueueDrag(
     drag.tracks = tracks
     drag.onMove = onMove
     drag.onActiveChange = onActiveChange
+    val haptics = com.music.bitchord.ui.haptics.rememberHaptics()
+    drag.onSwap = { haptics.play(com.music.bitchord.ui.haptics.Haptic.Tick) }
     with(LocalDensity.current) {
         drag.edgeZone = QUEUE_EDGE_SCROLL_ZONE.toPx()
         drag.edgeSpeed = QUEUE_EDGE_SCROLL_SPEED.toPx()
@@ -871,6 +890,9 @@ private class QueueDrag(private val listState: LazyListState) {
 
     /** See [PartySync.beginQueueDrag]: a jam hears about the reorder once, on drop. */
     var onActiveChange: (Boolean) -> Unit = {}
+
+    /** Each trade of places, for its tick. */
+    var onSwap: () -> Unit = {}
 
     /** [QUEUE_EDGE_SCROLL_ZONE] and [QUEUE_EDGE_SCROLL_SPEED], in pixels. */
     var edgeZone = 0f
@@ -1001,6 +1023,7 @@ private class QueueDrag(private val listState: LazyListState) {
         val from = rows.firstOrNull { it.key == key }?.timelineIndex ?: return
         val to = rows.firstOrNull { it.key == target.key }?.timelineIndex ?: return
         onMove(from, to)
+        onSwap()
         awaiting = target.index
     }
 
@@ -1049,6 +1072,8 @@ private fun InlineQueueRow(
     draggable: Boolean = false,
     /** The copy drawn under the finger while the row is being moved. */
     lifted: Boolean = false,
+    /** How far the copy is lifted, 0 to 1: its card fades in and out with it. */
+    liftAmount: Float = if (lifted) 1f else 0f,
     /** The YT Music layout's row: the handle at the end, and a swipe that removes it. */
     swipeToRemove: Boolean = false,
     onDragStart: () -> Unit = {},
@@ -1082,7 +1107,7 @@ private fun InlineQueueRow(
             .fillMaxWidth()
             .then(swipe?.modifier ?: Modifier)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (lifted) Color.White.copy(alpha = 0.06f) else Color.Transparent)
+            .background(if (lifted) Color.White.copy(alpha = 0.08f * liftAmount) else Color.Transparent)
             // Disabled rather than ignored: a tap that ripples and then does
             // nothing reads as the app having missed it.
             // No ripple on the YT Music layout's rows: a tap plays the song.
@@ -1300,8 +1325,17 @@ private fun rememberRowSwipe(onRemove: () -> Unit): RowSwipe {
                     val width = size.width.toFloat()
                     val before = offset.value
                     val after = before + amount
-                    if (rowSwipeRemoves(before, width) != rowSwipeRemoves(after, width)) {
-                        haptics.play(com.music.bitchord.ui.haptics.Haptic.Tick)
+                    val removesBefore = rowSwipeRemoves(before, width)
+                    val removesAfter = rowSwipeRemoves(after, width)
+                    if (removesBefore != removesAfter) {
+                        // Into the red: a firm bump. Back out of it: a tick.
+                        haptics.play(
+                            if (removesAfter) {
+                                com.music.bitchord.ui.haptics.Haptic.Bump
+                            } else {
+                                com.music.bitchord.ui.haptics.Haptic.Tick
+                            },
+                        )
                     }
                     scope.launch { offset.snapTo(after) }
                 },
