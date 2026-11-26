@@ -227,6 +227,11 @@ private class QueueTracks(
     val context: List<QueueTrack>,
     val autoplay: List<QueueTrack>,
 ) {
+    /** Every row, in running order. */
+    val all: List<QueueTrack> by lazy(LazyThreadSafetyMode.NONE) {
+        history + listOfNotNull(nowPlaying) + user + context + autoplay
+    }
+
     operator fun get(section: QueueSection): List<QueueTrack> = when (section) {
         // What has played and what is playing are one list, and a row moves within it.
         QueueSection.PLAYED -> history + listOfNotNull(nowPlaying)
@@ -418,7 +423,12 @@ internal fun InlineQueue(
             val seconds = ((now - previous) / 1_000_000_000f).coerceAtMost(1f / 30f)
             previous = now
             elapsed += seconds
-            val target = drag.slotTop() ?: break
+            val target = drag.slotTop()
+            if (target == null) {
+                // Out of view: the copy fades where it is (see its alpha).
+                if (elapsed > QUEUE_DROP_MIN_S) break
+                continue
+            }
             val gap = target - drag.heldTop
             // Close enough that the row in the list and the copy are one.
             if (kotlin.math.abs(gap) < 0.5f && elapsed > QUEUE_DROP_MIN_S) {
@@ -674,11 +684,21 @@ internal fun InlineQueue(
                         liftAmount = lift,
                         swipeToRemove = swipeRows,
                         modifier = Modifier
-                            .offset { IntOffset(0, drag.heldTop.roundToInt()) }
+                            // A row's place is counted from under the room at
+                            // the top of the list (its content padding), and
+                            // this box starts above that room. Without it the
+                            // copy was that much too high, and the row jumped
+                            // down by it when the copy handed over on a drop.
+                            .offset {
+                                IntOffset(0, (drag.heldTop - listState.layoutInfo.viewportStartOffset).roundToInt())
+                            }
                             .graphicsLayer {
                                 val grown = 1f + QUEUE_LIFT_GROWTH * lift
                                 scaleX = grown
                                 scaleY = grown
+                                // Let go with its place scrolled out of view:
+                                // it fades out here, it does not vanish.
+                                alpha = if (drag.dropping && drag.slotTop() == null) lift else 1f
                             },
                     )
                 }
@@ -1003,10 +1023,19 @@ private class QueueDrag(private val listState: LazyListState) {
         onActiveChange(false)
     }
 
+    /**
+     * The rows the held one can trade places with. A row moves within its own
+     * section. The playing song is the exception: it goes anywhere, up into
+     * what has played or down into what is next. Its row stays the playing
+     * song's, so it keeps the gesture; the rows it passes change sides.
+     */
+    private fun tradable(key: String): List<QueueTrack> =
+        if (tracks.nowPlaying?.key == key) tracks.all else tracks[section]
+
     private fun settle(deltaY: Float) {
         if (dropping) return
         val key = held?.key ?: return
-        val rows = tracks[section]
+        val rows = tradable(key)
         val info = listState.layoutInfo
         val items = info.visibleItemsInfo
         val half = heldSize / 2f
