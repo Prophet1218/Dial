@@ -100,6 +100,8 @@ private val MARQUEE_FADE = 14.dp
 @Composable
 internal fun Modifier.lyricMarquee(
     fade: Dp = MARQUEE_FADE,
+    /** Room kept above and below the line, inside the clip, for what is drawn past the row. */
+    vertical: Dp = 0.dp,
     offset: (viewport: Float, width: Float) -> Float,
 ): Modifier {
     // The space's width and the text's, from the last layout, for the fade.
@@ -152,13 +154,14 @@ internal fun Modifier.lyricMarquee(
             }
             sizes[0] = width.toFloat()
             sizes[1] = placeable.width.toFloat()
-            layout(width, placeable.height) {
+            val room = vertical.roundToPx()
+            layout(width, placeable.height + room * 2) {
                 if (placeable.width <= width) {
-                    placeable.place(0, 0)
+                    placeable.place(0, room)
                 } else {
                     val viewport = width.toFloat()
                     val full = placeable.width.toFloat()
-                    placeable.placeWithLayer(0, 0) {
+                    placeable.placeWithLayer(0, room) {
                         translationX = -offset(viewport, full).coerceIn(0f, full - viewport)
                     }
                 }
