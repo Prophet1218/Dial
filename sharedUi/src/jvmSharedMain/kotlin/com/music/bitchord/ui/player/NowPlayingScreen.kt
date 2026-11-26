@@ -1277,6 +1277,12 @@ fun NowPlayingScreen(
     // source tree, so it needs its own source for the same frosted material as
     // the bottom navigation pill.
     val playerHaze = remember { HazeState() }
+    // The ⋯ menu is drawn over the player from outside it: it frosts this.
+    val sleeveToneForHaze = LocalPlayerSleeveTone.current
+    DisposableEffect(sleeveToneForHaze, playerHaze) {
+        sleeveToneForHaze?.haze = playerHaze
+        onDispose { if (sleeveToneForHaze?.haze === playerHaze) sleeveToneForHaze.haze = null }
+    }
     var showAudioPipeline by remember { mutableStateOf(false) }
     // Where the pipeline was opened from, for its window to grow out of.
     var audioPipelineOrigin by remember { mutableStateOf<Offset?>(null) }

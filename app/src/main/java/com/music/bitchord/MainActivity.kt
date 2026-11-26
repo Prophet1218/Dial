@@ -7233,16 +7233,14 @@ private fun BitChordApp(
                     }
                 }
                 // The player's ⋯ menu, drawn with the player so
-                // it is over the player, on the player's glass. Outside the
-                // provider above: the menu follows the Liquid Glass options
-                // as every other menu does. In the light theme it is light
-                // like the rest wherever black labels can be read off it:
-                // always in Frost and Solid, and in liquid glass over a
-                // bright sleeve. See [playerMenuDark].
+                // it is over the player, on the player's glass, or frosted
+                // over the player as the mini player is. Outside the provider
+                // above: the menu follows the Liquid Glass options as every
+                // other menu does. Dark, as the player is, whatever the app's
+                // theme; light only while the player's text is dark. See
+                // [playerMenuDark].
                 val playerMenuDark = com.music.bitchord.ui.components.playerMenuDark(
-                    appThemeDark = com.music.bitchord.ui.components.LocalAppThemeDark.current != false,
-                    style = com.music.bitchord.ui.components.playerStyle(),
-                    sleeveBright = playerSleeveTone.bright,
+                    playerTextDark = playerSleeveTone.bright,
                 )
                 BitChordTheme(darkTheme = playerMenuDark) {
                     // In the player's style, as the player is.
@@ -7254,6 +7252,9 @@ private fun BitChordApp(
                             anchor = MenuNav.songMenuAnchor,
                             onDismiss = { songActions = null },
                             backdrop = playerMenuBackdrop.takeIf { playerGlassOn },
+                            hazeState = playerSleeveTone.haze.takeIf {
+                                playerStyleNow == com.music.bitchord.data.settings.AppStyle.FROST
+                            },
                         ) { song ->
                             songMenuBody(song, SongActionsPresentation.Menu)
                         }

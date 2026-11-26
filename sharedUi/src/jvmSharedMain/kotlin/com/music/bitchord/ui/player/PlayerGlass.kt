@@ -81,6 +81,9 @@ val LocalPlayerPopupOrigin = staticCompositionLocalOf<Offset?> { null }
 @Stable
 class PlayerSleeveTone {
     var bright by mutableStateOf(false)
+
+    /** The player's own blur source, for the menu's frost over it. Set by the player. */
+    var haze by mutableStateOf<dev.chrisbanes.haze.HazeState?>(null)
 }
 
 val LocalPlayerSleeveTone = staticCompositionLocalOf<PlayerSleeveTone?> { null }

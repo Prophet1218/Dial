@@ -51,7 +51,7 @@ object YtChipTuning {
     /** How much of the fill shows, for each style. Glass has none of its own. */
     val opacity = mapOf(
         Style.GLASS to Value("Opacity", 0f),
-        Style.FROST to Value("Opacity", 0.65f),
+        Style.FROST to Value("Opacity", 0.29f),
         Style.SOLID to Value("Opacity", 0.14f),
     )
 
@@ -63,7 +63,7 @@ object YtChipTuning {
      */
     val lightness = mapOf(
         Style.GLASS to Value("Dark / light", 0.05f),
-        Style.FROST to Value("Dark / light", 0.05f),
+        Style.FROST to Value("Dark / light", 0.16f),
         Style.SOLID to Value("Dark / light", 1f),
     )
 

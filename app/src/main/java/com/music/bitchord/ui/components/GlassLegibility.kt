@@ -39,12 +39,9 @@ internal fun legibleFloor(transparency: Float, defaultTransparency: Float): Floa
 }
 
 /**
- * Whether the player's ⋯ menu is drawn in the dark theme's colours. In the
- * dark theme, always. In the light theme it is light as every other menu is,
- * wherever its fill holds black text up by itself: Frost's dense fill and
- * Solid's opaque one do, over any sleeve. Liquid glass shows the sleeve
- * through, so there the menu is light only over a sleeve that is bright
- * ([sleeveBright]) and stays dark over a dark one.
+ * Whether the player's ⋯ menu is drawn in the dark theme's colours. It goes
+ * with the player, not with the app's theme: dark, as the player's light
+ * text is, and light only while the player's text has turned dark over a
+ * bright sleeve ([playerTextDark]).
  */
-internal fun playerMenuDark(appThemeDark: Boolean, style: AppStyle, sleeveBright: Boolean): Boolean =
-    appThemeDark || (style == AppStyle.GLASS && !sleeveBright)
+internal fun playerMenuDark(playerTextDark: Boolean): Boolean = !playerTextDark
