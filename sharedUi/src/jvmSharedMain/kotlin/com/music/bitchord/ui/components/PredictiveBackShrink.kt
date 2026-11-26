@@ -35,8 +35,31 @@ fun Modifier.predictiveBackShrink(
         scaleX = backShrinkScaleX(size.width, BACK_SHRINK_X.toPx(), p)
         scaleY = backShrinkScaleY(size.height, BACK_SHRINK_Y.toPx(), p)
         transformOrigin = TransformOrigin(0.5f, pivotY())
+        // Down a little as it shrinks, so its bottom edge, narrower now than
+        // the screen, is below the screen's edge and not seen.
+        translationY = BACK_SLIDE.toPx() * p
     }
 }
+
+/** How far a slide-up menu goes down at the end of a predictive back swipe. */
+internal val BACK_SLIDE = 28.dp
+
+/**
+ * [predictiveBackShrink]'s shape for a menu [width] by [height] at
+ * [progress], as insets: how far in each side comes, and how far down the
+ * top. For a menu that is clipped to that shape rather than scaled, which a
+ * blur under it needs: the blur is worked out from where the menu is laid
+ * out, and under a scale it was drawn out of place, a dark band down one side.
+ */
+internal fun backShrinkInsets(width: Float, height: Float, shrinkX: Float, shrinkY: Float, progress: Float): Pair<Float, Float> {
+    val sx = backShrinkScaleX(width, shrinkX, progress)
+    val sy = backShrinkScaleY(height, shrinkY, progress)
+    return (width * (1f - sx) / 2f) to (height * (1f - sy))
+}
+
+/** The shrink's figures, in pixels, for [backShrinkInsets]. */
+internal fun androidx.compose.ui.unit.Density.backShrinkFigures(): Pair<Float, Float> =
+    BACK_SHRINK_X.toPx() to BACK_SHRINK_Y.toPx()
 
 /**
  * The inside of a menu under [predictiveBackShrink]: stretched back up by as

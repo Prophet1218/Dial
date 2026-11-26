@@ -68,8 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.components.optimizedHazeEffect
-import com.music.bitchord.ui.components.predictiveBackShrink
-import com.music.bitchord.ui.components.predictiveBackShrinkContent
+import com.music.bitchord.ui.components.BACK_SLIDE
+import com.music.bitchord.ui.components.backShrinkFigures
+import com.music.bitchord.ui.components.backShrinkInsets
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -77,7 +78,8 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-internal val DRAWER_SHAPE = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+private val DRAWER_CORNER = 26.dp
+internal val DRAWER_SHAPE = RoundedCornerShape(topStart = DRAWER_CORNER, topEnd = DRAWER_CORNER)
 
 /**
  * The widest the drawer itself gets, however wide the window behind it is.
@@ -321,7 +323,22 @@ fun PlayerDrawer(
                 .offset {
                     IntOffset(0, (offset + duck * height).roundToInt())
                 }
-                .predictiveBackShrink({ backSwipe.value }),
+                // A back swipe narrows the drawer and lowers its top, and moves
+                // it down a little, as a Material sheet shrinks. Clipped to that
+                // shape rather than scaled: under a scale the frost behind the
+                // rows was drawn out of place, a dark band down the right side.
+                .graphicsLayer {
+                    val p = backSwipe.value.coerceIn(0f, 1f)
+                    if (p > 0f && size.width > 0f && size.height > 0f) {
+                        val (shrinkX, shrinkY) = backShrinkFigures()
+                        val (side, top) = backShrinkInsets(size.width, size.height, shrinkX, shrinkY, p)
+                        shape = InsetTopShape(side, top, DRAWER_CORNER.toPx())
+                        clip = true
+                        translationY = BACK_SLIDE.toPx() * p
+                    } else {
+                        clip = false
+                    }
+                },
         ) {
         // The app's menu glass over the player's backdrop, when the app has
         // glass on. Drawn behind the rows rather than
@@ -356,7 +373,6 @@ fun PlayerDrawer(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .predictiveBackShrinkContent({ backSwipe.value }, { width }, { height })
                 .clip(DRAWER_SHAPE)
                 .then(
                     when {
@@ -382,7 +398,14 @@ fun PlayerDrawer(
                                 // the foot: the outline runs on past the bottom
                                 // edge, where nothing of it is drawn.
                                 val overhang = GLASS_OVERHANG.toPx()
-                                val outline = DRAWER_SHAPE.createOutline(
+                                val p = backSwipe.value.coerceIn(0f, 1f)
+                                val (shrinkX, shrinkY) = backShrinkFigures()
+                                val (side, top) = if (p > 0f) {
+                                    backShrinkInsets(size.width, size.height, shrinkX, shrinkY, p)
+                                } else {
+                                    0f to 0f
+                                }
+                                val outline = InsetTopShape(side, top, DRAWER_CORNER.toPx()).createOutline(
                                     size.copy(height = size.height + overhang),
                                     layoutDirection,
                                     this,
@@ -447,6 +470,18 @@ fun PlayerDrawer(
                     }
                 }
                 .verticalScroll(scrollState)
+                .graphicsLayer {
+                    val p = backSwipe.value.coerceIn(0f, 1f)
+                    if (p > 0f && width > 0 && height > 0) {
+                        val (shrinkX, shrinkY) = backShrinkFigures()
+                        val (side, top) = backShrinkInsets(width.toFloat(), height.toFloat(), shrinkX, shrinkY, p)
+                        val scale = 1f - 2f * side / width
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        translationY = top
+                    }
+                }
                 .padding(top = 10.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 20.dp),
@@ -478,5 +513,35 @@ fun PlayerDrawer(
         }
         }
         }
+    }
+}
+
+/**
+ * The drawer's shape with its sides [side] in and its top [top] down, with
+ * [radius] round top corners: what a back swipe has shrunk it to.
+ */
+private class InsetTopShape(
+    private val side: Float,
+    private val top: Float,
+    private val radius: Float,
+) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline {
+        val r = androidx.compose.ui.geometry.CornerRadius(radius)
+        return androidx.compose.ui.graphics.Outline.Rounded(
+            androidx.compose.ui.geometry.RoundRect(
+                left = side,
+                top = top,
+                right = size.width - side,
+                bottom = size.height,
+                topLeftCornerRadius = r,
+                topRightCornerRadius = r,
+                bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
+                bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
+            ),
+        )
     }
 }
