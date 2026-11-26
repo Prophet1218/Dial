@@ -17,6 +17,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -206,6 +208,9 @@ private const val YT_COUNTS_DELAY_MS = 900L
  */
 private val LocalYtHaze = compositionLocalOf<HazeState?> { null }
 
+/** The song's accent, for the chips' fill (see [YtChipTuning]). */
+private val LocalYtAccent = compositionLocalOf { Color.Unspecified }
+
 /**
  * Held, the cover goes to the album it is the cover of: the same page the
  * album name opens. Only a hold: a tap or a swipe here is still the
@@ -372,7 +377,6 @@ internal fun YtMusicPlayer(
     /** The status bar is hidden: the landscape layout takes its room. */
     statusBarHidden: Boolean = false,
 ) {
-    YtChipTuner()
     if (landscape) {
         YtMusicLandscape(
             song = song, isPlaying = isPlaying, isLoading = isLoading, queue = queue, queueIndex = queueIndex,
@@ -505,7 +509,7 @@ internal fun YtMusicPlayer(
         )
         val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-        CompositionLocalProvider(LocalYtHaze provides haze) {
+        CompositionLocalProvider(LocalYtHaze provides haze, LocalYtAccent provides accent) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -664,6 +668,7 @@ internal fun YtMusicPlayer(
                             offset = artOffset,
                         )
                     }
+                    YtChipTuner(Modifier.align(Alignment.Center))
                 }
                 YtCredits(
                     song = song,
@@ -1044,7 +1049,7 @@ private fun YtMusicLandscape(
     )
     val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-    CompositionLocalProvider(LocalYtHaze provides haze) {
+    CompositionLocalProvider(LocalYtHaze provides haze, LocalYtAccent provides accent) {
     Box(modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize().then(backdropSource)) {
             backdrop(Modifier.fillMaxSize())
@@ -1140,6 +1145,7 @@ private fun YtMusicLandscape(
                             offset = artOffset,
                         )
                     }
+                    YtChipTuner(Modifier.align(Alignment.Center))
                 }
                 YtCredits(
                     song = song,
@@ -1827,18 +1833,23 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     // glass and frost see already, and this layout draws no scrim behind its
     // controls, so the player's scrim laid under them (as the Apple Music
     // layout does) made them far darker than the picture round them.
-    val glassShade by YtChipTuning.glassShade.flow.collectAsStateWithLifecycle()
-    val frostDark by YtChipTuning.frostDark.flow.collectAsStateWithLifecycle()
-    val frostLight by YtChipTuning.frostLight.flow.collectAsStateWithLifecycle()
-    val frostBlur by YtChipTuning.frostBlur.flow.collectAsStateWithLifecycle()
-    val solidFill by YtChipTuning.solidFill.flow.collectAsStateWithLifecycle()
-    val edge by YtChipTuning.edge.flow.collectAsStateWithLifecycle()
-    val underlay = Color.Black.copy(alpha = glassShade)
-    return when {
-        glass != null -> glass.surface(
+    val accent = LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk
+    val darkInk = LocalPlayerInkDark.current
+    val accentShare by YtChipTuning.accent.flow.collectAsStateWithLifecycle()
+    val style = when {
+        glass != null -> YtChipTuning.Style.GLASS
+        haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> YtChipTuning.Style.FROST
+        else -> YtChipTuning.Style.SOLID
+    }
+    SideEffect { YtChipTuning.style.value = style }
+    val opacity by YtChipTuning.opacity.getValue(style).flow.collectAsStateWithLifecycle()
+    val lightness by YtChipTuning.lightness.getValue(style).flow.collectAsStateWithLifecycle()
+    val fill = YtChipTuning.fill(style, accent, darkInk, opacity, lightness, accentShare)
+    return when (style) {
+        YtChipTuning.Style.GLASS -> glass!!.surface(
             this,
             shape,
-            underlay = underlay,
+            underlay = fill,
             darkGround = !LocalPlayerInkDark.current,
             button = true,
         ).clip(shape)
@@ -1846,24 +1857,23 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
         // blurred under a see-through fill of the theme's surface, dark under
         // the player's light ink and light under its dark ink. Before, a thin
         // white frost made the chips bright where the mini player is dark.
-        haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> {
-            val light = LocalPlayerInkDark.current
-            val fill = if (light) YT_FROST_LIGHT.copy(alpha = frostLight) else YT_FROST_DARK.copy(alpha = frostDark)
+        YtChipTuning.Style.FROST -> {
+            val light = darkInk
             this
                 .clip(shape)
                 .optimizedHazeEffect(
-                    state = haze,
+                    state = haze!!,
                     style = HazeStyle(
                         backgroundColor = fill.copy(alpha = 1f),
                         tints = listOf(HazeTint(fill)),
-                        blurRadius = frostBlur.dp,
+                        blurRadius = 24.dp,
                         noiseFactor = 0f,
                         fallbackTint = HazeTint(fill.copy(alpha = 0.9f)),
                     ),
                 )
-                .border(0.6.dp, if (light) Color.Black.copy(alpha = edge * 0.83f) else Color.White.copy(alpha = edge), shape)
+                .border(0.6.dp, if (light) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f), shape)
         }
-        else -> clip(shape).background(PlayerInk.copy(alpha = solidFill))
+        YtChipTuning.Style.SOLID -> clip(shape).background(fill)
     }
 }
 
@@ -1920,8 +1930,6 @@ private const val STEADY_HOLD_MS = 700L
 private const val YT_SLOW_LOAD_MS = 700L
 
 /** The app's Frost surfaces: see [ytSurface]. */
-private val YT_FROST_DARK = Color(0xFF0D0D0F)
-private val YT_FROST_LIGHT = Color(0xFFF7F7F9)
 
 /** Whether [ytSurface] is a plain fill here: the app is solid, or blur is reduced. */
 @Composable
