@@ -17,6 +17,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -179,7 +182,8 @@ private val YT_HALF_MIN_ABOVE = 372.dp
 /** The widest the content gets. A tablet held upright centres it. */
 private val YT_MAX_WIDTH = 620.dp
 
-private val YtSheetShape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+private val YT_SHEET_CORNER = 22.dp
+private val YtSheetShape = RoundedCornerShape(topStart = YT_SHEET_CORNER, topEnd = YT_SHEET_CORNER)
 private val YtArtShape = RoundedCornerShape(14.dp)
 private val YtChipShape: CornerBasedShape = RoundedCornerShape(50)
 private val YtStyleChipShape: CornerBasedShape = RoundedCornerShape(9.dp)
@@ -766,7 +770,7 @@ internal fun YtMusicPlayer(
                     // out under it, so the fade is under the sheet and there
                     // is no line where the band ends above it.
                     .layout { measurable, constraints ->
-                        val h = (sheet.top() + YT_BAND_FADE.toPx()).roundToInt().coerceAtLeast(1)
+                        val h = (sheet.top() + YT_SHEET_CORNER.toPx() + YT_BAND_FADE.toPx()).roundToInt().coerceAtLeast(1)
                         val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, h))
                         layout(constraints.maxWidth, h) { placeable.place(0, 0) }
                     }
@@ -776,7 +780,9 @@ internal fun YtMusicPlayer(
                     }
                     .drawWithContent {
                         drawContent()
-                        val solid = sheet.top()
+                        // Solid past the card's top edge, behind its round
+                        // corners: the fade starts only where the card is over it.
+                        val solid = sheet.top() + YT_SHEET_CORNER.toPx()
                         drawRect(
                             brush = Brush.verticalGradient(
                                 colors = listOf(Color.Black, Color.Transparent),
@@ -1445,14 +1451,23 @@ private fun BoxScope.YtPaneSurface(haze: HazeState, accent: Color) {
 }
 
 /**
- * The band behind the small header at the top of the full queue: solid
- * black under the player's light ink, and solid white under its dark ink,
- * for the most contrast with the header's text over any cover.
+ * The band behind the small header at the top of the full queue: the song's
+ * [accent] taken [YT_BAND_DEPTH] of the way to black under the player's
+ * light ink, or to white under its dark ink. Solid, for contrast with the
+ * header's text over any cover.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
-private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier =
-    background(if (LocalPlayerInkDark.current) Color.White else Color.Black)
+private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier = background(
+    androidx.compose.ui.graphics.lerp(
+        accent.copy(alpha = 1f),
+        if (LocalPlayerInkDark.current) Color.White else Color.Black,
+        YT_BAND_DEPTH,
+    ),
+)
+
+/** How far the band's colour is from the accent: 85% of the way to black. */
+private const val YT_BAND_DEPTH = 0.85f
 
 /**
  * The dark wash of the queue, its small header and the landscape pane: near
@@ -2722,39 +2737,50 @@ private fun YtSheetHeader(
                     .background(PlayerInk.copy(alpha = YT_TOGGLE_OFF_ALPHA)),
             )
         }
+        // With Stats for nerds on, the closed sheet's label is the stats line;
+        // otherwise the name of what is playing, carried up into the heading.
+        val statsLine = rememberNerdStatsLine()
+        val labelStyle = MaterialTheme.typography.labelLarge
+        val headingStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+        val density = LocalDensity.current
+        // The label's size as a share of the heading's.
+        val small = (labelStyle.fontSize.value / headingStyle.fontSize.value)
+            .takeIf { it.isFinite() && it > 0f } ?: 0.6f
+        // How far the label's middle is above the heading's, in the row.
+        val labelRise = with(density) {
+            val labelLine = if (labelStyle.lineHeight.isSpecified) labelStyle.lineHeight.toPx() else labelStyle.fontSize.toPx() * 1.4f
+            (YT_SHEET_TITLE_ROW.toPx() / 2f) - (4.dp.toPx() + labelLine / 2f)
+        }
+        var rowWidth by remember { mutableIntStateOf(0) }
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(YT_SHEET_TITLE_ROW)
-                .padding(start = PLAYER_GUTTER, end = PLAYER_GUTTER - 10.dp),
+                .padding(start = PLAYER_GUTTER, end = PLAYER_GUTTER - 10.dp)
+                .onSizeChanged { rowWidth = it.width },
         ) {
-            // The label of a closed sheet. A new name fades in over the old.
-            Crossfade(
-                targetState = heading,
-                animationSpec = tween(220),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(end = 10.dp, top = 4.dp)
-                    .fillMaxWidth()
-                    .graphicsLayer { alpha = (1f - open() * 2.5f).coerceIn(0f, 1f) },
-                label = "ytSheetLabel",
-            ) { name ->
+            if (statsLine != null) {
+                // The label of a closed sheet: the stats, fading as it opens.
                 Text(
-                    text = name,
-                    style = MaterialTheme.typography.labelLarge,
+                    text = statsLine,
+                    style = labelStyle,
                     color = playerInk(alpha = 0.85f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(end = 10.dp, top = 4.dp)
+                        .fillMaxWidth()
+                        .graphicsLayer { alpha = (1f - open() * 2.5f).coerceIn(0f, 1f) },
                 )
             }
-            // The heading of an open one: light ink on the dark card.
+            // The heading of an open one: light ink on the dark card. Without
+            // the stats it is also the closed sheet's label: small, in the
+            // middle, and grown into its place at the start as the sheet comes up.
             YtDarkSurfaceInk(accent, onCard = onCard) {
             Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = ((open() - 0.4f) / 0.6f).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Crossfade(
@@ -2763,22 +2789,47 @@ private fun YtSheetHeader(
                     modifier = Modifier.weight(1f),
                     label = "ytSheetHeading",
                 ) { name ->
+                    var textWidth by remember { mutableIntStateOf(0) }
                     Text(
                         text = name,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        style = headingStyle,
                         color = PlayerInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { textWidth = it.size.width },
+                        modifier = Modifier.graphicsLayer {
+                            if (statsLine != null) {
+                                alpha = ((open() - 0.4f) / 0.6f).coerceIn(0f, 1f)
+                                return@graphicsLayer
+                            }
+                            val t = open().coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+                            val scale = small + (1f - small) * t
+                            scaleX = scale
+                            scaleY = scale
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                            // In the middle of the whole row when closed, as the label was.
+                            val centred = ((rowWidth - 10.dp.toPx()) - textWidth * small) / 2f
+                            translationX = centred.coerceAtLeast(0f) * (1f - t)
+                            translationY = -labelRise * (1f - t)
+                            alpha = 0.85f + 0.15f * t
+                        },
                     )
                 }
+                // Laid out even while the sheet is closed, so the heading's
+                // room does not change under it part way up; it takes taps
+                // only once it shows.
                 val shown by remember { derivedStateOf { open() > 0.4f } }
-                if (shown) {
-                    Crossfade(targetState = lyrics, animationSpec = tween(220), label = "ytSheetButton") { forLyrics ->
+                Crossfade(
+                        targetState = lyrics,
+                        animationSpec = tween(220),
+                        modifier = Modifier.graphicsLayer { alpha = ((open() - 0.4f) / 0.6f).coerceIn(0f, 1f) },
+                        label = "ytSheetButton",
+                    ) { forLyrics ->
                         if (forLyrics) {
                             YtIconButton(
                                 icon = Icons.Rounded.Close,
                                 contentDescription = stringResource(Res.string.close_lyrics),
-                                onClick = onCloseLyrics,
+                                onClick = { if (shown) onCloseLyrics() },
                             )
                         } else {
                             YtIconButton(
@@ -2786,13 +2837,12 @@ private fun YtSheetHeader(
                                 contentDescription = stringResource(
                                     if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
                                 ),
-                                onClick = onToggleAutoplay,
+                                onClick = { if (shown) onToggleAutoplay() },
                                 tint = PlayerInk.copy(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
                                 haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
                             )
                         }
                     }
-                }
             }
             }
         }
