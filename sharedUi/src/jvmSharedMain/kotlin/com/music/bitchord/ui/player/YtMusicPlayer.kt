@@ -372,6 +372,7 @@ internal fun YtMusicPlayer(
     /** The status bar is hidden: the landscape layout takes its room. */
     statusBarHidden: Boolean = false,
 ) {
+    YtChipTuner()
     if (landscape) {
         YtMusicLandscape(
             song = song, isPlaying = isPlaying, isLoading = isLoading, queue = queue, queueIndex = queueIndex,
@@ -1826,7 +1827,13 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     // glass and frost see already, and this layout draws no scrim behind its
     // controls, so the player's scrim laid under them (as the Apple Music
     // layout does) made them far darker than the picture round them.
-    val underlay = Color.Transparent
+    val glassShade by YtChipTuning.glassShade.flow.collectAsStateWithLifecycle()
+    val frostDark by YtChipTuning.frostDark.flow.collectAsStateWithLifecycle()
+    val frostLight by YtChipTuning.frostLight.flow.collectAsStateWithLifecycle()
+    val frostBlur by YtChipTuning.frostBlur.flow.collectAsStateWithLifecycle()
+    val solidFill by YtChipTuning.solidFill.flow.collectAsStateWithLifecycle()
+    val edge by YtChipTuning.edge.flow.collectAsStateWithLifecycle()
+    val underlay = Color.Black.copy(alpha = glassShade)
     return when {
         glass != null -> glass.surface(
             this,
@@ -1841,7 +1848,7 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
         // white frost made the chips bright where the mini player is dark.
         haze != null && !reduceDynamicBlur && renderEffectBlurSupported -> {
             val light = LocalPlayerInkDark.current
-            val fill = if (light) YT_FROST_LIGHT.copy(alpha = 0.60f) else YT_FROST_DARK.copy(alpha = 0.65f)
+            val fill = if (light) YT_FROST_LIGHT.copy(alpha = frostLight) else YT_FROST_DARK.copy(alpha = frostDark)
             this
                 .clip(shape)
                 .optimizedHazeEffect(
@@ -1849,14 +1856,14 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
                     style = HazeStyle(
                         backgroundColor = fill.copy(alpha = 1f),
                         tints = listOf(HazeTint(fill)),
-                        blurRadius = 24.dp,
+                        blurRadius = frostBlur.dp,
                         noiseFactor = 0f,
                         fallbackTint = HazeTint(fill.copy(alpha = 0.9f)),
                     ),
                 )
-                .border(0.6.dp, if (light) Color.Black.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.12f), shape)
+                .border(0.6.dp, if (light) Color.Black.copy(alpha = edge * 0.83f) else Color.White.copy(alpha = edge), shape)
         }
-        else -> clip(shape).background(PlayerInk.copy(alpha = 0.14f))
+        else -> clip(shape).background(PlayerInk.copy(alpha = solidFill))
     }
 }
 

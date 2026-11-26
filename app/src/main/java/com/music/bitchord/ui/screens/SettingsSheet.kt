@@ -2411,6 +2411,22 @@ fun SettingsScreen(
                 row(developerOnboardingTitle, "developer", "tour", "tutorial", "welcome", "first launch") {
                     DeveloperOnboardingRow(developerOnboardingTitle)
                 }
+                val chipTunerTitle = stringResource(R.string.developer_chip_tuner)
+                row(chipTunerTitle, "developer", "chips", "opacity", "frost", "glass", "tune") {
+                    val tuning by com.music.bitchord.ui.player.YtChipTuning.shown.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.Opacity,
+                        title = chipTunerTitle,
+                        subtitle = stringResource(R.string.developer_chip_tuner_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = tuning,
+                                onCheckedChange = { com.music.bitchord.ui.player.YtChipTuning.shown.value = it },
+                            )
+                        },
+                        onClick = { com.music.bitchord.ui.player.YtChipTuning.shown.value = !tuning },
+                    )
+                }
                 val stockSettingsTitle = stringResource(R.string.developer_stock_settings)
                 row(stockSettingsTitle, "developer", "default", "reset", "stock") {
                     DeveloperStockSettingsRow(stockSettingsTitle)

@@ -327,6 +327,8 @@
     <string name="developer_placeholder_name">Placeholder</string>
     <string name="developer_placeholder_handle">Not signed in</string>
     <string name="developer_onboarding">Onboarding experience</string>
+    <string name="developer_chip_tuner">Tune player chips</string>
+    <string name="developer_chip_tuner_subtitle">Shows sliders over the YT Music player for the opacity of its chips and buttons</string>
     <string name="developer_onboarding_subtitle">Restarts the app and shows the first-launch tour</string>
     <string name="developer_stock_settings">Stock settings test</string>
     <string name="developer_stock_settings_subtitle">Puts every setting back to its default. Turn off to restore your settings as they were</string>
