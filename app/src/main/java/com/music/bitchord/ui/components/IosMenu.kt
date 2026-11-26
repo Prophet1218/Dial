@@ -152,14 +152,22 @@ fun Modifier.iosMenuPanel(
     val shadowed = if (castsShadow && !glass) iosMenuShadow() else this
     return when {
         glass -> shadowed.clip(IosMenuShape).glassMenu(IosMenuShape, backdrop = backdrop!!, underlay = underlay)
+        // The Frost style's material, as the mini player and the sheets wear
+        // it: the page blurred 24 dp under the theme's surface, see-through.
+        // A thin material with a second fill over it was far darker.
         !reduceDynamicBlur && hazeState != null -> shadowed
             .clip(IosMenuShape)
             .optimizedHazeEffect(
                 state = hazeState,
-                style = HazeMaterials.thin(colors.fill),
+                style = dev.chrisbanes.haze.HazeStyle(
+                    backgroundColor = colors.fill,
+                    tints = listOf(dev.chrisbanes.haze.HazeTint(frostFill())),
+                    blurRadius = 24.dp,
+                    noiseFactor = 0f,
+                    fallbackTint = dev.chrisbanes.haze.HazeTint(colors.fill.copy(alpha = 0.92f)),
+                ),
             )
-            .background(colors.fill.copy(alpha = if (colors.dark) 0.55f else 0.45f))
-            .border(0.5.dp, colors.rim, IosMenuShape)
+            .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(), IosMenuShape)
         else -> shadowed
             .clip(IosMenuShape)
             .background(colors.fill)

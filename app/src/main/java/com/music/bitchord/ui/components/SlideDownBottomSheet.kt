@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -216,6 +217,9 @@ fun SlideDownBottomSheet(
                             ),
                     )
                     }
+                }
+                if (style == com.music.bitchord.data.settings.AppStyle.FROST) {
+                    Box(Modifier.matchParentSize().border(GLASS_EDGE_WIDTH, surfaceEdgeColor(), SheetShape))
                 }
                 Column(
                     Modifier
