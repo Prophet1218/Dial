@@ -1226,6 +1226,17 @@ object AppSettings {
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricWordPop.value = prefs.getBoolean(KEY_LYRIC_WORD_POP, false)
+        // The lyrics' baseline moved 350 ms forward (LYRICS_BASELINE_OFFSET_MS).
+        // An offset the listener set by hand is counted from the new baseline
+        // once, so their lyrics stay where they put them: -0.35 becomes 0.00.
+        if (!prefs.getBoolean(KEY_LYRICS_BASELINE_MOVED, false)) {
+            val set = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
+            val editor = prefs.edit().putBoolean(KEY_LYRICS_BASELINE_MOVED, true)
+            if (set != 0) {
+                editor.putInt(KEY_LYRICS_OFFSET_MS, (set + 350).coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS))
+            }
+            editor.apply()
+        }
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
@@ -2700,6 +2711,7 @@ object AppSettings {
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRIC_WORD_POP = "lyric_word_pop"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
+    private const val KEY_LYRICS_BASELINE_MOVED = "lyrics_baseline_moved"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_CONTENT_COUNTRY = "content_country"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"

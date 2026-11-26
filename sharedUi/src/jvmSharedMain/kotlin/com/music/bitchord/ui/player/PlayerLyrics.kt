@@ -524,11 +524,19 @@ internal fun LyricsStatusWithChange(
     }
 }
 
+/**
+ * What the lyrics are moved by when the listener's own offset is 0. Lyric
+ * times run a little late against the audio for nearly every song, so the
+ * lyrics are brought forward by this much as the baseline; the offset the
+ * listener sets is counted from here, and still reads 0.00 at this point.
+ */
+internal const val LYRICS_BASELINE_OFFSET_MS = -350
+
 internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int): Long =
-    (positionMs - offsetMs.toLong()).coerceAtLeast(0L)
+    (positionMs - (offsetMs + LYRICS_BASELINE_OFFSET_MS).toLong()).coerceAtLeast(0L)
 
 internal fun adjustedLyricsSeekTarget(lineTimeMs: Long, offsetMs: Int): Long =
-    (lineTimeMs + offsetMs.toLong()).coerceAtLeast(0L)
+    (lineTimeMs + (offsetMs + LYRICS_BASELINE_OFFSET_MS).toLong()).coerceAtLeast(0L)
 
 /** What [CurrentLyricStrip] shows, and for which song: see [CurrentLyricStrip]. */
 private data class StripShown(val trackKey: String, val state: Int, val lines: List<LyricLine>)
@@ -1173,7 +1181,7 @@ private fun ContentDrawScope.riseWith(
 }
 
 /** How much a word grows in the Pop style, and how far it comes up off the line as it does. */
-private const val POP_GROWTH = 0.05f
+private const val POP_GROWTH = 0.02f
 
 /** How bright a word is once it has been sung, in the Pop style: the one being sung is at full. */
 private const val POP_PAST_ALPHA = 0.85f
