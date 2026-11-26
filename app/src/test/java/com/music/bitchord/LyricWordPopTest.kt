@@ -47,10 +47,20 @@ class LyricWordPopTest {
     }
 
     @Test
-    fun aWordGoesBackWhenItIsOver() {
+    fun aWordGoesBackWhenTheNextOneStarts() {
         val falling = line.wordPop(0, 1_700)
         assertTrue("falling $falling", falling > 0f && falling < 1f)
         assertEquals(0f, line.wordPop(0, 1_900), 0f)
+    }
+
+    @Test
+    fun aWordWhoseTimeEndsEarlyStaysUpUntilTheNextWord() {
+        // "me" ends at 2 000 in the file, but "now" starts only at 2 400.
+        assertEquals(1600L, line.popEndMs(0))
+        assertEquals(2_400L, line.popEndMs(1))
+        assertEquals(1f, line.wordPop(1, 2_300), 0.001f)
+        // The last word has no next word: its own end.
+        assertEquals(3_400L, line.popEndMs(2))
     }
 
     @Test

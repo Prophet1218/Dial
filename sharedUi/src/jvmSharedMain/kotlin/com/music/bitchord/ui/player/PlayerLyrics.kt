@@ -789,8 +789,20 @@ private fun SweptLyricLine(
     translationProgress: State<Float>? = null,
     /** Told how the line was laid out, for a caller that scrolls it. */
     onLayout: ((TextLayoutResult) -> Unit)? = null,
+    /**
+     * The line is still the one being sung: in the Pop style its last word
+     * stays lit and grown until the next line takes over, whatever the end
+     * the lyric file gives it.
+     */
+    holdLast: Boolean = false,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
+    // Eased, so the last word goes down smoothly when the next line starts.
+    val hold = animateFloatAsState(
+        targetValue = if (holdLast) 1f else 0f,
+        animationSpec = tween(POP_DIM_MS.toInt()),
+        label = "lyricHoldLast",
+    )
 
     // The Pop style, for a line with a time for each word: the word being
     // sung lights up whole and grows a little, with no sweep across it. A
@@ -871,6 +883,7 @@ private fun SweptLyricLine(
                             positionMs = drawnAt(),
                             inset = glowRoom.toPx(),
                             lift = POP_LIFT.toPx(),
+                            hold = hold.value,
                         )
                     }
                 }
@@ -902,7 +915,7 @@ private fun SweptLyricLine(
         val position = drawnAt()
         when {
             // The Pop style: whole words, each lit as it starts.
-            pop -> layout?.let { litWords(it, line, position, dimAlpha) }
+            pop -> layout?.let { litWords(it, line, position, dimAlpha, hold.value) }
             // Sung and done with: all of it is lit. Checked first so the lines
             // above and below the playing one — which are in this same state
             // for minutes at a time — cost a comparison per frame rather than
@@ -957,9 +970,10 @@ private fun SweptLyricLine(
                     .drawWithContent {
                         val measured = layout ?: return@drawWithContent
                         val position = drawnAt()
-                        if (!line.isPopping(position)) return@drawWithContent
+                        val held = hold.value
+                        if (!line.isPopping(position) && held <= 0f) return@drawWithContent
                         for (index in line.words.indices) {
-                            val grown = line.wordPop(index, position).coerceIn(0f, 1f)
+                            val grown = line.popHeld(index, position, held).coerceIn(0f, 1f)
                             if (grown <= 0.001f) continue
                             val span = line.wordSpans[index]
                             drawChars(measured, span.first, span.last + 1, grown)
@@ -1180,6 +1194,16 @@ private fun ContentDrawScope.riseWith(
     }
 }
 
+/**
+ * [LyricLine.wordPop], with the last word kept at its size by [hold] once it
+ * has started: see [SweptLyricLine]'s holdLast.
+ */
+private fun LyricLine.popHeld(index: Int, positionMs: Long, hold: Float): Float {
+    val pop = wordPop(index, positionMs)
+    if (hold <= 0f || index != words.lastIndex || positionMs <= words[index].startMs) return pop
+    return maxOf(pop, hold)
+}
+
 /** How much a word grows in the Pop style, and how far it comes up off the line as it does. */
 private const val POP_GROWTH = 0.02f
 
@@ -1219,8 +1243,9 @@ private fun ContentDrawScope.popWith(
     positionMs: Long,
     inset: Float,
     lift: Float,
+    hold: Float,
 ) {
-    if (!line.isPopping(positionMs)) {
+    if (!line.isPopping(positionMs) && hold <= 0f) {
         drawContent()
         return
     }
@@ -1237,7 +1262,7 @@ private fun ContentDrawScope.popWith(
             val start = maxOf(span.first, lineStart)
             val end = minOf(span.last + 1, lineEnd)
             if (start >= end) continue
-            val pop = line.wordPop(index, positionMs)
+            val pop = line.popHeld(index, positionMs, hold)
             if (pop <= 0.001f) continue
             val from = layout.xOn(start, visualLine, inset)
             val to = layout.xOn(end, visualLine, inset)
@@ -1279,7 +1304,13 @@ private fun ContentDrawScope.popWith(
  * [dimAlpha] is the dim copy under this one: two see-through copies add up,
  * so this one is drawn at what brings the pair to the brightness wanted.
  */
-private fun ContentDrawScope.litWords(layout: TextLayoutResult, line: LyricLine, positionMs: Long, dimAlpha: Float) {
+private fun ContentDrawScope.litWords(
+    layout: TextLayoutResult,
+    line: LyricLine,
+    positionMs: Long,
+    dimAlpha: Float,
+    hold: Float,
+) {
     val index = line.wordAt(positionMs)
     if (index < 0) return
     val length = layout.layoutInput.text.length
@@ -1293,13 +1324,15 @@ private fun ContentDrawScope.litWords(layout: TextLayoutResult, line: LyricLine,
     // The word being sung is at full until it ends, then goes down as a
     // sung word does: in a pause, and at the end of the line.
     val light = ((positionMs - word.startMs) / POP_LIGHT_MS).coerceIn(0f, 1f)
-    val dimmed = ((positionMs - word.endMs) / POP_DIM_MS).coerceIn(0f, 1f)
+    // Lit until the next word starts, and the last word while the line is held.
+    val held = if (index == line.words.lastIndex) hold else 0f
+    val dimmed = (((positionMs - line.popEndMs(index)) / POP_DIM_MS).coerceIn(0f, 1f)).coerceAtMost(1f - held)
     val current = light * over(1f - (1f - POP_PAST_ALPHA) * dimmed)
     if (index > 0) {
         // The one before it, still on its way down when this one starts early.
         val before = line.words[index - 1]
         val beforeFrom = line.wordSpans[index - 1].first
-        val gone = ((positionMs - before.endMs) / POP_DIM_MS).coerceIn(0f, 1f)
+        val gone = ((positionMs - line.popEndMs(index - 1)) / POP_DIM_MS).coerceIn(0f, 1f)
         drawChars(layout, 0, beforeFrom, past)
         drawChars(layout, beforeFrom, from, over(1f - (1f - POP_PAST_ALPHA) * gone))
     }
@@ -2710,6 +2743,7 @@ private fun PanelVoice(
             rise = rise,
             alignEnd = alignEnd,
             translationProgress = translationProgress,
+            holdLast = isActive,
         )
     } else if (line.isWordSynced) {
         // Browsing: keep the sweep so sung lines stay fully lit and unsung
@@ -3114,6 +3148,8 @@ private fun CurrentLyricLine(
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
                     rise = false,
+                    // The strip shows the line being sung until the next one.
+                    holdLast = true,
                     // The sung part's edge is soft, as on the full lyrics.
                     feather = true,
                     onLayout = { sweptLayout = it },

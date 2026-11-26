@@ -333,9 +333,23 @@ data class LyricLine(
     fun wordPop(index: Int, positionMs: Long): Float {
         val word = words.getOrNull(index) ?: return 0f
         if (positionMs <= word.startMs) return 0f
-        val out = 1f - smooth(((positionMs - word.endMs) / POP_OUT_MS).coerceIn(0f, 1f))
+        val out = 1f - smooth(((positionMs - popEndMs(index)) / POP_OUT_MS).coerceIn(0f, 1f))
         if (out <= 0f) return 0f
         return popIn(((positionMs - word.startMs) / POP_IN_MS).coerceIn(0f, 1f)) * out
+    }
+
+    /**
+     * When word [index] stops being the word being sung, in the Pop style:
+     * when the next word starts. A word's own end in the lyric file is often
+     * early, a held note's most of all, and the word went down while it was
+     * still being sung with nothing lit after it. The last word of a line has
+     * no next word here: it ends at its own time, and the caller holds it
+     * while the line is still the one being sung.
+     */
+    fun popEndMs(index: Int): Long {
+        val word = words.getOrNull(index) ?: return 0L
+        val next = words.getOrNull(index + 1) ?: return word.endMs
+        return maxOf(word.endMs, next.startMs)
     }
 
     /** Whether any word on this line is grown at [positionMs]: two comparisons, as [isLifted]. */
