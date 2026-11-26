@@ -1406,7 +1406,7 @@ private fun BitChordApp(
     // A file matched to its song on YouTube Music is rated there, as that
     // song: its heart is the account's, like any other song's.
     val twinOf: (Song) -> Song? = { song ->
-        LocalLinks.keyOf(song)?.let { localLinks[it] }?.let { LocalLinks.twinOf(song) }
+        LocalLinks.linkKeyOf(song)?.let { localLinks[it] }?.let { LocalLinks.twinOf(song) }
     }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri

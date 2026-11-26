@@ -376,7 +376,7 @@ fun SongFixHost(
                         },
                         fromFile = FileRetagger.fileOf(base) != null,
                         canSaveToFile = FileRetagger.fileOf(base) != null,
-                        canLink = LocalLinks.keyOf(open.song) != null,
+                        canLink = LocalLinks.linkKeyOf(open.song) != null,
                         onBack = { comparing = null },
                     ) { choices ->
                         dismiss()
@@ -390,10 +390,11 @@ fun SongFixHost(
                             // A file is tied to the track too, which is what its menu's
                             // Open artist and Open album follow.
                             // Or not, when the listener turned that off: a match made before is let go.
-                            if (LocalLinks.keyOf(open.song) != null) {
+                            val linkKey = LocalLinks.linkKeyOf(open.song)
+                            if (linkKey != null) {
                                 if (choices.linkToFound) {
                                     LocalLinks.link(open.song, match)
-                                    LocalMatchScan.settled(LocalLinks.keyOf(open.song)!!)
+                                    LocalMatchScan.settled(linkKey)
                                 } else if (LocalLinks.linkFor(open.song)?.videoId == match.videoId) {
                                     LocalLinks.unlink(open.song)
                                 }

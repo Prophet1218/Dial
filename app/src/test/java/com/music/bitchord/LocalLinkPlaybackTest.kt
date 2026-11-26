@@ -47,6 +47,23 @@ class LocalLinkPlaybackTest {
     }
 
     @Test
+    fun anUploadIsKnownByTheCatalogueSongItIsMatchedTo() {
+        val upload = Song(videoId = "UPLOADid_01", title = "Blue Monday", artist = "New Order", thumbnailUrl = null)
+        com.music.bitchord.data.innertube.UploadedTracks.mark(upload.videoId)
+        try {
+            assertNull(LocalLinks.linkFor(upload))
+            LocalLinks.link(upload, track)
+            assertEquals("dQw4w9WgXcQ", LocalLinks.twinOf(upload)?.videoId)
+            // An upload is not a file: nothing plays from it in its song's place.
+            LocalLinks.seen(listOf("upload:UPLOADid_01"))
+            assertNull(LocalLinks.fileFor("dQw4w9WgXcQ"))
+        } finally {
+            LocalLinks.unlink(upload)
+            com.music.bitchord.data.innertube.UploadedTracks.clear()
+        }
+    }
+
+    @Test
     fun aLetGoMatchIsNotPlayed() {
         LocalLinks.link(file, track)
         LocalLinks.seen(listOf(file.localUri!!))

@@ -16,8 +16,12 @@ object YouTubeTwin {
     @Volatile
     var resolver: (Song) -> String? = { null }
 
-    /** [song]'s own YouTube Music id, or the id of the song a file is matched to. Null where there is neither. */
-    fun idOf(song: Song): String? = song.videoId.takeIf { it.isYouTubeId() } ?: resolver(song)?.takeIf { it.isYouTubeId() }
+    /**
+     * The id of the song [song] is matched to (a file, or an upload of the
+     * listener's), else [song]'s own YouTube Music id. Null where there is
+     * neither.
+     */
+    fun idOf(song: Song): String? = resolver(song)?.takeIf { it.isYouTubeId() } ?: song.videoId.takeIf { it.isYouTubeId() }
 
     private fun String.isYouTubeId(): Boolean = length == 11 && all { it.isLetterOrDigit() || it == '_' || it == '-' }
 }

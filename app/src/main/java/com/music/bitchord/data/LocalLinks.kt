@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
+import com.music.bitchord.data.innertube.UploadedTracks
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.sources.TrackMatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +73,8 @@ object LocalLinks {
         return file.linkedTo(link).copy(videoId = link.videoId, localUri = null, localPath = null)
     }
 
+    private const val UPLOAD_PREFIX = "upload:"
+
     // The file each song is matched from, built again only when the links change.
     @Volatile
     private var byVideo: Pair<Map<String, Link>, Map<String, String>> = emptyMap<String, Link>() to emptyMap()
@@ -102,7 +105,8 @@ object LocalLinks {
             cached.second
         } else {
             HashMap<String, String>(links.size).also { out ->
-                links.forEach { (key, link) -> out.putIfAbsent(link.videoId, key) }
+                // Files only: an upload is not played from here.
+                links.forEach { (key, link) -> if (!key.startsWith(UPLOAD_PREFIX)) out.putIfAbsent(link.videoId, key) }
             }.also { byVideo = links to it }
         }
         return map[videoId]
@@ -111,20 +115,30 @@ object LocalLinks {
     /** The key a file is linked by: its content uri. Null for anything that isn't a file of the listener's own. */
     fun keyOf(song: Song): String? = song.localUri?.takeUnless { song.hasYouTubeId() }
 
-    fun linkFor(song: Song): Link? = keyOf(song)?.let { _links.value[it] }
+    /**
+     * The key [song] is matched by: a file's ([keyOf]), or a track the
+     * listener uploaded to their YouTube Music library. An upload has an id
+     * of its own, but no likes or comments, and it is matched to the
+     * catalogue's song for those (Song fixes, Find this song's details).
+     */
+    fun linkKeyOf(song: Song): String? = keyOf(song) ?: (UPLOAD_PREFIX + song.videoId).takeIf {
+        song.localUri == null && (it in _links.value || UploadedTracks.contains(song.videoId))
+    }
+
+    fun linkFor(song: Song): Link? = linkKeyOf(song)?.let { _links.value[it] }
 
     /** [song] carrying its link's artist and album, when it has one. */
     fun apply(song: Song): Song = linkFor(song)?.let { song.linkedTo(it) } ?: song
 
     /** Ties [file] to [track], replacing any link it had. */
     fun link(file: Song, track: Song) {
-        val key = keyOf(file) ?: return
+        val key = linkKeyOf(file) ?: return
         missed -= key
         put(mapOf(key to track.toLink()))
     }
 
     fun unlink(file: Song) {
-        val key = keyOf(file) ?: return
+        val key = linkKeyOf(file) ?: return
         if (key !in _links.value) return
         _links.value = _links.value - key
         persist()
