@@ -146,6 +146,15 @@ internal fun keepScrollInList(listState: LazyListState) = object : NestedScrollC
  */
 private val QUEUE_ROW_MOTION = tween<IntOffset>(durationMillis = 200, easing = FastOutSlowInEasing)
 
+/**
+ * The drop's glide: the copy closes on its slot by this time constant, in
+ * seconds (most of the way in three of them), and lands no sooner than the
+ * lift has faded and no later than the longest a drop should take.
+ */
+private const val QUEUE_DROP_EASE_S = 0.07f
+private const val QUEUE_DROP_MIN_S = 0.2f
+private const val QUEUE_DROP_MAX_S = 0.6f
+
 /** How much bigger a held row is while it is lifted out of the list. */
 private const val QUEUE_LIFT_GROWTH = 0.03f
 
@@ -394,16 +403,34 @@ internal fun InlineQueue(
     val showHistory by PlayerSettings.showQueueHistory.collectAsStateWithLifecycle()
     val tracks = remember(queue, currentIndex, showHistory) { splitQueue(queue, currentIndex, showHistory) }
     val drag = rememberQueueDrag(listState, tracks, onMove, onDragActiveChange)
-    // A row let go glides into its place rather than snapping there.
+    // A row let go glides into its place rather than snapping there. Its
+    // place is read again on every frame, not once: the last trade of places
+    // can land in the list after the finger lifts, and the rows round it are
+    // still sliding, so a glide aimed at where the slot was went most of the
+    // way and then jumped to where it is. Eased toward wherever the slot is
+    // now, a move of the slot mid-glide only bends the glide.
     LaunchedEffect(drag.dropping) {
         if (!drag.dropping) return@LaunchedEffect
-        val target = drag.slotTop()
-        if (target != null) {
-            androidx.compose.animation.core.animate(
-                initialValue = drag.heldTop,
-                targetValue = target,
-                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
-            ) { value, _ -> drag.moveHeldTo(value) }
+        var previous = withFrameNanos { it }
+        var elapsed = 0f
+        while (true) {
+            val now = withFrameNanos { it }
+            val seconds = ((now - previous) / 1_000_000_000f).coerceAtMost(1f / 30f)
+            previous = now
+            elapsed += seconds
+            val target = drag.slotTop() ?: break
+            val gap = target - drag.heldTop
+            // Close enough that the row in the list and the copy are one.
+            if (kotlin.math.abs(gap) < 0.5f && elapsed > QUEUE_DROP_MIN_S) {
+                drag.moveHeldTo(target)
+                break
+            }
+            if (elapsed > QUEUE_DROP_MAX_S) {
+                drag.moveHeldTo(target)
+                break
+            }
+            val step = 1f - kotlin.math.exp(-seconds / QUEUE_DROP_EASE_S)
+            drag.moveHeldTo(drag.heldTop + gap * step)
         }
         drag.finish()
     }
