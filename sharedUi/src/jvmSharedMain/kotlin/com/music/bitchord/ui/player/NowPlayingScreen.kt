@@ -1587,7 +1587,7 @@ fun NowPlayingScreen(
     // Settled once for each clip: [lastPresentedCanvasUrl] becomes this clip's
     // own as soon as it shows.
     val canvasReturning = remember(canvas?.url, ytMusicLayout) {
-        canvasSeed.rendered && (!ytMusicLayout || canvas?.url == lastPresentedCanvasUrl)
+        canvasSeed.rendered && (!ytMusicLayout || canvas?.url == lastPresentedCanvasUrl || canvasSeed.preloaded)
     }
     val canvasRenderedState = remember(canvas?.url) { mutableStateOf(canvasReturning) }
     var canvasRendered by canvasRenderedState
@@ -3628,6 +3628,14 @@ fun NowPlayingScreen(
         var ytLeavingClip by remember { mutableStateOf<CanvasArtwork?>(null) }
         val ytHandingOff = ytLeavingClip
             ?: ytLastClip[0]?.takeIf { it.url != ytBackdropClip?.url }
+        // The next song's clip, from [NEXT_CANVAS_LOOKAHEAD_MS] before the end
+        // of this one, when it is one this layout plays behind the player: so
+        // it is already going when its song starts, and its cover never shows.
+        val ytNextClip = nextClip?.takeIf {
+            !videoMode && (it.source == CanvasSource.SPOTIFY || it.musicVideoId != null) &&
+                it.url != ytBackdropClip?.url && it.url != ytHandingOff?.url &&
+                !lyricsOpen && !queueOpen
+        }
         SideEffect {
             val last = ytLastClip[0]
             if (last != null && last.url != ytBackdropClip?.url) {
@@ -3700,11 +3708,20 @@ fun NowPlayingScreen(
                     // it, in one place, each keyed on its clip: the clip that
                     // was playing goes on as the one leaving, rather than
                     // being torn down and started again.
-                    clipLayer = if (ytBackdropClip != null || ytHandingOff != null) {
+                    clipLayer = if (ytBackdropClip != null || ytHandingOff != null || ytNextClip != null) {
                         { clipModifier ->
-                            for (clip in listOfNotNull(ytBackdropClip, ytHandingOff?.takeIf { it.url != ytBackdropClip?.url })) {
+                            for (clip in listOfNotNull(
+                                ytBackdropClip,
+                                ytHandingOff?.takeIf { it.url != ytBackdropClip?.url },
+                                ytNextClip,
+                            )) {
                                 key(clip.url) {
-                                    val leavingNow = clip.url != ytBackdropClip?.url
+                                    // The next song's clip, loading unseen: it
+                                    // reports into [preloads], and is the same
+                                    // player, already going, when its song starts.
+                                    val nextNow = clip.url == ytNextClip?.url
+                                    val preload = if (nextNow) preloads.getOrPut(clip.url) { PreloadedClip() } else null
+                                    val leavingNow = !nextNow && clip.url != ytBackdropClip?.url
                                     // The clip last on screen (the player opened
                                     // again on its song) carries on from its
                                     // remembered frame; any other starts afresh.
@@ -3713,8 +3730,19 @@ fun NowPlayingScreen(
                                         canvas = clip,
                                         isPlaying = isPlaying,
                                         contentMode = CanvasContentMode.CROP,
-                                        onRenderedChanged = { if (!leavingNow) canvasRendered = it },
-                                        presentationAlpha = { if (leavingNow) ytLeavingFade.value else 1f },
+                                        onRenderedChanged = {
+                                            when {
+                                                nextNow -> preload?.rendered = it
+                                                !leavingNow -> canvasRendered = it
+                                            }
+                                        },
+                                        presentationAlpha = {
+                                            when {
+                                                nextNow -> 0f
+                                                leavingNow -> ytLeavingFade.value
+                                                else -> 1f
+                                            }
+                                        },
                                         leaving = leavingNow,
                                         // Not the frame it was last left on: see [CanvasVideoSpec.freshStart].
                                         freshStart = !carriesOn,

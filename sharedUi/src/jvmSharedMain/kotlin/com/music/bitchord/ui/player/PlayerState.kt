@@ -163,7 +163,7 @@ private object SettledLookups {
  * How long before the end of a track the next one's Canvas is looked up and
  * loaded, so it is ready the moment its song starts.
  */
-internal const val NEXT_CANVAS_LOOKAHEAD_MS = 15_000L
+internal const val NEXT_CANVAS_LOOKAHEAD_MS = 20_000L
 
 /** Whether the playhead is close enough to the end to load the next track's Canvas. */
 internal fun nextCanvasDue(positionMs: Long, durationMs: Long): Boolean =
