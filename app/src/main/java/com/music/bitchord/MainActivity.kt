@@ -5886,6 +5886,30 @@ private fun BitChordApp(
                             (header * TOP_FADE_RAMP)).coerceIn(0f, 1f)
                     }
                 }
+                // On the main tabs, what scrolls up under the top of the screen
+                // is blurred, more and more toward the top, under the fade
+                // below. Off in Settings › Performance, and with "Reduce
+                // dynamic blur", which [TopFadeBlur] answers to itself.
+                val topBarBlurOn by AppSettings.topBarBlur.collectAsStateWithLifecycle()
+                val onMainTab = detail == null && selectedMoodGenre == null &&
+                    libraryShowAll == null && !showSpotify && !showDiscord && !showHistory &&
+                    !showSettings && !showAccountScrobbling && !showSources && !showListenTogether &&
+                    !showEqualizer && !showReplay && !showStats
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = topBarBlurOn && onMainTab,
+                    enter = androidx.compose.animation.fadeIn(tween(220)),
+                    exit = androidx.compose.animation.fadeOut(tween(160)),
+                    modifier = Modifier.align(Alignment.TopCenter),
+                ) {
+                    Box {
+                        com.music.bitchord.ui.components.TopFadeBlur(
+                            hazeState = hazeState,
+                            pageColor = chromePageColor,
+                            // The fade below is the floor for the glyphs.
+                            scrimColor = Color.Transparent,
+                        )
+                    }
+                }
                 // Library folders and artist pages take the long, gradual fade
                 // from just below the bar's controls; everywhere else, the
                 // Library's own page included, keeps Home's short one.

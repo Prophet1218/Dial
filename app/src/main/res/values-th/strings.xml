@@ -1552,4 +1552,6 @@
     <string name="app_color_primary">สีหลัก</string>
     <string name="app_color_secondary">สีรอง</string>
     <string name="app_color_default">ค่าเริ่มต้น</string>
+    <string name="top_bar_blur">เบลอใต้แถบด้านบน</string>
+    <string name="top_bar_blur_subtitle">ในแท็บหลัก หน้าจะเบลอเมื่อเลื่อนขึ้นไปใต้ส่วนบนของหน้าจอ ปิดหากการเลื่อนไม่ลื่นไหล</string>
 </resources>

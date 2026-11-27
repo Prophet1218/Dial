@@ -1574,4 +1574,6 @@
     <string name="app_color_primary">Cor principal</string>
     <string name="app_color_secondary">Cor secundária</string>
     <string name="app_color_default">Padrão</string>
+    <string name="top_bar_blur">Desfoque sob a barra superior</string>
+    <string name="top_bar_blur_subtitle">Nas abas principais, a página fica desfocada ao rolar sob o topo da tela. Desative se a rolagem não estiver suave.</string>
 </resources>

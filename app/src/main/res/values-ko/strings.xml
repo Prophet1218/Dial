@@ -1334,4 +1334,6 @@
     <string name="app_color_primary">기본 색상</string>
     <string name="app_color_secondary">보조 색상</string>
     <string name="app_color_default">기본값</string>
+    <string name="top_bar_blur">상단 바 아래 흐림 효과</string>
+    <string name="top_bar_blur_subtitle">기본 탭에서 페이지가 화면 상단 아래로 스크롤될 때 흐려집니다. 스크롤이 부드럽지 않으면 끄세요.</string>
 </resources>

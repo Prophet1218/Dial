@@ -1546,4 +1546,6 @@
     <string name="app_color_primary">Warna utama</string>
     <string name="app_color_secondary">Warna kedua</string>
     <string name="app_color_default">Default</string>
+    <string name="top_bar_blur">Blur di bawah bilah atas</string>
+    <string name="top_bar_blur_subtitle">Pada tab utama, halaman menjadi blur saat bergulir ke bawah bagian atas layar. Matikan jika guliran tidak mulus.</string>
 </resources>

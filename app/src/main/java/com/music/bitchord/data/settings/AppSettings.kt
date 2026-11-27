@@ -552,6 +552,13 @@ object AppSettings {
      * low on memory starts with it off.
      */
     val keepHome = MutableStateFlow(true)
+
+    /**
+     * The main tabs blur what scrolls up under the top of the screen, more
+     * and more toward the top. Off in Settings › Performance: the blur is
+     * drawn again on every frame of a scroll.
+     */
+    val topBarBlur = MutableStateFlow(true)
     private var lowRamDevice = false
 
     /**
@@ -1250,6 +1257,7 @@ object AppSettings {
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
         performanceMode.value = prefs.getBoolean(KEY_PERFORMANCE_MODE, false)
         keepHome.value = prefs.getBoolean(KEY_KEEP_HOME, !lowRamDevice)
+        topBarBlur.value = prefs.getBoolean(KEY_TOP_BAR_BLUR, true)
         canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
         videoQualityWifi.value =
             VideoQuality.decode(
@@ -1787,6 +1795,11 @@ object AppSettings {
             if (saved != null) applyEffectSettings(EffectSettings.restored(saved, effectSettings()))
         }
         performanceMode.value = value
+    }
+
+    fun setTopBarBlur(value: Boolean) {
+        topBarBlur.value = value
+        prefs.edit().putBoolean(KEY_TOP_BAR_BLUR, value).apply()
     }
 
     fun setKeepHome(value: Boolean) {
@@ -2704,6 +2717,7 @@ object AppSettings {
     private const val KEY_PERFORMANCE_MODE = "performance_mode"
     private const val KEY_PERFORMANCE_MODE_SAVED = "performance_mode_saved"
     private const val KEY_KEEP_HOME = "keep_home"
+    private const val KEY_TOP_BAR_BLUR = "top_bar_blur"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"

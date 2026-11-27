@@ -1413,4 +1413,6 @@
     <string name="app_color_primary">Primary color</string>
     <string name="app_color_secondary">Secondary color</string>
     <string name="app_color_default">Default</string>
+    <string name="top_bar_blur">Blur under the top bar</string>
+    <string name="top_bar_blur_subtitle">On the main tabs, the page is blurred as it scrolls up under the top of the screen. Turn this off if scrolling is not smooth.</string>
 </resources>

@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +70,19 @@ internal fun StaticBackgroundRow(title: String) {
  * Performance's "Keep Home loaded": Home stays built while another page is
  * up, for the memory its pictures take. See [KeptPage].
  */
+/** Performance's "Blur under the top bar": see [AppSettings.topBarBlur]. */
+@Composable
+internal fun TopBarBlurRow(title: String) {
+    val on by AppSettings.topBarBlur.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = Icons.Rounded.BlurOn,
+        title = title,
+        subtitle = stringResource(R.string.top_bar_blur_subtitle),
+        trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setTopBarBlur) },
+        onClick = { AppSettings.setTopBarBlur(!on) },
+    )
+}
+
 @Composable
 internal fun KeepHomeRow(title: String) {
     val on by AppSettings.keepHome.collectAsStateWithLifecycle()

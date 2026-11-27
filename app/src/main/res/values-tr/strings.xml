@@ -1526,4 +1526,6 @@
     <string name="app_color_primary">Ana renk</string>
     <string name="app_color_secondary">İkinci renk</string>
     <string name="app_color_default">Varsayılan</string>
+    <string name="top_bar_blur">Üst çubuğun altında bulanıklık</string>
+    <string name="top_bar_blur_subtitle">Ana sekmelerde sayfa, ekranın üst kısmının altına kaydıkça bulanıklaşır. Kaydırma akıcı değilse bunu kapatın.</string>
 </resources>

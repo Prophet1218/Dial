@@ -1569,4 +1569,6 @@
     <string name="app_color_primary">मुख्य रंग</string>
     <string name="app_color_secondary">दूसरा रंग</string>
     <string name="app_color_default">डिफ़ॉल्ट</string>
+    <string name="top_bar_blur">ऊपरी बार के नीचे धुंधलापन</string>
+    <string name="top_bar_blur_subtitle">मुख्य टैब पर, पेज स्क्रीन के ऊपरी हिस्से के नीचे स्क्रॉल होते समय धुंधला होता है। अगर स्क्रॉल करना सहज नहीं है तो इसे बंद करें।</string>
 </resources>

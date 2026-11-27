@@ -1570,4 +1570,6 @@
     <string name="app_color_primary">Couleur principale</string>
     <string name="app_color_secondary">Couleur secondaire</string>
     <string name="app_color_default">Par défaut</string>
+    <string name="top_bar_blur">Flou sous la barre supérieure</string>
+    <string name="top_bar_blur_subtitle">Sur les onglets principaux, la page devient floue en défilant sous le haut de l’écran. Désactivez-le si le défilement n’est pas fluide.</string>
 </resources>

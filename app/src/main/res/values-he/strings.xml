@@ -1574,4 +1574,6 @@
     <string name="app_color_primary">צבע ראשי</string>
     <string name="app_color_secondary">צבע משני</string>
     <string name="app_color_default">ברירת מחדל</string>
+    <string name="top_bar_blur">טשטוש מתחת לסרגל העליון</string>
+    <string name="top_bar_blur_subtitle">בכרטיסיות הראשיות, הדף מיטשטש כשהוא נגלל אל מתחת לראש המסך. כבה זאת אם הגלילה אינה חלקה.</string>
 </resources>

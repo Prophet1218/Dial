@@ -1547,4 +1547,6 @@
     <string name="app_color_primary">メインカラー</string>
     <string name="app_color_secondary">サブカラー</string>
     <string name="app_color_default">デフォルト</string>
+    <string name="top_bar_blur">上部バーの下をぼかす</string>
+    <string name="top_bar_blur_subtitle">メインタブで、ページが画面上部の下にスクロールするとぼかされます。スクロールが滑らかでない場合はオフにしてください。</string>
 </resources>

@@ -1569,4 +1569,6 @@
     <string name="app_color_primary">Primärfarbe</string>
     <string name="app_color_secondary">Sekundärfarbe</string>
     <string name="app_color_default">Standard</string>
+    <string name="top_bar_blur">Unschärfe unter der oberen Leiste</string>
+    <string name="top_bar_blur_subtitle">Auf den Haupt-Tabs wird die Seite unscharf, wenn sie unter den oberen Bildschirmrand scrollt. Schalte dies aus, wenn das Scrollen nicht flüssig ist.</string>
 </resources>

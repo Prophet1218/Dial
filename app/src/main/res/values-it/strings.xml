@@ -1508,4 +1508,6 @@
     <string name="app_color_primary">Colore principale</string>
     <string name="app_color_secondary">Colore secondario</string>
     <string name="app_color_default">Predefinito</string>
+    <string name="top_bar_blur">Sfocatura sotto la barra superiore</string>
+    <string name="top_bar_blur_subtitle">Nelle schede principali, la pagina si sfoca mentre scorre sotto la parte alta dello schermo. Disattivala se lo scorrimento non è fluido.</string>
 </resources>

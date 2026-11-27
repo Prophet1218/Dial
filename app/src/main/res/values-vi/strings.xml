@@ -1483,4 +1483,6 @@
     <string name="app_color_primary">Màu chính</string>
     <string name="app_color_secondary">Màu phụ</string>
     <string name="app_color_default">Mặc định</string>
+    <string name="top_bar_blur">Làm mờ dưới thanh trên cùng</string>
+    <string name="top_bar_blur_subtitle">Trên các thẻ chính, trang được làm mờ khi cuộn lên dưới phần trên của màn hình. Tắt nếu cuộn không mượt.</string>
 </resources>

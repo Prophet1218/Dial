@@ -1601,4 +1601,6 @@
     <string name="app_color_primary">Основной цвет</string>
     <string name="app_color_secondary">Дополнительный цвет</string>
     <string name="app_color_default">По умолчанию</string>
+    <string name="top_bar_blur">Размытие под верхней панелью</string>
+    <string name="top_bar_blur_subtitle">На основных вкладках страница размывается, когда прокручивается под верх экрана. Отключите, если прокрутка не плавная.</string>
 </resources>

@@ -1541,4 +1541,6 @@
     <string name="app_color_primary">Color principal</string>
     <string name="app_color_secondary">Color secundario</string>
     <string name="app_color_default">Predeterminado</string>
+    <string name="top_bar_blur">Desenfoque bajo la barra superior</string>
+    <string name="top_bar_blur_subtitle">En las pestañas principales, la página se desenfoca al desplazarse bajo la parte superior de la pantalla. Desactívalo si el desplazamiento no es fluido.</string>
 </resources>

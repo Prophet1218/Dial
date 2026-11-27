@@ -1548,4 +1548,6 @@
     <string name="app_color_primary">主色</string>
     <string name="app_color_secondary">輔色</string>
     <string name="app_color_default">預設</string>
+    <string name="top_bar_blur">頂端列下方模糊</string>
+    <string name="top_bar_blur_subtitle">在主要分頁上，頁面捲動到螢幕頂端下方時會變模糊。如果捲動不流暢，請關閉此項。</string>
 </resources>

@@ -1937,6 +1937,10 @@ fun SettingsScreen(
             row(keepHomeTitle, "home", "memory", "ram", "stutter", "load", "smooth") {
                 KeepHomeRow(keepHomeTitle)
             }
+            val topBarBlurTitle = stringResource(R.string.top_bar_blur)
+            row(topBarBlurTitle, "blur", "progressive", "header", "top bar", "scroll", "stutter", "smooth") {
+                TopBarBlurRow(topBarBlurTitle)
+            }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
                 HighPerformanceRow(highPerformanceModeTitle, selectedPerformanceRefreshRate)
