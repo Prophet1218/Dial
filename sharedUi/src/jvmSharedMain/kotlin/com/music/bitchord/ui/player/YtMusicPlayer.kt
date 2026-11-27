@@ -390,6 +390,12 @@ internal fun YtMusicPlayer(
     landscape: Boolean = false,
     /** The status bar is hidden: the landscape layout takes its room. */
     statusBarHidden: Boolean = false,
+    /**
+     * A tablet on its side with the song's music video behind the player:
+     * left alone, the player stands down to the cover, the song and the
+     * artist in the corner, and a tap brings it back.
+     */
+    cornerVideo: Boolean = false,
 ) {
     if (landscape) {
         YtMusicLandscape(
@@ -415,7 +421,7 @@ internal fun YtMusicPlayer(
             onOpenArtist = onOpenArtist, onOpenCaption = onOpenCaption, onOpenOutput = onOpenOutput,
             onListenTogether = onListenTogether, onOpenListenTogetherMembers = onOpenListenTogetherMembers,
             backdrop = backdrop, scrubber = scrubber, lyricStrip = lyricStrip, lyricsPane = lyricsPane,
-            modifier = modifier, statusBarHidden = statusBarHidden,
+            modifier = modifier, statusBarHidden = statusBarHidden, cornerVideo = cornerVideo,
         )
         return
     }
@@ -1045,6 +1051,7 @@ private fun YtMusicLandscape(
     lyricsPane: @Composable () -> Unit,
     modifier: Modifier,
     statusBarHidden: Boolean,
+    cornerVideo: Boolean = false,
 ) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // With the status bar hidden, the top bar and the queue's header go up
@@ -1059,6 +1066,14 @@ private fun YtMusicLandscape(
     val clipShown = backdropClip != null
     var bare by remember(song.videoId) { mutableStateOf(false) }
     LaunchedEffect(clipShown) { if (!clipShown) bare = false }
+    // Over a music video on a tablet, the player stands down by itself once
+    // it is left alone. Each touch starts the wait again.
+    var touches by remember { mutableIntStateOf(0) }
+    LaunchedEffect(cornerVideo, clipShown, bare, isPlaying, lyricsOpen, touches) {
+        if (!cornerVideo || !clipShown || bare || !isPlaying || lyricsOpen) return@LaunchedEffect
+        delay(VIDEO_CORNER_IDLE_MS)
+        bare = true
+    }
     val chrome by animateFloatAsState(
         targetValue = if (bare) 0f else 1f,
         animationSpec = tween(320),
@@ -1075,7 +1090,19 @@ private fun YtMusicLandscape(
     val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
     CompositionLocalProvider(LocalYtHaze provides haze, LocalYtAccent provides accent) {
-    Box(modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                        touches++
+                    }
+                }
+            },
+    ) {
         Box(Modifier.fillMaxSize().then(backdropSource)) {
             backdrop(Modifier.fillMaxSize())
             // The cover on the left half, here so that the blur behind the
@@ -1316,6 +1343,13 @@ private fun YtMusicLandscape(
                 }
             }
         }
+        // Over a music video on a tablet, the cover, the song and the artist
+        // stay, small, in the corner.
+        VideoCornerCard(
+            song = song,
+            visible = bare && cornerVideo,
+            modifier = Modifier.align(Alignment.BottomStart),
+        )
         // Only the picture: a tap anywhere brings the player back.
         if (bare) {
             Box(

@@ -903,6 +903,16 @@ private fun playerFillsWindow(windowWidth: Dp): Boolean =
     windowWidth <= PLAYER_MAX_WIDTH + PLAYER_GUTTER * 2
 
 /**
+ * Whether the upright player runs its artwork and its clip edge to edge: a
+ * window the player fills (a phone), or any window taller than it is wide (a
+ * tablet or an open foldable held upright). There the banner is as wide as
+ * the window and as tall as the sleeve's place, the cover cropped to it, and
+ * a Canvas has the whole screen, as on a phone.
+ */
+private fun playerRunsFullBleed(windowWidth: Dp, windowHeight: Dp): Boolean =
+    playerFillsWindow(windowWidth) || windowHeight > windowWidth
+
+/**
  * Whether the player is tablet-sized — see [TABLET_PLAYER_MIN_WIDTH].
  *
  * [windowWidth] is the width of the *window*, measured rather than read off
@@ -1398,10 +1408,10 @@ fun NowPlayingScreen(
     val videoAsCanvas = musicVideo && if (episodeVideo) {
         !landscapeLayout
     } else {
-        (playerFillsWindow(windowWidth) && videoArtAllowed) || videoBesideLyrics
+        (playerRunsFullBleed(windowWidth, windowHeight) && videoArtAllowed) || videoBesideLyrics
     }
     val videoMode = musicVideo && !videoAsCanvas
-    val clipBehindPlayer = playerFillsWindow(windowWidth) || landscapeLayout
+    val clipBehindPlayer = playerRunsFullBleed(windowWidth, windowHeight) || landscapeLayout
     // Fixes the listener made from the ⋯ menu — see [CanvasAudioFixes].
     val canvasFixes by CanvasAudioFixes.state.collectAsStateWithLifecycle()
     val videoPictures by VideoCanvases.pictures.collectAsStateWithLifecycle()
@@ -1412,7 +1422,7 @@ fun NowPlayingScreen(
     // out identical and the player loaded early is the one that carries on.
     val playerClip: (CanvasArtwork) -> CanvasArtwork = {
         val tall = it.portraitUrl
-        if (tall != null && playerFillsWindow(windowWidth)) {
+        if (tall != null && playerRunsFullBleed(windowWidth, windowHeight)) {
             it.copy(url = tall, fallbackUrl = it.url, portraitUrl = null)
         } else it
     }
@@ -1487,6 +1497,16 @@ fun NowPlayingScreen(
         if (!landscapeVideoBehind) landscapeVideoFullscreenAsked = false
     }
     val landscapeVideoFullscreen = landscapeVideoFullscreenAsked && landscapeVideoBehind
+    // On a tablet the video has the screen to itself once the player is left
+    // alone, with the cover, the song and the artist small in the corner; a
+    // tap brings the player back. Only a music video: a Canvas keeps the player.
+    val landscapeVideoCorner = landscapeControlsBeside && landscapeVideoBehind
+    var landscapeTouches by remember { mutableIntStateOf(0) }
+    LaunchedEffect(landscapeVideoCorner, landscapeVideoFullscreenAsked, isPlaying, lyricsOpen, landscapeTouches) {
+        if (!landscapeVideoCorner || landscapeVideoFullscreenAsked || !isPlaying || lyricsOpen) return@LaunchedEffect
+        delay(VIDEO_CORNER_IDLE_MS)
+        landscapeVideoFullscreenAsked = true
+    }
     // The lyrics beside the video rather than over it: any song whose music
     // video is what is playing behind the sideways player.
     val landscapeVideoLyrics = landscapeVideoBehind && lyricsOpen && !landscapeVideoFullscreen
@@ -2121,7 +2141,7 @@ fun NowPlayingScreen(
     // clip running the full screen. CanvasArtworkPlayer masks itself on every
     // API level now, and both layers answer to this.
     val spotifyCanvasOnPhone = canvas?.source == CanvasSource.SPOTIFY &&
-        playerFillsWindow(windowWidth)
+        playerRunsFullBleed(windowWidth, windowHeight)
     // Spotify Canvas is the player background on a phone, independent of the
     // still-art full-bleed preference. Other providers and static artwork keep
     // answering to that preference exactly as before.
@@ -2129,7 +2149,7 @@ fun NowPlayingScreen(
     // Nor is the YT Music layout: its cover is a card, and a clip plays in it.
     val heroMode = !videoMode && !ytMusicLayout && (
         spotifyCanvasOnPhone ||
-            (fullBleedArt && playerFillsWindow(windowWidth))
+            (fullBleedArt && playerRunsFullBleed(windowWidth, windowHeight))
         )
 
     // Whether there's a still image to blow out — a placeholder tile is a card
@@ -2427,7 +2447,7 @@ fun NowPlayingScreen(
         ClipRole.CURRENT -> canvasAspect
     }
     fun clipFullscreenOf(clip: CanvasArtwork): Boolean =
-        clip.source == CanvasSource.SPOTIFY && playerFillsWindow(windowWidth)
+        clip.source == CanvasSource.SPOTIFY && playerRunsFullBleed(windowWidth, windowHeight)
     fun clipPortraitOf(clip: CanvasArtwork, aspect: Float): Boolean =
         !clipFullscreenOf(clip) && aspect > 0f && aspect < 1f
 
@@ -3113,7 +3133,17 @@ fun NowPlayingScreen(
                 .then(dockHost)
                 // With the bar hidden, a swipe down from the top edge is the
                 // system's, to show the bar, not a pull that closes the player.
-                .leaveTopEdgeToSystem(active = { statusBarAwayState.value }, edge = statusBarTop),
+                .leaveTopEdgeToSystem(active = { statusBarAwayState.value }, edge = statusBarTop)
+                // Each touch starts the wait again before the player stands
+                // down over a music video: see [landscapeVideoCorner].
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Initial)
+                            landscapeTouches++
+                        }
+                    }
+                },
         ) {
         // Everything but the drawers and popups below, recorded whole for their
         // glass to see the player through — see [PlayerGlass.menuSource].
@@ -3522,6 +3552,12 @@ fun NowPlayingScreen(
                     null
                 },
             )
+            // On a tablet, what is left of the player while the video shows.
+            VideoCornerCard(
+                song = song,
+                visible = landscapeVideoFullscreen && landscapeVideoCorner,
+                modifier = Modifier.align(Alignment.BottomStart),
+            )
             if (landscapeVideoFullscreen) {
                 LandscapeVideoFullscreenOverlay(onExit = { landscapeVideoFullscreenAsked = false })
             }
@@ -3745,6 +3781,8 @@ fun NowPlayingScreen(
                     onQueueDragActiveChange = onQueueDragActiveChange,
                     onLoadMoreQueue = onLoadMoreQueue,
                     landscape = landscapeLayout,
+                    // A tablet on its side, over a music video: see YtMusicLandscape.
+                    cornerVideo = landscapeControlsBeside && ytBackdropClip?.musicVideoId != null,
                     statusBarHidden = statusBarAway,
                     onClearQueue = onClearQueue,
                     onOpenMenu = onOpenMenu,

@@ -980,3 +980,84 @@ internal fun LandscapeLyricsPane(
         }
     }
 }
+
+/** How long a tablet's player is left alone over its music video before it stands down. */
+internal const val VIDEO_CORNER_IDLE_MS = 5_000L
+
+/**
+ * What is left of the player while a tablet on its side shows the song's
+ * music video by itself: the cover, the song and the artist, small, at the
+ * bottom left. It comes in from the player's size as the rest fades out, and
+ * goes back out to it on a tap, which the caller takes.
+ */
+@Composable
+internal fun VideoCornerCard(
+    song: Song,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val corner = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(320, delayMillis = 80)) +
+            androidx.compose.animation.scaleIn(
+                tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                initialScale = 1.7f,
+                transformOrigin = corner,
+            ),
+        exit = fadeOut(tween(180)) +
+            androidx.compose.animation.scaleOut(
+                tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                targetScale = 1.7f,
+                transformOrigin = corner,
+            ),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier
+                // A soft shade under the words, from the corner, for a bright picture.
+                .drawBehind {
+                    drawRect(
+                        Brush.radialGradient(
+                            colors = listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
+                            center = androidx.compose.ui.geometry.Offset(0f, size.height),
+                            radius = size.width * 1.1f,
+                        ),
+                    )
+                }
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom),
+                )
+                .padding(start = 28.dp, bottom = 28.dp, top = 40.dp, end = 72.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(
+                model = rememberRemoteArtworkUrl(song),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(72.dp)
+                    .shadow(8.dp, RoundedCornerShape(8.dp), clip = false)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.08f)),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.widthIn(max = 420.dp)) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = song.artist,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
