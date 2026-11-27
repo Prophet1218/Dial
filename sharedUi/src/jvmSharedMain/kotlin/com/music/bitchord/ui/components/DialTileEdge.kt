@@ -153,35 +153,33 @@ fun Modifier.dialTileBorder(shape: Shape): Modifier = composed {
 }
 
 /**
- * A faint wash of [accent] round the inside of a tile's rim, over the Edge
- * or Glass rim: strongest at the edge and gone a few dp in, so the art keeps
- * its own colours and the tile takes on a slight cast of the app's colour.
+ * A soft, faint glow of [accent] from the tile's edge inward, over the Edge
+ * or Glass rim: strongest at the edge and easing out to nothing a few dp in,
+ * in many thin steps so it has no edge of its own.
  */
 private fun Modifier.accentRim(shape: Shape, accent: Color): Modifier = drawWithCache {
-    val rimWidth = 1.5.dp.toPx()
-    val glowWidth = 6.dp.toPx()
-    val inner = shape.createOutline(
-        size.copy(width = size.width - rimWidth, height = size.height - rimWidth),
-        layoutDirection,
-        this,
-    )
-    val glow = shape.createOutline(
-        size.copy(width = size.width - glowWidth, height = size.height - glowWidth),
-        layoutDirection,
-        this,
-    )
+    val step = ACCENT_GLOW_DEPTH.toPx() / ACCENT_GLOW_STEPS
+    // Each ring a little further in, each fainter, eased so the fade ends softly.
+    val rings = (0 until ACCENT_GLOW_STEPS).map { i ->
+        val inset = step * (i + 0.5f)
+        val t = i / (ACCENT_GLOW_STEPS - 1f)
+        val alpha = ACCENT_GLOW_ALPHA * (1f - t) * (1f - t)
+        val outline = shape.createOutline(
+            size.copy(width = size.width - inset * 2f, height = size.height - inset * 2f),
+            layoutDirection,
+            this,
+        )
+        Triple(inset, outline, accent.copy(alpha = alpha))
+    }
     onDrawWithContent {
         drawContent()
-        // A soft band just inside the edge, then the rim itself in the accent.
-        translate(glowWidth / 2f, glowWidth / 2f) {
-            drawOutline(glow, accent.copy(alpha = ACCENT_GLOW_ALPHA), style = Stroke(glowWidth))
-        }
-        translate(rimWidth / 2f, rimWidth / 2f) {
-            drawOutline(inner, accent.copy(alpha = ACCENT_RIM_ALPHA), style = Stroke(rimWidth))
+        for ((inset, outline, colour) in rings) {
+            translate(inset, inset) { drawOutline(outline, colour, style = Stroke(step)) }
         }
     }
 }
 
-/** How strong the accent is: the rim, and the soft band inside it. */
-private const val ACCENT_RIM_ALPHA = 0.45f
-private const val ACCENT_GLOW_ALPHA = 0.12f
+/** How far in the accent glow reaches, in how many steps, and how strong it is at the edge. */
+private val ACCENT_GLOW_DEPTH = 10.dp
+private const val ACCENT_GLOW_STEPS = 14
+private const val ACCENT_GLOW_ALPHA = 0.16f
