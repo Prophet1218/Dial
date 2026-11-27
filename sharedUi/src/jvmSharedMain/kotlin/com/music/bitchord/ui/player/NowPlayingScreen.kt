@@ -1364,6 +1364,11 @@ fun NowPlayingScreen(
     // there the player hides it whatever "Hide status bar" says. A tablet or
     // an open foldable has the room, and keeps the setting.
     val hideStatusBarNow = hidePlayerStatusBar || (landscapeLayout && windowHeight < PHONE_LANDSCAPE_MAX_HEIGHT)
+    // A tablet or an open foldable on its side: all the controls on the left,
+    // under the cover, as the portrait player has them, and the queue (or
+    // the lyrics) on the right. A phone on its side has not the height for
+    // the controls under the cover, and keeps them on the right.
+    val landscapeControlsBeside = landscapeLayout && windowHeight >= PHONE_LANDSCAPE_MAX_HEIGHT
     // The YT Music layout has a shape of its own sideways too: YouTube
     // Music's tablet player — see YtMusicLandscape.
     val playerLayout by PlayerSettings.playerLayout.collectAsStateWithLifecycle()
@@ -2272,7 +2277,7 @@ fun NowPlayingScreen(
         if (lyricsOpen || queueOpen) SUBVIEW_INK_DIM else 0f,
         if (canvasPanelBackdrop) CANVAS_PANEL_DIM else 0f,
         if (landscapeBackdropClip != null || ytBackdropClip != null) {
-            landscapeCanvasDim(panelOpen = lyricsOpen || queueOpen)
+            landscapeCanvasDim(panelOpen = lyricsOpen || queueOpen || (landscapeControlsBeside && !ytMusicLayout))
         } else 0f,
     )
     // Whether the main player has the clip up as its picture. With lyrics or the
@@ -3032,6 +3037,22 @@ fun NowPlayingScreen(
         val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
         val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
         val panelOpen = lyricsOpen || queueOpen
+        // "Hide status bar", as the portrait player does it: the bar goes once
+        // the player has landed, and comes back as it starts down. This
+        // layout never asked for it, so a tablet on its side kept its bar.
+        val landscapeLanded by remember(dock) {
+            derivedStateOf { dock == null || dock.openFraction() >= 1f }
+        }
+        var landscapeBarAway by statusBarAwayState
+        LaunchedEffect(landscapeLanded, hideStatusBarNow, dock == null) {
+            if (landscapeLanded && hideStatusBarNow) {
+                delay(if (dock == null) 450L else 120L)
+                landscapeBarAway = true
+            } else {
+                landscapeBarAway = false
+            }
+        }
+        HideStatusBar(hidden = landscapeBarAway)
 
         // Where the sleeve is drawn this frame on its way to or from the mini
         // player's cover, or null when it can't be worked out.
@@ -3078,7 +3099,14 @@ fun NowPlayingScreen(
             }
         }
 
-        Box(modifier = modifier.fillMaxSize().then(dockHost)) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .then(dockHost)
+                // With the bar hidden, a swipe down from the top edge is the
+                // system's, to show the bar, not a pull that closes the player.
+                .leaveTopEdgeToSystem(active = { statusBarAwayState.value }, edge = statusBarTop),
+        ) {
         // Everything but the drawers and popups below, recorded whole for their
         // glass to see the player through — see [PlayerGlass.menuSource].
         Box(Modifier.fillMaxSize().playerMenuSource()) {
@@ -3154,6 +3182,10 @@ fun NowPlayingScreen(
             }
             LandscapePlayerLayout(
                 showHandle = !hideSongStatus,
+                controlsBeside = landscapeControlsBeside,
+                // The bar's room is kept while it is hidden, so nothing moves
+                // up into it as it goes: see statusBarTop.
+                topInset = statusBarTop,
                 videoLyrics = if (landscapeVideoLyrics) {
                     {
                         LandscapeVideoLyricsPane(
@@ -3229,7 +3261,9 @@ fun NowPlayingScreen(
                                 LandscapeCanvasBackdrop(
                                     canvas = clip,
                                     isPlaying = isPlaying,
-                                    panelOpen = panelOpen,
+                                    // With the queue always beside the controls,
+                                    // the clip is dimmed for it as for an open pane.
+                                    panelOpen = panelOpen || landscapeControlsBeside,
                                     fullscreen = landscapeVideoFullscreen,
                                     split = landscapeVideoLyrics,
                                     onRenderedChange = { canvasRendered = it },

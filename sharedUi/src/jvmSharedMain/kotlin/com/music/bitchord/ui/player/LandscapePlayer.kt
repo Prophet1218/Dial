@@ -193,6 +193,17 @@ internal fun LandscapePlayerLayout(
      * with it: the blur the video dissolves into behind the lyrics.
      */
     videoLyricsBackdrop: (@Composable (Modifier) -> Unit)? = null,
+    /**
+     * A tablet or an open foldable: [mainPane] goes under the sleeve in the
+     * left column, as in the portrait player, and the right column shows the
+     * queue, or the lyrics while they are open.
+     */
+    controlsBeside: Boolean = false,
+    /**
+     * The room kept at the top for the status bar, whether or not it is
+     * showing: the player keeps it while "Hide status bar" takes the bar away.
+     */
+    topInset: Dp? = null,
 ) {
     val chromeAlpha by animateFloatAsState(
         targetValue = if (chromeHidden || videoLyrics != null) 0f else 1f,
@@ -218,7 +229,17 @@ internal fun LandscapePlayerLayout(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = chromeAlpha }
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .then(
+                    if (topInset != null) {
+                        Modifier
+                            .padding(top = topInset)
+                            .windowInsetsPadding(
+                                WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                            )
+                    } else {
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                    },
+                ),
             contentAlignment = Alignment.TopCenter,
         ) {
             val compact = maxHeight < LANDSCAPE_COMPACT_HEIGHT
@@ -254,11 +275,18 @@ internal fun LandscapePlayerLayout(
                         artwork(Modifier.size(minOf(maxWidth, maxHeight)))
                     }
                     Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
+                    if (controlsBeside) {
+                        // The song and its controls, under the cover.
+                        mainPane(false)
+                        Spacer(Modifier.height(20.dp))
+                    }
                     actions()
                 }
 
                 AnimatedContent(
-                    targetState = pane,
+                    // Beside the controls, the right column is the queue
+                    // unless the lyrics are open.
+                    targetState = if (controlsBeside && pane == PlayerPane.Main) PlayerPane.Queue else pane,
                     transitionSpec = {
                         fadeIn(
                             tween(
