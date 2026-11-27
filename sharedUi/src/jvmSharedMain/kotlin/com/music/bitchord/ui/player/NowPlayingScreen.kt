@@ -2946,7 +2946,7 @@ fun NowPlayingScreen(
                 },
             )
         }
-            playerOverlays()
+            InAppLayoutDirection(playerOverlays)
         }
         return@ProvidePlayerInk
     }
@@ -3410,7 +3410,7 @@ fun NowPlayingScreen(
                 LandscapeVideoFullscreenOverlay(onExit = { landscapeVideoFullscreenAsked = false })
             }
         }
-            playerOverlays()
+            InAppLayoutDirection(playerOverlays)
         }
         }
         return@ProvidePlayerInk
@@ -5726,7 +5726,7 @@ fun NowPlayingScreen(
         }
         }
         }
-        playerOverlays()
+        InAppLayoutDirection(playerOverlays)
     }
 }
 }

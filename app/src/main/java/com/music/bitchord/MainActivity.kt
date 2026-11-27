@@ -7045,6 +7045,8 @@ private fun BitChordApp(
                         com.music.bitchord.ui.player.LocalPlayerSleeveTone provides playerSleeveTone,
                         com.music.bitchord.ui.player.LocalPlayerLightTheme provides
                             (com.music.bitchord.ui.components.LocalAppThemeDark.current == false),
+                        // Left to right on every phone, Arabic and Hebrew too (issue #184).
+                        *com.music.bitchord.ui.player.playerLayoutDirections(),
                     ) {
                         nowPlaying(playerSong)
                     }
