@@ -87,10 +87,10 @@ fun vibrantBrighter(accent: Color): Color {
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
-// 40% darker than the first pass at these (0.62, 0.24, 0.46), then 30% darker again.
-private const val VIBRANT_DARKEN = 0.2604f
-private const val VIBRANT_MIN_VALUE = 0.1008f
-private const val VIBRANT_MAX_VALUE = 0.1932f
+// 40% darker than the first pass at these (0.62, 0.24, 0.46), then 30%, then 15% darker again.
+private const val VIBRANT_DARKEN = 0.22134f
+private const val VIBRANT_MIN_VALUE = 0.08568f
+private const val VIBRANT_MAX_VALUE = 0.16422f
 
 /**
  * One of the Vibrant theme's moving colours: [color] held to the brightness

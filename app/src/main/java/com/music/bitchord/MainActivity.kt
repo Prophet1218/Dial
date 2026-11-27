@@ -3761,10 +3761,11 @@ private fun BitChordApp(
         else -> ambientCompanion(ambientPrimary)
     }
     // A colour picked by hand is drawn as it was picked. The Vibrant theme's
-    // two are brighter than the usual: the first by 15%, the second by 20%.
+    // two are brighter than the usual: the first by 15% and 15% again
+    // (1.3225), the second by 20% and then 30% (1.56).
     val vibrantBlobs = vibrantTheme && ambientPrimary == vibrantAccent
-    val blobPrimary = if (vibrantBlobs) com.music.bitchord.ui.theme.vibrantBlob(ambientPrimary, 0.15f) else ambientPrimary
-    val blobSecondary = if (vibrantBlobs) com.music.bitchord.ui.theme.vibrantBlob(ambientSecondary, 0.20f) else ambientSecondary
+    val blobPrimary = if (vibrantBlobs) com.music.bitchord.ui.theme.vibrantBlob(ambientPrimary, 0.3225f) else ambientPrimary
+    val blobSecondary = if (vibrantBlobs) com.music.bitchord.ui.theme.vibrantBlob(ambientSecondary, 0.56f) else ambientSecondary
     val ambientExact = vibrantBlobs || (ambientPrimary == appPrimary && pickedPrimary != null)
     // Not matching the song: the Dial mark wears the app's own colour too.
     val logoTint = appPrimary.takeUnless { ambientFollowsArtwork }
