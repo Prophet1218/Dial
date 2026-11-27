@@ -755,6 +755,11 @@ internal fun YtMusicPlayer(
                         visible = lyricStrip != null,
                         enter = androidx.compose.animation.expandVertically(tween(280)) + fadeIn(tween(280, delayMillis = 60)),
                         exit = androidx.compose.animation.shrinkVertically(tween(240)) + fadeOut(tween(160)),
+                        // A song with no lyrics, or marked instrumental: the
+                        // line's place is empty, so it folds away with the
+                        // chips as the controls stand down over a clip, and
+                        // the song's name comes down into it.
+                        modifier = if (lyricsAvailable && !comments) Modifier else Modifier.foldAway { compact() },
                     ) {
                         // Room under the line: the strip draws itself 6dp below its
                         // own place (see [CurrentLyricStrip]), and the fold around it
