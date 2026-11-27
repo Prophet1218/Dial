@@ -966,7 +966,8 @@ private fun SweptLyricLine(
                 modifier = Modifier
                     .graphicsLayer { alpha = POP_GLOW_ALPHA }
                     .blur(POP_GLOW_RADIUS, BlurredEdgeTreatment.Unbounded)
-                    .then(room)
+                    // Grown and lifted as the word is, so the glow stays on it.
+                    .then(riseAgainst(room))
                     .drawWithContent {
                         val measured = layout ?: return@drawWithContent
                         val position = drawnAt()
@@ -1222,7 +1223,10 @@ private val POP_GLOW_RADIUS = 5.dp
  * draws in: a grown word and its glow reach past the row, and the layer cut
  * them off. The strip's own height does not change.
  */
-private val STRIP_POP_ROOM = 4.dp
+private val STRIP_POP_ROOM = 12.dp
+
+/** The same room at the strip's sides, for the glow on its first and last word. */
+private val STRIP_POP_SIDE = 12.dp
 private val POP_LIFT = 1.5.dp
 
 /** How long a word takes to come alight in the Pop style: at once, to the eye, with no step. */
@@ -1320,7 +1324,9 @@ private fun ContentDrawScope.litWords(
     val past = over(POP_PAST_ALPHA)
     val word = line.words[index]
     val from = line.wordSpans[index].first
-    val to = line.wordSpans.getOrNull(index + 1)?.first ?: length
+    val text = layout.layoutInput.text
+    var to = line.wordSpans.getOrNull(index + 1)?.first ?: length
+    while (to > from + 1 && text[to - 1].isWhitespace()) to--
     // The word being sung is at full until it ends, then goes down as a
     // sung word does: in a pause, and at the end of the line.
     val light = ((positionMs - word.startMs) / POP_LIGHT_MS).coerceIn(0f, 1f)
@@ -3158,11 +3164,22 @@ private fun CurrentLyricLine(
                         // that is taller: see [STRIP_POP_ROOM].
                         .layout { measurable, constraints ->
                             val room = STRIP_POP_ROOM.roundToPx()
-                            val placeable = measurable.measure(constraints)
+                            val side = STRIP_POP_SIDE.roundToPx()
+                            val placeable = measurable.measure(
+                                if (constraints.hasBoundedWidth) {
+                                    constraints.copy(
+                                        minWidth = constraints.minWidth + side * 2,
+                                        maxWidth = constraints.maxWidth + side * 2,
+                                    )
+                                } else {
+                                    constraints
+                                },
+                            )
                             val height = (placeable.height - room * 2).coerceAtLeast(0)
-                            layout(placeable.width, height) { placeable.place(0, -room) }
+                            val width = (placeable.width - side * 2).coerceAtLeast(0)
+                            layout(width, height) { placeable.place(-side, -room) }
                         }
-                        .lyricMarquee(vertical = STRIP_POP_ROOM) { viewport, width ->
+                        .lyricMarquee(vertical = STRIP_POP_ROOM, horizontal = STRIP_POP_SIDE) { viewport, width ->
                         val rights = wordRights
                         when {
                             // Right to left, the line starts at its far edge:

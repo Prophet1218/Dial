@@ -1655,7 +1655,9 @@ private fun Modifier.foldAway(fraction: () -> Float): Modifier = this
     }
     .graphicsLayer {
         alpha = (1f - fraction() * 2f).coerceIn(0f, 1f)
-        compositingStrategy = CompositingStrategy.Offscreen
+        // A layer of its own only while folding, for the soft foot to erase
+        // into: open, it cut off what is drawn past the block (a lyric's glow).
+        compositingStrategy = if (fraction() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
     }
     // To the height that is left, not to the block's own, and with a soft
     // foot: a hard clip drew a line across the chips as they went.
