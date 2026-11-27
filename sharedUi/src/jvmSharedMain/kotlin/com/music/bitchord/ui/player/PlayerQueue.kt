@@ -155,6 +155,13 @@ private const val QUEUE_DROP_EASE_S = 0.07f
 private const val QUEUE_DROP_MIN_S = 0.2f
 private const val QUEUE_DROP_MAX_S = 0.6f
 
+/** The room a finger has to take a row by its handle: see [InlineQueueRow]. */
+private val QUEUE_HANDLE_REACH_HEIGHT = 44.dp
+private val QUEUE_HANDLE_REACH_START = 28.dp
+
+/** How long a held row waits for its last trade of places to show in the list before it goes on. */
+private const val SWAP_WAIT_NANOS = 500_000_000L
+
 /** How much bigger a held row is while it is lifted out of the list. */
 private const val QUEUE_LIFT_GROWTH = 0.03f
 
@@ -215,8 +222,25 @@ private fun Modifier.queueTopMask(room: Dp, fade: Dp, soft: () -> Float): Modifi
 /** One track in [InlineQueue], and where it sits in the player's timeline. */
 private data class QueueTrack(val timelineIndex: Int, val song: Song, val key: String)
 
-/** The groups a queue row can be dragged within; a drag never leaves its own. */
+/** The groups of the queue's rows; see [queueTradableKeys] for where a drag can take a row. */
 private enum class QueueSection { PLAYED, USER, CONTEXT, AUTOPLAY }
+
+/**
+ * The rows a held row can trade places with, by key, in the order they are
+ * listed. [played] is what has played and the playing song; [upcoming] is
+ * each group of what is next (the listener's own queue, the album or
+ * playlist, AutoPlay), in the order they are listed.
+ *
+ * Any row goes past the playing song, both ways: a song that is next can be
+ * put before it, and a played one after it. What is next stays in its own
+ * group, because the list shows each group together: a song put among
+ * another group's would be listed back with its own.
+ */
+internal fun queueTradableKeys(held: String, played: List<String>, upcoming: List<List<String>>): List<String> {
+    if (held in played) return played + (upcoming.firstOrNull { it.isNotEmpty() } ?: emptyList())
+    val own = upcoming.firstOrNull { held in it } ?: return emptyList()
+    return played + own
+}
 
 /** The queue as [InlineQueue] lists it: what's playing, then each section in running order. */
 private class QueueTracks(
@@ -592,22 +616,55 @@ internal fun InlineQueue(
                 // headings. The played songs are dimmed; the playing one has
                 // the moving bars on its cover, and a tap
                 // on it brings it back to the top of the list.
-                queueSection(
-                    rows = if (showNowPlaying) tracks[QueueSection.PLAYED] else tracks.history,
-                    section = QueueSection.PLAYED,
-                    drag = drag,
-                    locked = controlsLocked,
-                    swipeRows = swipeRows,
-                    onJumpTo = onJumpTo,
-                    onRemove = onRemove,
-                    currentKey = nowPlaying?.key,
-                    isPlaying = isPlaying,
-                    highlight = playingAccent,
-                    onCurrentClick = { recenterScope.launch { listState.animateScrollToItem(currentAnchor) } },
-                )
-                if (tracks.user.isNotEmpty()) {
-                    item(key = "header-user-queue") {
-                        QueueHeading(
+                // Every row and heading is an entry of one list, in one block.
+                // A row's song changes section as it is dragged past the
+                // playing song. In a block of its own for each section, the
+                // row was then made again, and the drag on its handle ended.
+                val styleLoading = autoplayStyleLoading
+                val entries = buildList {
+                    // What has played and what is playing: no headings. The
+                    // played songs are dimmed; the playing one has the moving
+                    // bars on its cover.
+                    (if (showNowPlaying) tracks[QueueSection.PLAYED] else tracks.history)
+                        .forEach { add(QueueRowEntry(it, QueueSection.PLAYED)) }
+                    if (tracks.user.isNotEmpty()) {
+                        add(QueueMarkEntry(QUEUE_KEY_USER_HEADING))
+                        tracks.user.forEach { add(QueueRowEntry(it, QueueSection.USER)) }
+                    }
+                    // No "Next from" line: the album or playlist runs on from
+                    // the playing song.
+                    tracks.context.forEach { add(QueueRowEntry(it, QueueSection.CONTEXT)) }
+                    // The YT Music layout's chips go where AutoPlay's songs begin,
+                    // and so only once there are some: not after the last song of
+                    // a playlist that is put in the queue a few songs at a time.
+                    // Kept while a chip's songs are on their way, too: taken out
+                    // with the old songs, the chips went and the list jumped.
+                    if (tracks.autoplay.isNotEmpty() || (autoplayEnabled && autoplayStyles == null) || styleLoading) {
+                        add(QueueMarkEntry(QUEUE_KEY_AUTOPLAY_HEADING))
+                        tracks.autoplay.forEach { add(QueueRowEntry(it, QueueSection.AUTOPLAY)) }
+                    }
+                }
+                items(
+                    items = entries,
+                    key = { it.key },
+                    contentType = { if (it is QueueRowEntry) 0 else it.key },
+                ) { entry ->
+                    when {
+                        entry is QueueRowEntry -> QueueRowItem(
+                            track = entry.track,
+                            section = entry.section,
+                            drag = drag,
+                            locked = controlsLocked,
+                            swipeRows = swipeRows,
+                            onJumpTo = onJumpTo,
+                            onRemove = onRemove,
+                            currentKey = nowPlaying?.key,
+                            isPlaying = isPlaying,
+                            highlight = playingAccent,
+                            // A tap on the playing song brings it back to the top of the list.
+                            onCurrentClick = { recenterScope.launch { listState.animateScrollToItem(currentAnchor) } },
+                        )
+                        entry.key == QUEUE_KEY_USER_HEADING -> QueueHeading(
                             title = stringResource(Res.string.next_in_queue),
                             modifier = Modifier
                                 .padding(top = 12.dp, bottom = 6.dp)
@@ -615,30 +672,13 @@ internal fun InlineQueue(
                         ) {
                             QueueClearButton(MaterialTheme.typography.labelLarge, controlsLocked, onClear)
                         }
-                    }
-                    queueSection(tracks.user, QueueSection.USER, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
-                }
-                if (tracks.context.isNotEmpty()) {
-                    // No "Next from" line: the album or playlist runs on from
-                    // the playing song.
-                    queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
-                }
-                // The YT Music layout's chips go where AutoPlay's songs begin,
-                // and so only once there are some: not after the last song of
-                // a playlist that is put in the queue a few songs at a time.
-                // Kept while a chip's songs are on their way, too: taken out
-                // with the old songs, the chips went and the list jumped.
-                val styleLoading = autoplayStyleLoading
-                if (tracks.autoplay.isNotEmpty() || (autoplayEnabled && autoplayStyles == null) || styleLoading) {
-                    item(key = "autoplay-heading") {
-                        if (autoplayStyles != null) {
+                        else -> if (autoplayStyles != null) {
                             val hasTracks = tracks.autoplay.isNotEmpty()
                             Box(queueMotion(swipeRows)) { autoplayStyles { AutoplayHeading(hasTracks = hasTracks) } }
                         } else {
                             AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion(swipeRows))
                         }
                     }
-                    queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, swipeRows, onJumpTo, onRemove)
                 }
                 // More songs on their way to the foot of the list.
                 // While a chip's songs are on their way, it holds the room the
@@ -707,27 +747,42 @@ internal fun InlineQueue(
     }
 }
 
+/** A row or a heading of the queue's list: see [InlineQueue]'s entries. */
+private sealed interface QueueEntry {
+    val key: String
+}
+
+private class QueueRowEntry(val track: QueueTrack, val section: QueueSection) : QueueEntry {
+    override val key: String get() = track.key
+}
+
+/** A heading, by its key. */
+private class QueueMarkEntry(override val key: String) : QueueEntry
+
+private const val QUEUE_KEY_USER_HEADING = "header-user-queue"
+private const val QUEUE_KEY_AUTOPLAY_HEADING = "autoplay-heading"
+
 /**
- * One section's rows. The row being dragged stays in the list as an invisible
- * stand-in: it keeps the gesture and trades slots with its neighbours, which
- * slide aside, while the copy the user sees is drawn over the list by
- * [InlineQueue].
+ * One row of the queue. The row being dragged stays in the list as an
+ * invisible stand-in: it keeps the gesture and trades slots with its
+ * neighbours, which slide aside, while the copy the user sees is drawn over
+ * the list by [InlineQueue].
  */
-private fun LazyListScope.queueSection(
-    rows: List<QueueTrack>,
+@Composable
+private fun LazyItemScope.QueueRowItem(
+    track: QueueTrack,
     section: QueueSection,
     drag: QueueDrag,
     locked: Boolean,
     swipeRows: Boolean,
     onJumpTo: (Int) -> Unit,
     onRemove: (Int) -> Unit,
-    /** The playing song's row, in a list of played songs. */
-    currentKey: String? = null,
-    isPlaying: Boolean = false,
-    highlight: Color = Color.Transparent,
-    onCurrentClick: () -> Unit = {},
+    /** The playing song's row. */
+    currentKey: String?,
+    isPlaying: Boolean,
+    highlight: Color,
+    onCurrentClick: () -> Unit,
 ) {
-    items(rows, key = { it.key }) { track ->
         val current = track.key == currentKey
         // Before the playing song in the played list: already played.
         val played = section == QueueSection.PLAYED && !current
@@ -760,7 +815,7 @@ private fun LazyListScope.queueSection(
             locked = locked,
             draggable = !locked,
             swipeToRemove = swipeRows,
-            onDragStart = { drag.start(track.key, section) },
+            onDragStart = { drag.start(track.key) },
             onDrag = drag::drag,
             onDragEnd = { drag.end(track.key) },
             modifier = if (held) {
@@ -773,7 +828,6 @@ private fun LazyListScope.queueSection(
                     .graphicsLayer { alpha = dim.value }
             },
         )
-    }
 }
 
 @Composable
@@ -962,12 +1016,25 @@ private class QueueDrag(private val listState: LazyListState) {
     var autoScrollSpeed = 0f
         private set
 
-    private var section = QueueSection.USER
     private var heldCenter = 0f
     private var heldSize = 0
 
-    /** Where the last swap sent will put the row, until the list shows it there. */
-    private var awaiting: Int? = null
+    /**
+     * The row the held one last traded places with, and whether it was below
+     * the held one then. Until the list shows the two the other way round,
+     * no other trade is worked out: the layout is still the old one, and the
+     * same trade would be sent twice. Not for ever, though: see [SWAP_WAIT_NANOS].
+     *
+     * It was the place in the list the held row was to land on. A row that
+     * goes past the playing song can land in another group, at another
+     * place, and the wait for it then never ended: the drag was stuck.
+     */
+    private var awaitingKey: String? = null
+    private var awaitingBelow = false
+    private var awaitingSince = 0L
+
+    // The rows the held one can trade with, kept while the queue is the same.
+    private var tradableFor: Triple<QueueTracks, String, List<QueueTrack>>? = null
 
     /**
      * Let go, and gliding from where the finger left it into its place in the
@@ -977,16 +1044,15 @@ private class QueueDrag(private val listState: LazyListState) {
     var dropping by mutableStateOf(false)
         private set
 
-    fun start(key: String, section: QueueSection) {
+    fun start(key: String) {
         // A new drag while the last row is still settling: that one lands now.
         if (dropping) finish()
-        val track = tracks[section].firstOrNull { it.key == key } ?: return
+        val track = tracks.all.firstOrNull { it.key == key } ?: return
         val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key } ?: return
-        this.section = section
         heldSize = item.size
         heldCenter = item.offset + item.size / 2f
         heldTop = item.offset.toFloat()
-        awaiting = null
+        awaitingKey = null
         held = track
         onActiveChange(true)
     }
@@ -997,7 +1063,7 @@ private class QueueDrag(private val listState: LazyListState) {
 
     fun end(key: String) {
         if (held?.key != key || dropping) return
-        awaiting = null
+        awaitingKey = null
         setAutoScroll(0f)
         dropping = true
     }
@@ -1024,14 +1090,16 @@ private class QueueDrag(private val listState: LazyListState) {
         onActiveChange(false)
     }
 
-    /**
-     * The rows the held one can trade places with. A row moves within its own
-     * section. The playing song is the exception: it goes anywhere, up into
-     * what has played or down into what is next. Its row stays the playing
-     * song's, so it keeps the gesture; the rows it passes change sides.
-     */
-    private fun tradable(key: String): List<QueueTrack> =
-        if (tracks.nowPlaying?.key == key) tracks.all else tracks[section]
+    /** The rows the held one can trade places with: see [queueTradableKeys]. */
+    private fun tradable(key: String): List<QueueTrack> {
+        tradableFor?.let { (forTracks, forKey, rows) -> if (forTracks === tracks && forKey == key) return rows }
+        val keys = queueTradableKeys(
+            held = key,
+            played = tracks[QueueSection.PLAYED].map { it.key },
+            upcoming = listOf(tracks.user, tracks.context, tracks.autoplay).map { rows -> rows.map { it.key } },
+        ).toHashSet()
+        return tracks.all.filter { it.key in keys }.also { tradableFor = Triple(tracks, key, it) }
+    }
 
     private fun settle(deltaY: Float) {
         if (dropping) return
@@ -1059,11 +1127,14 @@ private class QueueDrag(private val listState: LazyListState) {
         val dragged = items.firstOrNull { it.key == key } ?: return setAutoScroll(0f)
         aimAutoScroll(top, key, rows)
 
-        // A swap already sent but not laid out yet — deciding another off the
-        // old layout would send the same one twice.
-        awaiting?.let {
-            if (dragged.index != it) return
-            awaiting = null
+        // A swap already sent but not laid out yet: deciding another off the
+        // old layout would send the same one twice. Laid out, the two rows
+        // are the other way round (or the other one is out of view).
+        awaitingKey?.let { other ->
+            val item = items.firstOrNull { it.key == other }
+            val landed = item == null || (item.index > dragged.index) != awaitingBelow
+            if (!landed && System.nanoTime() - awaitingSince < SWAP_WAIT_NANOS) return
+            awaitingKey = null
         }
         val target = items
             .filter { item -> item.key != key && rows.any { it.key == item.key } }
@@ -1081,7 +1152,9 @@ private class QueueDrag(private val listState: LazyListState) {
         val to = rows.firstOrNull { it.key == target.key }?.timelineIndex ?: return
         onMove(from, to)
         onSwap()
-        awaiting = target.index
+        awaitingKey = target.key as? String
+        awaitingBelow = target.index > dragged.index
+        awaitingSince = System.nanoTime()
     }
 
     /** Only while there's a row that way to trade with, and list left to scroll. */
@@ -1138,23 +1211,23 @@ private fun InlineQueueRow(
     onDragEnd: () -> Unit = {},
 ) {
     val swipe = if (swipeToRemove && !locked && !lifted) rememberRowSwipe(onRemove) else null
+    val handleDrag = Modifier.pointerInput(Unit) {
+        detectDragGestures(
+            onDragStart = { onDragStart() },
+            onDragEnd = { onDragEnd() },
+            onDragCancel = { onDragEnd() },
+            onDrag = { change, amount ->
+                change.consume()
+                onDrag(amount.y)
+            },
+        )
+    }
     val handle: @Composable (Modifier) -> Unit = { handleModifier ->
         Icon(
             Icons.Rounded.DragHandle,
             contentDescription = stringResource(Res.string.drag_to_reorder),
             tint = playerInk(alpha = if (swipeToRemove) 0.7f else 0.4f),
-            modifier = handleModifier
-                .pointerInput(Unit) {
-                    detectDragGestures(
-                        onDragStart = { onDragStart() },
-                        onDragEnd = { onDragEnd() },
-                        onDragCancel = { onDragEnd() },
-                        onDrag = { change, amount ->
-                            change.consume()
-                            onDrag(amount.y)
-                        },
-                    )
-                },
+            modifier = handleModifier,
         )
     }
     Box(
@@ -1197,7 +1270,7 @@ private fun InlineQueueRow(
     ) {
         if (draggable && !swipeToRemove) {
             handle(
-                Modifier
+                handleDrag
                     .size(20.dp)
                     // The glyph sits well inset in its own box; this pulls it
                     // back to the row's edge.
@@ -1258,15 +1331,23 @@ private fun InlineQueueRow(
             // The swipe removes the row, so the end of the row is the handle's.
             // It goes as the row is swiped, as YouTube Music's does.
             if (draggable) {
-                handle(
-                    Modifier
-                        .padding(start = 8.dp)
-                        .size(24.dp)
+                // The drag is taken on the whole end of the row, as tall as
+                // the cover and well wider than the icon: on the icon's own
+                // 24 dp, a finger a little off it took the list or the row's
+                // swipe, and the row did not move.
+                Box(
+                    modifier = Modifier
+                        .then(handleDrag)
+                        .height(QUEUE_HANDLE_REACH_HEIGHT)
+                        .padding(start = QUEUE_HANDLE_REACH_START)
                         .graphicsLayer {
                             val moved = swipe?.offset?.value ?: 0f
                             alpha = (1f - moved / 32.dp.toPx()).coerceIn(0f, 1f)
                         },
-                )
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    handle(Modifier.size(24.dp))
+                }
             }
         } else if (!locked) {
             Box(
