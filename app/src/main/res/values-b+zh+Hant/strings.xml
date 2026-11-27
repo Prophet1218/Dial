@@ -1544,4 +1544,8 @@
     <string name="delete_download_question">確定要刪除已下載的檔案嗎？</string>
     <string name="yes">是</string>
     <string name="no">否</string>
+    <string name="theme_vibrant">鮮豔</string>
+    <string name="app_color_primary">主色</string>
+    <string name="app_color_secondary">輔色</string>
+    <string name="app_color_default">預設</string>
 </resources>

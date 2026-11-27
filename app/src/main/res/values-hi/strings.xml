@@ -1565,4 +1565,8 @@
     <string name="delete_download_question">क्या आप वाकई डाउनलोड की गई फ़ाइल हटाना चाहते हैं?</string>
     <string name="yes">हाँ</string>
     <string name="no">नहीं</string>
+    <string name="theme_vibrant">जीवंत</string>
+    <string name="app_color_primary">मुख्य रंग</string>
+    <string name="app_color_secondary">दूसरा रंग</string>
+    <string name="app_color_default">डिफ़ॉल्ट</string>
 </resources>

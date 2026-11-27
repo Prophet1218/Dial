@@ -1566,4 +1566,8 @@
     <string name="delete_download_question">Voulez-vous vraiment supprimer le fichier téléchargé ?</string>
     <string name="yes">Oui</string>
     <string name="no">Non</string>
+    <string name="theme_vibrant">Vif</string>
+    <string name="app_color_primary">Couleur principale</string>
+    <string name="app_color_secondary">Couleur secondaire</string>
+    <string name="app_color_default">Par défaut</string>
 </resources>

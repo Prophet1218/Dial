@@ -127,6 +127,7 @@ import androidx.compose.material3.SliderDefaults
 import com.music.bitchord.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -1658,7 +1659,9 @@ fun SettingsScreen(
                     onClick = { CustomizationSettings.setAmbientBackground(!ambientBackground) },
                 )
             }
-            if (ambientBackground) {
+            // The Vibrant theme takes its colour from the same place, with
+            // the coloured background on or off.
+            if (ambientBackground || theme == ThemeMode.VIBRANT) {
                 val ambientArtTitle = stringResource(R.string.ambient_follows_artwork)
                 row(ambientArtTitle, "background", "album art", "artwork", "colour", "color") {
                     SettingsRow(
@@ -1673,6 +1676,27 @@ fun SettingsScreen(
                         },
                         onClick = { CustomizationSettings.setAmbientFollowsArtwork(!ambientFollowsArtwork) },
                     )
+                }
+                // Not matching the song: the app's two colours, picked by hand.
+                if (!ambientFollowsArtwork) {
+                    val pickedPrimary by CustomizationSettings.appColorPrimary.collectAsStateWithLifecycle()
+                    val pickedSecondary by CustomizationSettings.appColorSecondary.collectAsStateWithLifecycle()
+                    val primaryTitle = stringResource(R.string.app_color_primary)
+                    row(primaryTitle, "background", "colour", "color", "primary", "accent", "theme") {
+                        SettingsRow(icon = Icons.Rounded.Palette, title = primaryTitle)
+                        AppColorPicker(
+                            picked = pickedPrimary,
+                            onPick = { CustomizationSettings.setAppColor(primary = true, argb = it) },
+                        )
+                    }
+                    val secondaryTitle = stringResource(R.string.app_color_secondary)
+                    row(secondaryTitle, "background", "colour", "color", "secondary", "accent", "theme") {
+                        SettingsRow(icon = Icons.Rounded.Palette, title = secondaryTitle)
+                        AppColorPicker(
+                            picked = pickedSecondary,
+                            onPick = { CustomizationSettings.setAppColor(primary = false, argb = it) },
+                        )
+                    }
                 }
             }
         }
@@ -2919,6 +2943,7 @@ private fun ThemeMode.localizedLabel(): String = stringResource(
         ThemeMode.SYSTEM -> R.string.system
         ThemeMode.LIGHT -> R.string.light
         ThemeMode.DARK -> R.string.dark
+        ThemeMode.VIBRANT -> R.string.theme_vibrant
     },
 )
 
@@ -3711,6 +3736,110 @@ internal fun LiquidGlassOptions() {
                     CustomizationSettings.resetGlassOptions(editDark)
                 }
             },
+        )
+    }
+}
+
+/** The colours offered for the app's own two: the app's red first, then round the wheel. */
+private val APP_COLOR_CHOICES = listOf(
+    0xFFF9263E, 0xFFFF6B35, 0xFFFF9F0A, 0xFFFFD60A, 0xFF34C759, 0xFF00C7BE,
+    0xFF32ADE6, 0xFF0A84FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFF8E8E93,
+).map { it.toInt() }
+
+/**
+ * One of the app's colours, picked by hand: "Default" (the app's own), a row
+ * of ready colours, and a slider through every hue for one that is not there.
+ */
+@Composable
+private fun AppColorPicker(picked: Int?, onPick: (Int?) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The app's own colour.
+        val defaultRing by androidx.compose.animation.animateColorAsState(
+            if (picked == null) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+            label = "appColorDefaultRing",
+        )
+        Box(
+            modifier = Modifier
+                .height(34.dp)
+                .clip(RoundedCornerShape(17.dp))
+                .border(2.dp, defaultRing, RoundedCornerShape(17.dp))
+                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f))
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPick(null)
+                }
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.app_color_default),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        APP_COLOR_CHOICES.forEach { choice ->
+            val ring by androidx.compose.animation.animateColorAsState(
+                if (picked == choice) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+                label = "appColorRing",
+            )
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, ring, CircleShape)
+                    .padding(4.dp)
+                    .clip(CircleShape)
+                    .background(Color(choice))
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onPick(choice)
+                    },
+            )
+        }
+    }
+    // Any hue: the slider's own track shows them, and the thumb is where the pick is.
+    val hsv = remember(picked) {
+        FloatArray(3).also { android.graphics.Color.colorToHSV(picked ?: APP_COLOR_CHOICES.first(), it) }
+    }
+    var hue by remember(picked) { mutableFloatStateOf(hsv[0]) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)
+            .height(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        (0..12).map { Color.hsv(it * 30f % 360f, 0.85f, 0.95f) },
+                    ),
+                ),
+        )
+        androidx.compose.material3.Slider(
+            value = hue,
+            onValueChange = { hue = it },
+            onValueChangeFinished = {
+                onPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.85f, 0.95f)))
+            },
+            valueRange = 0f..359f,
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = Color.hsv(hue, 0.85f, 0.95f),
+                activeTrackColor = Color.Transparent,
+                inactiveTrackColor = Color.Transparent,
+            ),
         )
     }
 }

@@ -1330,4 +1330,8 @@
     <string name="delete_download_question">다운로드한 파일을 삭제할까요?</string>
     <string name="yes">예</string>
     <string name="no">아니요</string>
+    <string name="theme_vibrant">비비드</string>
+    <string name="app_color_primary">기본 색상</string>
+    <string name="app_color_secondary">보조 색상</string>
+    <string name="app_color_default">기본값</string>
 </resources>

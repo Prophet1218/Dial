@@ -1542,4 +1542,8 @@
     <string name="delete_download_question">Yakin ingin menghapus file yang diunduh?</string>
     <string name="yes">Ya</string>
     <string name="no">Tidak</string>
+    <string name="theme_vibrant">Cerah</string>
+    <string name="app_color_primary">Warna utama</string>
+    <string name="app_color_secondary">Warna kedua</string>
+    <string name="app_color_default">Default</string>
 </resources>

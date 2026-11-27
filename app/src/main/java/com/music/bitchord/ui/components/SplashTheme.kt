@@ -33,7 +33,7 @@ object SplashTheme {
         val style = when (mode) {
             ThemeMode.SYSTEM -> Resources.ID_NULL
             ThemeMode.LIGHT -> R.style.Theme_BitChord_SplashLight
-            ThemeMode.DARK -> R.style.Theme_BitChord_SplashDark
+            ThemeMode.DARK, ThemeMode.VIBRANT -> R.style.Theme_BitChord_SplashDark
         }
         runCatching { activity.splashScreen.setSplashScreenTheme(style) }
     }
@@ -43,5 +43,5 @@ object SplashTheme {
 internal fun splashDarkFor(mode: ThemeMode, phoneDark: Boolean): Boolean = when (mode) {
     ThemeMode.SYSTEM -> phoneDark
     ThemeMode.LIGHT -> false
-    ThemeMode.DARK -> true
+    ThemeMode.DARK, ThemeMode.VIBRANT -> true
 }

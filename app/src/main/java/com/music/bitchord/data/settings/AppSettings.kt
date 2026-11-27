@@ -124,7 +124,13 @@ enum class DownloadQuality(
 }
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
+    SYSTEM("System"), LIGHT("Light"), DARK("Dark"),
+
+    /**
+     * Dark's light text, on a background of the playing song's accent
+     * (or the app's own colours), made darker: see `vibrantBackground`.
+     */
+    VIBRANT("Vibrant"),
 }
 
 /**

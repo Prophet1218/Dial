@@ -1543,4 +1543,8 @@
     <string name="delete_download_question">ダウンロードしたファイルを削除しますか？</string>
     <string name="yes">はい</string>
     <string name="no">いいえ</string>
+    <string name="theme_vibrant">ビビッド</string>
+    <string name="app_color_primary">メインカラー</string>
+    <string name="app_color_secondary">サブカラー</string>
+    <string name="app_color_default">デフォルト</string>
 </resources>

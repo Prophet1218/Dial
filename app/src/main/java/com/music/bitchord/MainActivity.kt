@@ -683,9 +683,20 @@ class MainActivity : AppCompatActivity() {
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
+                ThemeMode.DARK, ThemeMode.VIBRANT -> true
             }
-            BitChordTheme(darkTheme = darkTheme) {
+            // The Vibrant theme: the page is the accent, a little darker,
+            // and changes with it as one song gives way to the next.
+            val vibrantOn = theme == ThemeMode.VIBRANT
+            val vibrantTarget = com.music.bitchord.ui.theme.vibrantBackground(
+                com.music.bitchord.ui.theme.VibrantColors.accent ?: AmbientAppColor,
+            )
+            val vibrantFill by androidx.compose.animation.animateColorAsState(
+                targetValue = vibrantTarget,
+                animationSpec = tween(900),
+                label = "vibrantBackground",
+            )
+            BitChordTheme(darkTheme = darkTheme, vibrant = vibrantFill.takeIf { vibrantOn }) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
@@ -751,7 +762,11 @@ class MainActivity : AppCompatActivity() {
                 // longer exists and a page squeezed to a sliver to pay for it.
                 // A measured constraint cannot be stale — it is the very width
                 // the split is about to be laid out in.
-                BoxWithConstraints(Modifier.fillMaxSize()) {
+                // In the Vibrant theme the page's floor is drawn here: the
+                // window's own is black.
+                BoxWithConstraints(
+                    Modifier.fillMaxSize().then(if (vibrantOn) Modifier.background(windowBackground) else Modifier),
+                ) {
                     BitChordApp(
                         darkTheme = darkTheme,
                         windowWidth = maxWidth,
@@ -3710,17 +3725,34 @@ private fun BitChordApp(
     } else {
         null
     }
+    // The colours picked by hand in Settings, for when the app does not
+    // match the playing song (or nothing plays).
+    val pickedPrimary by CustomizationSettings.appColorPrimary.collectAsStateWithLifecycle()
+    val pickedSecondary by CustomizationSettings.appColorSecondary.collectAsStateWithLifecycle()
+    val appPrimary = pickedPrimary?.let { Color(it) } ?: AmbientAppColor
+    val vibrantTheme = AppSettings.themeMode.collectAsStateWithLifecycle().value == ThemeMode.VIBRANT
+    // The Vibrant theme's accent: the playing song's, or the app's colour.
+    val vibrantAccent = nowPlayingTint.takeIf { ambientFollowsArtwork && player.song != null } ?: appPrimary
+    androidx.compose.runtime.SideEffect { com.music.bitchord.ui.theme.VibrantColors.accent = vibrantAccent }
     val ambientPrimary = when {
         showSpotify -> AmbientSpotifyColor
         detail?.browseId == YT_MUSIC_LIBRARY_BROWSE_ID -> AmbientYouTubeColor
+        vibrantTheme -> vibrantAccent
         ambientSongTint != null -> ambientSongTint
-        else -> AmbientAppColor
+        else -> appPrimary
     }
-    val ambientSecondary = if (ambientPrimary == ambientSongTint && !ambientArtColors.isNullOrEmpty()) {
-        ambientArtColors[0]
-    } else {
-        ambientCompanion(ambientPrimary)
+    val ambientSecondary = when {
+        // The Vibrant theme: the accent again, a little brighter. A second
+        // colour picked by hand stands in when the app does not match the song.
+        vibrantTheme && ambientPrimary == vibrantAccent ->
+            pickedSecondary?.takeIf { vibrantAccent == appPrimary }?.let { Color(it) }
+                ?: com.music.bitchord.ui.theme.vibrantBrighter(vibrantAccent)
+        ambientPrimary == ambientSongTint && !ambientArtColors.isNullOrEmpty() -> ambientArtColors[0]
+        ambientPrimary == appPrimary && pickedSecondary != null -> Color(pickedSecondary!!)
+        else -> ambientCompanion(ambientPrimary)
     }
+    // A colour picked by hand is drawn as it was picked.
+    val ambientExact = ambientPrimary == appPrimary && pickedPrimary != null
     val reduceAnimationSetting by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val ambientBlobs = if (ambientOn) {
         // Held still under the open player, as Home's artwork is: each step
@@ -3729,6 +3761,7 @@ private fun BitChordApp(
             ambientPrimary,
             ambientSecondary,
             animate = !reduceAnimationSetting && !ambientStatic && !showNowPlaying && appForeground,
+            exact = ambientExact,
         )
     } else {
         null

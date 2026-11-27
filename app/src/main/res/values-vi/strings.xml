@@ -1479,4 +1479,8 @@
     <string name="delete_download_question">Bạn có chắc muốn xóa tệp đã tải xuống không?</string>
     <string name="yes">Có</string>
     <string name="no">Không</string>
+    <string name="theme_vibrant">Rực rỡ</string>
+    <string name="app_color_primary">Màu chính</string>
+    <string name="app_color_secondary">Màu phụ</string>
+    <string name="app_color_default">Mặc định</string>
 </resources>

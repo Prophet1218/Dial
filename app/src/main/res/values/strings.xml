@@ -1409,4 +1409,8 @@
     <string name="delete_download_question">Are you sure you want to delete the downloaded file?</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
+    <string name="theme_vibrant">Vibrant</string>
+    <string name="app_color_primary">Primary color</string>
+    <string name="app_color_secondary">Secondary color</string>
+    <string name="app_color_default">Default</string>
 </resources>

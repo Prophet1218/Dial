@@ -1570,4 +1570,8 @@
     <string name="delete_download_question">למחוק את הקובץ שהורד?</string>
     <string name="yes">כן</string>
     <string name="no">לא</string>
+    <string name="theme_vibrant">תוסס</string>
+    <string name="app_color_primary">צבע ראשי</string>
+    <string name="app_color_secondary">צבע משני</string>
+    <string name="app_color_default">ברירת מחדל</string>
 </resources>

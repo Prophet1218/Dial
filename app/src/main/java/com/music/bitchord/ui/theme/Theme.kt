@@ -13,6 +13,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
@@ -49,6 +51,53 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = Color(0xFF6E6E73),
     outline = Color(0xFFE5E5EA),
 )
+
+/**
+ * The Vibrant theme's colours: Dark's, on [background] in place of black,
+ * with the surfaces and the grey text lifted off it by the same steps.
+ */
+private fun vibrantColors(background: Color) = DarkColors.copy(
+    background = background,
+    surface = lerp(background, Color.White, 0.05f),
+    surfaceVariant = lerp(background, Color.White, 0.12f),
+    onSurfaceVariant = lerp(background, Color.White, 0.70f),
+    outline = lerp(background, Color.White, 0.18f),
+)
+
+/**
+ * The Vibrant theme's background for an [accent]: the accent's own hue, a
+ * little darker, so the page is plainly that colour and white text still
+ * reads on it. A grey accent gives a dark grey.
+ */
+fun vibrantBackground(accent: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(accent.toArgb(), hsv)
+    hsv[1] = if (hsv[1] < 0.08f) hsv[1] else hsv[1].coerceIn(0.45f, 0.88f)
+    hsv[2] = (hsv[2] * VIBRANT_DARKEN).coerceIn(VIBRANT_MIN_VALUE, VIBRANT_MAX_VALUE)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+/** The accent for the Vibrant theme's second colour: the same hue, a little brighter. */
+fun vibrantBrighter(accent: Color): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(accent.toArgb(), hsv)
+    hsv[1] = (hsv[1] * 0.82f)
+    hsv[2] = (hsv[2] * 1.18f + 0.08f).coerceAtMost(1f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
+
+private const val VIBRANT_DARKEN = 0.62f
+private const val VIBRANT_MIN_VALUE = 0.24f
+private const val VIBRANT_MAX_VALUE = 0.46f
+
+/**
+ * The accent the Vibrant theme's background is made from, told by the app
+ * once it knows the playing song's (or the colour picked in Settings): the
+ * theme is set up outside the place that knows it.
+ */
+object VibrantColors {
+    var accent by androidx.compose.runtime.mutableStateOf<Color?>(null)
+}
 
 /**
  * SF Pro Display, the face Apple Music itself is set in. Only the weights the
@@ -108,10 +157,16 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 @Composable
 fun BitChordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    /** The Vibrant theme's background (see [vibrantBackground]); null for Dark or Light. */
+    vibrant: Color? = null,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = when {
+            vibrant != null -> vibrantColors(vibrant)
+            darkTheme -> DarkColors
+            else -> LightColors
+        },
         typography = BitChordTypography,
         content = content,
     )

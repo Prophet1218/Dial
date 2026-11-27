@@ -1605,4 +1605,8 @@
     <string name="delete_download_question">Czy na pewno chcesz usunąć pobrany plik?</string>
     <string name="yes">Tak</string>
     <string name="no">Nie</string>
+    <string name="theme_vibrant">Żywy</string>
+    <string name="app_color_primary">Kolor główny</string>
+    <string name="app_color_secondary">Kolor dodatkowy</string>
+    <string name="app_color_default">Domyślny</string>
 </resources>

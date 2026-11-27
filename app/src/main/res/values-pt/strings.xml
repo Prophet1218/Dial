@@ -1570,4 +1570,8 @@
     <string name="delete_download_question">Tem certeza de que deseja excluir o arquivo baixado?</string>
     <string name="yes">Sim</string>
     <string name="no">Não</string>
+    <string name="theme_vibrant">Vibrante</string>
+    <string name="app_color_primary">Cor principal</string>
+    <string name="app_color_secondary">Cor secundária</string>
+    <string name="app_color_default">Padrão</string>
 </resources>

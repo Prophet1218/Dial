@@ -1565,4 +1565,8 @@
     <string name="delete_download_question">Möchtest du die heruntergeladene Datei wirklich löschen?</string>
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
+    <string name="theme_vibrant">Lebhaft</string>
+    <string name="app_color_primary">Primärfarbe</string>
+    <string name="app_color_secondary">Sekundärfarbe</string>
+    <string name="app_color_default">Standard</string>
 </resources>

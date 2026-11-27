@@ -1597,4 +1597,8 @@
     <string name="delete_download_question">Удалить скачанный файл?</string>
     <string name="yes">Да</string>
     <string name="no">Нет</string>
+    <string name="theme_vibrant">Яркая</string>
+    <string name="app_color_primary">Основной цвет</string>
+    <string name="app_color_secondary">Дополнительный цвет</string>
+    <string name="app_color_default">По умолчанию</string>
 </resources>

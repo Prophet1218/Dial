@@ -138,6 +138,14 @@ object CustomizationSettings {
     /** Whether those blobs take the playing song's artwork colour. */
     val ambientFollowsArtwork = MutableStateFlow(true)
 
+    /**
+     * The app's colours as the listener picked them, as ARGB, for when the
+     * app does not match the playing song: the background's first colour (and
+     * the Vibrant theme's), and its second. Null is the app's own.
+     */
+    val appColorPrimary = MutableStateFlow<Int?>(null)
+    val appColorSecondary = MutableStateFlow<Int?>(null)
+
     /** How see-through Liquid Glass surfaces are, 0 (opaque fill) to 1 (no fill at all). */
     val glassTransparency = MutableStateFlow(DEFAULT_GLASS_TRANSPARENCY)
 
@@ -316,6 +324,8 @@ object CustomizationSettings {
         ambientBackground.value = p.getBoolean(KEY_AMBIENT_BACKGROUND, true)
         ambientStatic.value = p.getBoolean(KEY_AMBIENT_STATIC, false)
         ambientFollowsArtwork.value = p.getBoolean(KEY_AMBIENT_FOLLOWS_ARTWORK, true)
+        appColorPrimary.value = if (p.contains(KEY_APP_COLOR_PRIMARY)) p.getInt(KEY_APP_COLOR_PRIMARY, 0) else null
+        appColorSecondary.value = if (p.contains(KEY_APP_COLOR_SECONDARY)) p.getInt(KEY_APP_COLOR_SECONDARY, 0) else null
         // The glass's defaults were redrawn (90% see-through, 4dp, 90%
         // saturation, black shaded 30% on dark, white unshaded on light). The
         // light theme's set was written out on first launch whether or not it
@@ -629,6 +639,14 @@ object CustomizationSettings {
         prefs?.edit()?.putBoolean(KEY_AMBIENT_STATIC, value)?.apply()
     }
 
+    /** Sets the app's first or second colour, or null for the app's own. */
+    fun setAppColor(primary: Boolean, argb: Int?) {
+        val flow = if (primary) appColorPrimary else appColorSecondary
+        val key = if (primary) KEY_APP_COLOR_PRIMARY else KEY_APP_COLOR_SECONDARY
+        flow.value = argb
+        prefs?.edit()?.apply { if (argb == null) remove(key) else putInt(key, argb) }?.apply()
+    }
+
     fun setAmbientFollowsArtwork(value: Boolean) {
         ambientFollowsArtwork.value = value
         prefs?.edit()?.putBoolean(KEY_AMBIENT_FOLLOWS_ARTWORK, value)?.apply()
@@ -868,6 +886,8 @@ object CustomizationSettings {
     private const val KEY_AMBIENT_STATIC = "custom_ambient_static"
     private const val KEY_LIBRARY_TAB_VIEWS = "custom_library_tab_views"
     private const val KEY_AMBIENT_FOLLOWS_ARTWORK = "custom_ambient_follows_artwork"
+    private const val KEY_APP_COLOR_PRIMARY = "custom_app_color_primary"
+    private const val KEY_APP_COLOR_SECONDARY = "custom_app_color_secondary"
     /** What a glass option's key ends in for the light theme's copy of it. */
     private const val LIGHT = "_light"
     private const val KEY_GLASS_TRANSPARENCY = "custom_glass_transparency"
