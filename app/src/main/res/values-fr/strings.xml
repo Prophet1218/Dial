@@ -1555,4 +1555,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Gratuit</string>
     <string name="youtube_premium_audio_needs_premium">Uniquement avec YouTube Music Premium</string>
+    <string name="home_sections">Sections de l’accueil</string>
+    <string name="home_sections_subtitle">Afficher ou masquer des parties de l’onglet Accueil. Les cadrans ont leurs propres boutons plus haut.</string>
+    <string name="home_section_categories">Puces de catégories</string>
+    <string name="home_section_recents">Récents</string>
+    <string name="home_section_top_picks">Meilleurs choix pour vous</string>
+    <string name="home_section_moods">Trouvez votre humeur</string>
+    <string name="home_section_feed">Recommandations YouTube Music</string>
 </resources>

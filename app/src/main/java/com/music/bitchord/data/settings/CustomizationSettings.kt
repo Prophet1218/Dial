@@ -69,6 +69,9 @@ object CustomizationSettings {
     /** Fill thumbnails that aren't square, trimming any bars baked into them, instead of fitting them. */
     val cropThumbnails = MutableStateFlow(true)
 
+    /** The parts of Home the listener has hidden in Settings › Layout. */
+    val hiddenHomeSections = MutableStateFlow<Set<HomeSection>>(emptySet())
+
     /**
      * A playlist still wearing YouTube Music's default 2x2 grid gets a moving
      * collage of its most recently added covers on its page instead.
@@ -290,6 +293,8 @@ object CustomizationSettings {
         keepNavBarExpanded.value = p.getBoolean(KEY_KEEP_NAV_EXPANDED, false)
         miniPlayerNextButton.value = p.getBoolean(KEY_MINI_PLAYER_NEXT, false)
         cropThumbnails.value = p.getBoolean(KEY_CROP_THUMBNAILS, true)
+        hiddenHomeSections.value = p.getStringSet(KEY_HIDDEN_HOME_SECTIONS, emptySet()).orEmpty()
+            .mapNotNullTo(HashSet()) { key -> HomeSection.entries.firstOrNull { it.key == key } }
         generatePlaylistImages.value = p.getBoolean(KEY_GENERATE_PLAYLIST_IMAGES, true)
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
@@ -582,6 +587,13 @@ object CustomizationSettings {
     fun setGeneratePlaylistImages(value: Boolean) {
         generatePlaylistImages.value = value
         prefs?.edit()?.putBoolean(KEY_GENERATE_PLAYLIST_IMAGES, value)?.apply()
+    }
+
+    /** Shows or hides one part of Home. */
+    fun setHomeSectionShown(section: HomeSection, shown: Boolean) {
+        val next = if (shown) hiddenHomeSections.value - section else hiddenHomeSections.value + section
+        hiddenHomeSections.value = next
+        prefs?.edit()?.putStringSet(KEY_HIDDEN_HOME_SECTIONS, next.mapTo(HashSet()) { it.key })?.apply()
     }
 
     fun setCropThumbnails(value: Boolean) {
@@ -890,6 +902,7 @@ object CustomizationSettings {
     private const val KEY_LAST_SPEED_DIAL = "custom_last_speed_dial"
     private const val KEY_MINI_PLAYER_NEXT = "custom_mini_player_next"
     private const val KEY_CROP_THUMBNAILS = "custom_crop_thumbnails"
+    private const val KEY_HIDDEN_HOME_SECTIONS = "custom_hidden_home_sections"
     private const val KEY_GENERATE_PLAYLIST_IMAGES = "custom_generate_playlist_images"
     private const val KEY_PLAYLIST_BACKDROPS_OFF = "custom_playlist_backdrops_off"
     private const val KEY_LAST_PODCAST_DIAL = "custom_last_podcast_dial"
@@ -935,3 +948,17 @@ object LastPlayed {
 
 /** The player's seek bar styles, offered in Settings with a preview of each. */
 enum class ProgressBarStyle { GLOW, WAVE, PLAIN }
+
+/**
+ * The parts of Home that can be hidden in Settings › Layout. The dials have
+ * switches of their own. [key] is what is saved.
+ */
+enum class HomeSection(val key: String) {
+    /** The category chips beside the mark: Podcasts, Energize, Workout and the rest. */
+    CATEGORIES("categories"),
+    RECENTS("recents"),
+    TOP_PICKS("top_picks"),
+    MOODS("moods"),
+    /** YouTube Music's own shelves: Fresh finds, Mixed for you and the rest. */
+    FEED("feed"),
+}

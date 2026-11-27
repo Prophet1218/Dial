@@ -1531,4 +1531,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Gratis</string>
     <string name="youtube_premium_audio_needs_premium">Hanya untuk YouTube Music Premium</string>
+    <string name="home_sections">Bagian Beranda</string>
+    <string name="home_sections_subtitle">Tampilkan atau sembunyikan bagian tab Beranda. Dial punya tombolnya sendiri di atas.</string>
+    <string name="home_section_categories">Chip kategori</string>
+    <string name="home_section_recents">Terbaru</string>
+    <string name="home_section_top_picks">Pilihan Teratas untuk Anda</string>
+    <string name="home_section_moods">Temukan Suasana Hati Anda</string>
+    <string name="home_section_feed">Rekomendasi YouTube Music</string>
 </resources>

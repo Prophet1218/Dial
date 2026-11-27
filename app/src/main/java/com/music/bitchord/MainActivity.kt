@@ -1273,6 +1273,14 @@ private fun BitChordApp(
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
     val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
     val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
+    val hiddenHomeSections by CustomizationSettings.hiddenHomeSections.collectAsStateWithLifecycle()
+    // The category chips hidden while one is picked: back to the whole of Home,
+    // or there would be no way back to it.
+    LaunchedEffect(hiddenHomeSections, homeFeed.filtered) {
+        if (com.music.bitchord.data.settings.HomeSection.CATEGORIES in hiddenHomeSections && homeFeed.filtered) {
+            HomeCategory.clear()
+        }
+    }
     // The Top Picks artwork loops forever; nobody sees it with the app in the
     // background or Now Playing pulled up over Home.
     val appForeground = com.music.bitchord.ui.rememberIsForeground()
@@ -4263,8 +4271,8 @@ private fun BitChordApp(
                             // Remembered: with a custom cover set, this is a new
                             // list each time it is asked for, and Home redrew with
                             // every state the app above it read.
-                            state = remember(arrangedHomeState, customCovers) {
-                                arrangedHomeState.withCustomCovers(customCovers)
+                            state = remember(arrangedHomeState, customCovers, hiddenHomeSections) {
+                                arrangedHomeState.withCustomCovers(customCovers).withoutHiddenSections(hiddenHomeSections)
                             },
                             // Filtered to a category, the dial holds no pins.
                             speedDialPinned = if (homeFeed.filtered) emptySet() else speedDialPinnedIds,
@@ -4338,6 +4346,24 @@ private fun BitChordApp(
                             },
                             onItemLongPress = onShelfLongPress,
                             onDialItemLongPress = onDialLongPress,
+                            // For You's playlists as YouTube Music draws them:
+                            // a card with the first songs, which play from here.
+                            playlistPreviews = if (homeFeed.filtered) {
+                                null
+                            } else {
+                                remember {
+                                    com.music.bitchord.ui.screens.PlaylistPreviewActions(
+                                        onSongClick = { item, songs, index ->
+                                            playFrom(
+                                                songs,
+                                                index,
+                                                QueueSource(item.title, PlaybackSourceType.BROWSE, item.browseId),
+                                            )
+                                        },
+                                        onSongMenu = { song -> openSongMenu(song) },
+                                    )
+                                }
+                            },
                             onRetry = if (homeFeed.filtered) HomeCategory::reload else viewModel::loadHome,
                             refreshing = MainViewModel.Feed.HOME in refreshing,
                             onRefresh = {
@@ -4346,7 +4372,12 @@ private fun BitChordApp(
                             },
                             pullState = homePull,
                             contentPadding = listPadding,
-                            onLoadMore = if (homeFeed.filtered) HomeCategory::loadMore else viewModel::loadMoreHome,
+                            onLoadMore = when {
+                                // No more of YouTube Music's shelves to ask for when they are hidden.
+                                com.music.bitchord.data.settings.HomeSection.FEED in hiddenHomeSections -> null
+                                homeFeed.filtered -> HomeCategory::loadMore
+                                else -> viewModel::loadMoreHome
+                            },
                             onSectionsRevealed = viewModel::revealHomeSections,
                             loadingMore = if (homeFeed.filtered) HomeCategory.loadingMore else homeLoadingMore,
                             // The saved dial needs no placeholder while Recently played loads.
@@ -4355,17 +4386,33 @@ private fun BitChordApp(
                             topPicksLoading = topPicksLoading,
                             listenerName = account?.name,
                             // Top Picks and Find Your Mood are the whole of Home's, not a category's.
-                            onTopPickClick = if (homeFeed.filtered) null else openTopPick,
-                            onMoodClick = if (homeFeed.filtered) {
+                            // Not drawn at all with no way to act on them: so
+                            // hidden in Settings › Layout too.
+                            onTopPickClick = if (homeFeed.filtered ||
+                                com.music.bitchord.data.settings.HomeSection.TOP_PICKS in hiddenHomeSections
+                            ) {
+                                null
+                            } else {
+                                openTopPick
+                            },
+                            onMoodClick = if (homeFeed.filtered ||
+                                com.music.bitchord.data.settings.HomeSection.MOODS in hiddenHomeSections
+                            ) {
                                 null
                             } else {
                                 { mood, label -> openTopPick(TopPicks.moodStation(mood), label) }
                             },
-                            // The category chips, beside the mark.
-                            logoRowContent = HomeCategoryRow,
+                            // The category chips, beside the mark ...
+                            logoRowContent = HomeCategoryRow.takeUnless {
+                                com.music.bitchord.data.settings.HomeSection.CATEGORIES in hiddenHomeSections
+                            },
                             // ... and held under the top bar in the feed: the
                             // feed rests below them.
-                            feedHeldRoomPx = HomeCategoryHeldRoom,
+                            feedHeldRoomPx = if (com.music.bitchord.data.settings.HomeSection.CATEGORIES in hiddenHomeSections) {
+                                { 0 }
+                            } else {
+                                HomeCategoryHeldRoom
+                            },
                             artworkMotion = artworkMotion && shown,
                             onTopPickLongPress = { pick ->
                                 pick.browseId?.let { browseId ->
@@ -9655,3 +9702,29 @@ private fun SettingsPredictiveBack(
         }
     }
 }
+
+/**
+ * Home without the parts hidden in Settings › Layout: Recents, and YouTube
+ * Music's own shelves. The dials stay; they have switches of their own.
+ */
+private fun UiState<List<HomeShelf>>.withoutHiddenSections(
+    hidden: Set<com.music.bitchord.data.settings.HomeSection>,
+): UiState<List<HomeShelf>> {
+    if (this !is UiState.Success || hidden.isEmpty()) return this
+    val dials = setOf(CustomizationSettings.SPEED_DIAL_TITLE, ARTIST_DIAL_SHELF_TITLE)
+    val recents = com.music.bitchord.data.settings.HomeSection.RECENTS in hidden
+    val feed = com.music.bitchord.data.settings.HomeSection.FEED in hidden
+    return UiState.Success(
+        data.filter { shelf ->
+            val isRecents = shelf.title.equals(HOME_RECENTS_TITLE, ignoreCase = true)
+            when {
+                shelf.title in dials -> true
+                isRecents -> !recents
+                else -> !feed
+            }
+        },
+    )
+}
+
+/** The title Home's Recents shelf is built under. */
+private const val HOME_RECENTS_TITLE = "Recents"

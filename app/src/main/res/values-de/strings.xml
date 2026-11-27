@@ -1554,4 +1554,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Kostenlos</string>
     <string name="youtube_premium_audio_needs_premium">Nur mit YouTube Music Premium</string>
+    <string name="home_sections">Bereiche der Startseite</string>
+    <string name="home_sections_subtitle">Teile der Startseite ein- oder ausblenden. Die Dials haben oben eigene Schalter.</string>
+    <string name="home_section_categories">Kategorie-Chips</string>
+    <string name="home_section_recents">Zuletzt</string>
+    <string name="home_section_top_picks">Top-Tipps für dich</string>
+    <string name="home_section_moods">Finde deine Stimmung</string>
+    <string name="home_section_feed">Empfehlungen von YouTube Music</string>
 </resources>

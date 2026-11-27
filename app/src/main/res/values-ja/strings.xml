@@ -1532,4 +1532,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">無料</string>
     <string name="youtube_premium_audio_needs_premium">YouTube Music Premium専用</string>
+    <string name="home_sections">ホームのセクション</string>
+    <string name="home_sections_subtitle">ホームタブの各部分を表示または非表示にします。ダイヤルには上に専用のスイッチがあります。</string>
+    <string name="home_section_categories">カテゴリチップ</string>
+    <string name="home_section_recents">最近</string>
+    <string name="home_section_top_picks">あなたへのおすすめ</string>
+    <string name="home_section_moods">気分で探す</string>
+    <string name="home_section_feed">YouTube Music のおすすめ</string>
 </resources>

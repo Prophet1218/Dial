@@ -1319,4 +1319,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">무료</string>
     <string name="youtube_premium_audio_needs_premium">YouTube Music Premium 전용</string>
+    <string name="home_sections">홈 섹션</string>
+    <string name="home_sections_subtitle">홈 탭의 일부를 표시하거나 숨깁니다. 다이얼은 위에 자체 스위치가 있습니다.</string>
+    <string name="home_section_categories">카테고리 칩</string>
+    <string name="home_section_recents">최근 항목</string>
+    <string name="home_section_top_picks">추천 픽</string>
+    <string name="home_section_moods">기분별 찾기</string>
+    <string name="home_section_feed">YouTube Music 추천</string>
 </resources>

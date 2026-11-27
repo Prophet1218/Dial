@@ -1559,4 +1559,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">חינם</string>
     <string name="youtube_premium_audio_needs_premium">רק עם YouTube Music Premium</string>
+    <string name="home_sections">מקטעי דף הבית</string>
+    <string name="home_sections_subtitle">הצגה או הסתרה של חלקים בכרטיסיית הבית. לחוגות יש מתגים משלהן למעלה.</string>
+    <string name="home_section_categories">שבבי קטגוריות</string>
+    <string name="home_section_recents">אחרונים</string>
+    <string name="home_section_top_picks">הבחירות המובילות בשבילך</string>
+    <string name="home_section_moods">מצא את מצב הרוח שלך</string>
+    <string name="home_section_feed">המלצות של YouTube Music</string>
 </resources>

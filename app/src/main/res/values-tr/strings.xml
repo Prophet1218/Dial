@@ -1511,4 +1511,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Ücretsiz</string>
     <string name="youtube_premium_audio_needs_premium">Yalnızca YouTube Music Premium ile</string>
+    <string name="home_sections">Ana sayfa bölümleri</string>
+    <string name="home_sections_subtitle">Ana sayfa sekmesinin bölümlerini göster veya gizle. Kadranların yukarıda kendi anahtarları var.</string>
+    <string name="home_section_categories">Kategori çipleri</string>
+    <string name="home_section_recents">Son çalınanlar</string>
+    <string name="home_section_top_picks">Sana özel en iyiler</string>
+    <string name="home_section_moods">Ruh halini bul</string>
+    <string name="home_section_feed">YouTube Music önerileri</string>
 </resources>

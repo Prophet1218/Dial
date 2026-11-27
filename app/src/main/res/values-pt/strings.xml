@@ -1559,4 +1559,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Gratuito</string>
     <string name="youtube_premium_audio_needs_premium">Só com YouTube Music Premium</string>
+    <string name="home_sections">Seções do Início</string>
+    <string name="home_sections_subtitle">Mostre ou oculte partes da aba Início. Os discadores têm seus próprios botões acima.</string>
+    <string name="home_section_categories">Chips de categorias</string>
+    <string name="home_section_recents">Recentes</string>
+    <string name="home_section_top_picks">Escolhas para você</string>
+    <string name="home_section_moods">Encontre seu clima</string>
+    <string name="home_section_feed">Recomendações do YouTube Music</string>
 </resources>

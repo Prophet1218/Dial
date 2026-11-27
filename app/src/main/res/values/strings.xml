@@ -1398,4 +1398,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Free</string>
     <string name="youtube_premium_audio_needs_premium">Only for YouTube Music Premium</string>
+    <string name="home_sections">Home sections</string>
+    <string name="home_sections_subtitle">Show or hide parts of the Home tab. The dials have their own switches above.</string>
+    <string name="home_section_categories">Category chips</string>
+    <string name="home_section_recents">Recents</string>
+    <string name="home_section_top_picks">Top Picks for You</string>
+    <string name="home_section_moods">Find Your Mood</string>
+    <string name="home_section_feed">YouTube Music recommendations</string>
 </resources>

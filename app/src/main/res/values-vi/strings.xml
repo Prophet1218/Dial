@@ -1468,4 +1468,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Miễn phí</string>
     <string name="youtube_premium_audio_needs_premium">Chỉ dành cho YouTube Music Premium</string>
+    <string name="home_sections">Các phần của Trang chủ</string>
+    <string name="home_sections_subtitle">Hiện hoặc ẩn các phần của thẻ Trang chủ. Các vòng quay có công tắc riêng ở trên.</string>
+    <string name="home_section_categories">Thẻ danh mục</string>
+    <string name="home_section_recents">Gần đây</string>
+    <string name="home_section_top_picks">Lựa chọn hàng đầu cho bạn</string>
+    <string name="home_section_moods">Tìm tâm trạng của bạn</string>
+    <string name="home_section_feed">Đề xuất của YouTube Music</string>
 </resources>

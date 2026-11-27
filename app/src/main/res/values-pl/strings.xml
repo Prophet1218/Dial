@@ -1594,4 +1594,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Darmowy</string>
     <string name="youtube_premium_audio_needs_premium">Tylko z YouTube Music Premium</string>
+    <string name="home_sections">Sekcje strony głównej</string>
+    <string name="home_sections_subtitle">Pokaż lub ukryj części karty Główna. Tarcze mają własne przełączniki powyżej.</string>
+    <string name="home_section_categories">Kafelki kategorii</string>
+    <string name="home_section_recents">Ostatnie</string>
+    <string name="home_section_top_picks">Najlepsze dla Ciebie</string>
+    <string name="home_section_moods">Znajdź swój nastrój</string>
+    <string name="home_section_feed">Rekomendacje YouTube Music</string>
 </resources>

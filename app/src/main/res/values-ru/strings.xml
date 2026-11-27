@@ -1586,4 +1586,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Бесплатный</string>
     <string name="youtube_premium_audio_needs_premium">Только с YouTube Music Premium</string>
+    <string name="home_sections">Разделы главной</string>
+    <string name="home_sections_subtitle">Показать или скрыть части вкладки «Главная». У дисков есть свои переключатели выше.</string>
+    <string name="home_section_categories">Чипы категорий</string>
+    <string name="home_section_recents">Недавние</string>
+    <string name="home_section_top_picks">Лучшее для вас</string>
+    <string name="home_section_moods">Найдите настроение</string>
+    <string name="home_section_feed">Рекомендации YouTube Music</string>
 </resources>

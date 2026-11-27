@@ -1774,6 +1774,38 @@ fun SettingsScreen(
                     )
                 }
             }
+            val homeSectionsTitle = stringResource(R.string.home_sections)
+            val homeSectionTitles = listOf(
+                com.music.bitchord.data.settings.HomeSection.CATEGORIES to stringResource(R.string.home_section_categories),
+                com.music.bitchord.data.settings.HomeSection.RECENTS to stringResource(R.string.home_section_recents),
+                com.music.bitchord.data.settings.HomeSection.TOP_PICKS to stringResource(R.string.home_section_top_picks),
+                com.music.bitchord.data.settings.HomeSection.MOODS to stringResource(R.string.home_section_moods),
+                com.music.bitchord.data.settings.HomeSection.FEED to stringResource(R.string.home_section_feed),
+            )
+            row(
+                homeSectionsTitle, "home", "sections", "show", "hide", "top picks", "mood", "recents", "chips",
+                "categories", "recommendations", *homeSectionTitles.map { it.second }.toTypedArray(),
+            ) {
+                val hiddenSections by CustomizationSettings.hiddenHomeSections.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.Home,
+                    title = homeSectionsTitle,
+                    subtitle = stringResource(R.string.home_sections_subtitle),
+                )
+                homeSectionTitles.forEach { (section, label) ->
+                    val shown = section !in hiddenSections
+                    SettingsRow(
+                        title = label,
+                        trailing = {
+                            IosSwitch(
+                                checked = shown,
+                                onCheckedChange = { CustomizationSettings.setHomeSectionShown(section, it) },
+                            )
+                        },
+                        onClick = { CustomizationSettings.setHomeSectionShown(section, !shown) },
+                    )
+                }
+            }
             val cropThumbnailsTitle = stringResource(R.string.crop_thumbnails)
             row(cropThumbnailsTitle, "artwork", "thumbnail", "letterbox", "bars", "fill", "crop") {
                 SettingsRow(

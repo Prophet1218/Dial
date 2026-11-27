@@ -1493,4 +1493,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Gratuito</string>
     <string name="youtube_premium_audio_needs_premium">Solo con YouTube Music Premium</string>
+    <string name="home_sections">Sezioni della Home</string>
+    <string name="home_sections_subtitle">Mostra o nascondi parti della scheda Home. I dial hanno i propri interruttori più in alto.</string>
+    <string name="home_section_categories">Chip delle categorie</string>
+    <string name="home_section_recents">Recenti</string>
+    <string name="home_section_top_picks">I migliori per te</string>
+    <string name="home_section_moods">Trova il tuo mood</string>
+    <string name="home_section_feed">Consigli di YouTube Music</string>
 </resources>

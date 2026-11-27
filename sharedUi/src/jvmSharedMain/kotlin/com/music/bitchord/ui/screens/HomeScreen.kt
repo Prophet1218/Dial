@@ -247,10 +247,17 @@ fun HomeScreen(
      * settles.
      */
     feedHeldRoomPx: () -> Int = { 0 },
+    /**
+     * For You: each shelf of playlists drawn as wide cards with the
+     * playlist's first songs, as YouTube Music has them — see
+     * [PlaylistPreviewShelf]. Null keeps them ordinary cards.
+     */
+    playlistPreviews: PlaylistPreviewActions? = null,
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     var showAllMoods by remember { mutableStateOf(false) }
 
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlaylistPreviews provides playlistPreviews) {
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -557,6 +564,7 @@ fun HomeScreen(
             }
         }
     }
+    }
 }
 
 /**
@@ -724,6 +732,16 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                         isPlaying = isPlaying,
                         viewType = recentsViewType,
                         onViewTypeToggle = onRecentsViewTypeToggle,
+                    )
+                } else if (LocalPlaylistPreviews.current != null && shelf.isPlaylistShelf()) {
+                    // For You's playlists, as YouTube Music draws them.
+                    PlaylistPreviewShelf(
+                        shelf = shelf,
+                        actions = LocalPlaylistPreviews.current!!,
+                        onItemClick = openItem,
+                        onItemLongPress = onItemLongPress,
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
                     )
                 } else if (index == 0 && firstIsHero) {
                     HeroShelf(

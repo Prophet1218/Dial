@@ -1554,4 +1554,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">मुफ़्त</string>
     <string name="youtube_premium_audio_needs_premium">केवल YouTube Music Premium के साथ</string>
+    <string name="home_sections">होम के सेक्शन</string>
+    <string name="home_sections_subtitle">होम टैब के हिस्से दिखाएँ या छिपाएँ। डायल के अपने स्विच ऊपर हैं।</string>
+    <string name="home_section_categories">श्रेणी चिप्स</string>
+    <string name="home_section_recents">हाल ही के</string>
+    <string name="home_section_top_picks">आपके लिए टॉप पिक्स</string>
+    <string name="home_section_moods">अपना मूड चुनें</string>
+    <string name="home_section_feed">YouTube Music के सुझाव</string>
 </resources>

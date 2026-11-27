@@ -1537,4 +1537,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">ฟรี</string>
     <string name="youtube_premium_audio_needs_premium">สำหรับ YouTube Music Premium เท่านั้น</string>
+    <string name="home_sections">ส่วนของหน้าแรก</string>
+    <string name="home_sections_subtitle">แสดงหรือซ่อนส่วนต่างๆ ของแท็บหน้าแรก แป้นหมุนมีสวิตช์ของตัวเองด้านบน</string>
+    <string name="home_section_categories">ชิปหมวดหมู่</string>
+    <string name="home_section_recents">ล่าสุด</string>
+    <string name="home_section_top_picks">เลือกมาเพื่อคุณ</string>
+    <string name="home_section_moods">ค้นหาอารมณ์ของคุณ</string>
+    <string name="home_section_feed">คำแนะนำจาก YouTube Music</string>
 </resources>

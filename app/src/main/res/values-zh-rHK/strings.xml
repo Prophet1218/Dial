@@ -1533,4 +1533,11 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">免費</string>
     <string name="youtube_premium_audio_needs_premium">只限 YouTube Music Premium</string>
+    <string name="home_sections">首頁區塊</string>
+    <string name="home_sections_subtitle">顯示或隱藏首頁分頁的部分內容。轉盤在上方有自己的開關。</string>
+    <string name="home_section_categories">類別標籤</string>
+    <string name="home_section_recents">最近</string>
+    <string name="home_section_top_picks">為你精選</string>
+    <string name="home_section_moods">尋找你的心情</string>
+    <string name="home_section_feed">YouTube Music 推薦</string>
 </resources>
