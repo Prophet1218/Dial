@@ -68,6 +68,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Person
@@ -689,39 +690,18 @@ internal fun PlayerActionRow(
             // as the queue opens and closes; only the glyphs inside it trade
             // places, the old set fading out before the new one fades in.
             Pill(glass = LocalPlayerGlass.current) {
-                AnimatedContent(
-                    targetState = queueOpen,
-                    transitionSpec = {
-                        (fadeIn(tween(160, delayMillis = 100)) togetherWith fadeOut(tween(110)))
-                            // The capsule's own animateContentSize carries any
-                            // width change (the two-up output capsule), so the
-                            // swap itself takes its new size at once rather
-                            // than animating it a second time.
-                            .using(SizeTransform(clip = false) { _, _ -> snap() })
-                    },
-                    label = "playerBottomPillGlyphs",
-                ) { showQueueModes ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (showQueueModes) {
-                            QueueModeSegments(
-                                repeatMode = repeatMode,
-                                shuffleEnabled = shuffleEnabled,
-                                autoplayEnabled = autoplayEnabled,
-                                onCycleRepeat = onCycleRepeat,
-                                onToggleShuffle = onToggleShuffle,
-                                onToggleAutoplay = onToggleAutoplay,
-                            )
-                        } else {
-                            OutputPartySegments(
-                                onOutput = onOpenOutput,
-                                shuffleEnabled = shuffleEnabled,
-                                onToggleShuffle = onToggleShuffle,
-                                onParty = onListenTogether,
-                                onOpenMembers = onOpenListenTogetherMembers,
-                            )
-                        }
-                    }
-                }
+                BottomPillSegments(
+                    queueOpen = queueOpen,
+                    repeatMode = repeatMode,
+                    shuffleEnabled = shuffleEnabled,
+                    autoplayEnabled = autoplayEnabled,
+                    onCycleRepeat = onCycleRepeat,
+                    onToggleShuffle = onToggleShuffle,
+                    onToggleAutoplay = onToggleAutoplay,
+                    onOutput = onOpenOutput,
+                    onParty = onListenTogether,
+                    onOpenMembers = onOpenListenTogetherMembers,
+                )
             }
             BottomGlyph(
                 icon = BitChordIcons.Queue,
@@ -1059,6 +1039,131 @@ private fun QueueModeSegments(
 }
 
 /**
+ * The bottom capsule's three slots, in both of its states: the output, shuffle
+ * and Listen Together normally (Automix in Listen Together's place where that
+ * button is turned off), and repeat, shuffle and AutoPlay while the queue is
+ * up. Shuffle is in both and stays where it is; each other slot crossfades
+ * into what replaces it, and the capsule keeps its width throughout.
+ */
+@Composable
+private fun BottomPillSegments(
+    queueOpen: Boolean,
+    repeatMode: Int,
+    shuffleEnabled: Boolean,
+    autoplayEnabled: Boolean,
+    onCycleRepeat: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onToggleAutoplay: () -> Unit,
+    onOutput: () -> Unit,
+    onParty: () -> Unit,
+    onOpenMembers: () -> Unit,
+) {
+    val badge = rememberPartyBadge()
+    val partyShown by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
+    // Listen Together's button is hidden only outside a party: once in one,
+    // it is the way to who's in it.
+    val showParty = partyShown || badge.inParty
+    val automix by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    var iconMenuOpen by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Crossfade(targetState = queueOpen, animationSpec = tween(PILL_SWAP_MS), label = "pillFirst") { queue ->
+            if (queue) {
+                PillSegment(
+                    icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
+                    label = if (repeatMode == RepeatModes.ONE) "1" else null,
+                    contentDescription = when (repeatMode) {
+                        RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                        RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                        else -> stringResource(Res.string.repeat_off)
+                    },
+                    onClick = onCycleRepeat,
+                    highlighted = repeatMode != RepeatModes.OFF,
+                    haptic = when (repeatMode) {
+                        RepeatModes.OFF -> Haptic.ToggleOn
+                        RepeatModes.ONE -> Haptic.ToggleOff
+                        else -> Haptic.Select
+                    },
+                    width = PILL_SEGMENT_WIDTH_TRIPLE,
+                )
+            } else {
+                Box {
+                    PillSegment(
+                        icon = rememberAudioOutputIcon(),
+                        iconSize = PILL_HEADPHONES_SIZE,
+                        contentDescription = stringResource(Res.string.audio_output),
+                        onClick = onOutput,
+                        width = PILL_SEGMENT_WIDTH_TRIPLE,
+                        onLongClick = { iconMenuOpen = true },
+                    )
+                    OutputIconMenu(expanded = iconMenuOpen, onDismiss = { iconMenuOpen = false })
+                }
+            }
+        }
+        PillDivider()
+        PillSegment(
+            icon = BitChordIcons.Shuffle,
+            contentDescription = stringResource(
+                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+            ),
+            onClick = onToggleShuffle,
+            highlighted = shuffleEnabled,
+            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            width = PILL_SEGMENT_WIDTH_TRIPLE,
+        )
+        PillDivider()
+        val third = when {
+            queueOpen -> PillThird.AUTOPLAY
+            showParty -> PillThird.PARTY
+            else -> PillThird.AUTOMIX
+        }
+        Crossfade(targetState = third, animationSpec = tween(PILL_SWAP_MS), label = "pillThird") { slot ->
+            when (slot) {
+                PillThird.AUTOPLAY -> PillSegment(
+                    icon = BitChordIcons.Infinity,
+                    contentDescription = stringResource(
+                        if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                    ),
+                    onClick = onToggleAutoplay,
+                    highlighted = autoplayEnabled,
+                    haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                    tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+                    width = PILL_SEGMENT_WIDTH_TRIPLE,
+                )
+                PillThird.PARTY -> PillSegment(
+                    icon = Icons.Rounded.Person,
+                    iconSize = PILL_PARTY_SIZE,
+                    contentDescription = if (badge.inParty) {
+                        stringResource(Res.string.listen_together_open_count, badge.members)
+                    } else {
+                        stringResource(Res.string.listen_together_open)
+                    },
+                    onClick = if (badge.inParty) onOpenMembers else onParty,
+                    highlighted = badge.inParty,
+                    trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
+                    width = PILL_SEGMENT_WIDTH_TRIPLE,
+                )
+                // Listen Together's button turned off: Automix in its place.
+                PillThird.AUTOMIX -> PillSegment(
+                    icon = Icons.Rounded.AutoAwesome,
+                    contentDescription = stringResource(Res.string.automix_toggle),
+                    onClick = { PlayerSettings.setSmartFadeEnabled(!automix) },
+                    highlighted = automix,
+                    haptic = if (automix) Haptic.ToggleOff else Haptic.ToggleOn,
+                    width = PILL_SEGMENT_WIDTH_TRIPLE,
+                )
+            }
+        }
+    }
+}
+
+/** What the bottom capsule's third slot holds: see [BottomPillSegments]. */
+private enum class PillThird { AUTOPLAY, PARTY, AUTOMIX }
+
+/** How long a slot of the bottom capsule takes to fade into its replacement. */
+private const val PILL_SWAP_MS = 240
+
+/**
  * The two ends of "where is this playing": the output capsule.
  *
  * Both halves answer the same question and so belong to one control rather than
@@ -1231,7 +1336,13 @@ private fun PillSegment(
         modifier = Modifier
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
-            .background(if (highlighted) PlayerInk.copy(alpha = 0.14f) else Color.Transparent)
+            .background(
+                androidx.compose.animation.animateColorAsState(
+                    targetValue = if (highlighted) PlayerInk.copy(alpha = 0.14f) else PlayerInk.copy(alpha = 0f),
+                    animationSpec = tween(180),
+                    label = "pillSegmentHighlight",
+                ).value,
+            )
             // Inside the capsule's clip, so it glows within its own segment.
             .pressPulse(interaction, color = PlayerInk)
             .combinedClickable(

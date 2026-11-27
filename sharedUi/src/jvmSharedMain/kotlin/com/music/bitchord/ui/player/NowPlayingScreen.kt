@@ -3538,7 +3538,7 @@ fun NowPlayingScreen(
                         autoplayStyles = appleQueueStyles?.let { styles ->
                             { heading ->
                                 LaunchedEffect(styles.songId) { styles.onShown() }
-                                YtAutoplayHeadingOrChips(styles, heading)
+                                YtAutoplayHeadingOrChips(styles, heading, bleed = false)
                             }
                         },
                         modifier = Modifier.fillMaxSize().panelBackSwipe(panelBack.progress),
@@ -6019,7 +6019,7 @@ fun NowPlayingScreen(
                             autoplayStyles = appleQueueStyles?.let { styles ->
                                 { heading ->
                                     LaunchedEffect(styles.songId) { styles.onShown() }
-                                    YtAutoplayHeadingOrChips(styles, heading)
+                                    YtAutoplayHeadingOrChips(styles, heading, bleed = false)
                                 }
                             },
                             collapsePlayerOnScroll = true,

@@ -3131,7 +3131,17 @@ private fun YtSheetHeader(
  * grown in rather than put in its place at once.
  */
 @Composable
-internal fun YtAutoplayHeadingOrChips(styles: PlayerAutoplayStyles, heading: @Composable () -> Unit) {
+internal fun YtAutoplayHeadingOrChips(
+    styles: PlayerAutoplayStyles,
+    heading: @Composable () -> Unit,
+    /**
+     * Out to the edges of the screen, past the list's margins. The Apple
+     * Music layout keeps the row inside them: its queue is drawn in a layer
+     * the size of the list while it opens and on a back swipe, which cut off
+     * the row's part past the margin and let it pop back in at the end.
+     */
+    bleed: Boolean = true,
+) {
     androidx.compose.animation.AnimatedContent(
         targetState = styles.chips.isNotEmpty(),
         transitionSpec = {
@@ -3141,7 +3151,7 @@ internal fun YtAutoplayHeadingOrChips(styles: PlayerAutoplayStyles, heading: @Co
         },
         label = "ytAutoplayChips",
     ) { chips ->
-        if (chips) YtAutoplayStyleChips(styles) else heading()
+        if (chips) YtAutoplayStyleChips(styles, bleed) else heading()
     }
 }
 
@@ -3150,13 +3160,13 @@ internal fun YtAutoplayHeadingOrChips(styles: PlayerAutoplayStyles, heading: @Co
  * more songs. The row scrolls sideways, edge to edge of the sheet.
  */
 @Composable
-private fun YtAutoplayStyleChips(styles: PlayerAutoplayStyles) {
+private fun YtAutoplayStyleChips(styles: PlayerAutoplayStyles, bleed: Boolean = true) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .bleedHorizontally(PLAYER_GUTTER)
+            .then(if (bleed) Modifier.bleedHorizontally(PLAYER_GUTTER) else Modifier)
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = PLAYER_GUTTER, vertical = 12.dp),
+            .padding(horizontal = if (bleed) PLAYER_GUTTER else 0.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

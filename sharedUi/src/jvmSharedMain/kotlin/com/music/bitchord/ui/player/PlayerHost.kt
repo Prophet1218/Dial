@@ -312,6 +312,9 @@ interface PlayerSettingsSource {
     fun setLastPlayerScreen(value: LastPlayerScreen)
     /** Gives the output under [key] its own icon; null hands it back to the automatic one. */
     fun setOutputIcon(key: String, icon: String?) = Unit
+
+    /** Turns Automix on or off, from the player's bottom capsule. */
+    fun setSmartFadeEnabled(value: Boolean) = Unit
     fun setLyricsOffsetMs(value: Int)
     /** Saves a provider priority reordered from the player's provider drawer. */
     fun setLyricsSourceOrder(value: List<LyricsSource>) = Unit
