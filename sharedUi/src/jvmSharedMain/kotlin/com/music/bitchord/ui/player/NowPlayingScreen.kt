@@ -1547,7 +1547,15 @@ fun NowPlayingScreen(
     // Not in the YT Music layout, whose clips start afresh rather than on
     // their remembered frame (see [CanvasVideoSpec.freshStart]): there the
     // clip is up only once its live picture is.
-    val canvasReturning = canvasSeed.rendered && !ytMusicLayout
+    // Except the clip that was on screen when the player was last put away:
+    // the player opened again on the same song carries it on, up from the
+    // first frame, as the other layout does. Only a clip coming back after
+    // another song's starts afresh.
+    // Settled once for each clip: [lastPresentedCanvasUrl] becomes this clip's
+    // own as soon as it shows.
+    val canvasReturning = remember(canvas?.url, ytMusicLayout) {
+        canvasSeed.rendered && (!ytMusicLayout || canvas?.url == lastPresentedCanvasUrl)
+    }
     val canvasRenderedState = remember(canvas?.url) { mutableStateOf(canvasReturning) }
     var canvasRendered by canvasRenderedState
     var canvasFrame by remember(canvas?.url) { mutableStateOf(canvasSeed.frame) }
@@ -3611,6 +3619,10 @@ fun NowPlayingScreen(
                             for (clip in listOfNotNull(ytBackdropClip, ytHandingOff?.takeIf { it.url != ytBackdropClip?.url })) {
                                 key(clip.url) {
                                     val leavingNow = clip.url != ytBackdropClip?.url
+                                    // The clip last on screen (the player opened
+                                    // again on its song) carries on from its
+                                    // remembered frame; any other starts afresh.
+                                    val carriesOn = remember { clip.url == lastPresentedCanvasUrl }
                                     CanvasArtworkPlayer(
                                         canvas = clip,
                                         isPlaying = isPlaying,
@@ -3619,7 +3631,7 @@ fun NowPlayingScreen(
                                         presentationAlpha = { if (leavingNow) ytLeavingFade.value else 1f },
                                         leaving = leavingNow,
                                         // Not the frame it was last left on: see [CanvasVideoSpec.freshStart].
-                                        freshStart = true,
+                                        freshStart = !carriesOn,
                                         modifier = clipModifier,
                                     )
                                 }

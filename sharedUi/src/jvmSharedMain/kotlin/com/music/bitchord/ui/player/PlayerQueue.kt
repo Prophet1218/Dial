@@ -741,7 +741,8 @@ private fun LazyListScope.queueSection(
             label = "queueRowDim",
         )
         val band = androidx.compose.animation.core.animateFloatAsState(
-            targetValue = if (current) 1f else 0f,
+            // Off while the row is held: it fades back in once it has landed.
+            targetValue = if (current && !held) 1f else 0f,
             animationSpec = tween(280),
             label = "queueRowBand",
         )
@@ -1156,14 +1157,32 @@ private fun InlineQueueRow(
                 },
         )
     }
-    Box(modifier.fillMaxWidth()) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .then(
+                if (lifted) {
+                    // Edge to edge, as the playing song's band is: out past
+                    // the row's gutters to the sides of the queue.
+                    Modifier.drawBehind {
+                        val bleed = PLAYER_GUTTER.toPx()
+                        drawRect(
+                            color = Color.White.copy(alpha = 0.08f * liftAmount),
+                            topLeft = androidx.compose.ui.geometry.Offset(-bleed, 0f),
+                            size = androidx.compose.ui.geometry.Size(size.width + bleed * 2, size.height),
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
     if (swipe != null) RowSwipeBackground(swipe)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(swipe?.modifier ?: Modifier)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (lifted) Color.White.copy(alpha = 0.08f * liftAmount) else Color.Transparent)
             // Disabled rather than ignored: a tap that ripples and then does
             // nothing reads as the app having missed it.
             // No ripple on the YT Music layout's rows: a tap plays the song.
