@@ -402,12 +402,14 @@ private fun PanelMiniRow(
             // The words move over for the flying cover as it grows out of the
             // pill's, and back as it lands: it grew straight across them.
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            // With the player's own flying words, where those fly: the two are
+            // the same words, in one place while one fades into the other.
             val besideCover = Modifier.drawWithContent {
-                val over = dock.artOverhang(rtl)
-                if (over == 0f) {
+                val shift = dock.textShift(rtl)
+                if (shift == Offset.Zero) {
                     drawContent()
                 } else {
-                    translate(left = if (rtl) -over else over) { this@drawWithContent.drawContent() }
+                    translate(left = shift.x, top = shift.y) { this@drawWithContent.drawContent() }
                 }
             }
             if (inline) {

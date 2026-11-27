@@ -481,10 +481,10 @@ private fun GlassNowPlaying(
                     // Cut with an ellipsis rather than wrapped or scaled.
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).playerDockText(dock),
                 )
             } else {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).playerDockText(dock)) {
                     ExplicitSongTitle(
                         song = song,
                         style = MaterialTheme.typography.titleMedium,

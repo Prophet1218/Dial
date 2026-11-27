@@ -5,6 +5,7 @@ import com.music.bitchord.ui.player.DOCK_FADE_GONE
 import com.music.bitchord.ui.player.DOCK_FADE_WHOLE
 import com.music.bitchord.ui.player.dockFadeAt
 import com.music.bitchord.ui.player.dockRect
+import com.music.bitchord.ui.player.dockTextAlphaAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,5 +52,13 @@ class DockFlightTest {
             assertTrue(alpha - last < 0.03f)
             last = alpha
         }
+    }
+
+    @Test fun flyingWordsAreWholeForTheTripAndGoneOnThePill() {
+        assertEquals(0f, dockTextAlphaAt(0f), 0f)
+        assertEquals(1f, dockTextAlphaAt(0.2f), 0f)
+        assertEquals(1f, dockTextAlphaAt(1f), 0f)
+        // Part way through the pill's own fade, both are there.
+        assertTrue(dockTextAlphaAt(0.1f) in 0.1f..0.9f)
     }
 }

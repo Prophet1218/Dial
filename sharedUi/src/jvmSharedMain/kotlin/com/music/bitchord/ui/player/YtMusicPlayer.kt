@@ -734,6 +734,7 @@ internal fun YtMusicPlayer(
                     modifier = Modifier.padding(horizontal = YT_GUTTER),
                     // Once the Canvas is in: it has the cover's place.
                     cover = (backdropClip != null && canvasRendered) || clipAwaited,
+                    flies = !lyricsOpen && !queueOpen,
                 )
                 // The chips and the lyric line give their room to the queue as
                 // the sheet comes up to the half rest. The chips also go when
@@ -1951,6 +1952,8 @@ private fun YtCredits(
      * start as the Canvas comes in, and the name moves over for it.
      */
     cover: Boolean = false,
+    /** Whether the words fly to the mini player's and back with the player: see `dockCredits`. */
+    flies: Boolean = false,
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
     CanvasCreditsCover(song = song, visible = cover, onOpenAlbum = onOpenAlbum)
@@ -1960,11 +1963,12 @@ private fun YtCredits(
         modifier = Modifier.weight(1f),
         label = "ytCredits",
     ) {
-        Column {
+        val titleStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+        Column(Modifier.dockCredits(titleStyle, flies)) {
             var titleOverflowing by remember { mutableStateOf(false) }
             MarqueeText(
                 text = song.title,
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                style = titleStyle,
                 color = PlayerInk,
                 onOverflowChange = { titleOverflowing = it },
                 leading = if (song.isExplicit == true) {

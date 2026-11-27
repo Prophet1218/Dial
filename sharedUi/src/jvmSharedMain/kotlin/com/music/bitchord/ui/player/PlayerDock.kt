@@ -20,6 +20,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -96,6 +98,83 @@ class PlayerDock {
         val flying = flyingArt ?: return 0f
         val mini = miniArtOnScreen() ?: return 0f
         return (if (rtl) mini.left - flying.left else flying.right - mini.right).coerceAtLeast(0f)
+    }
+
+    // ---- The song's name and artist ----
+    // They are on the pill and in the player, the same words: the player's
+    // fly to the pill's and back with the cover, and the two fade into each
+    // other where they meet.
+    private var miniText: LayoutCoordinates? = null
+    private var frozenText: Rect? = null
+
+    private var miniTitleFont = 0f
+    private var miniTitleLine = 0f
+
+    /**
+     * How much larger than laid out the pill's words are on screen: the glass
+     * bar draws its player scaled. Measured with the words (see [liveText]).
+     */
+    private var miniTextScale = 1f
+
+    /** The size of the pill's song name on screen, and the height of its line, in pixels. */
+    internal val miniTitleFontPx: Float get() = miniTitleFont * miniTextScale
+    internal val miniTitleLinePx: Float get() = miniTitleLine * miniTextScale
+
+    /** Reported by the pill's name and artist whenever they are placed. */
+    fun reportMiniText(coordinates: LayoutCoordinates, titleFontPx: Float, titleLinePx: Float) {
+        miniText = coordinates
+        miniTitleFont = titleFontPx
+        miniTitleLine = titleLinePx
+    }
+
+    fun releaseMiniText(coordinates: LayoutCoordinates) {
+        if (miniText === coordinates) miniText = null
+    }
+
+    private fun liveText(): Rect? {
+        val coordinates = miniText?.takeIf { it.isAttached } ?: return null
+        val size = coordinates.size.toSize()
+        if (size.width <= 0f || size.height <= 0f) return null
+        val rect = Rect(
+            coordinates.localToScreen(Offset.Zero),
+            coordinates.localToScreen(Offset(size.width, size.height)),
+        )
+        miniTextScale = (rect.height / size.height).takeIf { it.isFinite() && it > 0f } ?: 1f
+        return rect
+    }
+
+    /** The pill's name and artist on screen, carried with the panel as its cover is. */
+    internal fun miniTextOnScreen(): Rect? {
+        val text = frozenText ?: return liveText()
+        val pill = miniPillInWindow() ?: return text
+        val window = panelWindow.takeIf { it.width > 0f && it.height > 0f } ?: return text
+        val bounds = panelBounds(window)
+        return text.translate(bounds.left - pill.left, bounds.top - pill.top)
+    }
+
+    /** The player's name and artist: see [Modifier.dockCredits]. */
+    internal val textFlight = CoverFlight()
+
+    /**
+     * How far the flying words are from the pill's own this frame, in
+     * pixels, or null with none flying. Written as the player draws; the
+     * pill's words on the panel are drawn that far over, so the two are in
+     * one place while they fade into each other.
+     */
+    internal var flyingTextDrift: Offset? = null
+
+    /**
+     * Where the pill's words are drawn from their place this frame: with
+     * the flying words, or else aside for the flying cover (see
+     * [artOverhang]). Read when drawing.
+     */
+    fun textShift(rtl: Boolean = false): Offset {
+        // Read first, whatever comes of it: what calls this redraws with the trip.
+        val open = openFraction()
+        val drift = flyingTextDrift
+        if (open > 0f && drift != null) return drift
+        val over = artOverhang(rtl)
+        return Offset(if (rtl) -over else over, 0f)
     }
 
     /** The small cover beside the song's name over a Canvas: see [CoverFlight]. */
@@ -257,11 +336,13 @@ class PlayerDock {
         // The bar may have slid away since; the pill moves with it, so the
         // cover is put back by however far the pill has gone.
         frozenArt = art.translate(held.left - pill.left, held.top - pill.top)
+        liveText()?.let { frozenText = it.translate(held.left - pill.left, held.top - pill.top) }
     }
 
     fun freezeEnds() {
         if (frozenPill == null) frozenPill = livePill()
         if (frozenArt == null) frozenArt = liveArt()
+        if (frozenText == null) frozenText = liveText()
     }
 
     /** The pill comes back. Called as the panel goes, not after it has. */
@@ -269,6 +350,7 @@ class PlayerDock {
         panelShown = false
         frozenPill = null
         frozenArt = null
+        frozenText = null
     }
 
     /**
@@ -401,6 +483,10 @@ internal class CoverFlight {
     /** Whether the player cuts the corners as it draws the cover; else the cover's own shape does. */
     var clips = true
 
+    /** For the song's name and artist: the size of the name's type and the height of its line, in pixels. */
+    var fontPx = 0f
+    var linePx = 0f
+
     /** Whether the cover is on screen with its picture, and so can fly. */
     fun ready(): Boolean = loaded && layer != null && source?.isAttached == true
 
@@ -429,6 +515,9 @@ internal fun Modifier.dockFlier(
     clips: Boolean = true,
     /** How much of the cover shows where it stands in something fading: the flying picture fades with it. */
     alpha: () -> Float = { 1f },
+    /** For words: see [CoverFlight.fontPx]. */
+    fontPx: Float = 0f,
+    linePx: Float = 0f,
 ): Modifier {
     if (dock == null || flight == null) return this
     val layer = rememberGraphicsLayer()
@@ -436,9 +525,16 @@ internal fun Modifier.dockFlier(
     // fading into the next's): the one placed last has it, and each speaks
     // only for itself.
     val mine = remember { BooleanArray(1) }
+    val type = remember { FloatArray(2) }
     SideEffect {
         mine[0] = loaded
-        if (flight.layer === layer) flight.loaded = loaded
+        type[0] = fontPx
+        type[1] = linePx
+        if (flight.layer === layer) {
+            flight.loaded = loaded
+            flight.fontPx = fontPx
+            flight.linePx = linePx
+        }
     }
     DisposableEffect(flight, layer) {
         onDispose {
@@ -456,6 +552,8 @@ internal fun Modifier.dockFlier(
             flight.corner = corner
             flight.clips = clips
             flight.loaded = mine[0]
+            flight.fontPx = type[0]
+            flight.linePx = type[1]
         }
         .drawWithContent {
             // Read whatever comes of it, so every frame of a trip draws this again.
@@ -469,6 +567,42 @@ internal fun Modifier.dockFlier(
             }
         }
 }
+
+/**
+ * Makes these the song's name and artist that fly to the mini player's and
+ * back with the player: [titleStyle] is the name's type. [flies]: they are
+ * the player's main face, not a header over the lyrics or the queue.
+ */
+@Composable
+internal fun Modifier.dockCredits(titleStyle: TextStyle, flies: Boolean): Modifier {
+    val dock = LocalPlayerDock.current ?: return this
+    val density = LocalDensity.current
+    val fontPx = with(density) { titleStyle.fontSize.takeIf { it.isSp }?.toPx() ?: 0f }
+    val linePx = with(density) { titleStyle.lineHeight.takeIf { it.isSp }?.toPx() ?: (fontPx * 1.3f) }
+    return dockFlier(
+        dock = dock,
+        flight = dock.textFlight,
+        corner = 0.dp,
+        loaded = flies && fontPx > 0f,
+        clips = false,
+        alpha = { dockTextAlphaAt(dock.openFraction()) },
+        fontPx = fontPx,
+        linePx = linePx,
+    )
+}
+
+/**
+ * How much of the player's flying name and artist shows, [t] of the way
+ * open: whole for the trip, and gone into the pill's own over the last of
+ * the way down, which come in as these go.
+ */
+internal fun dockTextAlphaAt(t: Float): Float {
+    val x = ((t - DOCK_TEXT_GONE) / (DOCK_TEXT_WHOLE - DOCK_TEXT_GONE)).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+internal const val DOCK_TEXT_GONE = 0.03f
+internal const val DOCK_TEXT_WHOLE = 0.2f
 
 /**
  * The rect of a cover in flight, [t] of the way from the mini player's cover

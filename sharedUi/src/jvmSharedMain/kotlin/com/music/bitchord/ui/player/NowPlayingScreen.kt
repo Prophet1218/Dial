@@ -914,6 +914,9 @@ private class DockFrame {
     /** The sleeve is what flies this trip. */
     var sleeveFlies = false
         private set
+    /** The song's name and artist, if they fly this trip. */
+    var textFlier: CoverFlight? = null
+        private set
     /** The flying cover's outline, kept between frames. */
     val flightPath = Path()
 
@@ -927,6 +930,8 @@ private class DockFrame {
             if (tripOn) {
                 flier?.land()
                 flier = null
+                textFlier?.land()
+                textFlier = null
                 sleeveFlies = false
                 tripOn = false
             }
@@ -936,6 +941,14 @@ private class DockFrame {
             tripOn = true
             tripUp = t < 0.5f
             tripCredits = creditsFly
+        }
+        // The words need no picture: they take off with the first frame, or
+        // not at all (a header over the lyrics, a layout with none to fly).
+        if (textFlier == null && dock.textFlight.ready() && dock.miniTextOnScreen() != null &&
+            (if (tripUp) t < FLIGHT_TAKEOFF_UNTIL else t > 0.8f)
+        ) {
+            textFlier = dock.textFlight
+            dock.textFlight.flying = true
         }
         if (flier != null || sleeveFlies) return
         val candidate = if (tripCredits) dock.creditsFlight else dock.artFlight
@@ -1019,6 +1032,12 @@ private fun dockHostModifier(
                 dock.flyingArt = null
                 if (dock.artFlying) dock.artFlying = false
             }
+            // The song's name and artist, over the cover: to the pill's and back.
+            val words = dockFrame.textFlier
+            if (dock != null) {
+                val flown = trip && words != null && drawTextFlight(words, dock, dockFrame, dockT())
+                if (!flown && dock.flyingTextDrift != null) dock.flyingTextDrift = null
+            }
             if (trip && dockFrame.sleeveFlies) {
                 translate(dockFrame.portalLeft, dockFrame.portalTop) {
                     val portalScale = dockFrame.portalScale
@@ -1065,6 +1084,39 @@ private fun dockHostModifier(
         // bigger and higher than the bar's. One step of 255 is nothing to
         // look at and keeps the subtree drawing.
         .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
+}
+
+/**
+ * Draws the player's name and artist where they are this frame, [t] of the
+ * way from the mini player's to their own place, the name's type the size of
+ * the mini player's at that end. False when there was nothing to draw.
+ */
+private fun DrawScope.drawTextFlight(flier: CoverFlight, dock: PlayerDock, frame: DockFrame, t: Float): Boolean {
+    val layer = flier.layer ?: return false
+    val host = frame.host?.takeIf { it.isAttached } ?: return false
+    val source = flier.source?.takeIf { it.isAttached } ?: return false
+    val anchor = frame.anchor ?: return false
+    val mini = dock.miniTextOnScreen() ?: return false
+    val offset = (dock.offset() ?: return false).toInt().toFloat()
+    val travel = dock.travel().takeIf { it > 0f } ?: return false
+    val home = host.localBoundingBoxOf(source, clipBounds = false)
+    val drawn = source.size
+    if (home.width <= 0f || home.height <= 0f || drawn.width <= 0 || drawn.height <= 0) return false
+    if (flier.fontPx <= 0f || dock.miniTitleFontPx <= 0f) return false
+    // On the pill the words are the pill's size: the name's type sets how
+    // small, and its line is centred on the pill's line.
+    val small = dock.miniTitleFontPx / flier.fontPx
+    val left = mini.left - anchor.x
+    val top = mini.top - (anchor.y + offset) + (dock.miniTitleLinePx - flier.linePx * small) / 2f
+    val onPill = Rect(left, top, left + home.width * small, top + home.height * small)
+    val ride = ((onPill.top + offset - home.top) / travel).coerceIn(0f, 1f)
+    val rect = dockRect(onPill, home.translate(0f, -offset * (1f - ride)), t)
+    dock.flyingTextDrift = Offset(rect.left - onPill.left, rect.top - onPill.top)
+    withTransform({
+        translate(rect.left, rect.top)
+        scale(rect.width / drawn.width, rect.height / drawn.height, pivot = Offset.Zero)
+    }) { drawLayer(layer) }
+    return true
 }
 
 /**
@@ -3153,6 +3205,8 @@ fun NowPlayingScreen(
                 dock.flyingArt = null
                 dock.creditsFlight.land()
                 dock.artFlight.land()
+                dock.textFlight.land()
+                dock.flyingTextDrift = null
             }
         }
     }
@@ -6022,12 +6076,12 @@ fun NowPlayingScreen(
                             label = "playerCredits",
                         ) {
                             val scrolling = scrolls()
-                            Column {
+                            val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
+                            // To the mini player's name and artist and back.
+                            Column(Modifier.dockCredits(titleStyle, flies = !lyricsOpen && !queueOpen)) {
                                 MarqueeText(
                                     text = song.title,
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontSize = 20.sp,
-                                    ),
+                                    style = titleStyle,
                                     color = PlayerInk,
                                     enabled = scrolling,
                                     leading = if (song.isExplicit == true) {

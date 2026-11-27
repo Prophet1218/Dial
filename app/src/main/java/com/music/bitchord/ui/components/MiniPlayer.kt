@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -361,6 +362,28 @@ internal fun Modifier.playerDockArt(dock: PlayerDock?, corner: Dp, bordered: Boo
 }
 
 /**
+ * The mini player's song name and artist, as the other end of the trip the
+ * player's make to them and back: see [PlayerDock.reportMiniText]. On the
+ * block that holds both, or on the name alone where there is no artist line.
+ */
+@Composable
+internal fun Modifier.playerDockText(dock: PlayerDock?): Modifier {
+    if (dock == null) return this
+    val title = MaterialTheme.typography.titleMedium
+    val density = LocalDensity.current
+    val fontPx = with(density) { title.fontSize.toPx() }
+    val linePx = with(density) { title.lineHeight.toPx() }
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    DisposableEffect(dock) {
+        onDispose { placed[0]?.let(dock::releaseMiniText) }
+    }
+    return this.onPlaced { coordinates ->
+        placed[0] = coordinates
+        dock.reportMiniText(coordinates, fontPx, linePx)
+    }
+}
+
+/**
  * The mini player's whole pill as the start and end of the player's morph —
  * see [PlayerDock.morph]. Placed ahead of the pull lift on purpose, so it
  * reports the pill at rest rather than the bar rising under the finger.
@@ -566,7 +589,7 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).playerDockText(dock)) {
                 ExplicitSongTitle(
                     song = song,
                     style = MaterialTheme.typography.titleMedium,
