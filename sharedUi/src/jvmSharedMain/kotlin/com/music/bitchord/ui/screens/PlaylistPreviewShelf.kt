@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +74,17 @@ class PlaylistPreviewActions(
     /** A song's own menu, from the ⋮ at the end of its row. */
     val onSongMenu: (Song) -> Unit,
 )
+
+/**
+ * The app's own surface for a card in a page, as its style has it (Glass,
+ * Frost or Solid), tinted with the colour given. Set by the app; null for a
+ * plain fill.
+ */
+val LocalStyledCardSurface =
+    staticCompositionLocalOf<(@Composable Modifier.(androidx.compose.foundation.shape.CornerBasedShape, Color) -> Modifier)?> { null }
+
+/** How strongly the cover's colour tints the card's glass, frost or fill. */
+private const val CARD_TINT = 0.45f
 
 /** Set by Home on For You; null elsewhere, where playlists stay ordinary cards. */
 val LocalPlaylistPreviews = staticCompositionLocalOf<PlaylistPreviewActions?> { null }
@@ -166,7 +178,13 @@ private fun PlaylistPreviewCard(
     // The card's colour: the cover's most common colour, darkened well down
     // so white text stands on it, as YouTube Music's cards are.
     val palette = rememberArtworkColors(item.thumbnailUrl)
-    val target = remember(palette) { playlistCardColor(palette.art) }
+    // In the light theme the same hue, light, under dark text.
+    val lightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    val target = remember(palette, lightTheme) {
+        playlistCardColor(palette.art).let {
+            if (lightTheme) androidx.compose.ui.graphics.lerp(it, Color.White, 0.78f) else it
+        }
+    }
     val fill by animateColorAsState(
         targetValue = target,
         animationSpec = tween(400),
@@ -175,9 +193,13 @@ private fun PlaylistPreviewCard(
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
+            // In the app's style (Glass, Frost or Solid), tinted with the
+            // cover's colour; a plain fill of that colour where the app gives none.
+            .then(
+                LocalStyledCardSurface.current?.invoke(Modifier, shape, fill.copy(alpha = CARD_TINT))
+                    ?: Modifier.clip(shape).background(fill).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.04f)),
+            )
             .clip(shape)
-            .background(fill)
-            .background(Color.White.copy(alpha = 0.04f))
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
             .padding(bottom = 10.dp),
@@ -192,7 +214,7 @@ private fun PlaylistPreviewCard(
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(6.dp))
                     .thumbnailBorder(RoundedCornerShape(6.dp))
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)),
             )
         }
         Row(
@@ -203,7 +225,7 @@ private fun PlaylistPreviewCard(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -211,7 +233,7 @@ private fun PlaylistPreviewCard(
                     Text(
                         text = localizeCardSubtitle(item.subtitle),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -222,7 +244,7 @@ private fun PlaylistPreviewCard(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.14f))
+                    .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f))
                     .clickable(enabled = !songs.isNullOrEmpty()) {
                         songs?.let { actions.onSongClick(item, it, 0) }
                     },
@@ -231,7 +253,7 @@ private fun PlaylistPreviewCard(
                 Icon(
                     Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(Res.string.play),
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -340,21 +362,21 @@ private fun PreviewSongRow(
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(4.dp))
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = song.title,
                 style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                color = if (isCurrent) PlayingAccent else Color.White,
+                color = if (isCurrent) PlayingAccent else MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = song.artist,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -369,7 +391,7 @@ private fun PreviewSongRow(
             Icon(
                 Icons.Rounded.MoreVert,
                 contentDescription = stringResource(Res.string.more),
-                tint = Color.White.copy(alpha = 0.85f),
+                tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -383,12 +405,12 @@ private fun PreviewRowPlaceholder() {
         modifier = Modifier.fillMaxWidth().height(PREVIEW_ROW_HEIGHT).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.08f)))
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)))
         Spacer(Modifier.width(12.dp))
         Column {
-            Box(Modifier.width(140.dp).height(12.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.10f)))
+            Box(Modifier.width(140.dp).height(12.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)))
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.width(90.dp).height(10.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.07f)))
+            Box(Modifier.width(90.dp).height(10.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.07f)))
         }
     }
 }

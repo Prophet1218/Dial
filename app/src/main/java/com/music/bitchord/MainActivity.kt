@@ -387,6 +387,9 @@ import com.music.bitchord.data.podcasts.PodcastSearch
 import com.music.bitchord.ui.screens.PodcastSearchScreen
 import com.music.bitchord.ui.components.BottomFadeScrim
 import com.music.bitchord.ui.components.TopFadeScrim
+import com.music.bitchord.ui.components.glassAccentFill
+import com.music.bitchord.ui.components.lightweightLiquidGlass
+import com.music.bitchord.ui.components.styleSurfaceWithoutBackdrop
 import com.music.bitchord.ui.components.FloatingBarsTapGuard
 import com.music.bitchord.ui.components.BottomTab
 import com.music.bitchord.ui.components.FLOATING_BAR_MAX_WIDTH
@@ -749,6 +752,18 @@ class MainActivity : AppCompatActivity() {
                     com.music.bitchord.ui.components.LocalDialTileStyle provides dialTileStyle,
                     com.music.bitchord.ui.components.LocalDialTileGlassEdge provides ::dialTileGlassEdge,
                     com.music.bitchord.ui.components.LocalDialTileBackdrop provides dialTileBackdrop,
+                    // Cards in a page (For You's playlists) in the app's style,
+                    // as Home's chips in the list are: nothing sampled from
+                    // the page they are in.
+                    com.music.bitchord.ui.screens.LocalStyledCardSurface provides { shape, tint ->
+                        (
+                            styleSurfaceWithoutBackdrop(shape, carriesText = true)
+                                ?: lightweightLiquidGlass(
+                                    shape,
+                                    fallbackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                                )
+                            ).glassAccentFill(shape, tint)
+                    },
                     com.music.bitchord.ui.components.LocalDialTileOutset provides
                         com.music.bitchord.ui.components.dialTileGlassOutset(dialTileStyle),
                 ) {
