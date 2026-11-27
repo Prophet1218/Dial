@@ -1531,5 +1531,4 @@
     <string name="canvas_cover_thumbnail">Canvas üzerinde başlığın yanında kapak</string>
     <string name="canvas_cover_thumbnail_subtitle">YT Music düzeninde, bir Canvas oynatılırken albüm kapağı şarkı adının yanında küçük olarak gösterilir.</string>
     <string name="downloads_kept_private">İndirmeler Dial içinde tutulur ve dosya yöneticileri bunları göremez. Music/Dial içine kaydetmek için Ayarlar &gt; İndirmeler bölümünde Uyumlu indirmeleri dışa aktar seçeneğini açın.</string>
-    <string name="dial_tile_style_gradient">Gradyan</string>
 </resources>

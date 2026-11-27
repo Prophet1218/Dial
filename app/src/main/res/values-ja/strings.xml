@@ -1552,5 +1552,4 @@
     <string name="canvas_cover_thumbnail">Canvas 再生中にタイトルの横にカバーを表示</string>
     <string name="canvas_cover_thumbnail_subtitle">YT Music レイアウトで、Canvas の再生中にアルバムカバーを曲名の横に小さく表示します。</string>
     <string name="downloads_kept_private">ダウンロードは Dial の中に保存され、ファイルマネージャーからは見えません。Music/Dial に保存するには、設定 &gt; ダウンロード で「互換性のあるダウンロードをエクスポート」をオンにしてください。</string>
-    <string name="dial_tile_style_gradient">グラデーション</string>
 </resources>

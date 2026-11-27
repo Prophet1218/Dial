@@ -1575,5 +1575,4 @@
     <string name="canvas_cover_thumbnail">Pochette à côté du titre sur un Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Dans la disposition YT Music, la pochette s’affiche en petit à côté du nom du titre pendant la lecture d’un Canvas.</string>
     <string name="downloads_kept_private">Les téléchargements sont gardés dans Dial, où les gestionnaires de fichiers ne les voient pas. Pour les enregistrer dans Music/Dial, activez Exporter les téléchargements compatibles dans Paramètres &gt; Téléchargements.</string>
-    <string name="dial_tile_style_gradient">Dégradé</string>
 </resources>

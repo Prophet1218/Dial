@@ -47,9 +47,6 @@ enum class DialTileStyle {
 
     /** Clear glass over the art, which fills the tile: frosted only along the edge. */
     GLASS,
-
-    /** A ring that runs from the app's first colour to its second, round the tile. */
-    GRADIENT,
 }
 
 /**

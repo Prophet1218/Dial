@@ -1418,5 +1418,4 @@
     <string name="canvas_cover_thumbnail">Cover beside the title over a Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">In the YT Music layout, the album cover shows small beside the song name while a Canvas plays.</string>
     <string name="downloads_kept_private">Downloads are kept inside Dial, where file managers cannot see them. To save them in Music/Dial, turn on Export compatible downloads in Settings &gt; Downloads.</string>
-    <string name="dial_tile_style_gradient">Gradient</string>
 </resources>

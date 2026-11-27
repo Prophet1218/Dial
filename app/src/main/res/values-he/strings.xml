@@ -1579,5 +1579,4 @@
     <string name="canvas_cover_thumbnail">עטיפה ליד שם השיר מעל Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">בפריסת YT Music, עטיפת האלבום מוצגת בקטן ליד שם השיר בזמן ש-Canvas מתנגן.</string>
     <string name="downloads_kept_private">ההורדות נשמרות בתוך Dial, ומנהלי קבצים לא רואים אותן. כדי לשמור אותן ב-Music/Dial, הפעל את ייצוא הורדות תואמות בהגדרות &gt; הורדות.</string>
-    <string name="dial_tile_style_gradient">מעבר צבע</string>
 </resources>

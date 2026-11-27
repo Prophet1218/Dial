@@ -36,11 +36,10 @@ val LocalDialTileGlassEdge = staticCompositionLocalOf<((Shape) -> Modifier)?> { 
 val LocalDialTileOutset = staticCompositionLocalOf { 0.dp }
 
 /**
- * The app's first and second colours, for [DialTileStyle.GRADIENT]'s ring:
- * the playing song's, the ones picked in Settings, or the Vibrant theme's.
- * Null leaves that style with the plain rim.
+ * The app's colour (the playing song's, the one picked in Settings, or the
+ * Vibrant theme's), laid faintly into the Edge and Glass rims. Null for none.
  */
-val LocalDialTileGradient = androidx.compose.runtime.compositionLocalOf<Pair<Color, Color>?> { null }
+val LocalDialTileAccent = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
 /**
  * A dial tile drawn [LocalDialTileOutset] past its cell on every side, the
@@ -116,13 +115,13 @@ fun Modifier.dialTileLabelPadding(): Modifier = composed {
  */
 fun Modifier.dialTileBorder(shape: Shape): Modifier = composed {
     val glassEdge = LocalDialTileGlassEdge.current
+    val accent = LocalDialTileAccent.current
     when (LocalDialTileStyle.current) {
         DialTileStyle.NONE -> return@composed thumbnailBorder(shape)
-        DialTileStyle.GLASS -> if (glassEdge != null) return@composed glassEdge(shape)
-        DialTileStyle.EDGE -> Unit
-        DialTileStyle.GRADIENT -> LocalDialTileGradient.current?.let { (first, second) ->
-            return@composed gradientRim(shape, first, second)
+        DialTileStyle.GLASS -> if (glassEdge != null) {
+            return@composed glassEdge(shape).then(accent?.let { accentRim(shape, it) } ?: Modifier)
         }
+        DialTileStyle.EDGE -> Unit
     }
     drawWithCache {
         val rimWidth = 1.5.dp.toPx()
@@ -150,35 +149,39 @@ fun Modifier.dialTileBorder(shape: Shape): Modifier = composed {
                 drawOutline(outline, rim, style = Stroke(rimWidth))
             }
         }
-    }
+    }.then(accent?.let { accentRim(shape, it) } ?: Modifier)
 }
 
 /**
- * [DialTileStyle.GRADIENT]'s ring: from [first] at the tile's top corner to
- * [second] at the opposite one, inside the tile's own shape, with the same
- * faint sheen along the top as the bevelled rim.
+ * A faint wash of [accent] round the inside of a tile's rim, over the Edge
+ * or Glass rim: strongest at the edge and gone a few dp in, so the art keeps
+ * its own colours and the tile takes on a slight cast of the app's colour.
  */
-private fun Modifier.gradientRim(shape: Shape, first: Color, second: Color): Modifier = drawWithCache {
-    val rimWidth = 2.5.dp.toPx()
-    val outline = shape.createOutline(
+private fun Modifier.accentRim(shape: Shape, accent: Color): Modifier = drawWithCache {
+    val rimWidth = 1.5.dp.toPx()
+    val glowWidth = 6.dp.toPx()
+    val inner = shape.createOutline(
         size.copy(width = size.width - rimWidth, height = size.height - rimWidth),
         layoutDirection,
         this,
     )
-    val ring = Brush.linearGradient(
-        colors = listOf(first, second),
-        start = androidx.compose.ui.geometry.Offset.Zero,
-        end = androidx.compose.ui.geometry.Offset(size.width, size.height),
-    )
-    val sheen = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.08f),
-        0.12f to Color.Transparent,
+    val glow = shape.createOutline(
+        size.copy(width = size.width - glowWidth, height = size.height - glowWidth),
+        layoutDirection,
+        this,
     )
     onDrawWithContent {
         drawContent()
-        drawRect(sheen)
+        // A soft band just inside the edge, then the rim itself in the accent.
+        translate(glowWidth / 2f, glowWidth / 2f) {
+            drawOutline(glow, accent.copy(alpha = ACCENT_GLOW_ALPHA), style = Stroke(glowWidth))
+        }
         translate(rimWidth / 2f, rimWidth / 2f) {
-            drawOutline(outline, ring, style = Stroke(rimWidth))
+            drawOutline(inner, accent.copy(alpha = ACCENT_RIM_ALPHA), style = Stroke(rimWidth))
         }
     }
 }
+
+/** How strong the accent is: the rim, and the soft band inside it. */
+private const val ACCENT_RIM_ALPHA = 0.45f
+private const val ACCENT_GLOW_ALPHA = 0.12f
