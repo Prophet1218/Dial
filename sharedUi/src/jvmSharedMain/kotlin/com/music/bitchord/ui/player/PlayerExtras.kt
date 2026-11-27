@@ -14,6 +14,8 @@ class PlayerQuickActions(
     val downloaded: Boolean = false,
     /** Starts a radio from the song. */
     val onStartRadio: (() -> Unit)? = null,
+    /** A radio started from the chip is still on its way: the chip shows it is loading. */
+    val radioLoading: Boolean = false,
     /** Dislikes the song, or takes the dislike back. */
     val onToggleDislike: (() -> Unit)? = null,
 )

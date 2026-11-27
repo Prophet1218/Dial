@@ -17,6 +17,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -251,9 +253,13 @@ private fun rememberHoldToOpen(albumId: String?, onOpen: (String) -> Unit): Modi
  * tap with what they do (and a haptic), as YouTube Music's do, not a circle.
  */
 @Composable
-private fun Modifier.ytClick(enabled: Boolean = true, onClick: () -> Unit): Modifier =
+private fun Modifier.ytClick(
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource? = null,
+    onClick: () -> Unit,
+): Modifier =
     clickable(
-        interactionSource = remember { MutableInteractionSource() },
+        interactionSource = interactionSource ?: remember { MutableInteractionSource() },
         indication = null,
         enabled = enabled,
         onClick = onClick,
@@ -1966,8 +1972,9 @@ private fun YtChip(
     shape: CornerBasedShape = YtChipShape,
     haptic: Haptic = Haptic.Tap,
     /**
-     * Picked, and its songs still on their way: the chip glows part-filled,
-     * rising and falling, as YouTube Music's does, until they are in.
+     * Picked, and its songs still on their way: the chip is part-filled, and
+     * a light runs round its edge with a tail behind it, until they are in.
+     * Both fade in as it starts and out as it ends.
      */
     loading: Boolean = false,
     /** A long press, where the chip has one: see [YtOptionChips]. */
@@ -1983,32 +1990,103 @@ private fun YtChip(
         animationSpec = tween(220),
         label = "ytChipContent",
     )
-    val glow = if (loading) {
-        val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "ytChipLoading")
-        pulse.animateFloat(
-            initialValue = 0.22f,
-            targetValue = 0.48f,
+    // The loading look, faded in and out rather than put on and taken off.
+    val loadingShown by animateFloatAsState(
+        targetValue = if (loading) 1f else 0f,
+        animationSpec = tween(YT_CHIP_LOADING_FADE_MS),
+        label = "ytChipLoading",
+    )
+    val running by remember { derivedStateOf { loadingShown > 0f } }
+    // Where the light is on its way round the edge, 0 to 1. Only while it shows.
+    val lap = if (running) {
+        androidx.compose.animation.core.rememberInfiniteTransition(label = "ytChipLap").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
             animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-                animation = tween(650, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
+                animation = tween(YT_CHIP_LAP_MS, easing = androidx.compose.animation.core.LinearEasing),
             ),
-            label = "ytChipGlow",
+            label = "ytChipLapPhase",
         )
     } else {
         null
     }
+    // Pushed in under the finger, and back out with a small bounce.
+    val press = remember { MutableInteractionSource() }
+    val pressed by press.collectIsPressedAsState()
+    val pushed by animateFloatAsState(
+        targetValue = if (pressed && enabled) YT_CHIP_PRESSED_SCALE else 1f,
+        animationSpec = if (pressed) {
+            tween(90)
+        } else {
+            androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 520f)
+        },
+        label = "ytChipPress",
+    )
+    val outline = remember { androidx.compose.ui.graphics.Path() }
+    val trail = remember { androidx.compose.ui.graphics.Path() }
+    val measure = remember { androidx.compose.ui.graphics.PathMeasure() }
     Row(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = pushed
+                scaleY = pushed
+            }
             .height(36.dp)
             .ytSurface(shape)
             .drawBehind {
-                val alpha = glow?.value ?: (0.92f * fill)
+                val alpha = maxOf(0.92f * fill, YT_CHIP_LOADING_FILL * loadingShown)
                 if (alpha > 0f) drawRect(ink.copy(alpha = alpha))
+            }
+            .drawWithContent {
+                drawContent()
+                val phase = lap?.value ?: return@drawWithContent
+                if (loadingShown <= 0f) return@drawWithContent
+                // The edge, as a path, and a light running round it with its
+                // tail fading out behind it.
+                val stroke = YT_CHIP_LAP_STROKE.toPx()
+                val inset = stroke / 2f
+                outline.reset()
+                outline.addOutline(
+                    shape.createOutline(
+                        androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                        layoutDirection,
+                        this,
+                    ),
+                )
+                outline.translate(androidx.compose.ui.geometry.Offset(inset, inset))
+                measure.setPath(outline, true)
+                val length = measure.length
+                if (length <= 0f) return@drawWithContent
+                val tail = length * YT_CHIP_LAP_TAIL
+                val head = phase * length
+                val pieces = YT_CHIP_LAP_PIECES
+                for (i in 0 until pieces) {
+                    val from = head - tail * (i + 1) / pieces
+                    val to = head - tail * i / pieces
+                    // Brightest at the head, gone at the end of the tail.
+                    val strength = (1f - i.toFloat() / pieces).let { it * it }
+                    trail.reset()
+                    // Round the start of the path, where the lap begins again.
+                    if (from < 0f) {
+                        measure.getSegment(length + from, length, trail, true)
+                        measure.getSegment(0f, to.coerceAtLeast(0f), trail, true)
+                    } else {
+                        measure.getSegment(from, to, trail, true)
+                    }
+                    drawPath(
+                        path = trail,
+                        color = ink.copy(alpha = strength * loadingShown),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            width = stroke,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        ),
+                    )
+                }
             }
             .then(
                 if (onLongClick != null) {
                     Modifier.combinedClickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = press,
                         indication = null,
                         enabled = enabled,
                         onLongClick = {
@@ -2020,7 +2098,7 @@ private fun YtChip(
                         onClick()
                     }
                 } else {
-                    Modifier.ytClick(enabled = enabled) {
+                    Modifier.ytClick(enabled = enabled, interactionSource = press) {
                         haptics.play(haptic)
                         onClick()
                     }
@@ -2052,6 +2130,17 @@ private fun YtChip(
         }
     }
 }
+
+/** A loading chip's fill, the light round its edge, and how they come and go. See [YtChip]. */
+private const val YT_CHIP_LOADING_FILL = 0.32f
+private const val YT_CHIP_LOADING_FADE_MS = 260
+private const val YT_CHIP_LAP_MS = 1_100
+private const val YT_CHIP_LAP_TAIL = 0.32f
+private const val YT_CHIP_LAP_PIECES = 16
+private val YT_CHIP_LAP_STROKE = 1.6.dp
+
+/** How far in a chip goes under the finger. */
+private const val YT_CHIP_PRESSED_SCALE = 0.94f
 
 /** One word or number giving way to another: the old one out, the new one in, the room following. */
 private fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.ytTextSwap():
@@ -2280,6 +2369,7 @@ private fun YtOptionChips(
                 label = stringResource(Res.string.start_radio),
                 icon = Icons.Rounded.Radio,
                 onClick = { quickActions?.onStartRadio?.invoke() },
+                loading = quickActions?.radioLoading == true,
                 enabled = !controlsLocked,
                 modifier = gap,
             )

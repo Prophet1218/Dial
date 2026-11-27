@@ -2249,6 +2249,8 @@ private fun BitChordApp(
      * `MainViewModel.prepareLucky`). [onStarted] is told once the song is
      * sounding, or once it is known that none will start.
      */
+    // A radio started from the player's chip, still on its way: the chip shows it.
+    var radioStarting by remember { mutableStateOf(false) }
     val startRadioWith: (Song, Boolean, kotlinx.coroutines.Deferred<Result<List<Song>>>?, (() -> Unit)?) -> Unit = { song, announce, station, onStarted ->
         val originalController = controller
         if (originalController == null || refusedByHost()) {
@@ -2325,13 +2327,6 @@ private fun BitChordApp(
                 // Make this station — never the queue from before it — what a
                 // fresh process restores, even if it is killed immediately.
                 activeController.commitRadioQueue()
-                if (announce) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.radio_started, song.title),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
                 } finally {
                     // However it ended. A second call does nothing: the die
                     // only waits for the first.
@@ -3280,10 +3275,15 @@ private fun BitChordApp(
                 // The file itself: it goes on playing from the device, and
                 // the station is its song's (see youtubeSeedFor).
                 onStartRadio = if (!onDevice && known.videoId.isNotBlank()) {
-                    { startRadio(song) }
+                    {
+                        // The chip shows the radio loading until it plays, or fails.
+                        radioStarting = true
+                        startRadioWith(song, false, null) { radioStarting = false }
+                    }
                 } else {
                     null
                 },
+                radioLoading = radioStarting,
                 // As the menu's Dislike: a song that is playing when it is
                 // disliked is skipped.
                 onToggleDislike = if (!onDevice && signedIn) {
