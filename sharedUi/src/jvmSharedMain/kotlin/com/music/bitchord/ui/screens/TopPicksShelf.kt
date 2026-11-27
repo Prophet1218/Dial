@@ -1595,7 +1595,7 @@ private const val MOOD_TILES_ACROSS = 2.25f
 private val MOOD_TILE_MAX_WIDTH = 220.dp
 
 /** Width over height of [Res.drawable.ic_dial_logo], the 3x4 grid in a card's corner. */
-private const val DIAL_LOGO_ASPECT = 160f / 220f
+private const val DIAL_LOGO_ASPECT = 152f / 206f
 
 /**
  * Every mood and activity, laid out as the Library's Show all grid is — the

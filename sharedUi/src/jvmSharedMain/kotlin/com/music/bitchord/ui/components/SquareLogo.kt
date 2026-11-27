@@ -37,7 +37,6 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -49,6 +48,15 @@ import kotlin.math.min
 
 /** The logo is three squares across and four down, in a 3:4 box. */
 const val SQUARE_LOGO_ASPECT = 3f / 4f
+
+/** The logo's own grid: 44-unit squares with 10 between them, 152 x 206 over all. */
+private const val LOGO_CELL = 44f
+private const val LOGO_GAP = 10f
+private const val LOGO_GRID_WIDTH = 3 * LOGO_CELL + 2 * LOGO_GAP
+private const val LOGO_GRID_HEIGHT = 4 * LOGO_CELL + 3 * LOGO_GAP
+
+/** How much of the box's height the grid fills; the rest is the margin round it. */
+private const val LOGO_GRID_FILL = 11f / 12f
 
 /** Columns and rows of the lit (true) and dim (false) squares that make the mark. */
 private val LOGO_LIT = arrayOf(
@@ -156,13 +164,13 @@ fun SquareLogo(
     }
 
     Canvas(modifier = modifier.aspectRatio(SQUARE_LOGO_ASPECT)) {
-        // The logo's own 180 x 240 grid: 40-unit squares every 60.
-        val unit = min(size.width / 180f, size.height / 240f)
-        val cell = 40f * unit
-        val pitch = 60f * unit
-        val originX = (size.width - (2 * pitch + cell)) / 2f
-        val originY = (size.height - (3 * pitch + cell)) / 2f
-        val corner = CornerRadius(8f * unit)
+        // Squares and gaps are whole pixels, so every square has the same
+        // sharp edge and every gap is the same width at any size.
+        val unit = min(size.width / LOGO_GRID_WIDTH, size.height * LOGO_GRID_FILL / LOGO_GRID_HEIGHT)
+        val cell = (LOGO_CELL * unit).roundToInt().coerceAtLeast(1).toFloat()
+        val pitch = cell + (LOGO_GAP * unit).roundToInt().coerceAtLeast(1)
+        val originX = ((size.width - (2 * pitch + cell)) / 2f).roundToInt().toFloat()
+        val originY = ((size.height - (3 * pitch + cell)) / 2f).roundToInt().toFloat()
         val pull = pullFraction().coerceIn(0f, 1f)
         val pullBlend = (pull * 5f).coerceIn(0f, 1f)
         val currentMode = mode
@@ -198,11 +206,10 @@ fun SquareLogo(
                         }
                     }
                 }
-                drawRoundRect(
+                drawRect(
                     color = color.copy(alpha = color.alpha * alpha),
                     topLeft = Offset(originX + col * pitch, originY + row * pitch),
                     size = Size(cell, cell),
-                    cornerRadius = corner,
                 )
             }
         }
