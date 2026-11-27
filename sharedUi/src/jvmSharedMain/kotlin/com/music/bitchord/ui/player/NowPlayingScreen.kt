@@ -6237,6 +6237,14 @@ fun NowPlayingScreen(
                             .offset {
                                 if (queuePanelVisible) IntOffset.Zero else IntOffset(100_000, 0)
                             }
+                            // The fading layer is as wide as the screen, and
+                            // the queue is put back inside the margins under
+                            // it. A layer that is part see-through is cut to
+                            // its own size: at the list's width it cut off
+                            // the AutoPlay chips' run past the margin while
+                            // the queue opened and on a back swipe, and they
+                            // popped back in when the fade ended.
+                            .bleedHorizontally(PLAYER_GUTTER)
                             .graphicsLayer {
                                 alpha = if (queuePanelVisible) panelFade() else 0f
                                 translationY = if (queuePanelVisible) {
@@ -6245,6 +6253,7 @@ fun NowPlayingScreen(
                                     0f
                                 }
                             }
+                            .padding(horizontal = PLAYER_GUTTER)
                             .softUnderDeck(underDeckStyle, { deckHeightPx }, PLAYER_GUTTER),
                     ) {
                         InlineQueue(
@@ -6265,7 +6274,9 @@ fun NowPlayingScreen(
                             autoplayStyles = appleQueueStyles?.let { styles ->
                                 { heading ->
                                     LaunchedEffect(styles.songId) { styles.onShown() }
-                                    YtAutoplayHeadingOrChips(styles, heading, bleed = false)
+                                    // Out to the screen's edges, as in the
+                                    // YT Music layout's queue.
+                                    YtAutoplayHeadingOrChips(styles, heading)
                                 }
                             },
                             collapsePlayerOnScroll = true,

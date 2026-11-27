@@ -3203,10 +3203,9 @@ internal fun YtAutoplayHeadingOrChips(
     styles: PlayerAutoplayStyles,
     heading: @Composable () -> Unit,
     /**
-     * Out to the edges of the screen, past the list's margins. The Apple
-     * Music layout keeps the row inside them: its queue is drawn in a layer
-     * the size of the list while it opens and on a back swipe, which cut off
-     * the row's part past the margin and let it pop back in at the end.
+     * Out to the edges of the screen, past the list's margins. False for a
+     * queue that is one column of a landscape player, where past the margin
+     * is the other column.
      */
     bleed: Boolean = true,
 ) {
