@@ -13,6 +13,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
@@ -169,9 +170,74 @@ fun BitChordTheme(
             else -> LightColors
         },
         typography = BitChordTypography,
-        content = content,
-    )
+    ) {
+        // A plain wash under the finger in place of Android's ripple, which
+        // from Android 12 sparkles: a scatter of grain across the row tapped.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.LocalIndication provides PressHighlight(
+                if (darkTheme || vibrant != null) Color.White else Color.Black,
+            ),
+            content = content,
+        )
+    }
 }
+
+/**
+ * What a tap shows on a row or a button: the whole of it washed a little
+ * lighter (darker in the light theme) while pressed, faded in quickly and
+ * out softly, so even a quick tap shows. No grain, no ring spreading out.
+ */
+class PressHighlight(private val color: Color) : androidx.compose.foundation.IndicationNodeFactory {
+    override fun create(
+        interactionSource: androidx.compose.foundation.interaction.InteractionSource,
+    ): androidx.compose.ui.node.DelegatableNode = PressHighlightNode(interactionSource, color)
+
+    override fun equals(other: Any?): Boolean = other is PressHighlight && other.color == color
+
+    override fun hashCode(): Int = color.hashCode()
+}
+
+private class PressHighlightNode(
+    private val source: androidx.compose.foundation.interaction.InteractionSource,
+    private val color: Color,
+) : androidx.compose.ui.Modifier.Node(), androidx.compose.ui.node.DrawModifierNode {
+    private val shown = androidx.compose.animation.core.Animatable(0f)
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            var held = 0
+            source.interactions.collect { interaction ->
+                when (interaction) {
+                    is androidx.compose.foundation.interaction.PressInteraction.Press -> {
+                        held++
+                        launch { shown.animateTo(1f, androidx.compose.animation.core.tween(PRESS_IN_MS)) }
+                    }
+                    is androidx.compose.foundation.interaction.PressInteraction.Release,
+                    is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
+                        held = (held - 1).coerceAtLeast(0)
+                        if (held == 0) {
+                            launch {
+                                // A quick tap still shows before it goes.
+                                if (shown.value < 1f) shown.animateTo(1f, androidx.compose.animation.core.tween(PRESS_IN_MS))
+                                shown.animateTo(0f, androidx.compose.animation.core.tween(PRESS_OUT_MS))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun androidx.compose.ui.graphics.drawscope.ContentDrawScope.draw() {
+        drawContent()
+        val alpha = shown.value * PRESS_ALPHA
+        if (alpha > 0f) drawRect(color.copy(alpha = alpha))
+    }
+}
+
+private const val PRESS_ALPHA = 0.10f
+private const val PRESS_IN_MS = 80
+private const val PRESS_OUT_MS = 280
 
 /**
  * The app's theme for a strip of chrome that may sit on ground of the other
@@ -201,7 +267,13 @@ fun ChromeTheme(dark: Boolean, content: @Composable () -> Unit) {
             outline = lerp(LightColors.outline, DarkColors.outline, t),
         )
     }
-    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, content = content)
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
+        // No sparkling ripple here either: see [PressHighlight].
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.foundation.LocalIndication provides PressHighlight(if (dark) Color.White else Color.Black),
+            content = content,
+        )
+    }
 }
 
 private const val CHROME_TONE_MS = 320
