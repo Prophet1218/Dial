@@ -3426,8 +3426,17 @@ private fun BitChordApp(
                 styleLoading = null
             }
         }
+        // The last chips shown, held while the next song's are on their way
+        // (or if it comes back with none): the queue keeps its chips from one
+        // song to the next, rather than going back to the AutoPlay line.
+        // The styles are the same few for every song, and the one selected
+        // carries over.
+        var heldStyles by remember { mutableStateOf(styleOffer?.styles.orEmpty()) }
+        val ownStyles = styleOffer?.takeIf { it.songId == song.videoId }?.styles.orEmpty()
+        androidx.compose.runtime.SideEffect { if (ownStyles.isNotEmpty()) heldStyles = ownStyles }
         val autoplayStyles = if (stylesWanted) {
-            val styles = styleOffer?.takeIf { it.songId == song.videoId }?.styles.orEmpty()
+            // Not for a podcast episode, whose AutoPlay has no styles.
+            val styles = if (song.isEpisode) ownStyles else ownStyles.ifEmpty { heldStyles }
             PlayerAutoplayStyles(
                 songId = song.videoId,
                 chips = styles.map { AutoplayStyleChip(it.id, it.label) },
