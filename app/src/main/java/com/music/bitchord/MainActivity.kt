@@ -1459,6 +1459,7 @@ private fun BitChordApp(
     // stale counts and a missing row in three places rather than one. So it is
     // taken again whenever the record of what's on disk changes.
     val savedDownloads by Downloads.saved.collectAsStateWithLifecycle()
+    val activeDownloads by Downloads.active.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val webdavUrl by AppSettings.webdavUrl.collectAsStateWithLifecycle()
@@ -3253,6 +3254,7 @@ private fun BitChordApp(
             val onDevice = isFile && twin == null
             val known = twin ?: song
             val downloaded = song.videoId in savedDownloads
+            val downloadState = activeDownloads[song.videoId]
             PlayerQuickActions(
                 onSave = {
                     if (onDevice) {
@@ -3280,6 +3282,24 @@ private fun BitChordApp(
                     null
                 },
                 downloaded = downloaded,
+                downloadProgress = when (downloadState) {
+                    is com.music.bitchord.download.DownloadState.Running -> downloadState.fraction
+                    com.music.bitchord.download.DownloadState.Queued -> 0f
+                    else -> null
+                },
+                onRevealDownload = if (!isFile) {
+                    {
+                        val opened = com.music.bitchord.download.DownloadFolder.open(
+                            context,
+                            savedDownloads[song.videoId],
+                        )
+                        if (!opened) {
+                            Toast.makeText(context, context.getString(R.string.no_file_manager), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else {
+                    null
+                },
                 // The file itself: it goes on playing from the device, and
                 // the station is its song's (see youtubeSeedFor).
                 onStartRadio = if (!onDevice && known.videoId.isNotBlank()) {

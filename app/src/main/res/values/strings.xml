@@ -1405,4 +1405,5 @@
     <string name="home_section_top_picks">Top Picks for You</string>
     <string name="home_section_moods">Find Your Mood</string>
     <string name="home_section_feed">YouTube Music recommendations</string>
+    <string name="no_file_manager">No app on this phone can open the folder</string>
 </resources>

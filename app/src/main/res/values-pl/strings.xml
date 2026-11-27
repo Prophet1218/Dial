@@ -1601,4 +1601,5 @@
     <string name="home_section_top_picks">Najlepsze dla Ciebie</string>
     <string name="home_section_moods">Znajdź swój nastrój</string>
     <string name="home_section_feed">Rekomendacje YouTube Music</string>
+    <string name="no_file_manager">Żadna aplikacja na tym telefonie nie może otworzyć folderu</string>
 </resources>

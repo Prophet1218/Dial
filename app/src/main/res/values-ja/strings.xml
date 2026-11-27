@@ -1539,4 +1539,5 @@
     <string name="home_section_top_picks">あなたへのおすすめ</string>
     <string name="home_section_moods">気分で探す</string>
     <string name="home_section_feed">YouTube Music のおすすめ</string>
+    <string name="no_file_manager">このスマートフォンにはフォルダを開けるアプリがありません</string>
 </resources>

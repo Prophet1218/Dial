@@ -1562,4 +1562,5 @@
     <string name="home_section_top_picks">Meilleurs choix pour vous</string>
     <string name="home_section_moods">Trouvez votre humeur</string>
     <string name="home_section_feed">Recommandations YouTube Music</string>
+    <string name="no_file_manager">Aucune app de ce téléphone ne peut ouvrir le dossier</string>
 </resources>

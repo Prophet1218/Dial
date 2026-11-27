@@ -1500,4 +1500,5 @@
     <string name="home_section_top_picks">I migliori per te</string>
     <string name="home_section_moods">Trova il tuo mood</string>
     <string name="home_section_feed">Consigli di YouTube Music</string>
+    <string name="no_file_manager">Nessuna app su questo telefono può aprire la cartella</string>
 </resources>

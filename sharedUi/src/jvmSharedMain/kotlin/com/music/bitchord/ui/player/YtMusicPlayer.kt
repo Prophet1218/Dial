@@ -1992,8 +1992,29 @@ private fun YtChip(
     loading: Boolean = false,
     /** A long press, where the chip has one: see [YtOptionChips]. */
     onLongClick: (() -> Unit)? = null,
+    /**
+     * A download on its way, 0 to 1: the chip fills from its start as the
+     * file comes in. Null for none; at the end the fill runs to the end of
+     * the chip and fades out.
+     */
+    progress: Float? = null,
 ) {
     val haptics = rememberHaptics()
+    val progressShown = animateFloatAsState(
+        targetValue = if (progress != null) 1f else 0f,
+        animationSpec = tween(if (progress != null) 200 else YT_CHIP_PROGRESS_FADE_MS),
+        label = "ytChipProgressShown",
+    )
+    val progressFraction = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(progress) {
+        val target = progress?.coerceIn(0f, 1f) ?: 1f
+        // A new download starts from where it is, not from the end of the last.
+        if (progress != null && progressShown.value == 0f) {
+            progressFraction.snapTo(target)
+        } else {
+            progressFraction.animateTo(target, tween(250))
+        }
+    }
     val ink = PlayerInk
     val onInk = inkContrast(ink)
     val fill by animateFloatAsState(if (selected && !loading) 1f else 0f, tween(220), label = "ytChipFill")
@@ -2049,6 +2070,17 @@ private fun YtChip(
             .drawBehind {
                 val alpha = maxOf(0.92f * fill, YT_CHIP_LOADING_FILL * loadingShown)
                 if (alpha > 0f) drawRect(ink.copy(alpha = alpha))
+                // The download's progress, from the start of the chip.
+                val shownNow = progressShown.value
+                if (shownNow > 0f) {
+                    val width = size.width * progressFraction.value
+                    val left = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - width else 0f
+                    drawRect(
+                        color = ink.copy(alpha = YT_CHIP_PROGRESS_FILL * shownNow),
+                        topLeft = androidx.compose.ui.geometry.Offset(left, 0f),
+                        size = androidx.compose.ui.geometry.Size(width, size.height),
+                    )
+                }
             }
             .drawWithContent {
                 drawContent()
@@ -2151,6 +2183,10 @@ private const val YT_CHIP_LAP_MS = 1_100
 private const val YT_CHIP_LAP_TAIL = 0.32f
 private const val YT_CHIP_LAP_PIECES = 16
 private val YT_CHIP_LAP_STROKE = 1.6.dp
+
+/** A download's fill in its chip, and how long it takes to fade once the file is in. */
+private const val YT_CHIP_PROGRESS_FILL = 0.32f
+private const val YT_CHIP_PROGRESS_FADE_MS = 450
 
 /** How far in a chip goes under the finger. */
 private const val YT_CHIP_PRESSED_SCALE = 0.94f
@@ -2374,6 +2410,9 @@ private fun YtOptionChips(
                 label = stringResource(if (downloaded) Res.string.downloaded else Res.string.download),
                 icon = if (downloaded) Icons.Rounded.DownloadDone else BitChordIcons.Download,
                 onClick = { quickActions?.onDownload?.invoke() },
+                progress = quickActions?.downloadProgress,
+                // Held: the file manager, where the download is saved.
+                onLongClick = quickActions?.onRevealDownload,
                 modifier = gap,
             )
         }

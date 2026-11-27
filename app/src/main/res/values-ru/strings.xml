@@ -1593,4 +1593,5 @@
     <string name="home_section_top_picks">Лучшее для вас</string>
     <string name="home_section_moods">Найдите настроение</string>
     <string name="home_section_feed">Рекомендации YouTube Music</string>
+    <string name="no_file_manager">На этом телефоне нет приложения, которое может открыть папку</string>
 </resources>

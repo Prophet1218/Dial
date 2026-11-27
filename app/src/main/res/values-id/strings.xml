@@ -1538,4 +1538,5 @@
     <string name="home_section_top_picks">Pilihan Teratas untuk Anda</string>
     <string name="home_section_moods">Temukan Suasana Hati Anda</string>
     <string name="home_section_feed">Rekomendasi YouTube Music</string>
+    <string name="no_file_manager">Tidak ada aplikasi di ponsel ini yang dapat membuka folder</string>
 </resources>

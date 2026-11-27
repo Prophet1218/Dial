@@ -1538,4 +1538,5 @@
     <string name="home_section_top_picks">为你精选</string>
     <string name="home_section_moods">寻找你的心情</string>
     <string name="home_section_feed">YouTube Music 推荐</string>
+    <string name="no_file_manager">此手机上没有可打开该文件夹的应用</string>
 </resources>

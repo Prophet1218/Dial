@@ -1566,4 +1566,5 @@
     <string name="home_section_top_picks">הבחירות המובילות בשבילך</string>
     <string name="home_section_moods">מצא את מצב הרוח שלך</string>
     <string name="home_section_feed">המלצות של YouTube Music</string>
+    <string name="no_file_manager">אין בטלפון הזה אפליקציה שיכולה לפתוח את התיקייה</string>
 </resources>

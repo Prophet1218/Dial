@@ -12,6 +12,13 @@ class PlayerQuickActions(
     val onDownload: (() -> Unit)? = null,
     /** The song is on the device, so the download chip says so. */
     val downloaded: Boolean = false,
+    /**
+     * How far the song's download is, 0 to 1, while it is queued or running:
+     * the chip fills up as it comes in. Null when no download is under way.
+     */
+    val downloadProgress: Float? = null,
+    /** Opens the file manager where downloads are saved: a long press on the chip. */
+    val onRevealDownload: (() -> Unit)? = null,
     /** Starts a radio from the song. */
     val onStartRadio: (() -> Unit)? = null,
     /** A radio started from the chip is still on its way: the chip shows it is loading. */

@@ -1518,4 +1518,5 @@
     <string name="home_section_top_picks">Sana özel en iyiler</string>
     <string name="home_section_moods">Ruh halini bul</string>
     <string name="home_section_feed">YouTube Music önerileri</string>
+    <string name="no_file_manager">Bu telefonda klasörü açabilecek bir uygulama yok</string>
 </resources>

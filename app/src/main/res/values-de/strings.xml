@@ -1561,4 +1561,5 @@
     <string name="home_section_top_picks">Top-Tipps für dich</string>
     <string name="home_section_moods">Finde deine Stimmung</string>
     <string name="home_section_feed">Empfehlungen von YouTube Music</string>
+    <string name="no_file_manager">Keine App auf diesem Telefon kann den Ordner öffnen</string>
 </resources>
