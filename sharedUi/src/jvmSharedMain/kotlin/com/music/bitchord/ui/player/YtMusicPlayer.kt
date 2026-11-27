@@ -17,6 +17,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.unit.isSpecified
@@ -183,6 +184,9 @@ private val YT_HALF_MIN_ABOVE = 372.dp
 
 /** The widest the content gets. A tablet held upright centres it. */
 private val YT_MAX_WIDTH = 620.dp
+
+/** How far the bar is drawn above its place, to sit as far under the lyric line as the line is under the chips. */
+private val YT_BAR_LIFT = 3.5.dp
 
 private val YT_SHEET_CORNER = 22.dp
 private val YtSheetShape = RoundedCornerShape(topStart = YT_SHEET_CORNER, topEnd = YT_SHEET_CORNER)
@@ -740,9 +744,18 @@ internal fun YtMusicPlayer(
                         }
                     }
                 }
+                // The bar as far under the lyric line as the line is under
+                // the chips. The line's text box is 12 dp under the chips (6
+                // of room, and the line drawn 6 lower); the bar sat 21.5 under
+                // it (2 of room left under the line, a 6 dp gap, and the bar
+                // 13.5 into the slider's touch area). The gap goes, and the
+                // bar comes up the 3.5 left over: the times go with it.
                 Column(Modifier.foldAway { compact() }) {
-                    Spacer(Modifier.height(6.dp))
-                    Box(Modifier.padding(horizontal = YT_GUTTER)) { scrubber() }
+                    Box(
+                        Modifier
+                            .padding(horizontal = YT_GUTTER)
+                            .offset(y = -YT_BAR_LIFT),
+                    ) { scrubber() }
                 }
                 YtTransport(
                     compact = compact,
