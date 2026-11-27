@@ -166,13 +166,10 @@ fun LibraryHomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = statusBar, bottom = contentPadding.calculateBottomPadding()),
         ) {
+            // The heading's place. The heading itself is pinned over the
+            // page, above the blur at the top of the screen: see TabHeading.
             item(key = "heading") {
-                LibraryHeading(
-                    source = source,
-                    accent = accent,
-                    refreshing = refreshing,
-                    pullFraction = { pullState.distanceFraction },
-                )
+                Spacer(Modifier.fillMaxWidth().height(TAB_HEADING_HEIGHT))
             }
             item(key = "suggestions") {
                 SuggestionGrid(
@@ -226,11 +223,13 @@ fun LibraryHomeScreen(
  * thing Home's mark does.
  */
 @Composable
-private fun LibraryHeading(
+internal fun LibraryHeading(
     source: LibrarySource,
     accent: Color,
     refreshing: Boolean,
     pullFraction: () -> Float,
+    /** The words beside the mark: "Library", or the Playlists page's own. */
+    title: String = stringResource(R.string.library),
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -267,7 +266,7 @@ private fun LibraryHeading(
         }
         Spacer(Modifier.width(10.dp))
         Text(
-            text = stringResource(R.string.library),
+            text = title,
             style = MaterialTheme.typography.headlineLarge,
             fontSize = (MaterialTheme.typography.headlineLarge.fontSize.value + 2f).sp,
             fontWeight = FontWeight.Bold,
@@ -1115,3 +1114,6 @@ suspend fun dealLibraryFeed(
     }
     LibraryFeed(source, suggestions, rows)
 }
+
+/** The Library's and the Playlists page's heading row, as tall as the top bar's content and the gap under it. */
+internal val TAB_HEADING_HEIGHT = com.music.bitchord.ui.components.TopBarContentHeight + 6.dp

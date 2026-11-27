@@ -70,7 +70,7 @@ object CustomizationSettings {
     val cropThumbnails = MutableStateFlow(true)
 
     /** The parts of Home the listener has hidden in Settings › Layout. */
-    val hiddenHomeSections = MutableStateFlow<Set<HomeSection>>(emptySet())
+    val hiddenHomeSections = MutableStateFlow<Set<HomeSection>>(setOf(HomeSection.MOODS))
 
     /**
      * A playlist still wearing YouTube Music's default 2x2 grid gets a moving
@@ -301,8 +301,10 @@ object CustomizationSettings {
         keepNavBarExpanded.value = p.getBoolean(KEY_KEEP_NAV_EXPANDED, false)
         miniPlayerNextButton.value = p.getBoolean(KEY_MINI_PLAYER_NEXT, false)
         cropThumbnails.value = p.getBoolean(KEY_CROP_THUMBNAILS, true)
-        hiddenHomeSections.value = p.getStringSet(KEY_HIDDEN_HOME_SECTIONS, emptySet()).orEmpty()
-            .mapNotNullTo(HashSet()) { key -> HomeSection.entries.firstOrNull { it.key == key } }
+        // Find Your Mood is hidden until it is turned on.
+        hiddenHomeSections.value = p.getStringSet(KEY_HIDDEN_HOME_SECTIONS, null)
+            ?.mapNotNullTo(HashSet()) { key -> HomeSection.entries.firstOrNull { it.key == key } }
+            ?: setOf(HomeSection.MOODS)
         generatePlaylistImages.value = p.getBoolean(KEY_GENERATE_PLAYLIST_IMAGES, true)
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries

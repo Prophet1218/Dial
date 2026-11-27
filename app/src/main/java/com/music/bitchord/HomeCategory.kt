@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -524,3 +526,57 @@ private val CHIP_EDGE_FADE = 28.dp
 private const val CHIP_FILL_MS = 240
 private const val CHIP_GLASS_FILL = 0.86f
 private const val CHIP_PRESS_SCALE = 0.88f
+
+/**
+ * Home's category chips, over the page and above the blur at the top of the
+ * screen, where the list had them beside the mark: they stay there as the
+ * page scrolls under them, and move over to the page's edge as the mark goes
+ * up into the top bar. [listState] is Home's list, [top] the top bar's
+ * content padding.
+ */
+@Composable
+internal fun BoxScope.HomeCategoryFixedRow(
+    visible: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    top: Dp,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(220)),
+        exit = fadeOut(tween(160)),
+        modifier = Modifier.align(Alignment.TopStart),
+    ) {
+        // The mark's figures: see HomeStickyLogo. At rest it is 20 dp above
+        // [top], HOME_LOGO_LARGE high, and the chips' foot is on its foot.
+        val travel = with(density) { 48.dp.toPx() }
+        val rest = with(density) { com.music.bitchord.ui.components.HOME_LOGO_RESERVE.toPx() }
+        val besideMark = com.music.bitchord.ui.components.PAGE_GUTTER +
+            com.music.bitchord.ui.components.HOME_LOGO_WIDTH + 14.dp
+        Box(
+            Modifier
+                .padding(top = top - 20.dp)
+                .fillMaxWidth()
+                .height(com.music.bitchord.ui.components.HOME_LOGO_LARGE)
+                .layout { measurable, constraints ->
+                    // In from the mark's side to the page's edge as the mark rises.
+                    val rise = com.music.bitchord.ui.components.homeMarkRise(listState, travel, rest)
+                    val start = androidx.compose.ui.util.lerp(
+                        besideMark.toPx(),
+                        0f,
+                        rise,
+                    ).toInt()
+                    val placeable = measurable.measure(
+                        constraints.copy(
+                            minWidth = 0,
+                            maxWidth = (constraints.maxWidth - start).coerceAtLeast(0),
+                        ),
+                    )
+                    layout(constraints.maxWidth, placeable.height) { placeable.place(start, 0) }
+                },
+            contentAlignment = Alignment.BottomStart,
+        ) {
+            HomeCategoryChips(floating = false)
+        }
+    }
+}

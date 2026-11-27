@@ -252,6 +252,29 @@ fun LogoPullHaptics(refreshing: Boolean, pullFraction: () -> Float) {
     }
 }
 
+/**
+ * The Dial mark's colour where the app's own colour is picked by hand (the
+ * app does not match the playing song): null to wear the song's colour.
+ */
+val LocalLogoTint = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
+/**
+ * How far Home's mark has risen from its place at rest to its pinned place in
+ * the top bar, 0 to 1, for what is laid out beside it (the category chips).
+ */
+fun homeMarkRise(listState: LazyListState, travelPx: Float, restPx: Float): Float {
+    if (travelPx <= 0f) return 0f
+    val dial = listState.layoutInfo.visibleItemsInfo.lastOrNull {
+        it.index <= 2 && (it.key == ARTIST_DIAL_PAGE_KEY || it.key in SPEED_DIAL_PAGE_KEYS)
+    }
+    val scrolled = when {
+        dial != null -> restPx - dial.offset
+        listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
+        else -> travelPx
+    }
+    return (scrolled / travelPx).coerceIn(0f, 1f)
+}
+
 @Composable
 fun HomeStickyLogo(
     listState: LazyListState,
@@ -302,8 +325,9 @@ fun HomeStickyLogo(
             .height(HOME_LOGO_LARGE),
     ) {
         SquareLogo(
-            // Wears the playing song's colour; its own while nothing plays.
-            color = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
+            // Wears the playing song's colour (or the colour picked for the
+            // app); its own while nothing plays.
+            color = LocalLogoTint.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
             refreshing = refreshing,
             pullFraction = pullFraction,
             modifier = Modifier

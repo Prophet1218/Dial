@@ -10,6 +10,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.EaseInOut
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -83,106 +88,61 @@ private const val SCRIM_STOPS = 12
  * Fading out instead leaves the title and back arrow something to be legible
  * against and the page nothing to be interrupted by.
  */
-@OptIn(ExperimentalHazeMaterialsApi::class, ExperimentalHazeApi::class)
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun TopFadeBlur(
     hazeState: HazeState,
-    /**
-     * The colour of the page behind this: the theme's background on a feed, a
-     * detail page's artwork wash on one of those. See the effect below for why
-     * it cannot just be the theme's in both cases.
-     */
+    /** What shows where the blur has nothing to sample: the page's own colour. */
     pageColor: Color,
     modifier: Modifier = Modifier,
-    /**
-     * A wash laid over the blur to keep the bar's glyphs readable.
-     *
-     * Blur alone does not settle contrast — it makes a pale sleeve into a pale
-     * blur, and a row of bright artwork scrolling under a feed's title into a
-     * bright smear. The scrim gives the glyphs a floor to sit on whatever
-     * happens to pass beneath them.
-     *
-     * Laid *over* the blur rather than under it, which is the only order that
-     * works: haze samples the content tagged as its source, not whatever
-     * sibling happens to sit between that content and itself, so a scrim
-     * underneath would be painted over by the blurred content and do nothing.
-     */
-    scrimColor: Color,
-    /** How dark the scrim starts at the top edge. */
-    scrimPeak: Float = SCRIM_PEAK,
-    /** How far below the bar the fade runs out. */
-    run: Dp = FADE_RUN,
 ) {
+    // As upstream BitChord draws it: the page itself blurred, hardest at the
+    // top edge and eased out to none, with no material, tint or scrim laid
+    // over it, and the strip's own foot faded out so it ends on no line.
+    // The material and the scrim this drew before turned the blur's sampling
+    // into visible blocks of flat colour.
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val height = topBarHeight() + run
-    // The bar fills itself solid instead when blur is reduced, so all that is
-    // left to lay down is the scrim.
-    if (!reduceDynamicBlur) Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .hazeEffect(
-                    state = hazeState,
-                // Keyed to the colour of the page underneath, not the theme's.
-                //
-                // Both halves of this material are flat colour: the style's
-                // background is painted as an opaque rect under the sampled
-                // content, and its tint is a film over that. The progressive
-                // gradient reaches neither — it ramps only the blur radius and
-                // the tint's alpha — so wherever the blur has least to say,
-                // that flat colour is most of what is left. A blur has nothing
-                // to sample past the top
-                // of its own layer, so the first blur-radius of this strip is
-                // barely covered by blurred content and shows mostly the flat
-                // colour of the material instead. Given the theme's near-black
-                // background, that is a black bar spreading unevenly down into
-                // the artwork: the exact artefact this was added to remove.
-                style = HazeMaterials.ultraThin(pageColor),
-            ) {
-                // Sampled at a third, and upscaled back. This strip is
-                // 1080x501 on a 1080p phone and was the single most expensive
-                // thing drawn on a feed: a full-resolution progressive blur,
-                // re-run every frame of every scroll, measured at ~5ms of GPU
-                // time per frame against a 8.3ms budget at 120Hz. A blur is
-                // low-frequency by definition — a third of the pixels carries
-                // the same result once the ramp has been applied, and it is
-                // the same trade the liquid glass surfaces already make.
-                inputScale = HazeInputScale.Fixed(0.33f)
-                // This is intentionally the progressive Haze effect used by the
-                // original top treatment. The mask-based optimization changes
-                // the visual result on device and loses the soft blur shown in
-                // the header reference. Reduce dynamic blur still exits before
-                // this layer is composed.
-                progressive = HazeProgressive.verticalGradient(
-                    easing = EaseOutCubic,
-                    startIntensity = PEAK,
-                    endIntensity = 0f,
-                )
-                // Uniform across the layer, so it would show as texture over
-                // the untouched foot of the ramp — the edge being hidden.
-                noiseFactor = 0f
-            },
-    )
-
-    val scrim = remember(scrimColor, scrimPeak) {
-        Brush.verticalGradient(
-            // The same eased-out shape as the blur above it, so the two arrive
-            // at nothing together. A scrim that outlasted the blur would leave
-            // a tinted band hanging below a fade that had already finished —
-            // the one artefact this bar exists to avoid.
-            colorStops = Array(SCRIM_STOPS) { i ->
-                val t = i / (SCRIM_STOPS - 1f)
-                t to scrimColor.copy(alpha = scrimPeak * (1f - EaseOutCubic.transform(t)))
-            },
-        )
-    }
+    if (reduceDynamicBlur) return
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(height)
-            .background(scrim),
+            .height(topBarHeight() + UPSTREAM_FADE_RUN)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(UpstreamFootFade, blendMode = BlendMode.DstIn)
+            }
+            .hazeEffect(state = hazeState) {
+                backgroundColor = pageColor
+                tints = emptyList()
+                blurRadius = UPSTREAM_BLUR_MAX
+                noiseFactor = 0f
+                inputScale = HazeInputScale.Fixed(0.33f)
+                progressive = HazeProgressive.verticalGradient(
+                    easing = EaseInOut,
+                    startIntensity = 1f,
+                    endIntensity = 0f,
+                )
+            },
     )
 }
+
+/** Upstream's figures: how far below the bar the blur runs out, and how strong it is at the top. */
+private val UPSTREAM_FADE_RUN = 16.dp
+private val UPSTREAM_BLUR_MAX = 24.dp
+
+/** Where down the strip it starts handing over to the page beneath, as a fraction of its height. */
+private const val UPSTREAM_FOOT_FADE_START = 0.6f
+private const val UPSTREAM_FOOT_FADE_STOPS = 8
+
+/** The strip's opacity: whole down to the start of its foot, then eased out to none. */
+private val UpstreamFootFade = Brush.verticalGradient(
+    colorStops = Array(UPSTREAM_FOOT_FADE_STOPS + 1) { i ->
+        val t = i / UPSTREAM_FOOT_FADE_STOPS.toFloat()
+        val at = UPSTREAM_FOOT_FADE_START + (1f - UPSTREAM_FOOT_FADE_START) * t
+        at to Color.Black.copy(alpha = 1f - EaseInOut.transform(t))
+    },
+)
 
 /**
  * The uniform glass used by ordinary top bars.

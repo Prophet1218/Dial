@@ -53,6 +53,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -3753,6 +3754,8 @@ private fun BitChordApp(
     }
     // A colour picked by hand is drawn as it was picked.
     val ambientExact = ambientPrimary == appPrimary && pickedPrimary != null
+    // Not matching the song: the Dial mark wears the app's own colour too.
+    val logoTint = appPrimary.takeUnless { ambientFollowsArtwork }
     val reduceAnimationSetting by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val ambientBlobs = if (ambientOn) {
         // Held still under the open player, as Home's artwork is: each step
@@ -3870,6 +3873,7 @@ private fun BitChordApp(
     CompositionLocalProvider(
         LocalNowPlayingTint provides nowPlayingTint,
         LocalAmbientAccent provides ambientAccent,
+        com.music.bitchord.ui.components.LocalLogoTint provides logoTint,
     ) {
         // A pushed album/artist/playlist page replaces the tab content but
         // leaves the tab bar and mini player in place.
@@ -4480,10 +4484,12 @@ private fun BitChordApp(
                             } else {
                                 { mood, label -> openTopPick(TopPicks.moodStation(mood), label) }
                             },
-                            // The category chips, beside the mark ...
+                            // The category chips' place, beside the mark. The chips
+                            // themselves are held over the page, above the blur
+                            // at the top of the screen: see HomeCategoryFixedRow.
                             logoRowContent = HomeCategoryRow.takeUnless {
                                 com.music.bitchord.data.settings.HomeSection.CATEGORIES in hiddenHomeSections
-                            },
+                            }?.let { row -> { Box(Modifier.graphicsLayer { alpha = 0f }) { row() } } },
                             // ... and held under the top bar in the feed: the
                             // feed rests below them.
                             feedHeldRoomPx = if (com.music.bitchord.data.settings.HomeSection.CATEGORIES in hiddenHomeSections) {
@@ -5905,15 +5911,16 @@ private fun BitChordApp(
                         com.music.bitchord.ui.components.TopFadeBlur(
                             hazeState = hazeState,
                             pageColor = chromePageColor,
-                            // The fade below is the floor for the glyphs.
-                            scrimColor = Color.Transparent,
                         )
                     }
                 }
                 // Library folders and artist pages take the long, gradual fade
                 // from just below the bar's controls; everywhere else, the
                 // Library's own page included, keeps Home's short one.
-                if (detail != null && pageKey == detail.browseId &&
+                if (onMainTab) {
+                    // No fade to the page's colour on the main tabs: what
+                    // scrolls up there goes under the blur alone.
+                } else if (detail != null && pageKey == detail.browseId &&
                     (isLocalDetail || detail.type == BrowseType.ARTIST)
                 ) {
                     TopFadeScrim(
@@ -6121,7 +6128,7 @@ private fun BitChordApp(
                         // stays out of the way until that has been scrolled off.
                         showReplay -> replayScrolled
                         detail != null -> detailScrolled
-                        else -> scrolled || selectedTab == TAB_SEARCH || selectedTab == TAB_PLAYLISTS
+                        else -> scrolled || selectedTab == TAB_SEARCH
                     },
                     // Home, the Podcasts page and the Library show a pull in their
                     // own marks, so the bar's puck stays put on all three.
@@ -6491,7 +6498,8 @@ private fun BitChordApp(
                                 Text(
                                     text = homeTitleWithDial(
                                         titleText,
-                                        LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
+                                        com.music.bitchord.ui.components.LocalLogoTint.current
+                                            ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
                                     ),
                                     color = MaterialTheme.colorScheme.onBackground,
                                     fontFamily = Metropolis,
@@ -6517,12 +6525,42 @@ private fun BitChordApp(
                             scaleY = HomeMark.scale
                         },
                 ) {
-                    HomeCategoryPinnedRow(
-                        inFeed = {
-                            homeRoot && homePage == HomePage.EXPLORE && homeListState.firstVisibleItemIndex > 0
-                        },
+                    // Where the list had them beside the mark, held there over
+                    // the page and above the blur while the page scrolls.
+                    HomeCategoryFixedRow(
+                        visible = homeRoot &&
+                            com.music.bitchord.data.settings.HomeSection.CATEGORIES !in hiddenHomeSections,
+                        listState = homeListState,
                         top = topBarContentPadding(),
                     )
+                }
+
+                // The Library's heading and the Playlists page's, pinned over the
+                // page and above the blur at the top of the screen.
+                val playlistsRoot = pageKey == "$TAB_KEY$TAB_PLAYLISTS" && detail == null
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = libraryRoot || playlistsRoot,
+                    enter = fadeIn(tween(TAB_FADE_IN_MS)),
+                    exit = fadeOut(tween(TAB_FADE_OUT_MS)),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = androidx.compose.foundation.layout.WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
+                ) {
+                    androidx.compose.animation.Crossfade(
+                        targetState = playlistsRoot,
+                        animationSpec = tween(TAB_FADE_IN_MS),
+                        label = "tabHeading",
+                    ) { playlists ->
+                        com.music.bitchord.ui.screens.LibraryHeading(
+                            source = if (playlists) LibrarySource.ALL else librarySource,
+                            accent = com.music.bitchord.ui.components.LocalLogoTint.current
+                                ?: com.music.bitchord.ui.components.pageAccent(),
+                            refreshing = !playlists &&
+                                (libraryRedealing || MainViewModel.Feed.LIBRARY in refreshing),
+                            pullFraction = { if (playlists) 0f else libraryPull.distanceFraction },
+                            title = if (playlists) playlistsLabel else stringResource(R.string.library),
+                        )
+                    }
                 }
 
                 // The Podcasts page's mark, in the same place and by the same rules.
@@ -6533,7 +6571,8 @@ private fun BitChordApp(
                 )
 
                 // Drawn before the bars so their own glass reads on top of it.
-                BottomFadeScrim(
+                // Not on the main tabs: no fade to the page's colour there.
+                if (!onMainTab) BottomFadeScrim(
                     withMiniPlayer = player.song != null,
                     // Not the wash: by the foot of the screen the page has finished
                     // easing out of it and into this, so this is what is actually
@@ -6782,6 +6821,7 @@ private fun BitChordApp(
     CompositionLocalProvider(
         LocalNowPlayingTint provides nowPlayingTint,
         LocalAmbientAccent provides ambientAccent,
+        com.music.bitchord.ui.components.LocalLogoTint provides logoTint,
     ) {
 
         // ---- Album / playlist detail ----

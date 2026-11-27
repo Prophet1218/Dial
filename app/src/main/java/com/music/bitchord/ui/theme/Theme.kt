@@ -86,9 +86,10 @@ fun vibrantBrighter(accent: Color): Color {
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
-private const val VIBRANT_DARKEN = 0.62f
-private const val VIBRANT_MIN_VALUE = 0.24f
-private const val VIBRANT_MAX_VALUE = 0.46f
+// 40% darker than the first pass at these (0.62, 0.24, 0.46).
+private const val VIBRANT_DARKEN = 0.372f
+private const val VIBRANT_MIN_VALUE = 0.144f
+private const val VIBRANT_MAX_VALUE = 0.276f
 
 /**
  * The accent the Vibrant theme's background is made from, told by the app
