@@ -1544,6 +1544,6 @@
     <string name="top_bar_blur">Desenfoque bajo la barra superior</string>
     <string name="top_bar_blur_subtitle">En las pestañas principales, la página se desenfoca al desplazarse bajo la parte superior de la pantalla. Desactívalo si el desplazamiento no es fluido.</string>
     <string name="canvas_cover_thumbnail">Portada junto al título sobre un Canvas</string>
-    <string name="canvas_cover_thumbnail_subtitle">En el diseño de YT Music, la portada del álbum se muestra pequeña junto al nombre de la canción mientras se reproduce un Canvas.</string>
+    <string name="canvas_cover_thumbnail_subtitle">La portada del álbum se muestra pequeña junto al nombre de la canción mientras se reproduce un Canvas.</string>
     <string name="downloads_kept_private">Las descargas se guardan dentro de Dial, donde los gestores de archivos no las ven. Para guardarlas en Music/Dial, activa Exportar descargas compatibles en Ajustes &gt; Descargas.</string>
 </resources>

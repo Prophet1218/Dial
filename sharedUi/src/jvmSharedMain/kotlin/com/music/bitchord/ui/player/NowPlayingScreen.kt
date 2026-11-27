@@ -5701,6 +5701,13 @@ fun NowPlayingScreen(
                         .graphicsLayer { alpha = headerFade() },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    // The cover beside the song's name while the Canvas has
+                    // the screen; not once the sleeve is the header's thumbnail.
+                    CanvasCreditsCover(
+                        song = song,
+                        visible = spotifyCanvasPresentation && canvasRendered && !lyricsOpen && !queueOpen,
+                        onOpenAlbum = onOpenAlbum,
+                    )
                     Column(
                         Modifier
                             .weight(1f)

@@ -1891,50 +1891,8 @@ private fun YtCredits(
      */
     cover: Boolean = false,
 ) {
-    val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    androidx.compose.animation.AnimatedVisibility(
-        visible = cover && coverWanted,
-        enter = fadeIn(tween(YT_CREDITS_COVER_MS, delayMillis = 60)) +
-            expandHorizontally(
-                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                expandFrom = Alignment.Start,
-                clip = false,
-            ) +
-            androidx.compose.animation.slideInHorizontally(
-                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            ) { -it / 2 },
-        exit = fadeOut(tween(200)) +
-            shrinkHorizontally(
-                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-                shrinkTowards = Alignment.Start,
-                clip = false,
-            ) +
-            androidx.compose.animation.slideOutHorizontally(
-                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
-            ) { -it / 2 },
-    ) {
-        Row {
-            // One song's cover into the next's, where both have a Canvas.
-            Crossfade(
-                targetState = rememberRemoteArtworkUrl(song),
-                animationSpec = tween(300),
-                label = "ytCreditsCover",
-            ) { art ->
-                AsyncImage(
-                    model = art,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(YT_CREDITS_COVER)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .opensPage(song.albumId, onOpenAlbum),
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-        }
-    }
+    CanvasCreditsCover(song = song, visible = cover, onOpenAlbum = onOpenAlbum)
     Crossfade(
         targetState = song.title to song.artist,
         animationSpec = tween(durationMillis = 300),
@@ -1969,6 +1927,59 @@ private fun YtCredits(
             )
         }
     }
+    }
+}
+
+/**
+ * The cover, small, before the song's name while a Canvas has the player's
+ * screen (in either layout): it fades in and slides in from the start, and
+ * the name moves over for it. Nothing while "Cover beside the title over a
+ * Canvas" is off in Player settings.
+ */
+@Composable
+internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (String) -> Unit) {
+    val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible && coverWanted,
+        enter = fadeIn(tween(YT_CREDITS_COVER_MS, delayMillis = 60)) +
+            expandHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                expandFrom = Alignment.Start,
+                clip = false,
+            ) +
+            androidx.compose.animation.slideInHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            ) { -it / 2 },
+        exit = fadeOut(tween(200)) +
+            shrinkHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                shrinkTowards = Alignment.Start,
+                clip = false,
+            ) +
+            androidx.compose.animation.slideOutHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            ) { -it / 2 },
+    ) {
+        Row {
+            // One song's cover into the next's, where both have a Canvas.
+            Crossfade(
+                targetState = rememberRemoteArtworkUrl(song),
+                animationSpec = tween(300),
+                label = "creditsCover",
+            ) { art ->
+                AsyncImage(
+                    model = art,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(YT_CREDITS_COVER)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .opensPage(song.albumId, onOpenAlbum),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+        }
     }
 }
 

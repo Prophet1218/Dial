@@ -1529,6 +1529,6 @@
     <string name="top_bar_blur">Üst çubuğun altında bulanıklık</string>
     <string name="top_bar_blur_subtitle">Ana sekmelerde sayfa, ekranın üst kısmının altına kaydıkça bulanıklaşır. Kaydırma akıcı değilse bunu kapatın.</string>
     <string name="canvas_cover_thumbnail">Canvas üzerinde başlığın yanında kapak</string>
-    <string name="canvas_cover_thumbnail_subtitle">YT Music düzeninde, bir Canvas oynatılırken albüm kapağı şarkı adının yanında küçük olarak gösterilir.</string>
+    <string name="canvas_cover_thumbnail_subtitle">Bir Canvas oynatılırken albüm kapağı şarkı adının yanında küçük olarak gösterilir.</string>
     <string name="downloads_kept_private">İndirmeler Dial içinde tutulur ve dosya yöneticileri bunları göremez. Music/Dial içine kaydetmek için Ayarlar &gt; İndirmeler bölümünde Uyumlu indirmeleri dışa aktar seçeneğini açın.</string>
 </resources>

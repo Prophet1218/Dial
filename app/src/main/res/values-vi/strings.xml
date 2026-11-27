@@ -1486,6 +1486,6 @@
     <string name="top_bar_blur">Làm mờ dưới thanh trên cùng</string>
     <string name="top_bar_blur_subtitle">Trên các thẻ chính, trang được làm mờ khi cuộn lên dưới phần trên của màn hình. Tắt nếu cuộn không mượt.</string>
     <string name="canvas_cover_thumbnail">Bìa bên cạnh tiêu đề khi có Canvas</string>
-    <string name="canvas_cover_thumbnail_subtitle">Trong bố cục YT Music, bìa album hiển thị nhỏ bên cạnh tên bài hát khi Canvas đang phát.</string>
+    <string name="canvas_cover_thumbnail_subtitle">Bìa album hiển thị nhỏ bên cạnh tên bài hát khi Canvas đang phát.</string>
     <string name="downloads_kept_private">Bản tải xuống được giữ trong Dial, nơi trình quản lý tệp không thấy được. Để lưu chúng vào Music/Dial, hãy bật Xuất bản tải xuống tương thích trong Cài đặt &gt; Tải xuống.</string>
 </resources>

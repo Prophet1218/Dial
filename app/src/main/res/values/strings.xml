@@ -1416,6 +1416,6 @@
     <string name="top_bar_blur">Blur under the top bar</string>
     <string name="top_bar_blur_subtitle">On the main tabs, the page is blurred as it scrolls up under the top of the screen. Turn this off if scrolling is not smooth.</string>
     <string name="canvas_cover_thumbnail">Cover beside the title over a Canvas</string>
-    <string name="canvas_cover_thumbnail_subtitle">In the YT Music layout, the album cover shows small beside the song name while a Canvas plays.</string>
+    <string name="canvas_cover_thumbnail_subtitle">The album cover shows small beside the song name while a Canvas plays.</string>
     <string name="downloads_kept_private">Downloads are kept inside Dial, where file managers cannot see them. To save them in Music/Dial, turn on Export compatible downloads in Settings &gt; Downloads.</string>
 </resources>
