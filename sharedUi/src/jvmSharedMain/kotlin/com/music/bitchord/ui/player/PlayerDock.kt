@@ -143,6 +143,9 @@ class PlayerDock {
         return rect
     }
 
+    /** The pill's name and artist where the pill has them at rest: see [miniArtAtRest]. */
+    internal fun miniTextAtRest(): Rect? = frozenText ?: liveText()
+
     /** The pill's name and artist on screen, carried with the panel as its cover is. */
     internal fun miniTextOnScreen(): Rect? {
         val text = frozenText ?: return liveText()
@@ -151,6 +154,12 @@ class PlayerDock {
         val bounds = panelBounds(window)
         return text.translate(bounds.left - pill.left, bounds.top - pill.top)
     }
+
+    /**
+     * How far open the panel is when the last of the pill's own row has
+     * faded off it. Set by the panel, which draws that row.
+     */
+    var pillRowUntil = 0.2f
 
     /** The player's name and artist: see [Modifier.dockCredits]. */
     internal val textFlight = CoverFlight()
@@ -213,6 +222,12 @@ class PlayerDock {
         val bounds = panelBounds(window)
         return art.translate(bounds.left - pill.left, bounds.top - pill.top)
     }
+
+    /**
+     * The cover where the pill has it at rest, not carried with the panel:
+     * the end of a flight that goes straight there (see [CoverFlight.straight]).
+     */
+    internal fun miniArtAtRest(): Rect? = frozenArt ?: liveArt()
 
     private fun liveArt(): Rect? {
         val coordinates = miniArt?.takeIf { it.isAttached } ?: return null
@@ -483,6 +498,20 @@ internal class CoverFlight {
     /** Whether the player cuts the corners as it draws the cover; else the cover's own shape does. */
     var clips = true
 
+    /**
+     * Whether it goes in a straight line on screen between its place in the
+     * player and its place on the pill, at the trip's own pace.
+     *
+     * The sleeve and the large cover are at the top of the player, and ride
+     * up and down with the panel's top edge. The song's name, its artist
+     * and the small cover beside them are low in the player: carried the
+     * same way, they left their row, went up the screen to the panel's top
+     * edge and came down again with it, alone above an emptying player.
+     * Straight, they move the short way down the screen into the pill and
+     * the panel closes round them.
+     */
+    var straight = false
+
     /** For the song's name and artist: the size of the name's type and the height of its line, in pixels. */
     var fontPx = 0f
     var linePx = 0f
@@ -518,6 +547,8 @@ internal fun Modifier.dockFlier(
     /** For words: see [CoverFlight.fontPx]. */
     fontPx: Float = 0f,
     linePx: Float = 0f,
+    /** See [CoverFlight.straight]. */
+    straight: Boolean = false,
 ): Modifier {
     if (dock == null || flight == null) return this
     val layer = rememberGraphicsLayer()
@@ -551,6 +582,7 @@ internal fun Modifier.dockFlier(
             flight.source = it
             flight.corner = corner
             flight.clips = clips
+            flight.straight = straight
             flight.loaded = mine[0]
             flight.fontPx = type[0]
             flight.linePx = type[1]
@@ -578,31 +610,36 @@ internal fun Modifier.dockCredits(titleStyle: TextStyle, flies: Boolean): Modifi
     val dock = LocalPlayerDock.current ?: return this
     val density = LocalDensity.current
     val fontPx = with(density) { titleStyle.fontSize.takeIf { it.isSp }?.toPx() ?: 0f }
-    val linePx = with(density) { titleStyle.lineHeight.takeIf { it.isSp }?.toPx() ?: (fontPx * 1.3f) }
+    val linePx = with(density) {
+        val line = titleStyle.lineHeight
+        when {
+            line.isSp -> line.toPx()
+            line.isEm -> line.value * fontPx
+            else -> fontPx * 1.3f
+        }
+    }
     return dockFlier(
         dock = dock,
         flight = dock.textFlight,
         corner = 0.dp,
         loaded = flies && fontPx > 0f,
         clips = false,
-        alpha = { dockTextAlphaAt(dock.openFraction()) },
+        alpha = { dockTextAlphaAt(dock.openFraction(), dock.pillRowUntil) },
         fontPx = fontPx,
         linePx = linePx,
+        straight = true,
     )
 }
 
 /**
  * How much of the player's flying name and artist shows, [t] of the way
  * open: whole for the trip, and gone into the pill's own over the last of
- * the way down, which come in as these go.
+ * the way down. The pill's words on the panel are whole on the pill and gone
+ * by [pillUntil]; these are the rest of that, so the two together are one
+ * line of words the whole time, with no dip where neither is whole.
  */
-internal fun dockTextAlphaAt(t: Float): Float {
-    val x = ((t - DOCK_TEXT_GONE) / (DOCK_TEXT_WHOLE - DOCK_TEXT_GONE)).coerceIn(0f, 1f)
-    return x * x * (3f - 2f * x)
-}
-
-internal const val DOCK_TEXT_GONE = 0.03f
-internal const val DOCK_TEXT_WHOLE = 0.2f
+internal fun dockTextAlphaAt(t: Float, pillUntil: Float): Float =
+    if (pillUntil <= 0f) 1f else (t / pillUntil).coerceIn(0f, 1f)
 
 /**
  * The rect of a cover in flight, [t] of the way from the mini player's cover

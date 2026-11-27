@@ -1250,6 +1250,7 @@ private fun YtMusicLandscape(
                     onOpenArtist = onOpenArtist,
                     modifier = Modifier.padding(horizontal = YT_GUTTER),
                     cover = clipShown && canvasRendered && !videoMode,
+                    flies = true,
                 )
                 Spacer(Modifier.height(10.dp))
                 YtOptionChips(
@@ -2044,7 +2045,11 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
                         .clip(RoundedCornerShape(YT_CREDITS_COVER_CORNER))
                         // To the mini player's cover and back, as the player
                         // goes down to it and comes up: see [CoverFlight].
-                        .dockFlier(dock, dock?.creditsFlight, YT_CREDITS_COVER_CORNER, loaded = pictured)
+                        .dockFlier(
+                            dock, dock?.creditsFlight, YT_CREDITS_COVER_CORNER,
+                            loaded = pictured,
+                            straight = true,
+                        )
                         .background(Color.White.copy(alpha = 0.08f))
                         .opensPage(song.albumId, onOpenAlbum),
                 )

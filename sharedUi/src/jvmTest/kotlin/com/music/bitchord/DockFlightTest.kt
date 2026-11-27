@@ -55,10 +55,11 @@ class DockFlightTest {
     }
 
     @Test fun flyingWordsAreWholeForTheTripAndGoneOnThePill() {
-        assertEquals(0f, dockTextAlphaAt(0f), 0f)
-        assertEquals(1f, dockTextAlphaAt(0.2f), 0f)
-        assertEquals(1f, dockTextAlphaAt(1f), 0f)
-        // Part way through the pill's own fade, both are there.
-        assertTrue(dockTextAlphaAt(0.1f) in 0.1f..0.9f)
+        assertEquals(0f, dockTextAlphaAt(0f, 0.2f), 0f)
+        assertEquals(1f, dockTextAlphaAt(0.2f, 0.2f), 0f)
+        assertEquals(1f, dockTextAlphaAt(1f, 0.2f), 0f)
+        // With the pill's own words, which are at 1 - t / 0.2, they come to one line.
+        assertEquals(1f, dockTextAlphaAt(0.05f, 0.2f) + (1f - 0.05f / 0.2f), 0.001f)
+        assertEquals(1f, dockTextAlphaAt(0.06f, 0.12f) + (1f - 0.06f / 0.12f), 0.001f)
     }
 }

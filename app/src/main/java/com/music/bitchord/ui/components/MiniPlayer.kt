@@ -371,8 +371,17 @@ internal fun Modifier.playerDockText(dock: PlayerDock?): Modifier {
     if (dock == null) return this
     val title = MaterialTheme.typography.titleMedium
     val density = LocalDensity.current
-    val fontPx = with(density) { title.fontSize.toPx() }
-    val linePx = with(density) { title.lineHeight.toPx() }
+    // A size or a line height need not be in sp (this theme's line heights
+    // are not), and asking one that is not for pixels stops the app.
+    val fontPx = with(density) { title.fontSize.takeIf { it.isSp }?.toPx() ?: 16.dp.toPx() }
+    val linePx = with(density) {
+        val line = title.lineHeight
+        when {
+            line.isSp -> line.toPx()
+            line.isEm -> line.value * fontPx
+            else -> fontPx * 1.4f
+        }
+    }
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     DisposableEffect(dock) {
         onDispose { placed[0]?.let(dock::releaseMiniText) }

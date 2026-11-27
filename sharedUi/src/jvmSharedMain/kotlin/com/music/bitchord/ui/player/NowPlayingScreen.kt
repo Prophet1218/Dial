@@ -1096,9 +1096,11 @@ private fun DrawScope.drawTextFlight(flier: CoverFlight, dock: PlayerDock, frame
     val host = frame.host?.takeIf { it.isAttached } ?: return false
     val source = flier.source?.takeIf { it.isAttached } ?: return false
     val anchor = frame.anchor ?: return false
-    val mini = dock.miniTextOnScreen() ?: return false
+    // The pill's words at rest, where the flight ends, and where the panel
+    // has them this frame (it carries its row with its top edge).
+    val mini = dock.miniTextAtRest() ?: return false
+    val carried = dock.miniTextOnScreen() ?: return false
     val offset = (dock.offset() ?: return false).toInt().toFloat()
-    val travel = dock.travel().takeIf { it > 0f } ?: return false
     val home = host.localBoundingBoxOf(source, clipBounds = false)
     val drawn = source.size
     if (home.width <= 0f || home.height <= 0f || drawn.width <= 0 || drawn.height <= 0) return false
@@ -1106,12 +1108,16 @@ private fun DrawScope.drawTextFlight(flier: CoverFlight, dock: PlayerDock, frame
     // On the pill the words are the pill's size: the name's type sets how
     // small, and its line is centred on the pill's line.
     val small = dock.miniTitleFontPx / flier.fontPx
+    val centred = (dock.miniTitleLinePx - flier.linePx * small) / 2f
     val left = mini.left - anchor.x
-    val top = mini.top - (anchor.y + offset) + (dock.miniTitleLinePx - flier.linePx * small) / 2f
+    val top = mini.top - (anchor.y + offset) + centred
     val onPill = Rect(left, top, left + home.width * small, top + home.height * small)
-    val ride = ((onPill.top + offset - home.top) / travel).coerceIn(0f, 1f)
-    val rect = dockRect(onPill, home.translate(0f, -offset * (1f - ride)), t)
-    dock.flyingTextDrift = Offset(rect.left - onPill.left, rect.top - onPill.top)
+    // Straight down the screen, both ends standing still: see [CoverFlight.straight].
+    val rect = dockRect(onPill, home.translate(0f, -offset), t)
+    dock.flyingTextDrift = Offset(
+        rect.left - (carried.left - anchor.x),
+        rect.top - (carried.top - (anchor.y + offset) + centred),
+    )
     withTransform({
         translate(rect.left, rect.top)
         scale(rect.width / drawn.width, rect.height / drawn.height, pivot = Offset.Zero)
@@ -1135,7 +1141,11 @@ private fun DrawScope.drawCoverFlight(
     val host = frame.host?.takeIf { it.isAttached } ?: return false
     val source = flier.source?.takeIf { it.isAttached } ?: return false
     val anchor = frame.anchor ?: return false
-    val mini = dock.miniArtOnScreen() ?: return false
+    // Straight to the pill's cover where the song's name flies beside it,
+    // which goes the same way: see [CoverFlight.straight]. Without the name
+    // the pill's own words are at the panel's top, and the cover with them.
+    val straight = flier.straight && frame.textFlier != null
+    val mini = (if (straight) dock.miniArtAtRest() else dock.miniArtOnScreen()) ?: return false
     val offset = (dock.offset() ?: return false).toInt().toFloat()
     val travel = dock.travel().takeIf { it > 0f } ?: return false
     val home = host.localBoundingBoxOf(source, clipBounds = false)
@@ -1146,7 +1156,8 @@ private fun DrawScope.drawCoverFlight(
     val miniHere = mini.translate(-anchor.x, -(anchor.y + offset))
     // As the sleeve does: it rides as much of the sheet's travel as lets it
     // land on the cover with its speed run down to nothing — see `dockRide`.
-    val ride = ((miniHere.top + offset - home.top) / travel).coerceIn(0f, 1f)
+    // None of it on a straight flight, whose two ends stand still on screen.
+    val ride = if (straight) 0f else ((miniHere.top + offset - home.top) / travel).coerceIn(0f, 1f)
     val rect = dockRect(miniHere, home.translate(0f, -offset * (1f - ride)), t)
     dock.flyingArt = rect.translate(anchor.x, anchor.y + offset)
     flier.scale = rect.width / home.width

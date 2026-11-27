@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -151,6 +152,8 @@ fun PlayerPanel(
     val shape = remember(dock) { RoundedCornerShape(PanelCorner(dock)) }
     val lightTheme = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val pillUntil = if (lightTheme) PILL_UNTIL_LIGHT else PILL_UNTIL_DARK
+    // For the player's flying words, which fade out as the row's fade in.
+    SideEffect { dock.pillRowUntil = pillUntil }
     // Fully up, the player's own background covers everything: no material,
     // no fill, nothing under it to pay for.
     val covered by remember(dock) {
@@ -433,7 +436,13 @@ private fun PanelMiniRow(
                     )
                 }
             }
-            Box(Modifier.size(glyphSlot), contentAlignment = Alignment.Center) {
+            // The buttons keep level with the words while those are on their
+            // way: the row is one line, wherever on the panel it is.
+            val levelWithWords = Modifier.drawWithContent {
+                val down = dock.textShift(rtl).y
+                if (down == 0f) drawContent() else translate(top = down) { this@drawWithContent.drawContent() }
+            }
+            Box(Modifier.size(glyphSlot).then(levelWithWords), contentAlignment = Alignment.Center) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         color = contentColor,
@@ -451,7 +460,7 @@ private fun PanelMiniRow(
             }
             if (!inline && showNext) {
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(glyphSlot), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(glyphSlot).then(levelWithWords), contentAlignment = Alignment.Center) {
                     MiniPlayerNextGlyph(tint = contentColor)
                 }
             }
