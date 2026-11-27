@@ -34,6 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -241,6 +245,10 @@ fun SongFixHost(
     controller: MediaController?,
     currentSong: Song?,
     onNotice: (String) -> Unit,
+    /** The player's recording, for the sheet's glass when it opens over the player. */
+    backdrop: com.music.bitchord.ui.components.backdrop.Backdrop? = null,
+    /** The player's style, when it opens over the player. */
+    style: com.music.bitchord.data.settings.AppStyle? = null,
 ) {
     val context = LocalContext.current
     // A song (not a video: those go through the audio switch, which reads the
@@ -310,9 +318,12 @@ fun SongFixHost(
         // sources stays as tall as it is.
         fullScreen = open.kind != SongFixRequests.Kind.SOURCE,
         containerColor = MaterialTheme.colorScheme.background,
-        // Opened from the player's menu as often as from a page: glass would
-        // show the page behind the player rather than the player.
-        glass = false,
+        // Opened from the player's menu as often as from a page: over the
+        // player it bends the player's own recording, in the player's style,
+        // and over a page the page. It was a solid fill, black in the dark theme.
+        glass = true,
+        backdrop = backdrop,
+        style = style,
     ) {
         when (open.kind) {
             SongFixRequests.Kind.VIDEO -> SearchPicker(
@@ -526,15 +537,32 @@ private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
         }
     }
     val chosen = pins[song.videoId] ?: SOURCE_YOUTUBE.takeIf { song.videoId in revertedIds } ?: serving
-    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            // Grows to the list as it comes in, rather than jumping to it.
+            .animateContentSize(tween(SOURCE_LIST_GROW_MS, easing = FastOutSlowInEasing))
+            .padding(bottom = 24.dp),
+    ) {
         Header(stringResource(R.string.song_fix_pick_source), stringResource(R.string.song_fix_pick_source_about))
-        val list = matches
+        androidx.compose.animation.AnimatedContent(
+            targetState = matches,
+            transitionSpec = {
+                androidx.compose.animation.fadeIn(tween(220, delayMillis = 60)) togetherWith
+                    androidx.compose.animation.fadeOut(tween(140))
+            },
+            contentKey = { it == null },
+            label = "sourcePickerList",
+        ) { list ->
         if (list == null) {
-            Loading(accent)
-            Message(stringResource(R.string.song_fix_source_searching))
+            Column {
+                Loading(accent)
+                Message(stringResource(R.string.song_fix_source_searching))
+            }
         } else {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                list.forEach { (source, stream) ->
+                list.forEachIndexed { index, (source, stream) ->
+                    SourceRowIn(index) {
                     SourceRow(
                         name = source.displayName,
                         detail = stream?.format?.summary?.takeIf { it.isNotBlank() }
@@ -544,7 +572,9 @@ private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
                         current = chosen == source.configId,
                         accent = accent,
                     ) { onPick(source.configId) }
+                    }
                 }
+                SourceRowIn(list.size) {
                 SourceRow(
                     name = stringResource(R.string.song_fix_source_youtube),
                     detail = stringResource(R.string.song_fix_source_youtube_detail),
@@ -552,8 +582,33 @@ private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
                     current = chosen == SOURCE_YOUTUBE,
                     accent = accent,
                 ) { onPick(SOURCE_YOUTUBE) }
+                }
             }
         }
+        }
+    }
+}
+
+/** How long the picker takes to grow to its list, and how far apart its rows come in. */
+private const val SOURCE_LIST_GROW_MS = 280
+private const val SOURCE_ROW_STAGGER_MS = 35
+
+/**
+ * One row of the source picker coming in: up a little from below and fading
+ * in, [index] steps after the first, so the list arrives as a run, not at once.
+ */
+@Composable
+private fun SourceRowIn(index: Int, content: @Composable () -> Unit) {
+    val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+    androidx.compose.animation.AnimatedVisibility(
+        visibleState = shown,
+        enter = androidx.compose.animation.fadeIn(
+            tween(220, delayMillis = (index * SOURCE_ROW_STAGGER_MS).coerceAtMost(300)),
+        ) + androidx.compose.animation.slideInVertically(
+            tween(260, delayMillis = (index * SOURCE_ROW_STAGGER_MS).coerceAtMost(300), easing = FastOutSlowInEasing),
+        ) { it / 3 },
+    ) {
+        content()
     }
 }
 

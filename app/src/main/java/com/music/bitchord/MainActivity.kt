@@ -7154,8 +7154,13 @@ private fun BitChordApp(
                     controller?.currentMediaItem?.mediaId == song.videoId
                 ) {
                     {
-                        controller.upgradeQuality()
+                        // The sources that have the song, to pick the one it
+                        // plays from, in place of a search for a better one.
                         songActions = null
+                        com.music.bitchord.ui.components.SongFixRequests.open(
+                            com.music.bitchord.ui.components.SongFixRequests.Kind.SOURCE,
+                            song,
+                        )
                     }
                 } else {
                     null
@@ -7574,7 +7579,11 @@ private fun BitChordApp(
                 onDismissRequest = closeDownloadManager,
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Over the player, the player's style on its recording, as
+                // Save to playlist has it: a solid fill of the page was black.
+                glass = !showNowPlaying || playerSheetBackdrop != null,
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 DownloadManagerSheet(onDismiss = closeDownloadManager)
             }
@@ -8090,7 +8099,11 @@ private fun BitChordApp(
                 onDismissRequest = { songArtPick = null },
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Over the player, the player's style on its recording, as
+                // Save to playlist has it: a solid fill of the page was black.
+                glass = !showNowPlaying || playerSheetBackdrop != null,
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 com.music.bitchord.ui.components.AlbumArtPickerSheet(
                     target = album,
@@ -8115,7 +8128,11 @@ private fun BitChordApp(
                 onDismissRequest = { albumArtPick = null },
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Over the player, the player's style on its recording, as
+                // Save to playlist has it: a solid fill of the page was black.
+                glass = !showNowPlaying || playerSheetBackdrop != null,
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 com.music.bitchord.ui.components.AlbumArtPickerSheet(
                     target = target,
@@ -8153,7 +8170,11 @@ private fun BitChordApp(
                 onDismissRequest = { browseActions = null },
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Over the player, the player's style on its recording, as
+                // Save to playlist has it: a solid fill of the page was black.
+                glass = !showNowPlaying || playerSheetBackdrop != null,
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 browseMenuBody(target, SongActionsPresentation.Sheet)
             }
@@ -8219,7 +8240,11 @@ private fun BitChordApp(
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Over the player, the player's style on its recording, as
+                // Save to playlist has it: a solid fill of the page was black.
+                glass = !showNowPlaying || playerSheetBackdrop != null,
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 ReorderPlaylistSheet(
                     modifier = Modifier.nestedScroll(keepSheetStill),
@@ -8382,12 +8407,23 @@ private fun BitChordApp(
                 onDismissRequest = { linkingFile = null },
                 containerColor = MaterialTheme.colorScheme.background,
                 // Glass samples the pages, which the player covers while it is up.
-                glass = !showNowPlaying,
+                // Over the player, the player's style on its recording, as
+                // Save to playlist has it: a solid fill of the page was black.
+                glass = !showNowPlaying || playerSheetBackdrop != null,
+                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
             ) {
                 LinkToYouTubeSheet(file = file, onDone = { linkingFile = null })
             }
         }
-        SongFixHost(controller = controller, currentSong = player.song, onNotice = showQueueNotice)
+        SongFixHost(
+            controller = controller,
+            currentSong = player.song,
+            onNotice = showQueueNotice,
+            // Over the player, the player's style on its recording.
+            backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
+            style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
+        )
 
         if (showLyricsSources) {
             BackHandler { showLyricsSources = false }

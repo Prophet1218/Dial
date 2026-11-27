@@ -388,7 +388,7 @@ fun SongActionsSheet(
                 EpisodeVideoRow()
                 GroupSeparator(palette)
             }
-        } else if (onRollbackToOriginal != null || onUpgradeQuality != null || onToggleAudioVersion != null) {
+        } else if (onRollbackToOriginal != null || onUpgradeQuality != null || (onToggleAudioVersion != null && !isAudioVersion)) {
             (onRollbackToOriginal ?: onUpgradeQuality)?.let {
                 ActionRow(
                     icon = if (onRollbackToOriginal != null) {
@@ -411,7 +411,9 @@ fun SongActionsSheet(
             // Which recording, not which quality — a different question from
             // the row above, so it sits right under it rather than merged
             // into it, but still ahead of the divider both share.
-            onToggleAudioVersion?.let {
+            // Only for a video, to play it as its song: there is no
+            // "Convert to video" for a song.
+            onToggleAudioVersion?.takeUnless { isAudioVersion }?.let {
                 ActionRow(
                     icon = if (isAudioVersion) Icons.Rounded.Videocam else BitChordIcons.MusicNote,
                     label = stringResource(
