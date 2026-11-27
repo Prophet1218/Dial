@@ -539,6 +539,8 @@ internal fun BoxScope.HomeCategoryFixedRow(
     visible: Boolean,
     listState: androidx.compose.foundation.lazy.LazyListState,
     top: Dp,
+    /** How far the mark is held up into the top bar whatever the scroll: see HomeStickyLogo. */
+    lift: () -> Float = { 0f },
 ) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     AnimatedVisibility(
@@ -560,10 +562,11 @@ internal fun BoxScope.HomeCategoryFixedRow(
                 .height(com.music.bitchord.ui.components.HOME_LOGO_LARGE)
                 .layout { measurable, constraints ->
                     // In from the mark's side to the page's edge as the mark rises.
-                    val rise = com.music.bitchord.ui.components.homeMarkRise(listState, travel, rest)
+                    val rise = com.music.bitchord.ui.components.homeMarkRise(listState, travel, rest, lift())
+                    // Out to the page's own margin, not the screen's edge.
                     val start = androidx.compose.ui.util.lerp(
                         besideMark.toPx(),
-                        0f,
+                        com.music.bitchord.ui.components.PAGE_GUTTER.toPx(),
                         rise,
                     ).toInt()
                     val placeable = measurable.measure(

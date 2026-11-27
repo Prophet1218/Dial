@@ -49,6 +49,9 @@ private data class IndexSection(val label: String, val firstIndex: Int)
  * first item for each — or empty when the list isn't in alphabetical order (a
  * date sort, say), or too short or too narrow in its letters to be worth an index.
  */
+/** Whether [AlphabetIndexer] shows for these [keys]: only for a list in alphabetical order. */
+fun alphabetIndexShown(keys: List<String>): Boolean = indexSections(keys).isNotEmpty()
+
 private fun indexSections(keys: List<String>): List<IndexSection> {
     if (keys.size < MIN_ITEMS) return emptyList()
     val sections = mutableListOf<IndexSection>()

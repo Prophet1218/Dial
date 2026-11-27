@@ -846,6 +846,14 @@ private fun SongsTab(
         }
     } else {
         Box(Modifier.fillMaxSize()) {
+            // With the A–Z index along the edge, each row's ⋮ moves in clear of it.
+            val indexed = remember(songs) {
+                com.music.bitchord.ui.components.alphabetIndexShown(songs.map { it.title })
+            }
+            val indexRoom by androidx.compose.animation.core.animateDpAsState(
+                targetValue = if (indexed) INDEX_ROOM else 0.dp,
+                label = "songsIndexRoom",
+            )
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -866,7 +874,9 @@ private fun SongsTab(
                         // Transparent so the page's own background shows through;
                         // the playing row gets a soft glow instead.
                         rowBackground = Color.Transparent,
-                        modifier = Modifier.playingGlow(song.isSameTrackAs(currentSong)),
+                        modifier = Modifier
+                            .playingGlow(song.isSameTrackAs(currentSong))
+                            .padding(end = indexRoom),
                         song = song,
                         selected = song.videoId in selectedIds,
                         selectionMode = selectionMode,
@@ -2361,3 +2371,6 @@ private fun Modifier.playingGlow(current: Boolean): Modifier {
         }
     }
 }
+
+/** How far in from the edge a song row ends beside the A–Z index, so its ⋮ is clear of the letters. */
+private val INDEX_ROOM = 14.dp

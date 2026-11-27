@@ -3292,6 +3292,7 @@ private fun BitChordApp(
             val onDevice = isFile && twin == null
             val known = twin ?: song
             val downloaded = song.videoId in savedDownloads
+            val deviceFile = song.videoId.startsWith("content:") || song.videoId.startsWith("file:")
             val downloadState = activeDownloads[song.videoId]
             PlayerQuickActions(
                 onSave = {
@@ -3316,7 +3317,11 @@ private fun BitChordApp(
                 },
                 // A downloaded song plays from its file, and still has its
                 // chip: "Downloaded", and a tap asks to delete the file.
-                onDownload = if (!isFile || downloaded) {
+                // Played from its downloaded file, a song is still a YouTube
+                // Music song: once its file is deleted the chip says Download
+                // again. Only a file of the device's own (its id is the file's
+                // address) has nothing to download.
+                onDownload = if (!deviceFile || downloaded) {
                     { if (downloaded) confirmDeleteDownload = song else downloadSong(song) }
                 } else {
                     null
@@ -3327,7 +3332,7 @@ private fun BitChordApp(
                     com.music.bitchord.download.DownloadState.Queued -> 0f
                     else -> null
                 },
-                onRevealDownload = if (!isFile || downloaded) {
+                onRevealDownload = if (!deviceFile || downloaded) {
                     {
                         val opened = com.music.bitchord.download.DownloadFolder.open(
                             context,
@@ -3752,8 +3757,12 @@ private fun BitChordApp(
         ambientPrimary == appPrimary && pickedSecondary != null -> Color(pickedSecondary!!)
         else -> ambientCompanion(ambientPrimary)
     }
-    // A colour picked by hand is drawn as it was picked.
-    val ambientExact = ambientPrimary == appPrimary && pickedPrimary != null
+    // A colour picked by hand is drawn as it was picked. The Vibrant theme's
+    // two are brighter than the usual: the first by 15%, the second by 20%.
+    val vibrantBlobs = vibrantTheme && ambientPrimary == vibrantAccent
+    val blobPrimary = if (vibrantBlobs) com.music.bitchord.ui.theme.vibrantBlob(ambientPrimary, 0.15f) else ambientPrimary
+    val blobSecondary = if (vibrantBlobs) com.music.bitchord.ui.theme.vibrantBlob(ambientSecondary, 0.20f) else ambientSecondary
+    val ambientExact = vibrantBlobs || (ambientPrimary == appPrimary && pickedPrimary != null)
     // Not matching the song: the Dial mark wears the app's own colour too.
     val logoTint = appPrimary.takeUnless { ambientFollowsArtwork }
     val reduceAnimationSetting by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -3761,8 +3770,8 @@ private fun BitChordApp(
         // Held still under the open player, as Home's artwork is: each step
         // redraws the page and the blurred bars over it, for nobody.
         rememberAmbientBlobs(
-            ambientPrimary,
-            ambientSecondary,
+            blobPrimary,
+            blobSecondary,
             animate = !reduceAnimationSetting && !ambientStatic && !showNowPlaying && appForeground,
             exact = ambientExact,
         )
@@ -6438,6 +6447,12 @@ private fun BitChordApp(
                 )
                 }
 
+                // Home's mark held up in the top bar while the Artists page is up.
+                val homeTitleLift = androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (homePage == HomePage.ARTISTS) 1f else 0f,
+                    animationSpec = tween(320),
+                    label = "homeTitleLift",
+                )
                 // The mark, above the bar and its fade so neither washes it out.
                 // Between tabs it fades and settles in with Home's page, and
                 // fades out with it, as the Library's heading does with its
@@ -6463,6 +6478,10 @@ private fun BitChordApp(
                     modifier = Modifier.align(Alignment.TopStart),
                 ) {
                     HomeStickyLogo(
+                        // On the Artists page its title needs the room beside
+                        // the mark, which the chips have at rest: the mark goes
+                        // up into the top bar, as it does over the feed.
+                        lift = { homeTitleLift.value },
                         listState = homeListState,
                         topPadding = topBarContentPadding(),
                         refreshing = MainViewModel.Feed.HOME in refreshing,
@@ -6528,6 +6547,7 @@ private fun BitChordApp(
                     // Where the list had them beside the mark, held there over
                     // the page and above the blur while the page scrolls.
                     HomeCategoryFixedRow(
+                        lift = { homeTitleLift.value },
                         visible = homeRoot &&
                             com.music.bitchord.data.settings.HomeSection.CATEGORIES !in hiddenHomeSections,
                         listState = homeListState,

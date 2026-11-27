@@ -3769,7 +3769,9 @@ fun NowPlayingScreen(
                         .let { source -> LocalPlayerGlass.current?.source(source) ?: source },
                     haze = playerHaze,
                     disliked = likeStatus == LikeStatus.DISLIKE,
-                    lyricsAvailable = !lyricsInstrumental && !lyricsUnavailable,
+                    // Only once lyrics are found: the Lyrics chip is not shown
+                    // while they are looked for, and comes in when they arrive.
+                    lyricsAvailable = !lyricsInstrumental && !lyricsUnavailable && !lyrics.isNullOrEmpty(),
                     // The comments of a YouTube upload, or of the song a
                     // file on the device is matched to.
                     onOpenComments = if (com.music.bitchord.data.YouTubeTwin.idOf(song) != null) {

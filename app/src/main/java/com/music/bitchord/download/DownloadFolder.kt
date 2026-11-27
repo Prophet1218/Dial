@@ -42,6 +42,14 @@ object DownloadFolder {
             "primary:$path",
         )
         val attempts = listOf(
+            // The system's Files first, named, so no other app that claims
+            // folders (an installer, say) is offered instead.
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(document, DocumentsContract.Document.MIME_TYPE_DIR)
+                .setPackage("com.google.android.documentsui"),
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(document, DocumentsContract.Document.MIME_TYPE_DIR)
+                .setPackage("com.android.documentsui"),
             Intent(Intent.ACTION_VIEW).setDataAndType(document, DocumentsContract.Document.MIME_TYPE_DIR),
             // Other file managers take a folder this way.
             Intent(Intent.ACTION_VIEW).setDataAndType(
@@ -50,7 +58,9 @@ object DownloadFolder {
             ),
         )
         for (intent in attempts) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // No read grant: the folder's uri is not this app's to grant, and
+            // asking for it threw, which read as no app being able to open it.
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 context.startActivity(intent)
                 return true

@@ -262,8 +262,8 @@ val LocalLogoTint = androidx.compose.runtime.compositionLocalOf<Color?> { null }
  * How far Home's mark has risen from its place at rest to its pinned place in
  * the top bar, 0 to 1, for what is laid out beside it (the category chips).
  */
-fun homeMarkRise(listState: LazyListState, travelPx: Float, restPx: Float): Float {
-    if (travelPx <= 0f) return 0f
+fun homeMarkRise(listState: LazyListState, travelPx: Float, restPx: Float, lift: Float = 0f): Float {
+    if (travelPx <= 0f) return lift.coerceIn(0f, 1f)
     val dial = listState.layoutInfo.visibleItemsInfo.lastOrNull {
         it.index <= 2 && (it.key == ARTIST_DIAL_PAGE_KEY || it.key in SPEED_DIAL_PAGE_KEYS)
     }
@@ -272,7 +272,7 @@ fun homeMarkRise(listState: LazyListState, travelPx: Float, restPx: Float): Floa
         listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
         else -> travelPx
     }
-    return (scrolled / travelPx).coerceIn(0f, 1f)
+    return maxOf(scrolled / travelPx, lift).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -289,6 +289,12 @@ fun HomeStickyLogo(
     onLogoClick: (() -> Unit)? = null,
     /** Drawn beside the mark and moving with it, e.g. the app's name. */
     trailing: @Composable RowScope.() -> Unit = {},
+    /**
+     * 0 to 1: how far up into its pinned place the mark is held whatever the
+     * scroll, for a page whose title needs the room beside the mark (Home's
+     * Artists page, under the category chips).
+     */
+    lift: () -> Float = { 0f },
 ) {
     // Where the mark sits at rest, and where it ends up pinned: centred on the
     // top bar, whose content is 52dp high with TopBarContentGap (12dp) below it.
@@ -318,7 +324,8 @@ fun HomeStickyLogo(
                     listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
                     else -> travel
                 }
-                IntOffset(0, (restTop.toPx() - scrolled.coerceIn(0f, travel)).roundToInt())
+                val held = maxOf(scrolled.coerceIn(0f, travel), travel * lift().coerceIn(0f, 1f))
+                IntOffset(0, (restTop.toPx() - held).roundToInt())
             }
             // Clear of the account button on the right.
             .padding(start = PAGE_GUTTER, end = 84.dp)

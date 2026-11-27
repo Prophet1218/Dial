@@ -87,10 +87,21 @@ fun vibrantBrighter(accent: Color): Color {
     return Color(android.graphics.Color.HSVToColor(hsv))
 }
 
-// 40% darker than the first pass at these (0.62, 0.24, 0.46).
-private const val VIBRANT_DARKEN = 0.372f
-private const val VIBRANT_MIN_VALUE = 0.144f
-private const val VIBRANT_MAX_VALUE = 0.276f
+// 40% darker than the first pass at these (0.62, 0.24, 0.46), then 30% darker again.
+private const val VIBRANT_DARKEN = 0.2604f
+private const val VIBRANT_MIN_VALUE = 0.1008f
+private const val VIBRANT_MAX_VALUE = 0.1932f
+
+/**
+ * One of the Vibrant theme's moving colours: [color] held to the brightness
+ * the coloured background is drawn at, then made [brighter] (0.15 is 15%).
+ */
+fun vibrantBlob(color: Color, brighter: Float): Color {
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(color.toArgb(), hsv)
+    hsv[2] = (hsv[2].coerceIn(0.6f, 0.85f) * (1f + brighter)).coerceAtMost(1f)
+    return Color(android.graphics.Color.HSVToColor(hsv))
+}
 
 /**
  * The accent the Vibrant theme's background is made from, told by the app
