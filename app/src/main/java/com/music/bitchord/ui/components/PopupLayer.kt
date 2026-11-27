@@ -143,14 +143,17 @@ fun PopupLayer(
         val maxHeight = (bottom - top).coerceAtLeast(0)
         val card = measurables[1].measure(
             if (fullWidth) {
-                Constraints(minWidth = width - side * 2, maxWidth = width - side * 2, maxHeight = maxHeight)
+                // Across a phone's page; on a tablet no wider than a phone's
+                // would be, at the end the pill is at.
+                val across = (width - side * 2).coerceAtMost(POPUP_MAX_WIDTH.roundToPx())
+                Constraints(minWidth = across, maxWidth = across, maxHeight = maxHeight)
             } else {
                 Constraints(maxWidth = (width - margin * 2).coerceAtLeast(0), maxHeight = maxHeight)
             },
         )
         val right = pill?.right?.roundToInt() ?: (width - side)
         val cardX = if (fullWidth) {
-            side
+            (width - side - card.width).coerceAtLeast(side.coerceAtMost(width - card.width))
         } else {
             (right - card.width).coerceIn(margin.coerceAtMost(width - card.width), (width - card.width).coerceAtLeast(0))
         }
@@ -176,6 +179,9 @@ fun PopupLayer(
 private class PopupAnchor {
     var bounds: Rect? = null
 }
+
+/** The widest a card that spans the page gets: a tablet's page is far wider than its rows need. */
+private val POPUP_MAX_WIDTH = 440.dp
 
 /** The rim's corner while the card opens; a top bar card's is the theme's extra large. */
 private val POPUP_CORNER_HINT = 28.dp

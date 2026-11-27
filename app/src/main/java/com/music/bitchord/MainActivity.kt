@@ -551,10 +551,25 @@ private object MenuNav {
      */
     val settingsMainScroll = androidx.compose.foundation.ScrollState(0)
 
-    /** The page key Settings is shown under: its main page, or one category's. */
-    val settingsPageKey: String
-        get() = settingsSection?.let { SETTINGS_SECTION_KEY_PREFIX + it.name } ?: "settings"
+    /**
+     * The page key Settings is shown under: its main page, or one category's.
+     * In two panes the category is beside the main page, not a page of its own.
+     */
+    fun settingsPageKey(twoPane: Boolean): String =
+        settingsSection?.takeUnless { twoPane }?.let { SETTINGS_SECTION_KEY_PREFIX + it.name } ?: "settings"
 }
+
+/** From this width, a window wider than it is tall shows Settings in two panes. */
+private val SETTINGS_TWO_PANE_MIN_WIDTH = 840.dp
+
+/** The widest Settings' main page is, beside a category. */
+private val SETTINGS_MAIN_PANE_MAX = 440.dp
+
+/** The widest a Settings page is: past this its rows have margins at the sides. */
+private val SETTINGS_PAGE_MAX = 720.dp
+
+/** The category shown beside Settings' main page before one is picked. */
+private val SETTINGS_FIRST_PANE = com.music.bitchord.ui.screens.SettingsCategory.entries.first()
 
 /** A Library page sliding in or out, side by side with the one it replaces. */
 private const val PAGE_SLIDE_MS = 340
@@ -1027,6 +1042,11 @@ private fun BitChordApp(
     var settingsSubScreen by rememberSaveable { mutableStateOf<String?>(null) }
     // Closing Settings closes whichever category was open in it.
     LaunchedEffect(showSettings) { if (!showSettings) MenuNav.settingsSection = null }
+    // A tablet or an open foldable on its side: Settings in two panes, its
+    // main page on the left and the category picked there on the right.
+    val settingsTwoPane = windowWidth >= SETTINGS_TWO_PANE_MIN_WIDTH && windowWidth > windowHeight
+    // The category open as a page of its own: none in two panes.
+    val settingsPageSection = MenuNav.settingsSection.takeUnless { settingsTwoPane }
     var showAccountScrobbling by rememberSaveable { mutableStateOf(false) }
     var showSources by rememberSaveable { mutableStateOf(false) }
     var showListenTogether by rememberSaveable { mutableStateOf(false) }
@@ -3899,7 +3919,7 @@ private fun BitChordApp(
         // Blurred only under "reduce animation": otherwise the page slides back
         // off to the right under the finger, as it slid in — see `libraryBack`.
         SettingsPredictiveBack(
-            enabled = reduceAnimationSetting && showSettings && MenuNav.settingsSection != null && settingsSubScreen == null &&
+            enabled = reduceAnimationSetting && showSettings && settingsPageSection != null && settingsSubScreen == null &&
                 !showSpotify && !showAccountScrobbling && !showSources && !showListenTogether &&
                 !showEqualizer && !showReplay,
             progress = detailBackProgress,
@@ -4068,7 +4088,7 @@ private fun BitChordApp(
                     settingsSubScreen == "sources" && showSources -> "sources"
                     settingsSubScreen == "account_scrobbling" && showAccountScrobbling -> "account_scrobbling"
                     settingsSubScreen == "listen_together" && showListenTogether -> "listen_together"
-                    settingsSubScreen != null -> MenuNav.settingsPageKey
+                    settingsSubScreen != null -> MenuNav.settingsPageKey(settingsTwoPane)
                     showAccountScrobbling -> "account_scrobbling"
                     showSources -> "sources"
                     showListenTogether -> "listen_together"
@@ -4077,7 +4097,7 @@ private fun BitChordApp(
                     // button sets `showSettings` from every page including
                     // this one, so with Replay winning the tie the button
                     // was live, hit, and changed nothing on screen.
-                    showSettings -> MenuNav.settingsPageKey
+                    showSettings -> MenuNav.settingsPageKey(settingsTwoPane)
                     showReplay -> "replay"
                     top != null -> top.browseId
                     // A mood or genre's playlists: a page of its own, for it
@@ -4151,17 +4171,17 @@ private fun BitChordApp(
                 // same way — unless one of its editors is up, whose own back
                 // closes first.
                 val sourcesBack = !reduceAnimationSetting && showSettings && !showReplay &&
-                    pageKey == "sources" && MenuNav.settingsSection == null &&
+                    pageKey == "sources" && settingsPageSection == null &&
                     editingSource == null && !showWebDavEditor && !showSmbEditor && !confirmJioSaavn
                 // Account & integrations and Listen together, the same, unless
                 // one of their own sign-ins, pickers or editors is up.
                 val accountBack = !reduceAnimationSetting && showSettings && !showReplay &&
                     pageKey == "account_scrobbling" && settingsSubScreen == "account_scrobbling" &&
-                    MenuNav.settingsSection == null && !showListenBrainzLogin && !showLastfmLogin &&
+                    settingsPageSection == null && !showListenBrainzLogin && !showLastfmLogin &&
                     !showAccountSelector
                 val listenTogetherBack = !reduceAnimationSetting && showSettings && !showReplay &&
                     pageKey == "listen_together" && settingsSubScreen == "listen_together" &&
-                    MenuNav.settingsSection == null && !listenTogetherFromPlayer && !editingPartyServer
+                    settingsPageSection == null && !listenTogetherFromPlayer && !editingPartyServer
                 val libraryBack: Pair<String, () -> Unit>? = when {
                     settingsCategoryBack -> "settings" to { MenuNav.settingsSection = null }
                     sourcesBack -> "settings" to {
@@ -4845,8 +4865,20 @@ private fun BitChordApp(
                                 settingsQuery = ""
                             }
                         }
+                        // One Settings page, for the place it is given: the whole
+                        // page on a phone, or one of two panes on a tablet.
+                        val settingsPane: @Composable (
+                            com.music.bitchord.ui.screens.SettingsCategory?,
+                            Modifier,
+                        ) -> Unit = { paneSection, paneModifier ->
                         SettingsScreen(
                             windowWidth = windowWidth,
+                            modifier = paneModifier,
+                            selectedSection = if (settingsTwoPane && paneSection == null) {
+                                MenuNav.settingsSection ?: SETTINGS_FIRST_PANE
+                            } else {
+                                null
+                            },
                             signedIn = signedIn,
                             account = account,
                             onSignIn = {
@@ -4887,11 +4919,41 @@ private fun BitChordApp(
                             onLibraryDuplicates = { settingsSubScreen = LIBRARY_DUPLICATES_SCREEN },
                             searchQuery = settingsQuery,
                             onSearchQueryChange = { settingsQuery = it },
-                            searchDock = settingsSearchDock.takeIf { keySection == null },
-                            section = keySection,
+                            searchDock = settingsSearchDock.takeIf { paneSection == null },
+                            section = paneSection,
                             onOpenSection = { MenuNav.settingsSection = it },
                             mainScrollState = MenuNav.settingsMainScroll,
                         )
+                        }
+                        if (settingsTwoPane && keySection == null) {
+                            // A tablet on its side: the main page on the left,
+                            // and the category picked there on the right.
+                            Row(Modifier.fillMaxSize()) {
+                                Box(Modifier.width(minOf(windowWidth * 0.4f, SETTINGS_MAIN_PANE_MAX))) {
+                                    settingsPane(null, Modifier)
+                                }
+                                androidx.compose.animation.AnimatedContent(
+                                    targetState = MenuNav.settingsSection ?: SETTINGS_FIRST_PANE,
+                                    transitionSpec = {
+                                        androidx.compose.animation.fadeIn(tween(220, delayMillis = 60)) togetherWith
+                                            androidx.compose.animation.fadeOut(tween(120))
+                                    },
+                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                    label = "settingsPane",
+                                ) { shownSection ->
+                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                        androidx.compose.runtime.key(shownSection) {
+                                            settingsPane(shownSection, Modifier.widthIn(max = SETTINGS_PAGE_MAX))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // Not across the whole of a tablet's page: margins at the sides.
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                settingsPane(keySection, Modifier.widthIn(max = SETTINGS_PAGE_MAX))
+                            }
+                        }
                     } else if (page != null && page.browseId.isDeviceFolder()) {
                         // Local Music and Downloads — both the tabbed Songs / Artists /
                         // Albums view. Two folders of tracks already on the device, so
@@ -5965,7 +6027,7 @@ private fun BitChordApp(
                         showListenTogether -> stringResource(R.string.listen_together)
                         showEqualizer -> stringResource(R.string.equalizer)
                         settingsSubScreen == LIBRARY_DUPLICATES_SCREEN -> stringResource(R.string.library_duplicates)
-                        showSettings -> stringResource(MenuNav.settingsSection?.title ?: R.string.settings)
+                        showSettings -> stringResource(settingsPageSection?.title ?: R.string.settings)
                         showReplay -> stringResource(R.string.replay)
                         detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                         detail != null -> detail.title
@@ -6035,7 +6097,7 @@ private fun BitChordApp(
                         showListenTogether -> closeListenTogether
                         showEqualizer -> ({ showEqualizer = false })
                         settingsSubScreen != null -> ({ settingsSubScreen = null })
-                        showSettings && MenuNav.settingsSection != null -> ({ MenuNav.settingsSection = null })
+                        showSettings && settingsPageSection != null -> ({ MenuNav.settingsSection = null })
                         showSettings -> ({ showSettings = false })
                         showReplay -> ({ showReplay = false })
                         detailActiveShelf != null -> ({ detailActiveShelf = null })

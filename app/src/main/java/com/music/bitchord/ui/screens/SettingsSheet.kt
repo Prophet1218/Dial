@@ -295,6 +295,11 @@ fun SettingsScreen(
      * on a category page.
      */
     mainScrollState: ScrollState? = null,
+    /**
+     * In two panes (a tablet on its side): the category open in the other
+     * pane, marked on this main page's list. Null on a phone.
+     */
+    selectedSection: SettingsCategory? = null,
 ) {
     val context = LocalContext.current
 
@@ -719,7 +724,7 @@ fun SettingsScreen(
             // The rest of Settings, a category to a page: the main page lists
             // them, until a search lays out what answers from every one of them.
             if (!searching) {
-                SettingsCategoryList(onOpen = onOpenSection)
+                SettingsCategoryList(onOpen = onOpenSection, selected = selectedSection)
             }
         }
 
@@ -3857,15 +3862,26 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
 @Composable
-private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
+private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit, selected: SettingsCategory? = null) {
     SettingsGroup {
         SettingsCategory.entries.forEachIndexed { index, category ->
             if (index > 0) RowDivider()
-            SettingsRow(
-                icon = category.icon,
-                title = stringResource(category.title),
-                onClick = { onOpen(category) },
+            // The category open beside the list, in two panes, is marked.
+            val mark by androidx.compose.animation.animateColorAsState(
+                targetValue = if (category == selected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                } else {
+                    Color.Transparent
+                },
+                label = "settingsCategoryMark",
             )
+            Box(Modifier.background(mark)) {
+                SettingsRow(
+                    icon = category.icon,
+                    title = stringResource(category.title),
+                    onClick = { onOpen(category) },
+                )
+            }
         }
     }
 }
