@@ -1550,4 +1550,5 @@
     <string name="top_bar_blur_subtitle">Pada tab utama, halaman menjadi blur saat bergulir ke bawah bagian atas layar. Matikan jika guliran tidak mulus.</string>
     <string name="canvas_cover_thumbnail">Sampul di samping judul di atas Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Pada tata letak YT Music, sampul album tampil kecil di samping nama lagu saat Canvas diputar.</string>
+    <string name="downloads_kept_private">Unduhan disimpan di dalam Dial, tempat pengelola file tidak dapat melihatnya. Untuk menyimpannya di Music/Dial, aktifkan Ekspor unduhan yang kompatibel di Setelan &gt; Unduhan.</string>
 </resources>

@@ -1613,4 +1613,5 @@
     <string name="top_bar_blur_subtitle">Na głównych kartach strona jest rozmywana, gdy przewija się pod górę ekranu. Wyłącz, jeśli przewijanie nie jest płynne.</string>
     <string name="canvas_cover_thumbnail">Okładka obok tytułu nad Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">W układzie YT Music okładka albumu jest pokazywana w małym rozmiarze obok nazwy utworu, gdy odtwarzany jest Canvas.</string>
+    <string name="downloads_kept_private">Pobrane pliki są przechowywane w Dial, gdzie menedżery plików ich nie widzą. Aby zapisywać je w Music/Dial, włącz Eksportuj zgodne pobrania w Ustawienia &gt; Pobrane.</string>
 </resources>

@@ -1578,4 +1578,5 @@
     <string name="top_bar_blur_subtitle">Nas abas principais, a página fica desfocada ao rolar sob o topo da tela. Desative se a rolagem não estiver suave.</string>
     <string name="canvas_cover_thumbnail">Capa ao lado do título sobre um Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">No layout do YT Music, a capa do álbum aparece pequena ao lado do nome da música enquanto um Canvas é reproduzido.</string>
+    <string name="downloads_kept_private">Os downloads ficam dentro do Dial, onde gerenciadores de arquivos não os veem. Para salvá-los em Music/Dial, ative Exportar downloads compatíveis em Configurações &gt; Downloads.</string>
 </resources>

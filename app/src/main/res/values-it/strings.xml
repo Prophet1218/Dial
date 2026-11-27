@@ -1512,4 +1512,5 @@
     <string name="top_bar_blur_subtitle">Nelle schede principali, la pagina si sfoca mentre scorre sotto la parte alta dello schermo. Disattivala se lo scorrimento non è fluido.</string>
     <string name="canvas_cover_thumbnail">Copertina accanto al titolo sopra un Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Nel layout YT Music, la copertina dell’album appare piccola accanto al nome del brano mentre è in riproduzione un Canvas.</string>
+    <string name="downloads_kept_private">I download sono conservati dentro Dial, dove i gestori di file non li vedono. Per salvarli in Music/Dial, attiva Esporta download compatibili in Impostazioni &gt; Download.</string>
 </resources>

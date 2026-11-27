@@ -31,6 +31,19 @@ object DownloadFolder {
     }
 
     /**
+     * Whether downloads are kept in this app's own storage, where no file
+     * manager can reach them: [savedUri] is a file there, or, for a song not
+     * saved yet, "Export compatible downloads" is off.
+     */
+    fun isPrivate(context: Context, savedUri: String?): Boolean {
+        val uri = savedUri?.let { Uri.parse(it) }
+        if (uri == null) return !com.music.bitchord.data.settings.AppSettings.exportDownloads.value
+        if (uri.scheme != "file") return false
+        val path = uri.path ?: return false
+        return path.startsWith(context.filesDir.absolutePath)
+    }
+
+    /**
      * Opens the folder of [savedUri] (or the downloads folder, for a song
      * not saved yet). Returns false when no app on the phone opens folders.
      */

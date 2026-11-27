@@ -3334,12 +3334,15 @@ private fun BitChordApp(
                 },
                 onRevealDownload = if (!deviceFile || downloaded) {
                     {
-                        val opened = com.music.bitchord.download.DownloadFolder.open(
-                            context,
-                            savedDownloads[song.videoId],
-                        )
-                        if (!opened) {
-                            Toast.makeText(context, context.getString(R.string.no_file_manager), Toast.LENGTH_SHORT).show()
+                        val saved = savedDownloads[song.videoId]
+                        if (com.music.bitchord.download.DownloadFolder.isPrivate(context, saved)) {
+                            // Kept inside the app: no folder a file manager can show.
+                            Toast.makeText(context, context.getString(R.string.downloads_kept_private), Toast.LENGTH_LONG).show()
+                        } else {
+                            val opened = com.music.bitchord.download.DownloadFolder.open(context, saved)
+                            if (!opened) {
+                                Toast.makeText(context, context.getString(R.string.no_file_manager), Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 } else {

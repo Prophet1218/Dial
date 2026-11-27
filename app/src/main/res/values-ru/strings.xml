@@ -1605,4 +1605,5 @@
     <string name="top_bar_blur_subtitle">На основных вкладках страница размывается, когда прокручивается под верх экрана. Отключите, если прокрутка не плавная.</string>
     <string name="canvas_cover_thumbnail">Обложка рядом с названием поверх Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">В макете YT Music обложка альбома показывается в уменьшенном виде рядом с названием трека, пока воспроизводится Canvas.</string>
+    <string name="downloads_kept_private">Загрузки хранятся внутри Dial, и файловые менеджеры их не видят. Чтобы сохранять их в Music/Dial, включите «Экспорт совместимых загрузок» в Настройки &gt; Загрузки.</string>
 </resources>

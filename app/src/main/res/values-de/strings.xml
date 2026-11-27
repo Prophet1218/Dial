@@ -1573,4 +1573,5 @@
     <string name="top_bar_blur_subtitle">Auf den Haupt-Tabs wird die Seite unscharf, wenn sie unter den oberen Bildschirmrand scrollt. Schalte dies aus, wenn das Scrollen nicht flüssig ist.</string>
     <string name="canvas_cover_thumbnail">Cover neben dem Titel über einem Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Im YT-Music-Layout wird das Albumcover klein neben dem Songnamen gezeigt, während ein Canvas läuft.</string>
+    <string name="downloads_kept_private">Downloads werden in Dial gespeichert, wo Dateimanager sie nicht sehen. Um sie in Music/Dial zu speichern, schalte in Einstellungen &gt; Downloads „Kompatible Downloads exportieren“ ein.</string>
 </resources>

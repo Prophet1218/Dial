@@ -1573,4 +1573,5 @@
     <string name="top_bar_blur_subtitle">मुख्य टैब पर, पेज स्क्रीन के ऊपरी हिस्से के नीचे स्क्रॉल होते समय धुंधला होता है। अगर स्क्रॉल करना सहज नहीं है तो इसे बंद करें।</string>
     <string name="canvas_cover_thumbnail">Canvas पर शीर्षक के पास कवर</string>
     <string name="canvas_cover_thumbnail_subtitle">YT Music लेआउट में, Canvas चलते समय एल्बम कवर गाने के नाम के पास छोटा दिखता है।</string>
+    <string name="downloads_kept_private">डाउनलोड Dial के अंदर रखे जाते हैं, जहाँ फ़ाइल मैनेजर उन्हें नहीं देख सकते। उन्हें Music/Dial में सहेजने के लिए सेटिंग्स &gt; डाउनलोड में संगत डाउनलोड निर्यात करें चालू करें।</string>
 </resources>
