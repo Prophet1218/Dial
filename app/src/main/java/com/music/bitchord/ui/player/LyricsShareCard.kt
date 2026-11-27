@@ -281,9 +281,10 @@ private const val MARK_H = 56f
 /**
  * The Dial mark: three columns by four rows of squares, the lit ones tracing
  * the logo's path (A3, A4, B4, B3, B2, B1, C1) and the rest dim. Same geometry
- * as the splash: 44-unit squares with 10 between them (152 x 206 over all),
- * scaled so the grid is about [height] tall with its right edge at [right] and
- * its foot on [bottom]. Squares and gaps are whole pixels, so the edges are sharp.
+ * as the splash: 44-unit squares with 10 between them (152 x 206 over all) and
+ * the speed dial tile's 3.6-unit corners, scaled so the grid is about [height]
+ * tall with its right edge at [right] and its foot on [bottom]. Squares and
+ * gaps are whole pixels, so the edges are clean.
  */
 private val MARK_LIT = arrayOf(
     booleanArrayOf(false, true, true),
@@ -304,13 +305,14 @@ internal fun drawDialMark(
     val pitch = cell + (10f * scale).roundToInt().coerceAtLeast(1)
     val left = (right - (2 * pitch + cell)).roundToInt().toFloat()
     val top = (bottom - (3 * pitch + cell)).roundToInt().toFloat()
+    val corner = cell * 3.6f / 44f
     val lit = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
     val dim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
     for ((row, cells) in MARK_LIT.withIndex()) {
         for ((col, on) in cells.withIndex()) {
             val x = left + col * pitch
             val y = top + row * pitch
-            canvas.drawRect(x, y, x + cell, y + cell, if (on) lit else dim)
+            canvas.drawRoundRect(x, y, x + cell, y + cell, corner, corner, if (on) lit else dim)
         }
     }
 }

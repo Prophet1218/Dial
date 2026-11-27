@@ -37,6 +37,7 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -52,6 +53,9 @@ const val SQUARE_LOGO_ASPECT = 3f / 4f
 /** The logo's own grid: 44-unit squares with 10 between them, 152 x 206 over all. */
 private const val LOGO_CELL = 44f
 private const val LOGO_GAP = 10f
+
+/** A square's corner: the speed dial tile's own, 10dp on a tile about 121dp across, at this size. */
+private const val LOGO_CORNER = 3.6f
 private const val LOGO_GRID_WIDTH = 3 * LOGO_CELL + 2 * LOGO_GAP
 private const val LOGO_GRID_HEIGHT = 4 * LOGO_CELL + 3 * LOGO_GAP
 
@@ -165,12 +169,13 @@ fun SquareLogo(
 
     Canvas(modifier = modifier.aspectRatio(SQUARE_LOGO_ASPECT)) {
         // Squares and gaps are whole pixels, so every square has the same
-        // sharp edge and every gap is the same width at any size.
+        // clean edge and every gap is the same width at any size.
         val unit = min(size.width / LOGO_GRID_WIDTH, size.height * LOGO_GRID_FILL / LOGO_GRID_HEIGHT)
         val cell = (LOGO_CELL * unit).roundToInt().coerceAtLeast(1).toFloat()
         val pitch = cell + (LOGO_GAP * unit).roundToInt().coerceAtLeast(1)
         val originX = ((size.width - (2 * pitch + cell)) / 2f).roundToInt().toFloat()
         val originY = ((size.height - (3 * pitch + cell)) / 2f).roundToInt().toFloat()
+        val corner = CornerRadius(cell * LOGO_CORNER / LOGO_CELL)
         val pull = pullFraction().coerceIn(0f, 1f)
         val pullBlend = (pull * 5f).coerceIn(0f, 1f)
         val currentMode = mode
@@ -206,10 +211,11 @@ fun SquareLogo(
                         }
                     }
                 }
-                drawRect(
+                drawRoundRect(
                     color = color.copy(alpha = color.alpha * alpha),
                     topLeft = Offset(originX + col * pitch, originY + row * pitch),
                     size = Size(cell, cell),
+                    cornerRadius = corner,
                 )
             }
         }
