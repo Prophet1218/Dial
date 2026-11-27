@@ -43,10 +43,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -693,11 +691,15 @@ internal fun InlineQueue(
                                 .then(queueMotion(swipeRows)),
                             contentAlignment = Alignment.TopCenter,
                         ) {
-                            androidx.compose.material3.CircularProgressIndicator(
-                                color = playerInk(alpha = 0.7f),
-                                strokeWidth = 2.5.dp,
-                                modifier = Modifier.size(26.dp),
-                            )
+                            // No spinner while a chip's songs are on their
+                            // way: the chip itself shows that it is loading.
+                            if (!autoplayStyleLoading) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    color = playerInk(alpha = 0.7f),
+                                    strokeWidth = 2.5.dp,
+                                    modifier = Modifier.size(26.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -1204,13 +1206,16 @@ private fun InlineQueueRow(
     lifted: Boolean = false,
     /** How far the copy is lifted, 0 to 1: its card fades in and out with it. */
     liftAmount: Float = if (lifted) 1f else 0f,
-    /** The YT Music layout's row: the handle at the end, and a swipe that removes it. */
+    /**
+     * The YT Music layout's row: the handle at the end. In either layout a
+     * swipe to the side removes the row.
+     */
     swipeToRemove: Boolean = false,
     onDragStart: () -> Unit = {},
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
 ) {
-    val swipe = if (swipeToRemove && !locked && !lifted) rememberRowSwipe(onRemove) else null
+    val swipe = if (!locked && !lifted) rememberRowSwipe(onRemove) else null
     val handleDrag = Modifier.pointerInput(Unit) {
         detectDragGestures(
             onDragStart = { onDragStart() },
@@ -1348,21 +1353,6 @@ private fun InlineQueueRow(
                 ) {
                     handle(Modifier.size(24.dp))
                 }
-            }
-        } else if (!locked) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onRemove),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Close,
-                    contentDescription = stringResource(Res.string.remove_from_queue),
-                    tint = playerInk(alpha = 0.55f),
-                    modifier = Modifier.size(18.dp),
-                )
             }
         }
     }
