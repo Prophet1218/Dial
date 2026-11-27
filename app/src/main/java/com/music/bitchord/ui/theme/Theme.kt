@@ -53,6 +53,9 @@ private val LightColors = lightColorScheme(
     outline = Color(0xFFE5E5EA),
 )
 
+/** The Vibrant theme's background where the app is in it; null otherwise. */
+val LocalVibrantBackground = androidx.compose.runtime.staticCompositionLocalOf<Color?> { null }
+
 /**
  * The Vibrant theme's colours: Dark's, on [background] in place of black,
  * with the surfaces and the grey text lifted off it by the same steps.
@@ -188,6 +191,7 @@ fun BitChordTheme(
             androidx.compose.foundation.LocalIndication provides PressHighlight(
                 if (darkTheme || vibrant != null) Color.White else Color.Black,
             ),
+            LocalVibrantBackground provides vibrant,
             content = content,
         )
     }
@@ -258,6 +262,10 @@ private const val PRESS_OUT_MS = 280
  */
 @Composable
 fun ChromeTheme(dark: Boolean, content: @Composable () -> Unit) {
+    // In the Vibrant theme the dark colours are Vibrant's, so the chrome's
+    // frost and fills match the bars' (Dark's near-black surface made the top
+    // bar's pill much darker than the frosted mini player and tab bar).
+    val darkColors = LocalVibrantBackground.current?.let { vibrantColors(it) } ?: DarkColors
     val t by animateFloatAsState(
         targetValue = if (dark) 1f else 0f,
         animationSpec = tween(CHROME_TONE_MS),
@@ -265,17 +273,17 @@ fun ChromeTheme(dark: Boolean, content: @Composable () -> Unit) {
     )
     val scheme = when (t) {
         0f -> LightColors
-        1f -> DarkColors
+        1f -> darkColors
         else -> LightColors.copy(
-            primary = lerp(LightColors.primary, DarkColors.primary, t),
-            onPrimary = lerp(LightColors.onPrimary, DarkColors.onPrimary, t),
-            background = lerp(LightColors.background, DarkColors.background, t),
-            onBackground = lerp(LightColors.onBackground, DarkColors.onBackground, t),
-            surface = lerp(LightColors.surface, DarkColors.surface, t),
-            onSurface = lerp(LightColors.onSurface, DarkColors.onSurface, t),
-            surfaceVariant = lerp(LightColors.surfaceVariant, DarkColors.surfaceVariant, t),
-            onSurfaceVariant = lerp(LightColors.onSurfaceVariant, DarkColors.onSurfaceVariant, t),
-            outline = lerp(LightColors.outline, DarkColors.outline, t),
+            primary = lerp(LightColors.primary, darkColors.primary, t),
+            onPrimary = lerp(LightColors.onPrimary, darkColors.onPrimary, t),
+            background = lerp(LightColors.background, darkColors.background, t),
+            onBackground = lerp(LightColors.onBackground, darkColors.onBackground, t),
+            surface = lerp(LightColors.surface, darkColors.surface, t),
+            onSurface = lerp(LightColors.onSurface, darkColors.onSurface, t),
+            surfaceVariant = lerp(LightColors.surfaceVariant, darkColors.surfaceVariant, t),
+            onSurfaceVariant = lerp(LightColors.onSurfaceVariant, darkColors.onSurfaceVariant, t),
+            outline = lerp(LightColors.outline, darkColors.outline, t),
         )
     }
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography) {
