@@ -175,6 +175,46 @@ internal fun speedDialMetrics(contentWidth: Dp, rows: Int, maxShelfHeight: Dp?):
     return SpeedDialMetrics(side, side, inset)
 }
 
+/**
+ * The dial in a window wider than it is tall (a tablet or an open foldable
+ * on its side): how many of its [pageCount] pages stand side by side, and the
+ * side of a tile. Null for a window that is not wide, where one page fills
+ * the width as on a phone.
+ *
+ * The tiles are as big as the height allows, so that the whole grid is in
+ * view. As many pages as fit go side by side, up to three; to get more of
+ * them in, the tiles get smaller, but not below [DIAL_ACROSS_MIN_TILE].
+ */
+internal fun speedDialAcross(
+    contentWidth: Dp,
+    rows: Int,
+    maxShelfHeight: Dp?,
+    pageCount: Int,
+): SpeedDialAcross? {
+    if (maxShelfHeight == null || contentWidth <= maxShelfHeight) return null
+    val fit = (maxShelfHeight - SPEED_DIAL_HEADER_HEIGHT - SPEED_DIAL_DOTS_HEIGHT - TILE_GAP * (rows - 1)) / rows
+    if (fit <= 0.dp) return null
+    val most = pageCount.coerceIn(1, DIAL_ACROSS_MAX_PAGES)
+    for (pages in most downTo 1) {
+        val room = contentWidth - DIAL_PAGE_GAP * (pages - 1) - TILE_GAP * ((SPEED_DIAL_COLUMNS - 1) * pages)
+        val side = minOf(fit, room / (SPEED_DIAL_COLUMNS * pages))
+        if (side >= DIAL_ACROSS_MIN_TILE || pages == 1) return SpeedDialAcross(pages, side)
+    }
+    return null
+}
+
+/** See [speedDialAcross]. */
+internal data class SpeedDialAcross(val pages: Int, val side: Dp) {
+    val pageWidth: Dp get() = side * SPEED_DIAL_COLUMNS + TILE_GAP * (SPEED_DIAL_COLUMNS - 1)
+}
+
+/** The most dial pages side by side, and the smallest tile that puts more of them in view. */
+private const val DIAL_ACROSS_MAX_PAGES = 3
+private val DIAL_ACROSS_MIN_TILE = 84.dp
+
+/** Between two pages of the dial. */
+private val DIAL_PAGE_GAP = 12.dp
+
 private fun ShelfItem.dialId(): String = videoId ?: browseId ?: title
 
 /**
@@ -350,6 +390,8 @@ internal fun SpeedDialShelf(
     val holdScope = rememberCoroutineScope()
 
     var dragId by remember { mutableStateOf<String?>(null) }
+    // How many pages are in view side by side: see [speedDialAcross].
+    var shownAcross by remember { mutableIntStateOf(1) }
     var dragPos by remember { mutableStateOf(Offset.Zero) }
     var grab by remember { mutableStateOf(Offset.Zero) }
     var edge by remember { mutableIntStateOf(0) }
@@ -418,14 +460,27 @@ internal fun SpeedDialShelf(
     ) {
         if (!inColumn) Spacer(Modifier.height(SPEED_DIAL_HEADER_HEIGHT))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val metrics = speedDialMetrics(maxWidth - PAGE_GUTTER * 2, rows, maxShelfHeight)
+            // In a wide window, the pages side by side: see [speedDialAcross].
+            val across = if (inColumn) null else speedDialAcross(maxWidth - PAGE_GUTTER * 2, rows, maxShelfHeight, pageCount)
+            val metrics = across?.let { SpeedDialMetrics(it.side, it.side, 0.dp) }
+                ?: speedDialMetrics(maxWidth - PAGE_GUTTER * 2, rows, maxShelfHeight)
+            val pagesAcross = across?.pages ?: 1
+            SideEffect { shownAcross = pagesAcross }
+            // Where the first page in view starts, and from one page to the next.
+            val pageStart = if (across != null) {
+                (maxWidth - (across.pageWidth * across.pages + DIAL_PAGE_GAP * (across.pages - 1))) / 2
+            } else {
+                PAGE_GUTTER
+            }
+            val pageStride = (across?.pageWidth ?: (maxWidth - PAGE_GUTTER * 2)) + DIAL_PAGE_GAP
+            val pageStartPx = with(density) { pageStart.toPx() }
+            val pageStridePx = with(density) { pageStride.toPx() }
             val tileW = metrics.tileWidth
             val tileH = metrics.tileHeight
             val gridHeight = tileH * rows + TILE_GAP * (rows - 1)
             val tileWPx = with(density) { tileW.toPx() }
             val tileHPx = with(density) { tileH.toPx() }
             val gapPx = with(density) { TILE_GAP.toPx() }
-            val gutterPx = with(density) { PAGE_GUTTER.toPx() }
             val insetPx = with(density) { metrics.inset.toPx() }
             val widthPx = with(density) { maxWidth.toPx() }
             val edgePx = with(density) { EDGE_PAGE_ZONE.toPx() }
@@ -442,9 +497,15 @@ internal fun SpeedDialShelf(
             fun orderAt(shown: Int): Int =
                 toOrder(shown) ?: (0 until shown.coerceAtMost(latestSlots.size)).count { latestSlots[it] >= 0 }
 
+            /** Which of the pages in view is under [x]: 0 for the first. */
+            fun pageAt(x: Float): Int =
+                if (pagesAcross > 1) floor((x - pageStartPx) / pageStridePx).toInt().coerceIn(0, pagesAcross - 1) else 0
+
             /** The index among the tiles drawn under [pos], or null in a gap or past the last tile. */
-            fun hit(pos: Offset, page: Int): Int? {
-                val x = pos.x - gutterPx - insetPx
+            fun hit(pos: Offset, firstPage: Int): Int? {
+                val local = pageAt(pos.x)
+                val page = firstPage + local
+                val x = pos.x - pageStartPx - local * pageStridePx - insetPx
                 val col = floor(x / (tileWPx + gapPx)).toInt()
                 val row = floor(pos.y / (tileHPx + gapPx)).toInt()
                 if (col !in 0 until SPEED_DIAL_COLUMNS || row !in 0 until rows) return null
@@ -488,7 +549,9 @@ internal fun SpeedDialShelf(
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             dragId = id
                             dragPos = down.position
-                            grab = down.position - cellOrigin(shown - page * perPage) - Offset(gutterPx, 0f)
+                            val shownPage = shown / perPage
+                            grab = down.position - cellOrigin(shown - shownPage * perPage) -
+                                Offset(pageStartPx + (shownPage - page) * pageStridePx, 0f)
                             var moved = false
                             var finished = false
                             try {
@@ -518,10 +581,11 @@ internal fun SpeedDialShelf(
                                         moved = true
                                     }
                                     if (moved && !pagerState.isScrollInProgress) {
-                                        val x = dragPos.x - gutterPx - insetPx
+                                        val local = pageAt(dragPos.x)
+                                        val x = dragPos.x - pageStartPx - local * pageStridePx - insetPx
                                         val col = floor(x / (tileWPx + gapPx)).toInt().coerceIn(0, SPEED_DIAL_COLUMNS - 1)
                                         val row = floor(dragPos.y / (tileHPx + gapPx)).toInt().coerceIn(0, rows - 1)
-                                        val cell = pagerState.currentPage * perPage + row * SPEED_DIAL_COLUMNS + col
+                                        val cell = (pagerState.currentPage + local) * perPage + row * SPEED_DIAL_COLUMNS + col
                                         val target = orderAt(cell)
                                             .coerceIn(0, (latestPinned - 1).coerceAtLeast(0))
                                         val current = latestOrder.indexOfFirst { it.dialId() == id }
@@ -547,8 +611,11 @@ internal fun SpeedDialShelf(
             ) {
                 HorizontalPager(
                     state = pagerState,
-                    pageSpacing = 12.dp,
-                    contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                    pageSpacing = DIAL_PAGE_GAP,
+                    // Side by side in a wide window, the row of them centred.
+                    pageSize = across?.let { androidx.compose.foundation.pager.PageSize.Fixed(it.pageWidth) }
+                        ?: androidx.compose.foundation.pager.PageSize.Fill,
+                    contentPadding = PaddingValues(horizontal = pageStart),
                     verticalAlignment = Alignment.Top,
                     userScrollEnabled = dragId == null,
                     modifier = Modifier.fillMaxWidth(),
@@ -580,7 +647,7 @@ internal fun SpeedDialShelf(
                                 // they are, and none plays twice.
                                 val entering = remember(id) {
                                     val first = entered.add("$id#$dealt")
-                                    first && page == pagerState.currentPage && (
+                                    first && page in pagerState.currentPage until pagerState.currentPage + pagesAcross && (
                                         (intro && page == 0) ||
                                             sweep ||
                                             (shownIds.isNotEmpty() && id !in shownIds) ||
@@ -793,9 +860,10 @@ internal fun SpeedDialShelf(
                 .height(SPEED_DIAL_DOTS_HEIGHT)
                 .padding(top = 10.dp),
         ) {
-            if (pageCount > 1) {
+            // No dots when every page is in view.
+            if (pageCount > shownAcross) {
                 repeat(pageCount) { index ->
-                    val selected = index == pagerState.currentPage
+                    val selected = index in pagerState.currentPage until pagerState.currentPage + shownAcross
                     Box(
                         Modifier
                             .size(6.dp)
