@@ -1563,4 +1563,7 @@
     <string name="home_section_moods">Trouvez votre humeur</string>
     <string name="home_section_feed">Recommandations YouTube Music</string>
     <string name="no_file_manager">Aucune app de ce téléphone ne peut ouvrir le dossier</string>
+    <string name="delete_download_question">Voulez-vous vraiment supprimer le fichier téléchargé ?</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
 </resources>

@@ -1519,4 +1519,7 @@
     <string name="home_section_moods">Ruh halini bul</string>
     <string name="home_section_feed">YouTube Music önerileri</string>
     <string name="no_file_manager">Bu telefonda klasörü açabilecek bir uygulama yok</string>
+    <string name="delete_download_question">İndirilen dosyayı silmek istediğinizden emin misiniz?</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
 </resources>

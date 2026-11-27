@@ -2996,7 +2996,7 @@ private fun YtSheetHeader(
  * grown in rather than put in its place at once.
  */
 @Composable
-private fun YtAutoplayHeadingOrChips(styles: PlayerAutoplayStyles, heading: @Composable () -> Unit) {
+internal fun YtAutoplayHeadingOrChips(styles: PlayerAutoplayStyles, heading: @Composable () -> Unit) {
     androidx.compose.animation.AnimatedContent(
         targetState = styles.chips.isNotEmpty(),
         transitionSpec = {

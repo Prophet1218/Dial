@@ -1567,4 +1567,7 @@
     <string name="home_section_moods">מצא את מצב הרוח שלך</string>
     <string name="home_section_feed">המלצות של YouTube Music</string>
     <string name="no_file_manager">אין בטלפון הזה אפליקציה שיכולה לפתוח את התיקייה</string>
+    <string name="delete_download_question">למחוק את הקובץ שהורד?</string>
+    <string name="yes">כן</string>
+    <string name="no">לא</string>
 </resources>

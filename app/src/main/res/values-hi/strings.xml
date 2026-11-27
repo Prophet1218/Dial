@@ -1562,4 +1562,7 @@
     <string name="home_section_moods">अपना मूड चुनें</string>
     <string name="home_section_feed">YouTube Music के सुझाव</string>
     <string name="no_file_manager">इस फ़ोन पर कोई ऐप फ़ोल्डर नहीं खोल सकता</string>
+    <string name="delete_download_question">क्या आप वाकई डाउनलोड की गई फ़ाइल हटाना चाहते हैं?</string>
+    <string name="yes">हाँ</string>
+    <string name="no">नहीं</string>
 </resources>

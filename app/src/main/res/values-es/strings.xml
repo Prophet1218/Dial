@@ -1534,4 +1534,7 @@
     <string name="home_section_moods">Encuentra tu estado de ánimo</string>
     <string name="home_section_feed">Recomendaciones de YouTube Music</string>
     <string name="no_file_manager">Ninguna app de este teléfono puede abrir la carpeta</string>
+    <string name="delete_download_question">¿Seguro que quieres eliminar el archivo descargado?</string>
+    <string name="yes">Sí</string>
+    <string name="no">No</string>
 </resources>

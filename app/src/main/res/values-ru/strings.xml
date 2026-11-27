@@ -1594,4 +1594,7 @@
     <string name="home_section_moods">Найдите настроение</string>
     <string name="home_section_feed">Рекомендации YouTube Music</string>
     <string name="no_file_manager">На этом телефоне нет приложения, которое может открыть папку</string>
+    <string name="delete_download_question">Удалить скачанный файл?</string>
+    <string name="yes">Да</string>
+    <string name="no">Нет</string>
 </resources>

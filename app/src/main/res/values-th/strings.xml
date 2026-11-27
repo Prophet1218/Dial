@@ -1545,4 +1545,7 @@
     <string name="home_section_moods">ค้นหาอารมณ์ของคุณ</string>
     <string name="home_section_feed">คำแนะนำจาก YouTube Music</string>
     <string name="no_file_manager">ไม่มีแอปในโทรศัพท์นี้ที่เปิดโฟลเดอร์ได้</string>
+    <string name="delete_download_question">แน่ใจหรือไม่ว่าต้องการลบไฟล์ที่ดาวน์โหลด</string>
+    <string name="yes">ใช่</string>
+    <string name="no">ไม่</string>
 </resources>

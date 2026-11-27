@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -167,9 +166,9 @@ private fun PlaylistPreviewCard(
     // The card's colour: the cover's most common colour, darkened well down
     // so white text stands on it, as YouTube Music's cards are.
     val palette = rememberArtworkColors(item.thumbnailUrl)
-    val base = palette.art.firstOrNull() ?: palette.colors.firstOrNull() ?: Color.DarkGray
+    val target = remember(palette) { playlistCardColor(palette.art) }
     val fill by animateColorAsState(
-        targetValue = lerp(base, Color.Black, CARD_DARKEN),
+        targetValue = target,
         animationSpec = tween(400),
         label = "playlistCardFill",
     )
@@ -266,8 +265,56 @@ private fun PlaylistPreviewCard(
     }
 }
 
-/** How much darker than its cover's colour a card is. */
-private const val CARD_DARKEN = 0.72f
+/**
+ * A card's colour from its cover's [colors]: the hue of the most colourful
+ * of them that is not near black or white, at a fixed depth and a held-back
+ * strength, as YouTube Music's cards are. A cover with no colour to speak of
+ * gives a neutral dark grey.
+ */
+internal fun playlistCardColor(colors: List<Color>): Color {
+    var best: FloatArray? = null
+    var bestScore = 0f
+    for (color in colors) {
+        val hsl = hslOf(color)
+        // Near black and near white carry a hue only by accident.
+        val usable = hsl[2] in 0.12f..0.92f
+        val score = if (usable) hsl[1] * (1f - kotlin.math.abs(hsl[2] - 0.5f)) else 0f
+        if (score > bestScore) {
+            bestScore = score
+            best = hsl
+        }
+    }
+    val pick = best
+    return if (pick == null || pick[1] < 0.08f) {
+        Color.hsl(0f, 0f, CARD_LIGHTNESS)
+    } else {
+        Color.hsl(pick[0], pick[1].coerceIn(CARD_SATURATION_MIN, CARD_SATURATION_MAX), CARD_LIGHTNESS)
+    }
+}
+
+/** Hue (0 to 360), saturation and lightness (0 to 1) of [color]. */
+private fun hslOf(color: Color): FloatArray {
+    val r = color.red
+    val g = color.green
+    val b = color.blue
+    val max = maxOf(r, g, b)
+    val min = minOf(r, g, b)
+    val l = (max + min) / 2f
+    val d = max - min
+    if (d < 1e-4f) return floatArrayOf(0f, 0f, l)
+    val s = d / (1f - kotlin.math.abs(2f * l - 1f)).coerceAtLeast(1e-4f)
+    val h = when (max) {
+        r -> ((g - b) / d).mod(6f)
+        g -> (b - r) / d + 2f
+        else -> (r - g) / d + 4f
+    } * 60f
+    return floatArrayOf(h.mod(360f), s.coerceIn(0f, 1f), l)
+}
+
+/** How light a card is, and how strong its colour may be. */
+private const val CARD_LIGHTNESS = 0.17f
+private const val CARD_SATURATION_MIN = 0.28f
+private const val CARD_SATURATION_MAX = 0.55f
 
 private val PREVIEW_ROW_HEIGHT = 64.dp
 

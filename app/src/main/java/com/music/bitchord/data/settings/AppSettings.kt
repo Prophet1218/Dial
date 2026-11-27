@@ -756,10 +756,10 @@ object AppSettings {
 
     /**
      * How the full player is laid out — see [PlayerLayout].
-     * [PlayerLayout.APPLE_MUSIC] by default: it is the layout the player
-     * always had, so nothing changes until the listener selects the other.
+     * [PlayerLayout.YT_MUSIC] by default, for a listener who has not picked
+     * one. A layout picked in Settings is kept.
      */
-    val playerLayout = MutableStateFlow(PlayerLayout.APPLE_MUSIC)
+    val playerLayout = MutableStateFlow(PlayerLayout.YT_MUSIC)
 
     /**
      * What the full player's surfaces are made of — see [PlayerStyle].
@@ -1302,7 +1302,7 @@ object AppSettings {
         }
         playerLayout.value = runCatching {
             PlayerLayout.valueOf(prefs.getString(KEY_PLAYER_LAYOUT, null).orEmpty())
-        }.getOrDefault(PlayerLayout.APPLE_MUSIC)
+        }.getOrDefault(PlayerLayout.YT_MUSIC)
         playerStyle.value = runCatching {
             PlayerStyle.valueOf(prefs.getString(KEY_PLAYER_STYLE, null).orEmpty())
         }.getOrDefault(PlayerStyle.FOLLOW_APP)

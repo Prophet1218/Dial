@@ -708,10 +708,13 @@ private fun SongRowContent(
                 modifier = Modifier.size(20.dp),
             )
         }
-        if (isCurrent && trackNumber == null && !(searchPlayingStyle && isPlaying)) {
+        // Only while it sounds. A play arrow stood here for a song that was
+        // picked and not sounding yet, and went as it started: a flicker
+        // beside the song's length on every tap.
+        if (isCurrent && isPlaying && trackNumber == null && !searchPlayingStyle) {
             Spacer(Modifier.width(8.dp))
             Icon(
-                imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
+                imageVector = Icons.Rounded.GraphicEq,
                 contentDescription = stringResource(Res.string.now_playing),
                 tint = activeTint,
                 modifier = Modifier.size(20.dp),

@@ -1567,4 +1567,7 @@
     <string name="home_section_moods">Encontre seu clima</string>
     <string name="home_section_feed">Recomendações do YouTube Music</string>
     <string name="no_file_manager">Nenhum app neste telefone pode abrir a pasta</string>
+    <string name="delete_download_question">Tem certeza de que deseja excluir o arquivo baixado?</string>
+    <string name="yes">Sim</string>
+    <string name="no">Não</string>
 </resources>

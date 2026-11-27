@@ -1501,4 +1501,7 @@
     <string name="home_section_moods">Trova il tuo mood</string>
     <string name="home_section_feed">Consigli di YouTube Music</string>
     <string name="no_file_manager">Nessuna app su questo telefono può aprire la cartella</string>
+    <string name="delete_download_question">Vuoi davvero eliminare il file scaricato?</string>
+    <string name="yes">Sì</string>
+    <string name="no">No</string>
 </resources>

@@ -1602,4 +1602,7 @@
     <string name="home_section_moods">Znajdź swój nastrój</string>
     <string name="home_section_feed">Rekomendacje YouTube Music</string>
     <string name="no_file_manager">Żadna aplikacja na tym telefonie nie może otworzyć folderu</string>
+    <string name="delete_download_question">Czy na pewno chcesz usunąć pobrany plik?</string>
+    <string name="yes">Tak</string>
+    <string name="no">Nie</string>
 </resources>

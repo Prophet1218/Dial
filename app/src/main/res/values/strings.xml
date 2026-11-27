@@ -1406,4 +1406,7 @@
     <string name="home_section_moods">Find Your Mood</string>
     <string name="home_section_feed">YouTube Music recommendations</string>
     <string name="no_file_manager">No app on this phone can open the folder</string>
+    <string name="delete_download_question">Are you sure you want to delete the downloaded file?</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
 </resources>

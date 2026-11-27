@@ -1540,4 +1540,7 @@
     <string name="home_section_moods">気分で探す</string>
     <string name="home_section_feed">YouTube Music のおすすめ</string>
     <string name="no_file_manager">このスマートフォンにはフォルダを開けるアプリがありません</string>
+    <string name="delete_download_question">ダウンロードしたファイルを削除しますか？</string>
+    <string name="yes">はい</string>
+    <string name="no">いいえ</string>
 </resources>

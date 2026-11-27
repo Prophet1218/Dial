@@ -1232,7 +1232,12 @@ fun NowPlayingScreen(
     val inkArtLuminance = rememberArtworkLuminance(remoteArt, CARD_ART_PX)
     // The dims and the Canvas the ink answers to, filled in further down once
     // they're known (see the SideEffect after [canvasCompactMode]).
-    val inkConditions = remember { PlayerInkConditions() }
+    val inkConditions = remember {
+        PlayerInkConditions().apply {
+            // Known before the first frame: see the SideEffect that keeps it.
+            strict = PlayerSettings.playerLayout.value == PlayerLayout.YT_MUSIC
+        }
+    }
     ProvidePlayerInk(artLuminance = inkArtLuminance, conditions = inkConditions) {
     val density = LocalDensity.current
     val haptics = rememberHaptics()
@@ -1364,6 +1369,9 @@ fun NowPlayingScreen(
     // there the player hides it whatever "Hide status bar" says. A tablet or
     // an open foldable has the room, and keeps the setting.
     val hideStatusBarNow = hidePlayerStatusBar || (landscapeLayout && windowHeight < PHONE_LANDSCAPE_MAX_HEIGHT)
+    // The AutoPlay chips for the Apple Music layout's queue. Not while the
+    // controls are locked: a guest in a party does not pick the host's songs.
+    val appleQueueStyles = autoplayStyles?.takeUnless { controlsLocked }
     // A tablet or an open foldable on its side: all the controls on the left,
     // under the cover, as the portrait player has them, and the queue (or
     // the lyrics) on the right. A phone on its side has not the height for
@@ -3495,6 +3503,14 @@ fun NowPlayingScreen(
                         onDragActiveChange = onQueueDragActiveChange,
                         isPlaying = isPlaying,
                         onNearEnd = onLoadMoreQueue,
+                        // The AutoPlay chips, as the YT Music layout's queue has them.
+                        autoplayStyleLoading = appleQueueStyles?.loadingId != null,
+                        autoplayStyles = appleQueueStyles?.let { styles ->
+                            { heading ->
+                                LaunchedEffect(styles.songId) { styles.onShown() }
+                                YtAutoplayHeadingOrChips(styles, heading)
+                            }
+                        },
                         modifier = Modifier.fillMaxSize().panelBackSwipe(panelBack.progress),
                     )
                 },
@@ -5923,6 +5939,14 @@ fun NowPlayingScreen(
                             onDragActiveChange = onQueueDragActiveChange,
                             isPlaying = isPlaying,
                             onNearEnd = onLoadMoreQueue,
+                            // The AutoPlay chips, as the YT Music layout's queue has them.
+                            autoplayStyleLoading = appleQueueStyles?.loadingId != null,
+                            autoplayStyles = appleQueueStyles?.let { styles ->
+                                { heading ->
+                                    LaunchedEffect(styles.songId) { styles.onShown() }
+                                    YtAutoplayHeadingOrChips(styles, heading)
+                                }
+                            },
                             collapsePlayerOnScroll = true,
                             onRevealPlayer = { queueControlsOpen = true },
                             onHidePlayer = { queueControlsOpen = false },

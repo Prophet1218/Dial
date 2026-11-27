@@ -1539,4 +1539,7 @@
     <string name="home_section_moods">Temukan Suasana Hati Anda</string>
     <string name="home_section_feed">Rekomendasi YouTube Music</string>
     <string name="no_file_manager">Tidak ada aplikasi di ponsel ini yang dapat membuka folder</string>
+    <string name="delete_download_question">Yakin ingin menghapus file yang diunduh?</string>
+    <string name="yes">Ya</string>
+    <string name="no">Tidak</string>
 </resources>

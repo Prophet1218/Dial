@@ -1562,4 +1562,7 @@
     <string name="home_section_moods">Finde deine Stimmung</string>
     <string name="home_section_feed">Empfehlungen von YouTube Music</string>
     <string name="no_file_manager">Keine App auf diesem Telefon kann den Ordner öffnen</string>
+    <string name="delete_download_question">Möchtest du die heruntergeladene Datei wirklich löschen?</string>
+    <string name="yes">Ja</string>
+    <string name="no">Nein</string>
 </resources>

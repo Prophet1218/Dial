@@ -1476,4 +1476,7 @@
     <string name="home_section_moods">Tìm tâm trạng của bạn</string>
     <string name="home_section_feed">Đề xuất của YouTube Music</string>
     <string name="no_file_manager">Không có ứng dụng nào trên điện thoại này mở được thư mục</string>
+    <string name="delete_download_question">Bạn có chắc muốn xóa tệp đã tải xuống không?</string>
+    <string name="yes">Có</string>
+    <string name="no">Không</string>
 </resources>

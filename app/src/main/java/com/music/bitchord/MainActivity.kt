@@ -2260,6 +2260,8 @@ private fun BitChordApp(
      */
     // A radio started from the player's chip, still on its way: the chip shows it.
     var radioStarting by remember { mutableStateOf(false) }
+    // The song whose downloaded file the player's Downloaded chip asks to delete.
+    var confirmDeleteDownload by remember { mutableStateOf<Song?>(null) }
     val startRadioWith: (Song, Boolean, kotlinx.coroutines.Deferred<Result<List<Song>>>?, (() -> Unit)?) -> Unit = { song, announce, station, onStarted ->
         val originalController = controller
         if (originalController == null || refusedByHost()) {
@@ -3276,8 +3278,10 @@ private fun BitChordApp(
                 } else {
                     null
                 },
-                onDownload = if (!isFile) {
-                    { if (!downloaded) downloadSong(song) }
+                // A downloaded song plays from its file, and still has its
+                // chip: "Downloaded", and a tap asks to delete the file.
+                onDownload = if (!isFile || downloaded) {
+                    { if (downloaded) confirmDeleteDownload = song else downloadSong(song) }
                 } else {
                     null
                 },
@@ -3287,7 +3291,7 @@ private fun BitChordApp(
                     com.music.bitchord.download.DownloadState.Queued -> 0f
                     else -> null
                 },
-                onRevealDownload = if (!isFile) {
+                onRevealDownload = if (!isFile || downloaded) {
                     {
                         val opened = com.music.bitchord.download.DownloadFolder.open(
                             context,
@@ -3337,7 +3341,8 @@ private fun BitChordApp(
             null
         }
         // A party's AutoPlay is shared, so a party has no styles to select.
-        val stylesWanted = ytMusicLayout && autoplayEnabled && !partyState.inParty
+        // In either layout of the player: the Apple Music layout's queue has the chips too.
+        val stylesWanted = autoplayEnabled && !partyState.inParty
         val styleOffer by AutoplayStyles.offer.collectAsStateWithLifecycle()
         val chosenStyle by AutoplayStyles.chosen.collectAsStateWithLifecycle()
         // The song whose styles the queue asked for: they are read only then.
@@ -7337,6 +7342,29 @@ private fun BitChordApp(
                             },
                         ) { song ->
                             songMenuBody(song, SongActionsPresentation.Menu)
+                        }
+                        // "Delete the downloaded file?", from the Downloaded
+                        // chip: over the player, on the player's glass or frost.
+                        confirmDeleteDownload?.let { target ->
+                            androidx.activity.compose.BackHandler { confirmDeleteDownload = null }
+                            CompositionLocalProvider(
+                                com.music.bitchord.ui.components.LocalAppBackdrop provides
+                                    (playerMenuBackdrop.takeIf { playerGlassOn }
+                                        ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
+                            ) {
+                                com.music.bitchord.ui.components.ConfirmationAlert(
+                                    hazeState = playerSleeveTone.haze ?: hazeState,
+                                    title = stringResource(R.string.delete_download),
+                                    description = stringResource(R.string.delete_download_question),
+                                    confirmLabel = stringResource(R.string.yes),
+                                    dismissLabel = stringResource(R.string.no),
+                                    onConfirm = {
+                                        confirmDeleteDownload = null
+                                        scope.launch { Downloads.delete(context, target.videoId) }
+                                    },
+                                    onDismiss = { confirmDeleteDownload = null },
+                                )
+                            }
                         }
                     }
                 }

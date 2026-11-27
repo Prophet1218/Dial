@@ -741,6 +741,8 @@ fun ConfirmationAlert(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    /** The word on the way out, where "Cancel" is not the answer to the question: "No". */
+    dismissLabel: String? = null,
 ) {
     AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
         Column(
@@ -766,7 +768,7 @@ fun ConfirmationAlert(
         AlertRule()
         AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm)
         AlertRule()
-        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
+        AlertAction(label = dismissLabel ?: stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
     }
 }
 
