@@ -36,6 +36,13 @@ val LocalDialTileGlassEdge = staticCompositionLocalOf<((Shape) -> Modifier)?> { 
 val LocalDialTileOutset = staticCompositionLocalOf { 0.dp }
 
 /**
+ * The app's first and second colours, for [DialTileStyle.GRADIENT]'s ring:
+ * the playing song's, the ones picked in Settings, or the Vibrant theme's.
+ * Null leaves that style with the plain rim.
+ */
+val LocalDialTileGradient = androidx.compose.runtime.compositionLocalOf<Pair<Color, Color>?> { null }
+
+/**
  * A dial tile drawn [LocalDialTileOutset] past its cell on every side, the
  * cell itself, and so the grid, left where it was. Goes before the tile's
  * clip, so the clip grows with it.
@@ -113,6 +120,9 @@ fun Modifier.dialTileBorder(shape: Shape): Modifier = composed {
         DialTileStyle.NONE -> return@composed thumbnailBorder(shape)
         DialTileStyle.GLASS -> if (glassEdge != null) return@composed glassEdge(shape)
         DialTileStyle.EDGE -> Unit
+        DialTileStyle.GRADIENT -> LocalDialTileGradient.current?.let { (first, second) ->
+            return@composed gradientRim(shape, first, second)
+        }
     }
     drawWithCache {
         val rimWidth = 1.5.dp.toPx()
@@ -139,6 +149,36 @@ fun Modifier.dialTileBorder(shape: Shape): Modifier = composed {
             translate(rimWidth / 2f, rimWidth / 2f) {
                 drawOutline(outline, rim, style = Stroke(rimWidth))
             }
+        }
+    }
+}
+
+/**
+ * [DialTileStyle.GRADIENT]'s ring: from [first] at the tile's top corner to
+ * [second] at the opposite one, inside the tile's own shape, with the same
+ * faint sheen along the top as the bevelled rim.
+ */
+private fun Modifier.gradientRim(shape: Shape, first: Color, second: Color): Modifier = drawWithCache {
+    val rimWidth = 2.5.dp.toPx()
+    val outline = shape.createOutline(
+        size.copy(width = size.width - rimWidth, height = size.height - rimWidth),
+        layoutDirection,
+        this,
+    )
+    val ring = Brush.linearGradient(
+        colors = listOf(first, second),
+        start = androidx.compose.ui.geometry.Offset.Zero,
+        end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+    )
+    val sheen = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.08f),
+        0.12f to Color.Transparent,
+    )
+    onDrawWithContent {
+        drawContent()
+        drawRect(sheen)
+        translate(rimWidth / 2f, rimWidth / 2f) {
+            drawOutline(outline, ring, style = Stroke(rimWidth))
         }
     }
 }

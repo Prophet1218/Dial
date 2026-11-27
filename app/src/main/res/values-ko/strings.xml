@@ -1339,4 +1339,5 @@
     <string name="canvas_cover_thumbnail">Canvas 위 제목 옆에 커버 표시</string>
     <string name="canvas_cover_thumbnail_subtitle">YT Music 레이아웃에서 Canvas가 재생되는 동안 앨범 커버를 곡 이름 옆에 작게 표시합니다.</string>
     <string name="downloads_kept_private">다운로드는 Dial 안에 저장되어 파일 관리자에서 볼 수 없습니다. Music/Dial에 저장하려면 설정 &gt; 다운로드에서 호환되는 다운로드 내보내기를 켜세요.</string>
+    <string name="dial_tile_style_gradient">그라데이션</string>
 </resources>

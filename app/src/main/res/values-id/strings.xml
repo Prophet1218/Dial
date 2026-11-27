@@ -1551,4 +1551,5 @@
     <string name="canvas_cover_thumbnail">Sampul di samping judul di atas Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Pada tata letak YT Music, sampul album tampil kecil di samping nama lagu saat Canvas diputar.</string>
     <string name="downloads_kept_private">Unduhan disimpan di dalam Dial, tempat pengelola file tidak dapat melihatnya. Untuk menyimpannya di Music/Dial, aktifkan Ekspor unduhan yang kompatibel di Setelan &gt; Unduhan.</string>
+    <string name="dial_tile_style_gradient">Gradien</string>
 </resources>

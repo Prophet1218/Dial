@@ -1574,4 +1574,5 @@
     <string name="canvas_cover_thumbnail">Canvas पर शीर्षक के पास कवर</string>
     <string name="canvas_cover_thumbnail_subtitle">YT Music लेआउट में, Canvas चलते समय एल्बम कवर गाने के नाम के पास छोटा दिखता है।</string>
     <string name="downloads_kept_private">डाउनलोड Dial के अंदर रखे जाते हैं, जहाँ फ़ाइल मैनेजर उन्हें नहीं देख सकते। उन्हें Music/Dial में सहेजने के लिए सेटिंग्स &gt; डाउनलोड में संगत डाउनलोड निर्यात करें चालू करें।</string>
+    <string name="dial_tile_style_gradient">ग्रेडिएंट</string>
 </resources>

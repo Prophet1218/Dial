@@ -1557,4 +1557,5 @@
     <string name="canvas_cover_thumbnail">ปกข้างชื่อเพลงเมื่อมี Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">ในเลย์เอาต์ YT Music ปกอัลบั้มจะแสดงขนาดเล็กข้างชื่อเพลงขณะที่ Canvas เล่นอยู่</string>
     <string name="downloads_kept_private">ไฟล์ที่ดาวน์โหลดเก็บไว้ใน Dial ซึ่งตัวจัดการไฟล์มองไม่เห็น หากต้องการบันทึกไว้ใน Music/Dial ให้เปิด ส่งออกการดาวน์โหลดที่เข้ากันได้ ใน การตั้งค่า &gt; ดาวน์โหลด</string>
+    <string name="dial_tile_style_gradient">ไล่สี</string>
 </resources>

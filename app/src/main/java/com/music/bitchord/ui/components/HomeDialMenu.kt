@@ -115,6 +115,7 @@ fun HomeDialMenu(
                             stringResource(R.string.dial_tile_style_none),
                             stringResource(R.string.dial_tile_style_edge),
                             stringResource(R.string.dial_tile_style_glass),
+                            stringResource(R.string.dial_tile_style_gradient),
                         ),
                         selectedIndex = tileStyle.ordinal,
                         onSelect = { CustomizationSettings.setDialTileStyle(DialTileStyle.entries[it]) },

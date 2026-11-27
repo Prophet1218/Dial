@@ -1553,4 +1553,5 @@
     <string name="canvas_cover_thumbnail">Canvas 播放時在標題旁顯示封面</string>
     <string name="canvas_cover_thumbnail_subtitle">在 YT Music 版面中，Canvas 播放時專輯封面會以小圖顯示在歌曲名稱旁。</string>
     <string name="downloads_kept_private">下載內容保存在 Dial 內部，檔案管理員無法看到。若要儲存到 Music/Dial，請在 設定 &gt; 下載 中開啟「匯出相容的下載」。</string>
+    <string name="dial_tile_style_gradient">漸層</string>
 </resources>

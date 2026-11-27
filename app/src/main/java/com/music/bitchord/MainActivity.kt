@@ -3887,6 +3887,9 @@ private fun BitChordApp(
         LocalNowPlayingTint provides nowPlayingTint,
         LocalAmbientAccent provides ambientAccent,
         com.music.bitchord.ui.components.LocalLogoTint provides logoTint,
+        // The speed dial's Gradient ring: the app's two colours, as the
+        // background's are (the song's, the ones picked, or Vibrant's).
+        com.music.bitchord.ui.components.LocalDialTileGradient provides (blobPrimary to blobSecondary),
     ) {
         // A pushed album/artist/playlist page replaces the tab content but
         // leaves the tab bar and mini player in place.
@@ -6846,6 +6849,9 @@ private fun BitChordApp(
         LocalNowPlayingTint provides nowPlayingTint,
         LocalAmbientAccent provides ambientAccent,
         com.music.bitchord.ui.components.LocalLogoTint provides logoTint,
+        // The speed dial's Gradient ring: the app's two colours, as the
+        // background's are (the song's, the ones picked, or Vibrant's).
+        com.music.bitchord.ui.components.LocalDialTileGradient provides (blobPrimary to blobSecondary),
     ) {
 
         // ---- Album / playlist detail ----
