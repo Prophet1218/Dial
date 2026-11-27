@@ -3818,7 +3818,7 @@ fun NowPlayingScreen(
                     },
                 )
             }
-            playerOverlays()
+            InAppLayoutDirection(playerOverlays)
         }
         }
         return@ProvidePlayerInk
