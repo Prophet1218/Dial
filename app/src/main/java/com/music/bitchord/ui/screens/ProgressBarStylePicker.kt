@@ -27,6 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.luminance
+import com.music.bitchord.ui.components.frostedGlassFill
+import com.music.bitchord.ui.components.frostedTrackTint
+import com.music.bitchord.ui.components.rememberFrostedGlassDensity
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.ProgressBarStyle
@@ -35,7 +39,9 @@ import com.music.bitchord.ui.player.WaveAccents
 
 /**
  * The player's seek bar styles side by side, each a live preview of the real bar on a small
- * dark player-like card, laid out like the app icon picker. Tapping a card picks that style.
+ * card, laid out like the app icon picker. Tapping a card picks that style. The card is the
+ * see-through film the switches and selectors of Settings are made of, and the bar on it is
+ * in the theme's ink: it was a solid dark card, the one opaque thing on the page.
  */
 @Composable
 internal fun ProgressBarStylePicker(
@@ -53,6 +59,10 @@ internal fun ProgressBarStylePicker(
             dark = lerp(primary, Color.Black, 0.4f),
         )
     }
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glassDensity = rememberFrostedGlassDensity()
+    val ink = MaterialTheme.colorScheme.onSurface
+    val cardShape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -71,11 +81,10 @@ internal fun ProgressBarStylePicker(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(64.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(PREVIEW_BACKDROP)
+                        .frostedGlassFill(frostedTrackTint(dark, glassDensity), cardShape, dark)
                         .then(
                             if (isSelected) {
-                                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+                                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, cardShape)
                             } else {
                                 Modifier
                             },
@@ -86,6 +95,9 @@ internal fun ProgressBarStylePicker(
                     ThinSlider(
                         value = PREVIEW_PROGRESS,
                         onValueChange = {},
+                        activeColor = ink.copy(alpha = 0.92f),
+                        inactiveColor = ink.copy(alpha = 0.26f),
+                        markerColor = ink.copy(alpha = 0.5f),
                         waves = accents.takeIf { style == ProgressBarStyle.WAVE },
                         glow = accents.takeIf { style == ProgressBarStyle.GLOW },
                         wavesPlaying = true,
@@ -122,6 +134,4 @@ internal fun ProgressBarStylePicker(
     }
 }
 
-/** A dark card, like the player behind the bar, whatever the app's theme. */
-private val PREVIEW_BACKDROP = Color(0xFF1E1A22)
 private const val PREVIEW_PROGRESS = 0.62f
