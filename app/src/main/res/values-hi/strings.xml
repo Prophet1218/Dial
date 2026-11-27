@@ -492,7 +492,7 @@
     <string name="start_sleep_timer">टाइमर शुरू करें</string>
     <string name="sources_no_lossless">कोई भी चालू स्रोत लॉसलेस ऑडियो नहीं दे सकता। बिना ट्रांसकोडिंग के उपलब्ध लॉसलेस फ़ाइलें चलाने के लिए कस्टम मॉड्यूल जोड़ें।</string>
     <string name="sources_order_footer">अगर किसी स्रोत के पास कोई ट्रैक नहीं है या उस तक पहुंचा नहीं जा सकता, तो Dial अगला स्रोत आज़माता है। YouTube से ऊपर के स्रोत बेहतर वर्शन मिलने पर उसकी रिकॉर्डिंग बदल सकते हैं।</string>
-    <string name="sources_order_header">स्रोत, इसी क्रम में आज़माए जाते हैं</string>
+    <string name="sources_order_header">स्रोत और ऐडऑन</string>
     <string name="sources_quality_capped">यह कनेक्शन हाई क्वालिटी से नीचे सेट है, इसलिए स्ट्रीम को उस सीमा में फिट करने के लिए ट्रांसकोड किया जाता है। डाउनलोड पर कोई असर नहीं पड़ता।</string>
     <string name="jiosaavn_mismatch_warning">गाने का गलत वर्शन मिल सकता है। अपने जोखिम पर चालू करें।</string>
     <string name="monochrome_source_detail">लॉसलेस FLAC.</string>
@@ -1428,8 +1428,8 @@
     <string name="remove_from_history_failed">इतिहास से हटाया नहीं जा सका</string>
     <string name="korean">कोरियाई</string>
     <string name="direct_source_stream_in_party">Listen Together पार्टी के दौरान बंद</string>
-    <string name="direct_source_stream">स्रोत से सीधी स्ट्रीम</string>
-    <string name="direct_source_stream_subtitle">YouTube पर शुरू करके गाने के बीच में बेहतर क्वालिटी पर जाने के बजाय, पहले सुर से ही आपके ऐड-ऑन से चलाएँ</string>
+    <string name="direct_source_stream">ऐडऑन स्रोतों की प्रतीक्षा करें</string>
+    <string name="direct_source_stream_subtitle">प्लेबैक तभी शुरू होगा जब कोई ऐडऑन स्रोत मिल जाए। किसी ऐडऑन से मिलान न मिलने पर YT Music का उपयोग होता है।</string>
     <string name="show_listen_together_button">साथ में सुनें बटन दिखाएँ</string>
     <string name="show_listen_together_button_subtitle">प्लेयर कंट्रोल के नीचे आउटपुट और साथ सुनें बटन</string>
     <string name="sync_downloaded_playlists">प्लेलिस्ट अपडेट रखें</string>
@@ -1574,4 +1574,17 @@
     <string name="canvas_cover_thumbnail">Canvas पर शीर्षक के पास कवर</string>
     <string name="canvas_cover_thumbnail_subtitle">Canvas चलते समय एल्बम कवर गाने के नाम के पास छोटा दिखता है।</string>
     <string name="downloads_kept_private">डाउनलोड Dial के अंदर रखे जाते हैं, जहाँ फ़ाइल मैनेजर उन्हें नहीं देख सकते। उन्हें Music/Dial में सहेजने के लिए सेटिंग्स &gt; डाउनलोड में संगत डाउनलोड निर्यात करें चालू करें।</string>
+    <string name="addon_disclaimer">Dial किसी भी तृतीय-पक्ष ऐडऑन को उपलब्ध नहीं कराता, उनका समर्थन नहीं करता और उनके लिए सहायता नहीं देता।</string>
+    <string name="ui_flip">UI फ़्लिप</string>
+    <string name="ui_flip_subtitle">चमकीले कवर पर टेक्स्ट और बटन गहरे हो जाते हैं</string>
+    <string name="toggle_visibility">दृश्यता</string>
+    <string name="vis_volume_bar">वॉल्यूम बार</string>
+    <string name="vis_song_status">गाने की स्थिति</string>
+    <string name="vis_status_bar">स्टेटस बार</string>
+    <string name="vis_canvas_thumbnail">Canvas थंबनेल</string>
+    <string name="vis_queue_history">कतार का इतिहास</string>
+    <string name="vis_listen_together">साथ में सुनें बटन</string>
+    <string name="vis_nerd_stats">तकनीकी विवरण</string>
+    <string name="vis_lyrics_line">बोल की पंक्ति</string>
+    <string name="vis_canvas_controls">Canvas नियंत्रण</string>
 </resources>

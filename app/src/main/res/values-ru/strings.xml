@@ -511,7 +511,7 @@
     <string name="start_sleep_timer">Запустить таймер</string>
     <string name="sources_no_lossless">Ни один включённый источник не может предоставить аудио без потерь. Добавьте пользовательский модуль, чтобы воспроизводить доступные файлы без потерь без перекодирования.</string>
     <string name="sources_order_footer">Если у источника нет трека или он недоступен, Dial пробует следующий. Источники выше YouTube могут заменить его запись, если предоставляют более качественную версию.</string>
-    <string name="sources_order_header">Источники, пробуются в этом порядке</string>
+    <string name="sources_order_header">Источники и дополнения</string>
     <string name="sources_quality_capped">Это соединение установлено ниже высокого качества, поэтому потоки перекодируются под это ограничение. На загрузки это не влияет.</string>
     <string name="jiosaavn_mismatch_warning">Может подобрать не ту версию песни. Включайте на свой страх и риск.</string>
     <string name="monochrome_source_detail">FLAC без потерь.</string>
@@ -1460,8 +1460,8 @@
     <string name="remove_from_history_failed">Не удалось удалить из истории</string>
     <string name="korean">Корейский</string>
     <string name="direct_source_stream_in_party">Отключено во время вечеринки Listen Together</string>
-    <string name="direct_source_stream">Прямой поток из источника</string>
-    <string name="direct_source_stream_subtitle">Воспроизводить из дополнения с первой ноты, а не начинать на YouTube и переключаться на более высокое качество посреди трека</string>
+    <string name="direct_source_stream">Ждать источники дополнений</string>
+    <string name="direct_source_stream_subtitle">Воспроизведение начнётся только после того, как найден источник из дополнения. Если ни одно дополнение не нашло совпадения, используется YT Music.</string>
     <string name="show_listen_together_button">Показывать кнопку «Слушать вместе»</string>
     <string name="show_listen_together_button_subtitle">Кнопка вывода и совместного прослушивания под элементами управления плеером</string>
     <string name="sync_downloaded_playlists">Обновлять плейлисты</string>
@@ -1606,4 +1606,17 @@
     <string name="canvas_cover_thumbnail">Обложка рядом с названием поверх Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Обложка альбома показывается в уменьшенном виде рядом с названием трека, пока воспроизводится Canvas.</string>
     <string name="downloads_kept_private">Загрузки хранятся внутри Dial, и файловые менеджеры их не видят. Чтобы сохранять их в Music/Dial, включите «Экспорт совместимых загрузок» в Настройки &gt; Загрузки.</string>
+    <string name="addon_disclaimer">Dial не предоставляет, не одобряет и не поддерживает сторонние дополнения.</string>
+    <string name="ui_flip">Инверсия интерфейса</string>
+    <string name="ui_flip_subtitle">Текст и кнопки темнеют поверх светлой обложки</string>
+    <string name="toggle_visibility">Видимость</string>
+    <string name="vis_volume_bar">Полоса громкости</string>
+    <string name="vis_song_status">Статус трека</string>
+    <string name="vis_status_bar">Строка состояния</string>
+    <string name="vis_canvas_thumbnail">Миниатюра Canvas</string>
+    <string name="vis_queue_history">История очереди</string>
+    <string name="vis_listen_together">Кнопка «Слушать вместе»</string>
+    <string name="vis_nerd_stats">Технические данные</string>
+    <string name="vis_lyrics_line">Строка текста песни</string>
+    <string name="vis_canvas_controls">Управление на Canvas</string>
 </resources>

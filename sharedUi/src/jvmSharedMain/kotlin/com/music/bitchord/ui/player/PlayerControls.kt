@@ -68,7 +68,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Person
@@ -1040,7 +1039,7 @@ private fun QueueModeSegments(
 
 /**
  * The bottom capsule's three slots, in both of its states: the output, shuffle
- * and Listen Together normally (Automix in Listen Together's place where that
+ * and Listen Together normally (AutoPlay in Listen Together's place where that
  * button is turned off), and repeat, shuffle and AutoPlay while the queue is
  * up. Shuffle is in both and stays where it is; each other slot crossfades
  * into what replaces it, and the capsule keeps its width throughout.
@@ -1063,7 +1062,6 @@ private fun BottomPillSegments(
     // Listen Together's button is hidden only outside a party: once in one,
     // it is the way to who's in it.
     val showParty = partyShown || badge.inParty
-    val automix by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     var iconMenuOpen by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Crossfade(targetState = queueOpen, animationSpec = tween(PILL_SWAP_MS), label = "pillFirst") { queue ->
@@ -1112,11 +1110,10 @@ private fun BottomPillSegments(
             width = PILL_SEGMENT_WIDTH_TRIPLE,
         )
         PillDivider()
-        val third = when {
-            queueOpen -> PillThird.AUTOPLAY
-            showParty -> PillThird.PARTY
-            else -> PillThird.AUTOMIX
-        }
+        // AutoPlay where Listen Together's button is turned off: the same
+        // button, in the same state, as the queue's, so opening the queue
+        // changes nothing in this slot.
+        val third = if (queueOpen || !showParty) PillThird.AUTOPLAY else PillThird.PARTY
         Crossfade(targetState = third, animationSpec = tween(PILL_SWAP_MS), label = "pillThird") { slot ->
             when (slot) {
                 PillThird.AUTOPLAY -> PillSegment(
@@ -1143,22 +1140,13 @@ private fun BottomPillSegments(
                     trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
                     width = PILL_SEGMENT_WIDTH_TRIPLE,
                 )
-                // Listen Together's button turned off: Automix in its place.
-                PillThird.AUTOMIX -> PillSegment(
-                    icon = Icons.Rounded.AutoAwesome,
-                    contentDescription = stringResource(Res.string.automix_toggle),
-                    onClick = { PlayerSettings.setSmartFadeEnabled(!automix) },
-                    highlighted = automix,
-                    haptic = if (automix) Haptic.ToggleOff else Haptic.ToggleOn,
-                    width = PILL_SEGMENT_WIDTH_TRIPLE,
-                )
             }
         }
     }
 }
 
 /** What the bottom capsule's third slot holds: see [BottomPillSegments]. */
-private enum class PillThird { AUTOPLAY, PARTY, AUTOMIX }
+private enum class PillThird { AUTOPLAY, PARTY }
 
 /** How long a slot of the bottom capsule takes to fade into its replacement. */
 private const val PILL_SWAP_MS = 240

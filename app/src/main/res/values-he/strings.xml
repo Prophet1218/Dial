@@ -457,7 +457,7 @@
     <string name="start_sleep_timer">הפעל טיימר</string>
     <string name="sources_no_lossless">שום מקור מופעל אינו יכול לספק שמע ללא אובדן נתונים. הוסף מודול מותאם אישית כדי להפעיל קבצים זמינים ללא אובדן נתונים ללא המרה.</string>
     <string name="sources_order_footer">אם למקור אין רצועה, Dial מנסה את הבא. מקורות מעל YouTube יכולים להחליפו כשהם מוצאים גרסה טובה יותר.</string>
-    <string name="sources_order_header">מקורות, נוסו בסדר זה</string>
+    <string name="sources_order_header">מקורות ותוספים</string>
     <string name="sources_quality_capped">חיבור זה מוגדר מתחת לאיכות גבוהה, ולכן השידורים מומרים כדי להתאים למגבלה. הורדות אינן מושפעות.</string>
     <string name="jiosaavn_mismatch_warning">עלול להתאים גרסה שגויה של שיר. ההפעלה על אחריותכם.</string>
     <string name="monochrome_source_detail">FLAC ללא אובדן.</string>
@@ -1433,8 +1433,8 @@
     <string name="remove_from_history_failed">לא ניתן להסיר מההיסטוריה</string>
     <string name="korean">קוריאנית</string>
     <string name="direct_source_stream_in_party">כבוי בזמן מסיבת Listen Together</string>
-    <string name="direct_source_stream">הזרמה ישירה מהמקור</string>
-    <string name="direct_source_stream_subtitle">ניגון מהתוסף שלך מהצליל הראשון, במקום להתחיל ב-YouTube ולעבור לאיכות גבוהה יותר באמצע השיר</string>
+    <string name="direct_source_stream">המתנה למקורות של תוספים</string>
+    <string name="direct_source_stream_subtitle">ההשמעה מתחילה רק אחרי שנמצא מקור של תוסף. אם אף תוסף לא מוצא התאמה, נעשה שימוש ב-YT Music.</string>
     <string name="show_listen_together_button">הצגת הכפתור להאזין ביחד</string>
     <string name="show_listen_together_button_subtitle">כפתור הפלט וההאזנה המשותפת מתחת לפקדי הנגן</string>
     <string name="sync_downloaded_playlists">שמירה על רשימות השמעה מעודכנות</string>
@@ -1579,4 +1579,17 @@
     <string name="canvas_cover_thumbnail">עטיפה ליד שם השיר מעל Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">עטיפת האלבום מוצגת בקטן ליד שם השיר בזמן ש-Canvas מתנגן.</string>
     <string name="downloads_kept_private">ההורדות נשמרות בתוך Dial, ומנהלי קבצים לא רואים אותן. כדי לשמור אותן ב-Music/Dial, הפעל את ייצוא הורדות תואמות בהגדרות &gt; הורדות.</string>
+    <string name="addon_disclaimer">Dial לא משיגה, לא ממליצה ולא נותנת תמיכה לתוספים של צד שלישי.</string>
+    <string name="ui_flip">היפוך ממשק</string>
+    <string name="ui_flip_subtitle">הטקסט והכפתורים נעשים כהים מעל עטיפה בהירה</string>
+    <string name="toggle_visibility">הצגה והסתרה</string>
+    <string name="vis_volume_bar">סרגל עוצמת קול</string>
+    <string name="vis_song_status">סטטוס השיר</string>
+    <string name="vis_status_bar">שורת המצב</string>
+    <string name="vis_canvas_thumbnail">תמונה ממוזערת של Canvas</string>
+    <string name="vis_queue_history">היסטוריית התור</string>
+    <string name="vis_listen_together">כפתור האזנה משותפת</string>
+    <string name="vis_nerd_stats">נתונים טכניים</string>
+    <string name="vis_lyrics_line">שורת מילים</string>
+    <string name="vis_canvas_controls">פקדי Canvas</string>
 </resources>

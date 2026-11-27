@@ -458,7 +458,7 @@
     <string name="start_sleep_timer">Iniciar temporizador</string>
     <string name="sources_no_lossless">Nenhuma fonte habilitada pode fornecer áudio lossless. Adicione um módulo personalizado para tocar arquivos lossless sem transcodificação.</string>
     <string name="sources_order_footer">Se uma fonte não tiver a faixa, o Dial tenta a próxima. Fontes acima do YouTube podem substituí-lo quando encontram uma versão melhor.</string>
-    <string name="sources_order_header">Fontes, tentadas nesta ordem</string>
+    <string name="sources_order_header">Fontes e complementos</string>
     <string name="sources_quality_capped">Esta conexão está definida abaixo de Alta qualidade, então os fluxos são transcodificados. Downloads não são afetados.</string>
     <string name="jiosaavn_mismatch_warning">Pode encontrar a versão errada de uma música. Ative por sua conta e risco.</string>
     <string name="monochrome_source_detail">FLAC sem perdas.</string>
@@ -1433,8 +1433,8 @@
     <string name="remove_from_history_failed">Não foi possível remover do histórico</string>
     <string name="korean">Coreano</string>
     <string name="direct_source_stream_in_party">Desativado durante uma festa do Listen Together</string>
-    <string name="direct_source_stream">Transmissão direta da fonte</string>
-    <string name="direct_source_stream_subtitle">Toque a partir do seu complemento desde a primeira nota, em vez de começar no YouTube e mudar para maior qualidade a meio da música</string>
+    <string name="direct_source_stream">Aguardar fontes de complementos</string>
+    <string name="direct_source_stream_subtitle">A reprodução só começa quando uma fonte de complemento é encontrada. Se nenhum complemento encontrar correspondência, usa o YT Music.</string>
     <string name="show_listen_together_button">Mostrar botão Ouvir junto</string>
     <string name="show_listen_together_button_subtitle">O botão de saída e Ouvir juntos sob os controlos do leitor</string>
     <string name="sync_downloaded_playlists">Manter playlists atualizadas</string>
@@ -1579,4 +1579,17 @@
     <string name="canvas_cover_thumbnail">Capa ao lado do título sobre um Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">A capa do álbum aparece pequena ao lado do nome da música enquanto um Canvas é reproduzido.</string>
     <string name="downloads_kept_private">Os downloads ficam dentro do Dial, onde gerenciadores de arquivos não os veem. Para salvá-los em Music/Dial, ative Exportar downloads compatíveis em Configurações &gt; Downloads.</string>
+    <string name="addon_disclaimer">O Dial não fornece, não recomenda e não dá suporte a complementos de terceiros.</string>
+    <string name="ui_flip">Inversão da interface</string>
+    <string name="ui_flip_subtitle">O texto e os botões ficam escuros sobre uma capa clara</string>
+    <string name="toggle_visibility">Visibilidade</string>
+    <string name="vis_volume_bar">Barra de volume</string>
+    <string name="vis_song_status">Status da música</string>
+    <string name="vis_status_bar">Barra de status</string>
+    <string name="vis_canvas_thumbnail">Miniatura do Canvas</string>
+    <string name="vis_queue_history">Histórico da fila</string>
+    <string name="vis_listen_together">Botão Ouvir juntos</string>
+    <string name="vis_nerd_stats">Detalhes técnicos</string>
+    <string name="vis_lyrics_line">Linha da letra</string>
+    <string name="vis_canvas_controls">Controles do Canvas</string>
 </resources>

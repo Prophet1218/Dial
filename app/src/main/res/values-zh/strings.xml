@@ -478,7 +478,7 @@
     <string name="start_sleep_timer">开始计时</string>
     <string name="sources_no_lossless">已启用的来源均无法提供无损音频。添加自定义模块即可播放可用的无损文件，而无需转码。</string>
     <string name="sources_order_footer">如果某个来源没有该曲目或无法访问，Dial 会尝试下一个来源。排在 YouTube 之前的来源如果返回更好的版本，可以替换其录音。</string>
-    <string name="sources_order_header">来源，按此顺序尝试</string>
+    <string name="sources_order_header">来源和插件</string>
     <string name="sources_quality_capped">此连接的设置低于高品质，因此串流会被转码以符合该限制，下载不受影响。</string>
     <string name="jiosaavn_mismatch_warning">可能匹配到歌曲的错误版本。启用风险自负。</string>
     <string name="monochrome_source_detail">无损 FLAC。</string>
@@ -1405,8 +1405,8 @@
     <string name="pause_at_zero_volume_subtitle">音量调高后继续播放</string>
     <string name="korean">韩语</string>
     <string name="direct_source_stream_in_party">在 Listen Together 派对中时关闭</string>
-    <string name="direct_source_stream">直接从来源串流</string>
-    <string name="direct_source_stream_subtitle">从第一个音符起就由你的附加组件播放，而不是先从 YouTube 开始，再在歌曲中途切换到更高音质</string>
+    <string name="direct_source_stream">等待插件来源</string>
+    <string name="direct_source_stream_subtitle">找到插件来源后才开始播放。如果没有插件找到匹配项，则改用 YT Music。</string>
     <string name="show_listen_together_button">显示“一起听”按钮</string>
     <string name="show_listen_together_button_subtitle">播放器控件下方的输出与 Listen Together 按钮</string>
     <string name="sync_downloaded_playlists">保持播放列表更新</string>
@@ -1551,4 +1551,17 @@
     <string name="canvas_cover_thumbnail">Canvas 播放时在标题旁显示封面</string>
     <string name="canvas_cover_thumbnail_subtitle">Canvas 播放时，专辑封面会以小图显示在歌曲名称旁。</string>
     <string name="downloads_kept_private">下载内容保存在 Dial 内部，文件管理器无法看到。若要保存到 Music/Dial，请在 设置 &gt; 下载 中打开“导出兼容的下载”。</string>
+    <string name="addon_disclaimer">Dial 不提供、不认可、也不支持任何第三方插件。</string>
+    <string name="ui_flip">界面反转</string>
+    <string name="ui_flip_subtitle">在明亮的封面上，文字和按钮会变暗</string>
+    <string name="toggle_visibility">显示内容</string>
+    <string name="vis_volume_bar">音量条</string>
+    <string name="vis_song_status">歌曲状态</string>
+    <string name="vis_status_bar">状态栏</string>
+    <string name="vis_canvas_thumbnail">Canvas 缩略图</string>
+    <string name="vis_queue_history">队列历史</string>
+    <string name="vis_listen_together">一起听按钮</string>
+    <string name="vis_nerd_stats">技术信息</string>
+    <string name="vis_lyrics_line">歌词行</string>
+    <string name="vis_canvas_controls">Canvas 控件</string>
 </resources>

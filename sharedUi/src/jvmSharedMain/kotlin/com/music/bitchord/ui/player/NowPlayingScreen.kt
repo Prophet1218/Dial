@@ -1037,6 +1037,7 @@ private fun dockHostModifier(
             if (dock != null) {
                 val flown = trip && words != null && drawTextFlight(words, dock, dockFrame, dockT())
                 if (!flown && dock.flyingTextDrift != null) dock.flyingTextDrift = null
+                if (!flown && dock.wordsFlying) dock.wordsFlying = false
             }
             if (trip && dockFrame.sleeveFlies) {
                 translate(dockFrame.portalLeft, dockFrame.portalTop) {
@@ -1114,10 +1115,15 @@ private fun DrawScope.drawTextFlight(flier: CoverFlight, dock: PlayerDock, frame
     val onPill = Rect(left, top, left + home.width * small, top + home.height * small)
     // Straight down the screen, both ends standing still: see [CoverFlight.straight].
     val rect = dockRect(onPill, home.translate(0f, -offset), t)
+    // The pill's own words go the same way at the same size, from their top
+    // start corner: until they have crossed, they are the words on screen.
+    val grown = rect.width / onPill.width
+    dock.flyingTextScale = grown
     dock.flyingTextDrift = Offset(
         rect.left - (carried.left - anchor.x),
-        rect.top - (carried.top - (anchor.y + offset) + centred),
+        rect.top - centred * grown - (carried.top - (anchor.y + offset)),
     )
+    if (!dock.wordsFlying) dock.wordsFlying = true
     withTransform({
         translate(rect.left, rect.top)
         scale(rect.width / drawn.width, rect.height / drawn.height, pivot = Offset.Zero)
@@ -1584,7 +1590,7 @@ fun NowPlayingScreen(
     val inkConditions = remember {
         PlayerInkConditions().apply {
             // Known before the first frame: see the SideEffect that keeps it.
-            strict = PlayerSettings.playerLayout.value == PlayerLayout.YT_MUSIC
+            strict = PlayerSettings.playerLayout.value == PlayerLayout.YT_MUSIC || !PlayerSettings.uiFlip.value
         }
     }
     ProvidePlayerInk(artLuminance = inkArtLuminance, conditions = inkConditions) {
@@ -1664,7 +1670,9 @@ fun NowPlayingScreen(
     val syncedLyricsEnabled by PlayerSettings.syncedLyrics.collectAsStateWithLifecycle()
     // Off in Settings or marked instrumental, the current-line strip goes.
     // Nor has a podcast episode a line to show: no lyrics are looked for it.
-    val lyricStripShown = syncedLyricsEnabled && !lyricsInstrumental && !song.isEpisode
+    // And "Lyrics Line" on in Settings.
+    val lyricsLineWanted by PlayerSettings.lyricsLine.collectAsStateWithLifecycle()
+    val lyricStripShown = syncedLyricsEnabled && lyricsLineWanted && !lyricsInstrumental && !song.isEpisode
     val lyricsOffsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     // A lambda, not a value: read by the lyric strip and panel in scopes of
     // their own, so a tick recomposes them and not the player around them.
@@ -1768,7 +1776,14 @@ fun NowPlayingScreen(
     // The next track's clip, looked up and loaded in the last
     // [NEXT_CANVAS_LOOKAHEAD_MS] of this one — see [rememberNextCanvas].
     val nextSong = queue.getOrNull(queueIndex + 1)
-    val nextClip = rememberNextCanvas(position, durationMs, nextSong)
+    val nextClip = rememberNextCanvas(
+        position, durationMs, nextSong,
+        // As the player makes its own song's music video its clip, below:
+        // the same clip, so the one loaded ahead is the one that plays.
+        videoClip = { id: String ->
+            CanvasArtwork(url = "$MUSIC_VIDEO_CANVAS_SCHEME$id", source = CanvasSource.SPOTIFY, musicVideoId = id)
+        }.takeIf { clipBehindPlayer && videoArtAllowed },
+    )
         ?.takeIf { nextSong != null && nextSong.videoId !in canvasFixes.hiddenCanvas }
         ?.let(playerClip)
     // A song's music video can stand in as its Canvas. Where it ranks against
@@ -2665,13 +2680,15 @@ fun NowPlayingScreen(
     // Over the clip only the clip's own frame counts: the sleeve isn't what is
     // on screen then, so it never stands in for a frame not read yet.
     val inkBand = if (inkOverClip) canvasFrameBand else artControlsBand
+    // "UI Flip" off: the Apple Music layout keeps its text light, as the YT Music one does.
+    val uiFlip by PlayerSettings.uiFlip.collectAsStateWithLifecycle()
     SideEffect {
         inkConditions.dim = inkDim
         inkConditions.forcedDark = inkForcedDark
         inkConditions.band = inkBand
         inkConditions.panelOpen = inkPanelOpen
         inkConditions.overClip = inkOverClip
-        inkConditions.strict = ytMusicLayout
+        inkConditions.strict = ytMusicLayout || !uiFlip
     }
     val canvasCompact = animateFloatAsState(
         targetValue = if (canvasCompactMode) 1f else 0f,
@@ -3218,6 +3235,7 @@ fun NowPlayingScreen(
                 dock.artFlight.land()
                 dock.textFlight.land()
                 dock.flyingTextDrift = null
+                dock.wordsFlying = false
             }
         }
     }
@@ -6526,8 +6544,12 @@ fun NowPlayingScreen(
             // and the volume bar folds away, so the queue gets the room.
             Spacer(Modifier.height(8.dp + controlSpread / 2).collapseBy { deckCompact() })
 
+            // "Canvas Controls" off in Settings: the transport goes with the
+            // rest as the controls stand down over a Canvas.
+            val canvasControls by PlayerSettings.canvasControls.collectAsStateWithLifecycle()
             Box(
                 Modifier
+                    .collapseBy { if (canvasControls) 0f else canvasCompact.value }
                     .trimBy(COMPACT_TRANSPORT_TRIM, COMPACT_TRANSPORT_TRIM) { queueCompact.value }
                     .shrinkBy { 1f - COMPACT_TRANSPORT_SHRINK * deckCompact() },
             ) {

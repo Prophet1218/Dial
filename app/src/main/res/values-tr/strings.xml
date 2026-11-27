@@ -536,7 +536,7 @@
     <string name="start_sleep_timer">Zamanlayıcıyı başlat</string>
     <string name="sources_no_lossless">Etkin hiçbir kaynak kayıpsız ses sağlayamıyor. Yeniden kodlama yapmadan mevcut kayıpsız dosyaları çalmak için özel bir modül ekleyin.</string>
     <string name="sources_order_footer">Bir kaynakta parça yoksa veya ulaşılamıyorsa Dial bir sonrakini dener. YouTube üzerindeki kaynaklar daha iyi bir sürüm döndürdüklerinde onun kaydının yerini alabilir.</string>
-    <string name="sources_order_header">Kaynaklar, bu sırayla denenir</string>
+    <string name="sources_order_header">Kaynaklar ve eklentiler</string>
     <string name="sources_quality_capped">Bu bağlantı Yüksek kalitenin altına ayarlandığından, akışlar bu sınıra uyacak şekilde yeniden kodlanır. İndirmeler etkilenmez.</string>
     <string name="jiosaavn_mismatch_warning">Bir şarkının yanlış sürümünü eşleştirebilir. Riski sana ait olmak üzere etkinleştir.</string>
     <string name="monochrome_source_detail">Kayıpsız FLAC.</string>
@@ -1385,8 +1385,8 @@
     <string name="remove_from_history_failed">Geçmişten kaldırılamadı</string>
     <string name="korean">Korece</string>
     <string name="direct_source_stream_in_party">Listen Together partisi sırasında kapalı</string>
-    <string name="direct_source_stream">Doğrudan kaynak akışı</string>
-    <string name="direct_source_stream_subtitle">YouTube\'da başlayıp şarkının ortasında daha yüksek kaliteye geçmek yerine, ilk notadan itibaren eklentinizden çal</string>
+    <string name="direct_source_stream">Eklenti kaynaklarını bekle</string>
+    <string name="direct_source_stream_subtitle">Oynatma yalnızca bir eklenti kaynağı bulunduğunda başlar. Hiçbir eklenti eşleşme bulamazsa YT Music kullanılır.</string>
     <string name="show_listen_together_button">Birlikte dinle düğmesini göster</string>
     <string name="show_listen_together_button_subtitle">Oynatıcı kontrollerinin altındaki çıkış ve Birlikte Dinle düğmesi</string>
     <string name="sync_downloaded_playlists">Çalma listelerini güncel tut</string>
@@ -1531,4 +1531,17 @@
     <string name="canvas_cover_thumbnail">Canvas üzerinde başlığın yanında kapak</string>
     <string name="canvas_cover_thumbnail_subtitle">Bir Canvas oynatılırken albüm kapağı şarkı adının yanında küçük olarak gösterilir.</string>
     <string name="downloads_kept_private">İndirmeler Dial içinde tutulur ve dosya yöneticileri bunları göremez. Music/Dial içine kaydetmek için Ayarlar &gt; İndirmeler bölümünde Uyumlu indirmeleri dışa aktar seçeneğini açın.</string>
+    <string name="addon_disclaimer">Dial üçüncü taraf eklentileri sağlamaz, önermez ve desteklemez.</string>
+    <string name="ui_flip">Arayüz çevirme</string>
+    <string name="ui_flip_subtitle">Açık renkli bir kapağın üzerinde metin ve düğmeler koyulaşır</string>
+    <string name="toggle_visibility">Görünürlük</string>
+    <string name="vis_volume_bar">Ses çubuğu</string>
+    <string name="vis_song_status">Şarkı durumu</string>
+    <string name="vis_status_bar">Durum çubuğu</string>
+    <string name="vis_canvas_thumbnail">Canvas küçük resmi</string>
+    <string name="vis_queue_history">Sıra geçmişi</string>
+    <string name="vis_listen_together">Birlikte Dinle düğmesi</string>
+    <string name="vis_nerd_stats">Teknik ayrıntılar</string>
+    <string name="vis_lyrics_line">Şarkı sözü satırı</string>
+    <string name="vis_canvas_controls">Canvas kontrolleri</string>
 </resources>

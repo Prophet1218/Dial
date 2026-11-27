@@ -565,7 +565,7 @@
     <string name="start_sleep_timer">Bắt đầu hẹn giờ</string>
     <string name="sources_no_lossless">Không có nguồn nào được bật có thể cung cấp âm thanh Lossless. Hãy thêm tiện ích mở rộng để phát các tệp Lossless mà không cần chuyển mã.</string>
     <string name="sources_order_footer">Nếu một nguồn không có bản nhạc hoặc không thể kết nối, Dial sẽ thử nguồn tiếp theo. Các nguồn nằm trên YouTube có thể thay thế bản ghi âm của YouTube khi tìm được phiên bản tốt hơn.</string>
-    <string name="sources_order_header">Các nguồn nhạc, được thử theo thứ tự này</string>
+    <string name="sources_order_header">Nguồn và tiện ích bổ sung</string>
     <string name="sources_quality_capped">Kết nối này được đặt dưới chất lượng Cao, vì vậy luồng phát sẽ được chuyển mã để phù hợp giới hạn đó. Việc tải xuống không bị ảnh hưởng.</string>
     <string name="sources_subtitle">Nguồn cung cấp âm thanh và thứ tự ưu tiên</string>
     <string name="source_matching">Khớp nguồn</string>
@@ -1342,8 +1342,8 @@
     <string name="remove_from_history_failed">Không thể xóa khỏi lịch sử</string>
     <string name="korean">Tiếng Hàn</string>
     <string name="direct_source_stream_in_party">Tắt khi bạn đang trong bữa tiệc Listen Together</string>
-    <string name="direct_source_stream">Phát trực tiếp từ nguồn</string>
-    <string name="direct_source_stream_subtitle">Phát từ tiện ích bổ sung ngay từ nốt đầu tiên, thay vì bắt đầu trên YouTube rồi chuyển sang chất lượng cao hơn giữa bài</string>
+    <string name="direct_source_stream">Chờ nguồn từ tiện ích bổ sung</string>
+    <string name="direct_source_stream_subtitle">Chỉ bắt đầu phát khi tìm được nguồn từ tiện ích bổ sung. Nếu không tiện ích nào khớp, sẽ dùng YT Music.</string>
     <string name="show_listen_together_button">Hiện nút Listen together</string>
     <string name="show_listen_together_button_subtitle">Nút đầu ra và Nghe cùng nhau bên dưới các nút điều khiển trình phát</string>
     <string name="sync_downloaded_playlists">Luôn cập nhật danh sách phát</string>
@@ -1488,4 +1488,17 @@
     <string name="canvas_cover_thumbnail">Bìa bên cạnh tiêu đề khi có Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Bìa album hiển thị nhỏ bên cạnh tên bài hát khi Canvas đang phát.</string>
     <string name="downloads_kept_private">Bản tải xuống được giữ trong Dial, nơi trình quản lý tệp không thấy được. Để lưu chúng vào Music/Dial, hãy bật Xuất bản tải xuống tương thích trong Cài đặt &gt; Tải xuống.</string>
+    <string name="addon_disclaimer">Dial không cung cấp, không xác nhận và không hỗ trợ tiện ích bổ sung của bên thứ ba.</string>
+    <string name="ui_flip">Đảo giao diện</string>
+    <string name="ui_flip_subtitle">Chữ và nút chuyển sang màu tối trên bìa sáng</string>
+    <string name="toggle_visibility">Hiển thị</string>
+    <string name="vis_volume_bar">Thanh âm lượng</string>
+    <string name="vis_song_status">Trạng thái bài hát</string>
+    <string name="vis_status_bar">Thanh trạng thái</string>
+    <string name="vis_canvas_thumbnail">Hình thu nhỏ Canvas</string>
+    <string name="vis_queue_history">Lịch sử hàng đợi</string>
+    <string name="vis_listen_together">Nút Nghe cùng nhau</string>
+    <string name="vis_nerd_stats">Thông số kỹ thuật</string>
+    <string name="vis_lyrics_line">Dòng lời bài hát</string>
+    <string name="vis_canvas_controls">Nút điều khiển Canvas</string>
 </resources>

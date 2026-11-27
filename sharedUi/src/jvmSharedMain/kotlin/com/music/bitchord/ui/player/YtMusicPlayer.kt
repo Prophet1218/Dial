@@ -808,6 +808,11 @@ internal fun YtMusicPlayer(
                             .offset(y = -YT_BAR_LIFT),
                     ) { scrubber() }
                 }
+                // "Canvas Controls" off in Settings: previous, play and next
+                // go with the rest as the controls stand down over a clip,
+                // and the song's name and its lyric line sit at the foot.
+                val canvasControls by PlayerSettings.canvasControls.collectAsStateWithLifecycle()
+                Box(Modifier.foldAway { if (canvasControls) 0f else compact() }) {
                 YtTransport(
                     compact = compact,
                     accent = accent,
@@ -824,6 +829,7 @@ internal fun YtMusicPlayer(
                     onCycleRepeat = onCycleRepeat,
                     modifier = Modifier.padding(horizontal = YT_GUTTER - 12.dp),
                 )
+                }
                 Spacer(Modifier.height(10.dp))
             }
         }
@@ -2061,6 +2067,9 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
 
 /** The cover beside the song's name over a Canvas, and how long it takes to come and go. */
 private val YT_CREDITS_COVER = 52.dp
+
+/** How much of the accent the play button's glass wears: see YtTransport. */
+private const val YT_GLASS_PLAY_WASH = 0.82f
 private val YT_CREDITS_COVER_CORNER = 6.dp
 private const val YT_CREDITS_COVER_MS = 420
 
@@ -2841,7 +2850,10 @@ private fun YtTransport(
     // frosted circle with a wash of the accent, and its glyph is in the ink;
     // in the solid style it is filled with the accent.
     val plain = ytSurfaceIsPlain()
-    val onInk = if (plain) inkContrast(ink) else PlayerInk
+    // In the glass style the accent is laid on thick, nearly as the solid
+    // style's fill: a thin wash on clear glass read as a dim, grey button.
+    val glassStyle = !plain && LocalPlayerGlass.current != null
+    val onInk = if (plain || glassStyle) inkContrast(ink) else PlayerInk
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2892,7 +2904,7 @@ private fun YtTransport(
                         .matchParentSize()
                         .graphicsLayer { alpha = 1f - compact() }
                         .ytSurface(CircleShape)
-                        .background(ink.copy(alpha = 0.34f)),
+                        .background(ink.copy(alpha = if (glassStyle) YT_GLASS_PLAY_WASH else 0.34f)),
                 )
             }
             // The spinner of a song that is loading and the glyph fade into

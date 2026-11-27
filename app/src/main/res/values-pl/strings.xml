@@ -454,7 +454,7 @@
     <string name="start_sleep_timer">Uruchom minutnik</string>
     <string name="sources_no_lossless">Żadne włączone źródło nie może dostarczyć bezstratnego dźwięku. Dodaj moduł niestandardowy, aby odtwarzać dostępne pliki bezstratne bez transkodowania.</string>
     <string name="sources_order_footer">Jeśli źródło nie ma utworu lub jest niedostępne, Dial próbuje następne. Źródła przed YouTube mogą je zastąpić, gdy znajdą lepszą wersję.</string>
-    <string name="sources_order_header">Źródła, sprawdzane w tej kolejności</string>
+    <string name="sources_order_header">Źródła i dodatki</string>
     <string name="sources_quality_capped">To połączenie jest ustawione poniżej Wysokiej jakości, więc strumienie są transkodowane. Pobierania pozostają nienaruszone.</string>
     <string name="jiosaavn_mismatch_warning">Może dopasować złą wersję utworu. Włączasz na własne ryzyko.</string>
     <string name="monochrome_source_detail">Bezstratny FLAC.</string>
@@ -1468,8 +1468,8 @@
     <string name="remove_from_history_failed">Nie udało się usunąć z historii</string>
     <string name="korean">Koreański</string>
     <string name="direct_source_stream_in_party">Wyłączone podczas imprezy Listen Together</string>
-    <string name="direct_source_stream">Bezpośredni strumień ze źródła</string>
-    <string name="direct_source_stream_subtitle">Odtwarzaj z dodatku od pierwszej nuty, zamiast zaczynać na YouTube i przełączać na wyższą jakość w trakcie utworu</string>
+    <string name="direct_source_stream">Czekaj na źródła z dodatków</string>
+    <string name="direct_source_stream_subtitle">Odtwarzanie zaczyna się dopiero po znalezieniu źródła z dodatku. Jeśli żaden dodatek nie znajdzie dopasowania, używany jest YT Music.</string>
     <string name="show_listen_together_button">Pokaż przycisk Słuchajcie razem</string>
     <string name="show_listen_together_button_subtitle">Przycisk wyjścia i Słuchaj razem pod sterowaniem odtwarzacza</string>
     <string name="sync_downloaded_playlists">Aktualizuj playlisty</string>
@@ -1614,4 +1614,17 @@
     <string name="canvas_cover_thumbnail">Okładka obok tytułu nad Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Okładka albumu jest pokazywana w małym rozmiarze obok nazwy utworu, gdy odtwarzany jest Canvas.</string>
     <string name="downloads_kept_private">Pobrane pliki są przechowywane w Dial, gdzie menedżery plików ich nie widzą. Aby zapisywać je w Music/Dial, włącz Eksportuj zgodne pobrania w Ustawienia &gt; Pobrane.</string>
+    <string name="addon_disclaimer">Dial nie dostarcza, nie poleca i nie wspiera dodatków innych firm.</string>
+    <string name="ui_flip">Odwracanie interfejsu</string>
+    <string name="ui_flip_subtitle">Tekst i przyciski ciemnieją na jasnej okładce</string>
+    <string name="toggle_visibility">Widoczność</string>
+    <string name="vis_volume_bar">Pasek głośności</string>
+    <string name="vis_song_status">Status utworu</string>
+    <string name="vis_status_bar">Pasek stanu</string>
+    <string name="vis_canvas_thumbnail">Miniatura Canvas</string>
+    <string name="vis_queue_history">Historia kolejki</string>
+    <string name="vis_listen_together">Przycisk Słuchajcie razem</string>
+    <string name="vis_nerd_stats">Szczegóły techniczne</string>
+    <string name="vis_lyrics_line">Linia tekstu</string>
+    <string name="vis_canvas_controls">Sterowanie Canvas</string>
 </resources>

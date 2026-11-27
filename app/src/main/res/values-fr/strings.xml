@@ -493,7 +493,7 @@
     <string name="start_sleep_timer">Démarrer le minuteur</string>
     <string name="sources_no_lossless">Aucune source activée ne peut fournir de l\'audio sans perte. Ajoutez un module personnalisé pour lire les fichiers sans perte disponibles sans transcodage.</string>
     <string name="sources_order_footer">Si une source n\'a pas un titre ou est inaccessible, Dial essaie la suivante. Les sources situées au-dessus de YouTube peuvent remplacer son enregistrement lorsqu\'elles renvoient une meilleure version.</string>
-    <string name="sources_order_header">Sources, testées dans cet ordre</string>
+    <string name="sources_order_header">Sources et modules</string>
     <string name="sources_quality_capped">Cette connexion est réglée en dessous de la qualité Élevée, les flux sont donc transcodés pour respecter cette limite. Les téléchargements ne sont pas concernés.</string>
     <string name="jiosaavn_mismatch_warning">Peut trouver la mauvaise version d\'un titre. Activez-le à vos risques et périls.</string>
     <string name="monochrome_source_detail">FLAC sans perte.</string>
@@ -1429,8 +1429,8 @@
     <string name="remove_from_history_failed">Impossible de retirer de l\'historique</string>
     <string name="korean">Coréen</string>
     <string name="direct_source_stream_in_party">Désactivé pendant une fête Listen Together</string>
-    <string name="direct_source_stream">Flux direct depuis la source</string>
-    <string name="direct_source_stream_subtitle">Lit depuis votre module complémentaire dès la première note, au lieu de démarrer sur YouTube et de passer en meilleure qualité en cours de morceau</string>
+    <string name="direct_source_stream">Attendre les sources des modules</string>
+    <string name="direct_source_stream_subtitle">La lecture ne commence qu’une fois une source de module trouvée. Si aucun module ne trouve de correspondance, YT Music est utilisé.</string>
     <string name="show_listen_together_button">Afficher le bouton Écouter ensemble</string>
     <string name="show_listen_together_button_subtitle">Le bouton de sortie et Écouter ensemble sous les commandes du lecteur</string>
     <string name="sync_downloaded_playlists">Garder les playlists à jour</string>
@@ -1575,4 +1575,17 @@
     <string name="canvas_cover_thumbnail">Pochette à côté du titre sur un Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">La pochette s’affiche en petit à côté du nom du titre pendant la lecture d’un Canvas.</string>
     <string name="downloads_kept_private">Les téléchargements sont gardés dans Dial, où les gestionnaires de fichiers ne les voient pas. Pour les enregistrer dans Music/Dial, activez Exporter les téléchargements compatibles dans Paramètres &gt; Téléchargements.</string>
+    <string name="addon_disclaimer">Dial ne fournit pas, ne cautionne pas et ne prend pas en charge les modules tiers.</string>
+    <string name="ui_flip">Inversion de l’interface</string>
+    <string name="ui_flip_subtitle">Le texte et les boutons passent au foncé sur une pochette claire</string>
+    <string name="toggle_visibility">Visibilité</string>
+    <string name="vis_volume_bar">Barre de volume</string>
+    <string name="vis_song_status">Statut du titre</string>
+    <string name="vis_status_bar">Barre d’état</string>
+    <string name="vis_canvas_thumbnail">Miniature du Canvas</string>
+    <string name="vis_queue_history">Historique de la file</string>
+    <string name="vis_listen_together">Bouton Écouter ensemble</string>
+    <string name="vis_nerd_stats">Détails techniques</string>
+    <string name="vis_lyrics_line">Ligne de paroles</string>
+    <string name="vis_canvas_controls">Commandes du Canvas</string>
 </resources>

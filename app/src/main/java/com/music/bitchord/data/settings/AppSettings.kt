@@ -616,6 +616,18 @@ object AppSettings {
     /** The cover, small, beside the song's name while a Canvas has the player's screen. */
     val canvasCoverThumbnail = MutableStateFlow(true)
 
+    /**
+     * The Apple Music layout's text and buttons turn dark over a bright cover
+     * (the "UI flip"). Off, they stay light as the YT Music layout's do.
+     */
+    val uiFlip = MutableStateFlow(false)
+
+    /** The one line of lyrics on the player's main page. */
+    val lyricsLine = MutableStateFlow(true)
+
+    /** Previous, play and next stay on screen while the controls stand down over a Canvas. */
+    val canvasControls = MutableStateFlow(false)
+
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
 
@@ -1243,6 +1255,9 @@ object AppSettings {
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricWordPop.value = prefs.getBoolean(KEY_LYRIC_WORD_POP, false)
         canvasCoverThumbnail.value = prefs.getBoolean(KEY_CANVAS_COVER_THUMBNAIL, true)
+        uiFlip.value = prefs.getBoolean(KEY_UI_FLIP, false)
+        lyricsLine.value = prefs.getBoolean(KEY_LYRICS_LINE, true)
+        canvasControls.value = prefs.getBoolean(KEY_CANVAS_CONTROLS, false)
         // The lyrics' baseline moved 350 ms forward (LYRICS_BASELINE_OFFSET_MS).
         // An offset the listener set by hand is counted from the new baseline
         // once, so their lyrics stay where they put them: -0.35 becomes 0.00.
@@ -1258,7 +1273,9 @@ object AppSettings {
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         contentCountry.value = prefs.getString(KEY_CONTENT_COUNTRY, "").orEmpty()
-        animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
+        // On for good: its switch is gone, and the switches of the three kinds
+        // of clip (Appearance > Animated cover art's list) say which play.
+        animatedCanvas.value = true
         performanceMode.value = prefs.getBoolean(KEY_PERFORMANCE_MODE, false)
         keepHome.value = prefs.getBoolean(KEY_KEEP_HOME, !lowRamDevice)
         topBarBlur.value = prefs.getBoolean(KEY_TOP_BAR_BLUR, true)
@@ -1837,6 +1854,21 @@ object AppSettings {
     fun setCanvasCoverThumbnail(value: Boolean) {
         canvasCoverThumbnail.value = value
         prefs.edit().putBoolean(KEY_CANVAS_COVER_THUMBNAIL, value).apply()
+    }
+
+    fun setUiFlip(value: Boolean) {
+        uiFlip.value = value
+        prefs.edit().putBoolean(KEY_UI_FLIP, value).apply()
+    }
+
+    fun setLyricsLine(value: Boolean) {
+        lyricsLine.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_LINE, value).apply()
+    }
+
+    fun setCanvasControls(value: Boolean) {
+        canvasControls.value = value
+        prefs.edit().putBoolean(KEY_CANVAS_CONTROLS, value).apply()
     }
 
     fun setLyricWordPop(value: Boolean) {
@@ -2740,6 +2772,9 @@ object AppSettings {
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRIC_WORD_POP = "lyric_word_pop"
     private const val KEY_CANVAS_COVER_THUMBNAIL = "canvas_cover_thumbnail"
+    private const val KEY_UI_FLIP = "ui_flip"
+    private const val KEY_LYRICS_LINE = "lyrics_line"
+    private const val KEY_CANVAS_CONTROLS = "canvas_controls"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_LYRICS_BASELINE_MOVED = "lyrics_baseline_moved"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"

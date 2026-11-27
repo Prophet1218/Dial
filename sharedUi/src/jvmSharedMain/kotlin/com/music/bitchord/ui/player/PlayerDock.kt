@@ -172,6 +172,17 @@ class PlayerDock {
      */
     internal var flyingTextDrift: Offset? = null
 
+    /** How much larger than its own the pill's words are drawn this frame, with the flying words. */
+    internal var flyingTextScale = 1f
+
+    /**
+     * Whether the player's words are on their way this trip. State: the
+     * panel keeps the pill's words up for as long as the two cross, which
+     * is longer than the rest of the pill's row stays.
+     */
+    var wordsFlying by mutableStateOf(false)
+        internal set
+
     /**
      * Where the pill's words are drawn from their place this frame: with
      * the flying words, or else aside for the flying cover (see
@@ -184,6 +195,29 @@ class PlayerDock {
         if (open > 0f && drift != null) return drift
         val over = artOverhang(rtl)
         return Offset(if (rtl) -over else over, 0f)
+    }
+
+    /** How much larger than laid out the pill's words are drawn this frame, about their top start corner. */
+    fun textScale(): Float {
+        val open = openFraction()
+        return if (open > 0f && flyingTextDrift != null) flyingTextScale else 1f
+    }
+
+    /**
+     * How much of the pill's row shows, the words apart: whole on the pill,
+     * gone by [pillRowUntil]. With [words] false, the row as a whole; with
+     * the words flying, the parts of it that are not the words.
+     */
+    fun pillRowAlpha(words: Boolean): Float {
+        val open = openFraction()
+        val row = (1f - open / pillRowUntil).coerceIn(0f, 1f)
+        val flying = open > 0f && flyingTextDrift != null
+        return when {
+            words && flying -> 1f - dockTextCrossAt(open)
+            words -> row
+            flying -> row
+            else -> 1f
+        }
     }
 
     /** The small cover beside the song's name over a Canvas: see [CoverFlight]. */
@@ -624,7 +658,7 @@ internal fun Modifier.dockCredits(titleStyle: TextStyle, flies: Boolean): Modifi
         corner = 0.dp,
         loaded = flies && fontPx > 0f,
         clips = false,
-        alpha = { dockTextAlphaAt(dock.openFraction(), dock.pillRowUntil) },
+        alpha = { dockTextCrossAt(dock.openFraction()) },
         fontPx = fontPx,
         linePx = linePx,
         straight = true,
@@ -633,13 +667,19 @@ internal fun Modifier.dockCredits(titleStyle: TextStyle, flies: Boolean): Modifi
 
 /**
  * How much of the player's flying name and artist shows, [t] of the way
- * open: whole for the trip, and gone into the pill's own over the last of
- * the way down. The pill's words on the panel are whole on the pill and gone
- * by [pillUntil]; these are the rest of that, so the two together are one
- * line of words the whole time, with no dip where neither is whole.
+ * open; the pill's own words, which travel with them at the same place and
+ * size, are the rest. The two cross in the middle of the trip, where the
+ * words move fast, and not at either end: the pill's words are set in their
+ * own type, and the two side by side at rest read as a second, blurred copy
+ * laid over the words.
  */
-internal fun dockTextAlphaAt(t: Float, pillUntil: Float): Float =
-    if (pillUntil <= 0f) 1f else (t / pillUntil).coerceIn(0f, 1f)
+internal fun dockTextCrossAt(t: Float): Float {
+    val x = ((t - DOCK_TEXT_CROSS_FROM) / (DOCK_TEXT_CROSS_UNTIL - DOCK_TEXT_CROSS_FROM)).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+internal const val DOCK_TEXT_CROSS_FROM = 0.18f
+const val DOCK_TEXT_CROSS_UNTIL = 0.55f
 
 /**
  * The rect of a cover in flight, [t] of the way from the mini player's cover

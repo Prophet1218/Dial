@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import com.music.bitchord.ui.icons.BitChordIcons
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Cloud
@@ -201,19 +202,7 @@ fun SourcesScreen(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
         )
 
-        SettingsGroup(
-            header = stringResource(R.string.sources_order_header),
-            footer = buildString {
-                append(stringResource(R.string.sources_order_footer))
-                if (cappedByQuality) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_quality_capped))
-                } else if (!anyLosslessSource) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_no_lossless))
-                }
-            },
-        ) {
+        SettingsGroup(header = stringResource(R.string.sources_order_header)) {
             // The addons are split out from the rest because they are the only
             // rows whose order is the *user's*. Everything else ranks by kind,
             // which is fixed in [SourceKind] and not something a drag should be
@@ -295,6 +284,8 @@ fun SourcesScreen(
             )
         }
 
+        AddonDisclaimer()
+
         // A personal library rather than a catalogue in the order above: it
         // holds the listener's own files instead of answering for YouTube's,
         // so it takes no part in the ranking and gets its own group. The
@@ -302,7 +293,6 @@ fun SourcesScreen(
         RemoteLibrarySection(
             icon = Icons.Rounded.Cloud,
             title = stringResource(R.string.webdav),
-            description = stringResource(R.string.webdav_description),
             subtitle = if (webdavUrl.isBlank()) {
                 stringResource(R.string.webdav_not_configured)
             } else if (webdavUsername.isNotBlank()) {
@@ -327,7 +317,6 @@ fun SourcesScreen(
         RemoteLibrarySection(
             icon = Icons.Rounded.Storage,
             title = stringResource(R.string.smb),
-            description = stringResource(R.string.smb_description),
             subtitle = if (smbHost.isBlank() || smbShare.isBlank()) {
                 stringResource(R.string.smb_not_configured)
             } else if (smbUsername.isNotBlank()) {
@@ -352,10 +341,7 @@ fun SourcesScreen(
             onDisconnect = { AppSettings.clearSmb() },
         )
 
-        SettingsGroup(
-            header = stringResource(R.string.source_matching),
-            footer = stringResource(R.string.upgrade_length_slack_footer),
-        ) {
+        SettingsGroup(header = stringResource(R.string.source_matching)) {
             SliderRow(
                 icon = Icons.Rounded.Tune,
                 title = stringResource(R.string.upgrade_length_slack),
@@ -389,7 +375,7 @@ fun SourcesScreen(
 private fun RemoteLibrarySection(
     icon: ImageVector,
     title: String,
-    description: String,
+    description: String? = null,
     subtitle: String,
     listSubtitle: String,
     disconnectTitle: String,
@@ -654,12 +640,6 @@ private fun AddSourceRow(onClick: () -> Unit) {
                 text = stringResource(R.string.add_addon),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.add_addon_detail),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
             )
         }
     }
@@ -1028,4 +1008,30 @@ internal fun SourceEditorAlert(
         onRemove = if (isNew) null else onDelete,
         onDismiss = onDismiss,
     )
+}
+
+/**
+ * The line under the list of sources: Dial has nothing to do with the addons
+ * people add. Red, after a circled exclamation mark.
+ */
+@Composable
+private fun AddonDisclaimer() {
+    val red = MaterialTheme.colorScheme.error
+    Row(
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ErrorOutline,
+            contentDescription = null,
+            tint = red,
+            modifier = Modifier.padding(top = 1.dp).size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.addon_disclaimer),
+            style = MaterialTheme.typography.bodyMedium,
+            color = red,
+        )
+    }
 }

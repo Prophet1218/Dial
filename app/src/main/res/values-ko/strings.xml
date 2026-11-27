@@ -708,7 +708,7 @@
     <string name="sleep_timer">수면 타이머</string>
     <string name="sources_no_lossless">켜진 소스 중 무손실 오디오를 지원하는 소스가 없습니다. 트랜스코딩 없이 무손실 파일을 재생하려면 애드온을 추가하세요.</string>
     <string name="sources_order_footer">해당 소스에 음악이 없거나 연결할 수 없으면, Dial에서 다음 소스 연결을 시도합니다. YouTube보다 상위에 있는 소스에서 더 나은 버전을 제공하는 경우 기존 음원을 교체할 수 있습니다.</string>
-    <string name="sources_order_header">소스, 이 순서로 연결 시도</string>
+    <string name="sources_order_header">소스 및 애드온</string>
     <string name="sources_quality_capped">이 연결 환경에서는 고품질 이하로 설정되었기 때문에, 스트림을 제한에 맞추어 트랜스코딩합니다. 다운로드에는 영향을 주지 않습니다.</string>
     <string name="jiosaavn_mismatch_warning">틀린 버전의 음악을 찾을 수도 있습니다. 위험을 감수할 수 있는 경우에만 켜세요.</string>
     <string name="monochrome_source_detail">무손실 FLAC.</string>
@@ -1192,9 +1192,9 @@
     <string name="unpin_artist_from_speed_dial">스피드 다이얼에서 아티스트 고정 해제</string>
     <string name="pin_artist_radio_to_speed_dial">아티스트 라디오를 스피드 다이얼에 고정</string>
     <string name="unpin_artist_radio_from_speed_dial">스피드 다이얼에서 아티스트 라디오 고정 해제</string>
-    <string name="direct_source_stream">소스에서 직접 스트리밍</string>
+    <string name="direct_source_stream">애드온 소스 기다리기</string>
     <string name="direct_source_stream_in_party">Listen Together 파티 중에는 꺼집니다</string>
-    <string name="direct_source_stream_subtitle">YouTube에서 시작해 곡 중간에 고음질로 전환하는 대신, 첫 음부터 애드온으로 재생합니다</string>
+    <string name="direct_source_stream_subtitle">애드온 소스를 찾은 뒤에만 재생을 시작합니다. 일치하는 애드온이 없으면 YT Music을 사용합니다.</string>
     <string name="show_listen_together_button">함께 듣기 버튼 표시</string>
     <string name="show_listen_together_button_subtitle">플레이어 컨트롤 아래의 출력 및 함께 듣기 버튼</string>
     <string name="sync_downloaded_playlists">재생목록 최신 상태로 유지</string>
@@ -1339,4 +1339,17 @@
     <string name="canvas_cover_thumbnail">Canvas 위 제목 옆에 커버 표시</string>
     <string name="canvas_cover_thumbnail_subtitle">Canvas가 재생되는 동안 앨범 커버를 곡 이름 옆에 작게 표시합니다.</string>
     <string name="downloads_kept_private">다운로드는 Dial 안에 저장되어 파일 관리자에서 볼 수 없습니다. Music/Dial에 저장하려면 설정 &gt; 다운로드에서 호환되는 다운로드 내보내기를 켜세요.</string>
+    <string name="addon_disclaimer">Dial은 서드파티 애드온을 제공하거나 보증하거나 지원하지 않습니다.</string>
+    <string name="ui_flip">UI 반전</string>
+    <string name="ui_flip_subtitle">밝은 커버 위에서는 글자와 버튼이 어두워집니다</string>
+    <string name="toggle_visibility">표시 설정</string>
+    <string name="vis_volume_bar">볼륨 막대</string>
+    <string name="vis_song_status">곡 상태</string>
+    <string name="vis_status_bar">상태 표시줄</string>
+    <string name="vis_canvas_thumbnail">Canvas 썸네일</string>
+    <string name="vis_queue_history">대기열 기록</string>
+    <string name="vis_listen_together">함께 듣기 버튼</string>
+    <string name="vis_nerd_stats">기술 정보</string>
+    <string name="vis_lyrics_line">가사 줄</string>
+    <string name="vis_canvas_controls">Canvas 컨트롤</string>
 </resources>

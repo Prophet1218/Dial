@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -162,6 +163,14 @@ fun PlayerPanel(
     val pillVisible by remember(dock, pillUntil) {
         derivedStateOf { dock.panelFill(pillUntil) < 1f }
     }
+    // The pill's words stay up for longer while they travel with the
+    // player's: they hand over to those half way.
+    val rowShown by remember(dock, pillUntil) {
+        derivedStateOf {
+            dock.panelFill(pillUntil) < 1f ||
+                (dock.wordsFlying && dock.openFraction() < DOCK_TEXT_CROSS_UNTIL)
+        }
+    }
     val material = when {
         covered || !pillVisible -> Modifier
         glass -> Modifier.liquidGlass(shape)
@@ -226,7 +235,7 @@ fun PlayerPanel(
                             alpha = if (dock.attached) 1f else dock.panelFill(pillUntil)
                         },
                 ) { content() }
-                if (pillVisible) {
+                if (rowShown) {
                     val density = LocalDensity.current
                     val windowWidth = LocalWindowInfo.current.containerSize.width
                     val pill = remember(dock) { dock.miniPillInWindow() }
@@ -247,9 +256,7 @@ fun PlayerPanel(
                             .align(Alignment.TopStart)
                             .fillMaxWidth()
                             .height(rowHeight)
-                            .graphicsLayer {
-                                alpha = (1f - dock.openFraction() / pillUntil).coerceIn(0f, 1f)
-                            },
+                            .graphicsLayer { alpha = dock.pillRowAlpha(words = false) },
                     )
                 }
             }
@@ -395,7 +402,7 @@ private fun PanelMiniRow(
                 contentScale = if (song.isVideo) ContentScale.Crop else thumbnailContentScale(),
                 modifier = Modifier
                     .size(width = artWidth, height = artSize)
-                    .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else 1f }
+                    .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else dock.pillRowAlpha(words = false) }
                     .clip(RoundedCornerShape(artCorner))
                     // The plain pill's cover has a hairline; so does its stand-in.
                     .then(if (glass) Modifier else Modifier.thumbnailBorder(RoundedCornerShape(artCorner)))
@@ -407,14 +414,25 @@ private fun PanelMiniRow(
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             // With the player's own flying words, where those fly: the two are
             // the same words, in one place while one fades into the other.
-            val besideCover = Modifier.drawWithContent {
-                val shift = dock.textShift(rtl)
-                if (shift == Offset.Zero) {
-                    drawContent()
-                } else {
-                    translate(left = shift.x, top = shift.y) { this@drawWithContent.drawContent() }
+            val besideCover = Modifier
+                .graphicsLayer {
+                    alpha = dock.pillRowAlpha(words = true)
+                    // Its own layer only while it is part see-through.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
-            }
+                .drawWithContent {
+                    val shift = dock.textShift(rtl)
+                    val grown = dock.textScale()
+                    if (shift == Offset.Zero && grown == 1f) {
+                        drawContent()
+                    } else {
+                        translate(left = shift.x, top = shift.y) {
+                            scale(grown, grown, pivot = Offset(if (rtl) size.width else 0f, 0f)) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                    }
+                }
             if (inline) {
                 Text(
                     text = song.title,
@@ -438,10 +456,15 @@ private fun PanelMiniRow(
             }
             // The buttons keep level with the words while those are on their
             // way: the row is one line, wherever on the panel it is.
-            val levelWithWords = Modifier.drawWithContent {
-                val down = dock.textShift(rtl).y
-                if (down == 0f) drawContent() else translate(top = down) { this@drawWithContent.drawContent() }
-            }
+            val levelWithWords = Modifier
+                .graphicsLayer {
+                    alpha = dock.pillRowAlpha(words = false)
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
+                .drawWithContent {
+                    val down = dock.textShift(rtl).y
+                    if (down == 0f) drawContent() else translate(top = down) { this@drawWithContent.drawContent() }
+                }
             Box(Modifier.size(glyphSlot).then(levelWithWords), contentAlignment = Alignment.Center) {
                 if (isLoading) {
                     CircularProgressIndicator(

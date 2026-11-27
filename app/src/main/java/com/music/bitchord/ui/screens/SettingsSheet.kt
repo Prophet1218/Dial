@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Speed
@@ -1092,6 +1095,19 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            // The YT Music layout never flips: only the Apple Music one asks.
+            if (playerLayout == PlayerLayout.APPLE_MUSIC) {
+                val uiFlipTitle = stringResource(R.string.ui_flip)
+                row(uiFlipTitle, "flip", "dark", "light", "text", "ink", "apple music", divided = false) {
+                    val uiFlip by AppSettings.uiFlip.collectAsStateWithLifecycle()
+                    SettingsSubRow(
+                        title = uiFlipTitle,
+                        subtitle = stringResource(R.string.ui_flip_subtitle),
+                        checked = uiFlip,
+                        onCheckedChange = AppSettings::setUiFlip,
+                    )
+                }
+            }
             // What the player's buttons and panels are made of, apart from
             // the app: its own pick, or the app's style.
             val playerStyleTitle = stringResource(R.string.player_style)
@@ -1174,32 +1190,14 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
-            val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
-            // Carries the keywords of the rows that only appear once it is on,
-            // so searching "spotify" with animated covers switched off turns up
-            // the switch that brings the Spotify row back rather than nothing.
-            row(animatedCoverArtTitle, "canvas", "video", "spotify") {
-                SettingsRow(
-                    icon = Icons.Rounded.Animation,
-                    title = animatedCoverArtTitle,
-                    subtitle = stringResource(R.string.animated_cover_art_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = animatedCanvas,
-                            onCheckedChange = AppSettings::setAnimatedCanvas,
-                        )
-                    },
-                    onClick = { AppSettings.setAnimatedCanvas(!animatedCanvas) },
-                )
-            }
-            // Reads as part of the Animated cover art option above it, not
-            // as a separate setting. Nothing to narrow while the clip itself
-            // is off. Defaults to off: a clip loops for as long as its track
-            // plays, so on cellular this is not a one-time video cost but
-            // that cost repeated on every loop — see AppSettings.canvasOverCellular.
-            if (animatedCanvas) {
+            // The three kinds of clip have a switch each, so there is no
+            // switch for all of them. Defaults to off: a clip loops for as long
+            // as its track plays, so on cellular this is not a one-time video
+            // cost but that cost repeated on every loop — see
+            // AppSettings.canvasOverCellular.
+            run {
                 val coverCellularTitle = stringResource(R.string.animated_cover_cellular)
-                row(coverCellularTitle, "canvas", "cellular", divided = false) {
+                row(coverCellularTitle, "canvas", "cellular", "animated", "cover", "video") {
                     SettingsSubRow(
                         title = coverCellularTitle,
                         checked = canvasOverCellular,
@@ -1236,136 +1234,6 @@ fun SettingsScreen(
                     }
                 }
             }
-            val artistSignaturesTitle = stringResource(R.string.artist_signatures)
-            row(artistSignaturesTitle, "signature", "artist", "logo") {
-                SettingsRow(
-                    icon = Icons.Rounded.Draw,
-                    title = artistSignaturesTitle,
-                    subtitle = stringResource(R.string.artist_signatures_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = signatureApiEnabled,
-                            onCheckedChange = AppSettings::setSignatureApiEnabled,
-                        )
-                    },
-                    onClick = { AppSettings.setSignatureApiEnabled(!signatureApiEnabled) },
-                )
-            }
-            if (signatureApiEnabled) {
-                val signatureUrlTitle = stringResource(R.string.artist_signatures_url)
-                row(signatureUrlTitle, "signature", "api", "url", divided = false) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onEditSignatureApi)
-                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = signatureApiUrl.ifBlank {
-                                stringResource(R.string.artist_signatures_unconfigured)
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Chevron()
-                    }
-                }
-            }
-            val hideVolumeBarTitle = stringResource(R.string.hide_volume_bar)
-            row(hideVolumeBarTitle, "volume", "player") {
-                SettingsRow(
-                    icon = Icons.Rounded.VolumeOff,
-                    title = hideVolumeBarTitle,
-                    subtitle = stringResource(R.string.hide_volume_bar_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideVolumeBar,
-                            onCheckedChange = AppSettings::setHideVolumeBar,
-                        )
-                    },
-                    onClick = { AppSettings.setHideVolumeBar(!hideVolumeBar) },
-                )
-            }
-            val hideSongStatusTitle = stringResource(R.string.hide_song_status)
-            row(hideSongStatusTitle, "player", "playing from", "played by") {
-                SettingsRow(
-                    icon = Icons.Rounded.VisibilityOff,
-                    title = hideSongStatusTitle,
-                    subtitle = stringResource(R.string.hide_song_status_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideSongStatus,
-                            onCheckedChange = AppSettings::setHideSongStatus,
-                        )
-                    },
-                    onClick = { AppSettings.setHideSongStatus(!hideSongStatus) },
-                )
-            }
-            val hidePlayerStatusBarTitle = stringResource(R.string.hide_player_status_bar)
-            row(hidePlayerStatusBarTitle, "player", "status bar", "full screen", "immersive", "vignette") {
-                SettingsRow(
-                    icon = Icons.Rounded.Fullscreen,
-                    title = hidePlayerStatusBarTitle,
-                    subtitle = stringResource(R.string.hide_player_status_bar_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hidePlayerStatusBar,
-                            onCheckedChange = AppSettings::setHidePlayerStatusBar,
-                        )
-                    },
-                    onClick = { AppSettings.setHidePlayerStatusBar(!hidePlayerStatusBar) },
-                )
-            }
-            val canvasCoverTitle = stringResource(R.string.canvas_cover_thumbnail)
-            row(canvasCoverTitle, "player", "canvas", "cover", "album art", "thumbnail", "artwork") {
-                val canvasCover by AppSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
-                SettingsRow(
-                    icon = Icons.Rounded.Album,
-                    title = canvasCoverTitle,
-                    subtitle = stringResource(R.string.canvas_cover_thumbnail_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = canvasCover,
-                            onCheckedChange = AppSettings::setCanvasCoverThumbnail,
-                        )
-                    },
-                    onClick = { AppSettings.setCanvasCoverThumbnail(!canvasCover) },
-                )
-            }
-            val showQueueHistoryTitle = stringResource(R.string.show_queue_history)
-            row(showQueueHistoryTitle, "player", "queue", "history", "previously played") {
-                SettingsRow(
-                    icon = Icons.Rounded.History,
-                    title = showQueueHistoryTitle,
-                    subtitle = stringResource(R.string.show_queue_history_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = showQueueHistory,
-                            onCheckedChange = AppSettings::setShowQueueHistory,
-                        )
-                    },
-                    onClick = { AppSettings.setShowQueueHistory(!showQueueHistory) },
-                )
-            }
-            val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)
-            row(listenTogetherButtonTitle, "party", "jam", "output", "headphones", "player") {
-                SettingsRow(
-                    icon = Icons.Rounded.Groups,
-                    title = listenTogetherButtonTitle,
-                    subtitle = stringResource(R.string.show_listen_together_button_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = listenTogetherButton,
-                            onCheckedChange = AppSettings::setShowListenTogetherButton,
-                        )
-                    },
-                    onClick = { AppSettings.setShowListenTogetherButton(!listenTogetherButton) },
-                )
-            }
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
             row(reduceAnimationTitle, "motion") {
                 SettingsRow(
@@ -1381,21 +1249,35 @@ fun SettingsScreen(
                     onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
                 )
             }
-            val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)
-            row(showNerdStatsTitle, "debug", "bitrate", "codec") {
-                SettingsRow(
-                    icon = Icons.Rounded.BarChart,
-                    title = showNerdStatsTitle,
-                    subtitle = stringResource(R.string.show_nerd_stats_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = nerdStats,
-                            onCheckedChange = AppSettings::setShowNerdStats,
+        }
+
+        // Each part of the player that can be shown or hidden, on one line:
+        // on is shown. These were "Hide …" switches among the Player rows.
+        if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.toggle_visibility)) {
+            val lyricsLine by AppSettings.lyricsLine.collectAsStateWithLifecycle()
+            val canvasControls by AppSettings.canvasControls.collectAsStateWithLifecycle()
+            val canvasCover by AppSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+            val visRow: @Composable (Int, androidx.compose.ui.graphics.vector.ImageVector, Boolean, (Boolean) -> Unit, Array<String>) -> Unit =
+                { titleRes, icon, shown, onShown, keys ->
+                    val title = stringResource(titleRes)
+                    row(title, *keys) {
+                        SettingsRow(
+                            icon = icon,
+                            title = title,
+                            trailing = { IosSwitch(checked = shown, onCheckedChange = onShown) },
+                            onClick = { onShown(!shown) },
                         )
-                    },
-                    onClick = { AppSettings.setShowNerdStats(!nerdStats) },
-                )
-            }
+                    }
+                }
+            visRow(R.string.vis_volume_bar, Icons.Rounded.VolumeUp, !hideVolumeBar, { AppSettings.setHideVolumeBar(!it) }, arrayOf("volume", "player", "hide"))
+            visRow(R.string.vis_lyrics_line, Icons.Rounded.Lyrics, lyricsLine, AppSettings::setLyricsLine, arrayOf("lyrics", "line", "strip", "player", "hide"))
+            visRow(R.string.vis_song_status, Icons.Rounded.Visibility, !hideSongStatus, { AppSettings.setHideSongStatus(!it) }, arrayOf("player", "playing from", "played by", "hide"))
+            visRow(R.string.vis_status_bar, Icons.Rounded.Fullscreen, !hidePlayerStatusBar, { AppSettings.setHidePlayerStatusBar(!it) }, arrayOf("player", "status bar", "full screen", "immersive", "hide"))
+            visRow(R.string.vis_canvas_thumbnail, Icons.Rounded.Album, canvasCover, AppSettings::setCanvasCoverThumbnail, arrayOf("player", "canvas", "cover", "album art", "thumbnail", "artwork"))
+            visRow(R.string.vis_canvas_controls, Icons.Rounded.PlayCircle, canvasControls, AppSettings::setCanvasControls, arrayOf("player", "canvas", "controls", "transport", "play", "idle", "hide"))
+            visRow(R.string.vis_queue_history, Icons.Rounded.History, showQueueHistory, AppSettings::setShowQueueHistory, arrayOf("player", "queue", "history", "previously played"))
+            visRow(R.string.vis_listen_together, Icons.Rounded.Groups, listenTogetherButton, AppSettings::setShowListenTogetherButton, arrayOf("party", "jam", "listen together", "player"))
+            visRow(R.string.vis_nerd_stats, Icons.Rounded.BarChart, nerdStats, AppSettings::setShowNerdStats, arrayOf("debug", "bitrate", "codec", "stats for nerds"))
         }
 
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.lyrics_settings)) {
@@ -1712,6 +1594,46 @@ fun SettingsScreen(
                             picked = pickedSecondary,
                             onPick = { CustomizationSettings.setAppColor(primary = false, argb = it) },
                         )
+                    }
+                }
+            }
+            // Shown on artists' pages and Home, not in the player.
+            val artistSignaturesTitle = stringResource(R.string.artist_signatures)
+            row(artistSignaturesTitle, "signature", "artist", "logo") {
+                SettingsRow(
+                    icon = Icons.Rounded.Draw,
+                    title = artistSignaturesTitle,
+                    subtitle = stringResource(R.string.artist_signatures_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = signatureApiEnabled,
+                            onCheckedChange = AppSettings::setSignatureApiEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setSignatureApiEnabled(!signatureApiEnabled) },
+                )
+            }
+            if (signatureApiEnabled) {
+                val signatureUrlTitle = stringResource(R.string.artist_signatures_url)
+                row(signatureUrlTitle, "signature", "api", "url", divided = false) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onEditSignatureApi)
+                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = signatureApiUrl.ifBlank {
+                                stringResource(R.string.artist_signatures_unconfigured)
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Chevron()
                     }
                 }
             }

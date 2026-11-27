@@ -120,7 +120,7 @@
         <item quantity="other">Downloading %1$d songs</item>
     </plurals>
     <string name="source">Sources</string>
-    <string name="direct_source_stream">Direct Source Stream</string>
+    <string name="direct_source_stream">Wait for Addon Sources</string>
     <string name="direct_source_stream_in_party">Off while you\'re in a Listen Together party</string>
     <string name="lossless_audio">Lossless audio</string>
     <string name="prefer_lossless">Prefer lossless</string>
@@ -785,7 +785,7 @@
     <string name="start_sleep_timer">Start timer</string>
     <string name="sources_no_lossless">No enabled source can provide lossless audio. Add an addon to play lossless files without transcoding.</string>
     <string name="sources_order_footer">If a source does not have a track or cannot be reached, Dial tries the next one. Sources above YouTube can replace its recording when they return a better version.</string>
-    <string name="sources_order_header">Sources, tried in this order</string>
+    <string name="sources_order_header">Sources and Addons</string>
     <string name="sources_quality_capped">This connection is set below High quality, so streams are transcoded to fit that limit. Downloads are unaffected.</string>
     <string name="jiosaavn_mismatch_warning">May match the wrong version of a song. Enable at your own risk.</string>
     <string name="monochrome_source_detail">Lossless FLAC.</string>
@@ -1352,7 +1352,7 @@
     <string name="artist_signatures_unconfigured">Not configured — tap to set the API URL</string>
     <string name="artist_signatures_test_failed">Could not reach the API at that URL</string>
     <string name="signed_by">Signed by %1$s</string>
-    <string name="direct_source_stream_subtitle">Play from your addon from the first note, instead of starting on YouTube and switching to higher quality mid-song</string>
+    <string name="direct_source_stream_subtitle">Playback will only begin once an addon source is found. Falls back to YT Music if no addons return a match.</string>
     <string name="sync_downloaded_playlists">Keep playlists updated</string>
     <string name="sync_downloaded_playlists_subtitle">Checks twice a day and downloads songs newly added to your downloaded playlists</string>
     <string name="playlist_sync_ask_title">New songs in %1$s: %2$d</string>
@@ -1418,4 +1418,17 @@
     <string name="canvas_cover_thumbnail">Cover beside the title over a Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">The album cover shows small beside the song name while a Canvas plays.</string>
     <string name="downloads_kept_private">Downloads are kept inside Dial, where file managers cannot see them. To save them in Music/Dial, turn on Export compatible downloads in Settings &gt; Downloads.</string>
+    <string name="addon_disclaimer">Dial does not procure, endorse, or provide support for any third-party addons.</string>
+    <string name="ui_flip">UI Flip</string>
+    <string name="ui_flip_subtitle">The text and buttons turn dark over a bright cover</string>
+    <string name="toggle_visibility">Toggle Visibility</string>
+    <string name="vis_volume_bar">Volume Bar</string>
+    <string name="vis_song_status">Song Status</string>
+    <string name="vis_status_bar">Status Bar</string>
+    <string name="vis_canvas_thumbnail">Canvas Thumbnail</string>
+    <string name="vis_queue_history">Queue History</string>
+    <string name="vis_listen_together">Listen Together Button</string>
+    <string name="vis_nerd_stats">Nerd Stats</string>
+    <string name="vis_lyrics_line">Lyrics Line</string>
+    <string name="vis_canvas_controls">Canvas Controls</string>
 </resources>

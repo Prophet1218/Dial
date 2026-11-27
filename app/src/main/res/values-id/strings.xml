@@ -478,7 +478,7 @@
     <string name="start_sleep_timer">Mulai timer</string>
     <string name="sources_no_lossless">Tidak ada sumber aktif yang dapat menyediakan audio lossless. Tambahkan modul kustom untuk memutar file lossless yang tersedia tanpa transcoding.</string>
     <string name="sources_order_footer">Jika suatu sumber tidak memiliki trek atau tidak dapat dijangkau, Dial mencoba sumber berikutnya. Sumber di atas YouTube dapat menggantikan rekamannya saat menghasilkan versi yang lebih baik.</string>
-    <string name="sources_order_header">Sumber, dicoba dalam urutan ini</string>
+    <string name="sources_order_header">Sumber dan add-on</string>
     <string name="sources_quality_capped">Koneksi ini diatur di bawah Kualitas tinggi, sehingga stream ditranskode agar sesuai dengan batas tersebut. Unduhan tidak terpengaruh.</string>
     <string name="jiosaavn_mismatch_warning">Bisa mencocokkan versi lagu yang salah. Aktifkan dengan risiko sendiri.</string>
     <string name="monochrome_source_detail">FLAC lossless.</string>
@@ -1405,8 +1405,8 @@
     <string name="remove_from_history_failed">Tidak dapat menghapus dari riwayat</string>
     <string name="korean">Korea</string>
     <string name="direct_source_stream_in_party">Nonaktif selama kamu dalam pesta Listen Together</string>
-    <string name="direct_source_stream">Streaming langsung dari sumber</string>
-    <string name="direct_source_stream_subtitle">Putar dari add-on Anda sejak nada pertama, bukan mulai di YouTube lalu beralih ke kualitas lebih tinggi di tengah lagu</string>
+    <string name="direct_source_stream">Tunggu sumber add-on</string>
+    <string name="direct_source_stream_subtitle">Pemutaran hanya dimulai setelah sumber add-on ditemukan. Jika tidak ada add-on yang cocok, YT Music digunakan.</string>
     <string name="show_listen_together_button">Tampilkan tombol Dengar bersama</string>
     <string name="show_listen_together_button_subtitle">Tombol output dan Dengarkan Bersama di bawah kontrol pemutar</string>
     <string name="sync_downloaded_playlists">Selalu perbarui playlist</string>
@@ -1551,4 +1551,17 @@
     <string name="canvas_cover_thumbnail">Sampul di samping judul di atas Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Sampul album tampil kecil di samping nama lagu saat Canvas diputar.</string>
     <string name="downloads_kept_private">Unduhan disimpan di dalam Dial, tempat pengelola file tidak dapat melihatnya. Untuk menyimpannya di Music/Dial, aktifkan Ekspor unduhan yang kompatibel di Setelan &gt; Unduhan.</string>
+    <string name="addon_disclaimer">Dial tidak menyediakan, mendukung, atau memberi bantuan untuk add-on pihak ketiga.</string>
+    <string name="ui_flip">Balik UI</string>
+    <string name="ui_flip_subtitle">Teks dan tombol menjadi gelap di atas sampul yang terang</string>
+    <string name="toggle_visibility">Visibilitas</string>
+    <string name="vis_volume_bar">Bilah volume</string>
+    <string name="vis_song_status">Status lagu</string>
+    <string name="vis_status_bar">Bilah status</string>
+    <string name="vis_canvas_thumbnail">Thumbnail Canvas</string>
+    <string name="vis_queue_history">Riwayat antrean</string>
+    <string name="vis_listen_together">Tombol Dengarkan Bersama</string>
+    <string name="vis_nerd_stats">Detail teknis</string>
+    <string name="vis_lyrics_line">Baris lirik</string>
+    <string name="vis_canvas_controls">Kontrol Canvas</string>
 </resources>

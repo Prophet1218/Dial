@@ -5,7 +5,9 @@ import com.music.bitchord.ui.player.DOCK_FADE_GONE
 import com.music.bitchord.ui.player.DOCK_FADE_WHOLE
 import com.music.bitchord.ui.player.dockFadeAt
 import com.music.bitchord.ui.player.dockRect
-import com.music.bitchord.ui.player.dockTextAlphaAt
+import com.music.bitchord.ui.player.DOCK_TEXT_CROSS_FROM
+import com.music.bitchord.ui.player.DOCK_TEXT_CROSS_UNTIL
+import com.music.bitchord.ui.player.dockTextCrossAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -54,12 +56,12 @@ class DockFlightTest {
         }
     }
 
-    @Test fun flyingWordsAreWholeForTheTripAndGoneOnThePill() {
-        assertEquals(0f, dockTextAlphaAt(0f, 0.2f), 0f)
-        assertEquals(1f, dockTextAlphaAt(0.2f, 0.2f), 0f)
-        assertEquals(1f, dockTextAlphaAt(1f, 0.2f), 0f)
-        // With the pill's own words, which are at 1 - t / 0.2, they come to one line.
-        assertEquals(1f, dockTextAlphaAt(0.05f, 0.2f) + (1f - 0.05f / 0.2f), 0.001f)
-        assertEquals(1f, dockTextAlphaAt(0.06f, 0.12f) + (1f - 0.06f / 0.12f), 0.001f)
+    @Test fun wordsCrossInTheMiddleOfTheTripNotAtEitherEnd() {
+        // Near the pill only the pill's own words show; near the top only the player's.
+        assertEquals(0f, dockTextCrossAt(0f), 0f)
+        assertEquals(0f, dockTextCrossAt(DOCK_TEXT_CROSS_FROM), 0f)
+        assertEquals(1f, dockTextCrossAt(DOCK_TEXT_CROSS_UNTIL), 0f)
+        assertEquals(1f, dockTextCrossAt(1f), 0f)
+        assertTrue(dockTextCrossAt((DOCK_TEXT_CROSS_FROM + DOCK_TEXT_CROSS_UNTIL) / 2f) in 0.4f..0.6f)
     }
 }
