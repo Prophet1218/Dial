@@ -61,6 +61,7 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1015,15 +1016,27 @@ internal fun VideoCornerCard(
     ) {
         Row(
             modifier = Modifier
-                // A soft shade under the words, from the corner, for a bright picture.
+                // A soft shade under the words, from the corner, for a bright
+                // picture: an ellipse well past the words, fading out to
+                // nothing before its own edge, so it has no edge to see.
                 .drawBehind {
-                    drawRect(
-                        Brush.radialGradient(
-                            colors = listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent),
-                            center = androidx.compose.ui.geometry.Offset(0f, size.height),
-                            radius = size.width * 1.1f,
-                        ),
-                    )
+                    val rx = size.width * 1.35f
+                    val ry = size.height * 1.7f
+                    val corner = androidx.compose.ui.geometry.Offset(0f, size.height)
+                    scale(scaleX = rx / ry, scaleY = 1f, pivot = corner) {
+                        drawRect(
+                            Brush.radialGradient(
+                                0f to Color.Black.copy(alpha = 0.55f),
+                                0.45f to Color.Black.copy(alpha = 0.32f),
+                                0.75f to Color.Black.copy(alpha = 0.1f),
+                                1f to Color.Transparent,
+                                center = corner,
+                                radius = ry,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - ry),
+                            size = androidx.compose.ui.geometry.Size(ry, ry),
+                        )
+                    }
                 }
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom),

@@ -572,13 +572,21 @@ fun MiniPlayer(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Text(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // From one artist to the next (or in, where the song came
+                // without one), faded rather than put there at once.
+                androidx.compose.animation.Crossfade(
+                    targetState = song.artist,
+                    animationSpec = androidx.compose.animation.core.tween(220),
+                    label = "miniArtist",
+                ) { artist ->
+                    Text(
+                        text = artist,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
           }
             if (isLoading) {

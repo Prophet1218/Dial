@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -489,13 +490,28 @@ private fun GlassNowPlaying(
                         style = MaterialTheme.typography.titleMedium,
                         color = contentColor,
                     )
-                    Text(
-                        text = song.artist,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = contentColor.copy(alpha = 0.7f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // Faded in as the row comes up (from the folded bar, or
+                    // from the player on its way down), and from one artist to
+                    // the next, rather than put there at once. Its room is
+                    // held all along, so the title does not move.
+                    val artistIn = remember { androidx.compose.animation.core.Animatable(0f) }
+                    LaunchedEffect(Unit) {
+                        artistIn.animateTo(1f, androidx.compose.animation.core.tween(260, delayMillis = 60))
+                    }
+                    androidx.compose.animation.Crossfade(
+                        targetState = song.artist,
+                        animationSpec = androidx.compose.animation.core.tween(220),
+                        modifier = Modifier.graphicsLayer { alpha = artistIn.value },
+                        label = "glassMiniArtist",
+                    ) { artist ->
+                        Text(
+                            text = artist,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = contentColor.copy(alpha = 0.7f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
           }

@@ -718,7 +718,10 @@ internal fun InlineQueue(
                 Box(Modifier.matchParentSize().padding(horizontal = PLAYER_GUTTER)) {
                     InlineQueueRow(
                         song = held.song,
-                        isCurrent = false,
+                        // The playing song keeps its dim and its moving bars
+                        // in the finger's hand, as it has them in its row.
+                        isCurrent = held.key == nowPlaying?.key,
+                        isPlaying = isPlaying,
                         onClick = {},
                         onRemove = {},
                         draggable = true,
