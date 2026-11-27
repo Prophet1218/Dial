@@ -1571,4 +1571,6 @@
     <string name="app_color_default">Standard</string>
     <string name="top_bar_blur">Unschärfe unter der oberen Leiste</string>
     <string name="top_bar_blur_subtitle">Auf den Haupt-Tabs wird die Seite unscharf, wenn sie unter den oberen Bildschirmrand scrollt. Schalte dies aus, wenn das Scrollen nicht flüssig ist.</string>
+    <string name="canvas_cover_thumbnail">Cover neben dem Titel über einem Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">Im YT-Music-Layout wird das Albumcover klein neben dem Songnamen gezeigt, während ein Canvas läuft.</string>
 </resources>

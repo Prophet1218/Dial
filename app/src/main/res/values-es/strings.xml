@@ -1543,4 +1543,6 @@
     <string name="app_color_default">Predeterminado</string>
     <string name="top_bar_blur">Desenfoque bajo la barra superior</string>
     <string name="top_bar_blur_subtitle">En las pestañas principales, la página se desenfoca al desplazarse bajo la parte superior de la pantalla. Desactívalo si el desplazamiento no es fluido.</string>
+    <string name="canvas_cover_thumbnail">Portada junto al título sobre un Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">En el diseño de YT Music, la portada del álbum se muestra pequeña junto al nombre de la canción mientras se reproduce un Canvas.</string>
 </resources>

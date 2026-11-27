@@ -1571,4 +1571,6 @@
     <string name="app_color_default">डिफ़ॉल्ट</string>
     <string name="top_bar_blur">ऊपरी बार के नीचे धुंधलापन</string>
     <string name="top_bar_blur_subtitle">मुख्य टैब पर, पेज स्क्रीन के ऊपरी हिस्से के नीचे स्क्रॉल होते समय धुंधला होता है। अगर स्क्रॉल करना सहज नहीं है तो इसे बंद करें।</string>
+    <string name="canvas_cover_thumbnail">Canvas पर शीर्षक के पास कवर</string>
+    <string name="canvas_cover_thumbnail_subtitle">YT Music लेआउट में, Canvas चलते समय एल्बम कवर गाने के नाम के पास छोटा दिखता है।</string>
 </resources>

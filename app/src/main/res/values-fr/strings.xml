@@ -1572,4 +1572,6 @@
     <string name="app_color_default">Par défaut</string>
     <string name="top_bar_blur">Flou sous la barre supérieure</string>
     <string name="top_bar_blur_subtitle">Sur les onglets principaux, la page devient floue en défilant sous le haut de l’écran. Désactivez-le si le défilement n’est pas fluide.</string>
+    <string name="canvas_cover_thumbnail">Pochette à côté du titre sur un Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">Dans la disposition YT Music, la pochette s’affiche en petit à côté du nom du titre pendant la lecture d’un Canvas.</string>
 </resources>

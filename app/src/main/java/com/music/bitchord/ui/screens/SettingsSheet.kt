@@ -1320,6 +1320,22 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHidePlayerStatusBar(!hidePlayerStatusBar) },
                 )
             }
+            val canvasCoverTitle = stringResource(R.string.canvas_cover_thumbnail)
+            row(canvasCoverTitle, "player", "canvas", "cover", "album art", "thumbnail", "artwork") {
+                val canvasCover by AppSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.Album,
+                    title = canvasCoverTitle,
+                    subtitle = stringResource(R.string.canvas_cover_thumbnail_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = canvasCover,
+                            onCheckedChange = AppSettings::setCanvasCoverThumbnail,
+                        )
+                    },
+                    onClick = { AppSettings.setCanvasCoverThumbnail(!canvasCover) },
+                )
+            }
             val showQueueHistoryTitle = stringResource(R.string.show_queue_history)
             row(showQueueHistoryTitle, "player", "queue", "history", "previously played") {
                 SettingsRow(

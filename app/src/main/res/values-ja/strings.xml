@@ -1549,4 +1549,6 @@
     <string name="app_color_default">デフォルト</string>
     <string name="top_bar_blur">上部バーの下をぼかす</string>
     <string name="top_bar_blur_subtitle">メインタブで、ページが画面上部の下にスクロールするとぼかされます。スクロールが滑らかでない場合はオフにしてください。</string>
+    <string name="canvas_cover_thumbnail">Canvas 再生中にタイトルの横にカバーを表示</string>
+    <string name="canvas_cover_thumbnail_subtitle">YT Music レイアウトで、Canvas の再生中にアルバムカバーを曲名の横に小さく表示します。</string>
 </resources>

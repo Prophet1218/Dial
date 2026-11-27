@@ -255,6 +255,12 @@ interface PlayerSettingsSource {
      * whole and grows a little, in place of the sweep across it.
      */
     val lyricWordPop: StateFlow<Boolean> get() = LyricWordPopOff
+
+    /**
+     * The YT Music layout shows the cover, small, beside the song's name while
+     * a Canvas has the screen and the cover itself is not shown. On by default.
+     */
+    val canvasCoverThumbnail: StateFlow<Boolean> get() = CanvasCoverThumbnailOn
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     /** The provider picked by hand from the provider drawer; null while automatic. */
@@ -514,5 +520,6 @@ private val DefaultAnimatedArt: StateFlow<com.music.bitchord.data.canvas.Animate
 private val DefaultPlayerLayout: StateFlow<PlayerLayout> = kotlinx.coroutines.flow.MutableStateFlow(PlayerLayout.APPLE_MUSIC)
 private val WavyProgressBarDefault: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val LyricWordPopOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+private val CanvasCoverThumbnailOn: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
 private val GlowProgressBarDefault: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
 private val NoPreferredLyricsSource: StateFlow<LyricsSource?> = kotlinx.coroutines.flow.MutableStateFlow(null)

@@ -613,6 +613,9 @@ object AppSettings {
     /** The Pop style for word-synced lyrics: the word being sung lights up whole and grows a little. */
     val lyricWordPop = MutableStateFlow(false)
 
+    /** The cover, small, beside the song's name while a Canvas has the player's screen. */
+    val canvasCoverThumbnail = MutableStateFlow(true)
+
     /** Positive values delay synced lyrics; negative values bring them forward. */
     val lyricsOffsetMs = MutableStateFlow(0)
 
@@ -1239,6 +1242,7 @@ object AppSettings {
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricWordPop.value = prefs.getBoolean(KEY_LYRIC_WORD_POP, false)
+        canvasCoverThumbnail.value = prefs.getBoolean(KEY_CANVAS_COVER_THUMBNAIL, true)
         // The lyrics' baseline moved 350 ms forward (LYRICS_BASELINE_OFFSET_MS).
         // An offset the listener set by hand is counted from the new baseline
         // once, so their lyrics stay where they put them: -0.35 becomes 0.00.
@@ -1828,6 +1832,11 @@ object AppSettings {
     fun setLyricsBlur(value: Boolean) {
         lyricsBlur.value = value
         prefs.edit().putBoolean(KEY_LYRICS_BLUR, value).apply()
+    }
+
+    fun setCanvasCoverThumbnail(value: Boolean) {
+        canvasCoverThumbnail.value = value
+        prefs.edit().putBoolean(KEY_CANVAS_COVER_THUMBNAIL, value).apply()
     }
 
     fun setLyricWordPop(value: Boolean) {
@@ -2730,6 +2739,7 @@ object AppSettings {
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRIC_WORD_POP = "lyric_word_pop"
+    private const val KEY_CANVAS_COVER_THUMBNAIL = "canvas_cover_thumbnail"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_LYRICS_BASELINE_MOVED = "lyrics_baseline_moved"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"

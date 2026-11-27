@@ -1576,4 +1576,6 @@
     <string name="app_color_default">ברירת מחדל</string>
     <string name="top_bar_blur">טשטוש מתחת לסרגל העליון</string>
     <string name="top_bar_blur_subtitle">בכרטיסיות הראשיות, הדף מיטשטש כשהוא נגלל אל מתחת לראש המסך. כבה זאת אם הגלילה אינה חלקה.</string>
+    <string name="canvas_cover_thumbnail">עטיפה ליד שם השיר מעל Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">בפריסת YT Music, עטיפת האלבום מוצגת בקטן ליד שם השיר בזמן ש-Canvas מתנגן.</string>
 </resources>

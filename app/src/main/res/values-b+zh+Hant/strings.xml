@@ -1550,4 +1550,6 @@
     <string name="app_color_default">預設</string>
     <string name="top_bar_blur">頂端列下方模糊</string>
     <string name="top_bar_blur_subtitle">在主要分頁上，頁面捲動到螢幕頂端下方時會變模糊。如果捲動不流暢，請關閉此項。</string>
+    <string name="canvas_cover_thumbnail">Canvas 播放時在標題旁顯示封面</string>
+    <string name="canvas_cover_thumbnail_subtitle">在 YT Music 版面中，Canvas 播放時專輯封面會以小圖顯示在歌曲名稱旁。</string>
 </resources>

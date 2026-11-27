@@ -1336,4 +1336,6 @@
     <string name="app_color_default">기본값</string>
     <string name="top_bar_blur">상단 바 아래 흐림 효과</string>
     <string name="top_bar_blur_subtitle">기본 탭에서 페이지가 화면 상단 아래로 스크롤될 때 흐려집니다. 스크롤이 부드럽지 않으면 끄세요.</string>
+    <string name="canvas_cover_thumbnail">Canvas 위 제목 옆에 커버 표시</string>
+    <string name="canvas_cover_thumbnail_subtitle">YT Music 레이아웃에서 Canvas가 재생되는 동안 앨범 커버를 곡 이름 옆에 작게 표시합니다.</string>
 </resources>

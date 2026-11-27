@@ -1576,4 +1576,6 @@
     <string name="app_color_default">Padrão</string>
     <string name="top_bar_blur">Desfoque sob a barra superior</string>
     <string name="top_bar_blur_subtitle">Nas abas principais, a página fica desfocada ao rolar sob o topo da tela. Desative se a rolagem não estiver suave.</string>
+    <string name="canvas_cover_thumbnail">Capa ao lado do título sobre um Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">No layout do YT Music, a capa do álbum aparece pequena ao lado do nome da música enquanto um Canvas é reproduzido.</string>
 </resources>

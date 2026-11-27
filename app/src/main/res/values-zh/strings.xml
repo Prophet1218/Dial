@@ -1548,4 +1548,6 @@
     <string name="app_color_default">默认</string>
     <string name="top_bar_blur">顶部栏下方模糊</string>
     <string name="top_bar_blur_subtitle">在主标签页上，页面滚动到屏幕顶部下方时会变模糊。如果滚动不流畅，请关闭此项。</string>
+    <string name="canvas_cover_thumbnail">Canvas 播放时在标题旁显示封面</string>
+    <string name="canvas_cover_thumbnail_subtitle">在 YT Music 布局中，Canvas 播放时专辑封面会以小图显示在歌曲名称旁。</string>
 </resources>

@@ -1510,4 +1510,6 @@
     <string name="app_color_default">Predefinito</string>
     <string name="top_bar_blur">Sfocatura sotto la barra superiore</string>
     <string name="top_bar_blur_subtitle">Nelle schede principali, la pagina si sfoca mentre scorre sotto la parte alta dello schermo. Disattivala se lo scorrimento non è fluido.</string>
+    <string name="canvas_cover_thumbnail">Copertina accanto al titolo sopra un Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">Nel layout YT Music, la copertina dell’album appare piccola accanto al nome del brano mentre è in riproduzione un Canvas.</string>
 </resources>

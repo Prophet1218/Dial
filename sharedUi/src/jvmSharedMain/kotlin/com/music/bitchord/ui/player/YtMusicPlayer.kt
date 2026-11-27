@@ -147,6 +147,7 @@ import com.music.bitchord.ui.icons.BitChordIcons
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 import kotlin.math.min
+import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 
 // The player's YT Music layout: the cover, the title, a row of option chips
@@ -626,6 +627,13 @@ internal fun YtMusicPlayer(
                 ),
             contentAlignment = Alignment.TopCenter,
         ) {
+            // The status bar gone ("Hide status bar"): eased, so the buttons
+            // at the top glide up into its room and back.
+            val barAway = animateFloatAsState(
+                targetValue = if (statusBarHidden) 1f else 0f,
+                animationSpec = tween(320),
+                label = "ytBarAway",
+            )
             Column(
                 modifier = Modifier
                     .widthIn(max = YT_MAX_WIDTH)
@@ -634,6 +642,10 @@ internal fun YtMusicPlayer(
             ) {
                 YtTopBar(
                     modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
+                    // Up into the status bar's room while the bar is hidden.
+                    buttonsLift = {
+                        (statusBarTop - YT_TOP_BUTTONS_EDGE).coerceAtLeast(0.dp).toPx() * barAway.value
+                    },
                     caption = caption,
                     showRevertCue = showRevertCue,
                     onCollapse = onCollapse,
@@ -695,6 +707,8 @@ internal fun YtMusicPlayer(
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     modifier = Modifier.padding(horizontal = YT_GUTTER),
+                    // Once the Canvas is in: it has the cover's place.
+                    cover = backdropClip != null && canvasRendered,
                 )
                 // The chips and the lyric line give their room to the queue as
                 // the sheet comes up to the half rest. The chips also go when
@@ -1204,6 +1218,7 @@ private fun YtMusicLandscape(
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     modifier = Modifier.padding(horizontal = YT_GUTTER),
+                    cover = clipShown && canvasRendered && !videoMode,
                 )
                 Spacer(Modifier.height(10.dp))
                 YtOptionChips(
@@ -1734,6 +1749,8 @@ private fun YtTopBar(
     onOpenCaption: () -> Unit,
     onOpenOutput: () -> Unit,
     onOpenMenu: () -> Unit,
+    /** How far up, in px, the two buttons stand from their place: see the caller. */
+    buttonsLift: androidx.compose.ui.unit.Density.() -> Float = { 0f },
 ) {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     Row(
@@ -1758,13 +1775,15 @@ private fun YtTopBar(
                 }
             }
         }
+        val lifted = Modifier.offset { IntOffset(0, -buttonsLift().roundToInt()) }
         YtIconButton(
             icon = if (cast.supported) Icons.Rounded.Cast else Icons.Rounded.Speaker,
             contentDescription = stringResource(Res.string.audio_output),
             onClick = onOpenOutput,
+            modifier = lifted,
         )
         // The menu hangs off this button — see [menuAnchor].
-        Box(Modifier.menuAnchor()) {
+        Box(lifted.menuAnchor()) {
             YtIconButton(
                 icon = if (showRevertCue) Icons.AutoMirrored.Rounded.Undo else Icons.Rounded.MoreVert,
                 contentDescription = stringResource(Res.string.more),
@@ -1773,6 +1792,9 @@ private fun YtTopBar(
         }
     }
 }
+
+/** What is left between the top of the screen and the buttons once they have gone up. */
+private val YT_TOP_BUTTONS_EDGE = 6.dp
 
 /** The cover, the clip that plays over it, or the music video in its place. */
 @Composable
@@ -1849,11 +1871,61 @@ private fun YtCredits(
     onOpenAlbum: (String) -> Unit,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * A Canvas has the screen, so the cover is not shown: it stands here,
+     * small, before the song's name. It fades in and slides in from the
+     * start as the Canvas comes in, and the name moves over for it.
+     */
+    cover: Boolean = false,
 ) {
+    val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = cover && coverWanted,
+        enter = fadeIn(tween(YT_CREDITS_COVER_MS, delayMillis = 60)) +
+            expandHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                expandFrom = Alignment.Start,
+                clip = false,
+            ) +
+            androidx.compose.animation.slideInHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            ) { -it / 2 },
+        exit = fadeOut(tween(200)) +
+            shrinkHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                shrinkTowards = Alignment.Start,
+                clip = false,
+            ) +
+            androidx.compose.animation.slideOutHorizontally(
+                tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            ) { -it / 2 },
+    ) {
+        Row {
+            // One song's cover into the next's, where both have a Canvas.
+            Crossfade(
+                targetState = rememberRemoteArtworkUrl(song),
+                animationSpec = tween(300),
+                label = "ytCreditsCover",
+            ) { art ->
+                AsyncImage(
+                    model = art,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(YT_CREDITS_COVER)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .opensPage(song.albumId, onOpenAlbum),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+        }
+    }
     Crossfade(
         targetState = song.title to song.artist,
         animationSpec = tween(durationMillis = 300),
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.weight(1f),
         label = "ytCredits",
     ) {
         Column {
@@ -1884,7 +1956,12 @@ private fun YtCredits(
             )
         }
     }
+    }
 }
+
+/** The cover beside the song's name over a Canvas, and how long it takes to come and go. */
+private val YT_CREDITS_COVER = 52.dp
+private const val YT_CREDITS_COVER_MS = 420
 
 /**
  * The surface of a chip or a round button, in the app's style: liquid glass
