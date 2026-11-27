@@ -470,7 +470,14 @@ fun <T : Any> IosMenuPopover(
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val margin = 14.dp.roundToPx()
-        val top = insets.getTop(this) + 8.dp.roundToPx()
+        val anchorBounds = menuAnchor?.translate(-overlayOffset)
+        // Kept below the status bar and the camera, unless the button it hangs
+        // off is already up there: with the status bar hidden the player's
+        // buttons go up into its room, and the menu opens where they are.
+        val insetTop = insets.getTop(this).let { inset ->
+            anchorBounds?.top?.roundToInt()?.let { minOf(inset, it) } ?: inset
+        }
+        val top = insetTop + 8.dp.roundToPx()
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
 
         val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
@@ -478,7 +485,6 @@ fun <T : Any> IosMenuPopover(
         val panel = measurables[1].measure(
             Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)),
         )
-        val anchorBounds = menuAnchor?.translate(-overlayOffset)
         val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
         val panelX = (right - panel.width)
             .coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
@@ -486,7 +492,7 @@ fun <T : Any> IosMenuPopover(
             anchorTop = anchorBounds?.top?.roundToInt(),
             anchorBottom = anchorBounds?.bottom?.roundToInt(),
             panelHeight = panel.height,
-            insetTop = insets.getTop(this),
+            insetTop = insetTop,
             top = top,
             bottom = bottom,
             screenHeight = height,
