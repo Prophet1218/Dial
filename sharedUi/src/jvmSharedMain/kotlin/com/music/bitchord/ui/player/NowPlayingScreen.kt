@@ -105,6 +105,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.positionOnScreen
@@ -112,6 +113,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.lerp
@@ -760,11 +765,40 @@ private enum class ClipRole { NEXT, CURRENT, OUTGOING }
 private var lastPresentedCanvasUrl: String? = null
 
 /**
- * How much of the sheet's travel the rest of the player has gone by before
- * the artwork arrives at the mini player: it is fully faded with this share of
- * the way still to go.
+ * The song whose Canvas last had the player's screen. A player opened again on
+ * that song has no clip for its first few frames (it is looked up afresh),
+ * and those are the frames in which the cover that flies out of the mini
+ * player is chosen: see [rememberCanvasAwaited].
  */
-private const val DOCK_FADE_LEAD = 0.15f
+private var lastCanvasSongId: String? = null
+
+/** How long a player waits for the Canvas its song had last time before it takes the song to have none. */
+private const val CANVAS_AWAIT_MS = 1_200L
+
+/**
+ * True for the first moments of a player on the song whose Canvas had the
+ * screen last time, until that Canvas is [up] again: the player is then
+ * arranged for the Canvas already (the small cover beside the song's name,
+ * which is what flies out of the mini player), rather than for a song with
+ * none and then again when the clip arrives.
+ */
+@Composable
+private fun rememberCanvasAwaited(songId: String, up: Boolean): Boolean {
+    var waiting by remember(songId) { mutableStateOf(songId == lastCanvasSongId) }
+    LaunchedEffect(songId) {
+        delay(CANVAS_AWAIT_MS)
+        waiting = false
+    }
+    SideEffect {
+        if (up) {
+            lastCanvasSongId = songId
+        } else if (!waiting && lastCanvasSongId == songId) {
+            // It did not come back: the song is shown as one with no Canvas.
+            lastCanvasSongId = null
+        }
+    }
+    return waiting && !up
+}
 
 /**
  * Below this much of the way open, a docking sleeve is all card and none of
@@ -779,6 +813,9 @@ private fun dockBannerShare(t: Float): Float {
     val x = ((t - DOCK_BANNER_FROM) / (1f - DOCK_BANNER_FROM)).coerceIn(0f, 1f)
     return x * x * (3f - 2f * x)
 }
+
+/** How long a player just composed waits for its cover's picture before it flies the sleeve without one. */
+private const val SLEEVE_PICTURE_WAIT_MS = 350L
 
 /** The least the faded player is drawn at while docking — see the player's fade. */
 private const val DOCK_FADE_FLOOR = 1f / 255f
@@ -852,6 +889,245 @@ private class DockFrame {
     var host: LayoutCoordinates? = null
     /** The landscape sleeve, as last placed. */
     var landscapeArt: LayoutCoordinates? = null
+
+    // ---- Which cover flies this trip ----
+    /**
+     * Whether the sleeve has a picture to fly. Set in composition. A sleeve
+     * with none yet (a player just composed) is not flown: the pill keeps its
+     * own cover until there is one to take its place.
+     */
+    var sleeveReady = false
+    /**
+     * Whether the small cover beside the song's name is up, over a Canvas:
+     * it is then what flies, in place of the sleeve or the large cover. Set
+     * in composition.
+     */
+    var creditsFly = false
+    /** A trip is under way, and whether it started on the mini player. */
+    private var tripOn = false
+    private var tripUp = false
+    /** [creditsFly] as the trip started: the trip keeps to one cover. */
+    private var tripCredits = false
+    /** The cover flying this trip in the sleeve's place — see [CoverFlight]. */
+    var flier: CoverFlight? = null
+        private set
+    /** The sleeve is what flies this trip. */
+    var sleeveFlies = false
+        private set
+    /** The flying cover's outline, kept between frames. */
+    val flightPath = Path()
+
+    /**
+     * Chooses the cover for this trip, once, as soon as there is one with a
+     * picture; called each frame before the player draws, with [t] how far
+     * open it is. Lets the choice go when the trip ends.
+     */
+    fun chooseFlier(trip: Boolean, t: Float, dock: PlayerDock?) {
+        if (!trip || dock == null) {
+            if (tripOn) {
+                flier?.land()
+                flier = null
+                sleeveFlies = false
+                tripOn = false
+            }
+            return
+        }
+        if (!tripOn) {
+            tripOn = true
+            tripUp = t < 0.5f
+            tripCredits = creditsFly
+        }
+        if (flier != null || sleeveFlies) return
+        val candidate = if (tripCredits) dock.creditsFlight else dock.artFlight
+        // On the way up, only while the pill's own cover is still there to
+        // take off from: later than that it would appear in mid-air.
+        if (candidate.ready() && (!tripUp || t < FLIGHT_TAKEOFF_UNTIL)) {
+            flier = candidate
+            candidate.flying = true
+        } else if (!tripCredits && sleeveReady) {
+            sleeveFlies = true
+        }
+    }
+}
+
+/**
+ * The player's own end of the docking, for whichever shape it takes: where it
+ * sits on screen, the fade, and the cover drawn over that fade.
+ *
+ * A function of its own, not part of [NowPlayingScreen]'s body: see
+ * [SeparateMethod]. With this inside it, and the cover's edge colour (a long)
+ * among its locals, R8 again made code for that body that Android's verifier
+ * refused, and the app stopped when the player opened.
+ */
+@Composable
+private fun dockHostModifier(
+    dock: PlayerDock?,
+    dockFrame: DockFrame,
+    dockT: () -> Float,
+    docking: () -> Boolean,
+    dockFade: () -> Float,
+    sleeveLayer: GraphicsLayer,
+): Modifier {
+    val flightEdgeColor = thumbnailBorderColor()
+    return Modifier
+        .then(
+            if (dock != null) {
+                Modifier.onGloballyPositioned { coordinates ->
+                    dockFrame.host = coordinates
+                    // Where the player would be fully open, on screen: its
+                    // position now, less the sheet's offset that placed it
+                    // there. Constant for the life of the sheet, and that
+                    // plus the offset of any later frame is where the
+                    // player is in that frame.
+                    //
+                    // Measured once, and again only if the player's size
+                    // changes: this is called on every frame the sheet
+                    // moves, with the same answer each time. Measuring it
+                    // each time also walked the artwork back and forth by a
+                    // pixel, the sheet rounding its offset its own way.
+                    if (dockFrame.anchor != null && dockFrame.anchorFor == coordinates.size) {
+                        return@onGloballyPositioned
+                    }
+                    val offset = dock.offset() ?: return@onGloballyPositioned
+                    dockFrame.anchorFor = coordinates.size
+                    dockFrame.anchor = coordinates.positionOnScreen() - Offset(0f, offset.toInt().toFloat())
+                    if (!dock.attached) dock.attached = true
+                }
+            } else {
+                Modifier
+            },
+        )
+        // Outside the fade below, so the artwork is the one thing on the
+        // player that doesn't fade on its way to the bar. Drawn on top of
+        // everything while it travels, as the one thing still moving.
+        .drawWithContent {
+            val trip = docking()
+            // Before anything inside draws: the cover chosen gives its
+            // picture to this draw instead of drawing itself.
+            dockFrame.chooseFlier(trip, dockT(), dock)
+            drawContent()
+            val flier = dockFrame.flier
+            if (trip && dock != null && flier != null) {
+                val drawn = drawCoverFlight(flier, dock, dockFrame, dockT(), flightEdgeColor)
+                if (!drawn) dock.flyingArt = null
+                // The pill's own cover stands aside once this one has its
+                // picture down: see [PlayerDock.artFlying].
+                val flying = drawn && flier.recorded
+                if (dock.artFlying != flying) dock.artFlying = flying
+            } else if (trip && dock != null && !dockFrame.sleeveFlies) {
+                // No cover to fly, or none with a picture yet.
+                dock.flyingArt = null
+                if (dock.artFlying) dock.artFlying = false
+            }
+            if (trip && dockFrame.sleeveFlies) {
+                translate(dockFrame.portalLeft, dockFrame.portalTop) {
+                    val portalScale = dockFrame.portalScale
+                    scale(portalScale, portalScale, pivot = Offset.Zero) { drawLayer(sleeveLayer) }
+                }
+                if (dock != null) {
+                    val anchor = dockFrame.anchor
+                    dock.flyingArt = if (anchor != null && dockFrame.portalScale == 1f) {
+                        dockFrame.sleeveInPlayer().translate(anchor.x, anchor.y + dockFrame.offset)
+                    } else {
+                        null
+                    }
+                    if (!dock.artFlying) dock.artFlying = true
+                }
+                // The sleeve's share of the controls scrim, which it is drawn
+                // over for the trip: on by degrees as it nears its place, so
+                // the scrim is already on its foot when it lands under it.
+                val share = dockScrimShare(dockT())
+                if (share > 0f && dockFrame.portalScale == 1f) {
+                    val sleeve = dockFrame.sleeveInPlayer()
+                    clipRect(sleeve.left, sleeve.top, sleeve.right, sleeve.bottom) {
+                        for (veil in 0..1) {
+                            val worn = if (veil == 1) dockFrame.veilAlpha else dockFrame.scrimAlpha
+                            if (worn > 0.004f) {
+                                drawControlsScrimBand(
+                                    alpha = worn,
+                                    left = dockFrame.scrimLeft,
+                                    top = dockFrame.scrimTop,
+                                    width = dockFrame.scrimWidth,
+                                    bottom = dockFrame.scrimBottom,
+                                    lead = dockFrame.scrimLead,
+                                    color = if (veil == 1) Color.White else Color.Black,
+                                ) { it * share }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Never quite zero while docking. A layer at alpha 0 is skipped
+        // outright, children and all — and the sleeve records itself for
+        // the draw above from inside it, so for the last stretch of the
+        // way home the cover went on being drawn from a stale recording,
+        // bigger and higher than the bar's. One step of 255 is nothing to
+        // look at and keeps the subtree drawing.
+        .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
+}
+
+/**
+ * Draws [flier]'s picture where it is this frame, [t] of the way from the
+ * mini player's cover to its own place in the player, and tells the dock
+ * where that is. False when there was nothing to draw.
+ */
+private fun DrawScope.drawCoverFlight(
+    flier: CoverFlight,
+    dock: PlayerDock,
+    frame: DockFrame,
+    t: Float,
+    edgeColor: Color,
+): Boolean {
+    val layer = flier.layer ?: return false
+    val host = frame.host?.takeIf { it.isAttached } ?: return false
+    val source = flier.source?.takeIf { it.isAttached } ?: return false
+    val anchor = frame.anchor ?: return false
+    val mini = dock.miniArtOnScreen() ?: return false
+    val offset = (dock.offset() ?: return false).toInt().toFloat()
+    val travel = dock.travel().takeIf { it > 0f } ?: return false
+    val home = host.localBoundingBoxOf(source, clipBounds = false)
+    val drawn = source.size
+    if (home.width <= 0f || home.height <= 0f || drawn.width <= 0 || drawn.height <= 0) return false
+    // The mini player's cover in the player's own pixels, the player being
+    // wherever the sheet has put it this frame.
+    val miniHere = mini.translate(-anchor.x, -(anchor.y + offset))
+    // As the sleeve does: it rides as much of the sheet's travel as lets it
+    // land on the cover with its speed run down to nothing — see `dockRide`.
+    val ride = ((miniHere.top + offset - home.top) / travel).coerceIn(0f, 1f)
+    val rect = dockRect(miniHere, home.translate(0f, -offset * (1f - ride)), t)
+    dock.flyingArt = rect.translate(anchor.x, anchor.y + offset)
+    flier.scale = rect.width / home.width
+    val corner = lerp(dock.miniArtCorner(), flier.corner, t).toPx()
+    val picture: DrawScope.() -> Unit = {
+        withTransform({
+            translate(rect.left, rect.top)
+            scale(rect.width / drawn.width, rect.height / drawn.height, pivot = Offset.Zero)
+        }) { drawLayer(layer) }
+    }
+    if (flier.clips) {
+        val outline = frame.flightPath
+        outline.rewind()
+        outline.addRoundRect(RoundRect(rect, CornerRadius(corner, corner)))
+        clipPath(outline) { picture() }
+    } else {
+        picture()
+    }
+    // The mini player's hairline round its cover, as the sleeve wears it.
+    val edge = dock.miniArtEdge()
+    if (edge > 0f) {
+        val width = THUMBNAIL_BORDER_WIDTH.toPx()
+        val radius = (corner - width / 2f).coerceAtLeast(0f)
+        drawRoundRect(
+            color = edgeColor,
+            topLeft = Offset(rect.left + width / 2f, rect.top + width / 2f),
+            size = Size(rect.width - width, rect.height - width),
+            cornerRadius = CornerRadius(radius, radius),
+            style = Stroke(width),
+            alpha = edge,
+        )
+    }
+    return true
 }
 
 /**
@@ -2871,10 +3147,19 @@ fun NowPlayingScreen(
         // sheet's window may not have drawn anything, and the mini player's
         // cover is the only artwork on screen.
         DisposableEffect(dock) {
-            onDispose { dock.attached = false }
+            onDispose {
+                dock.attached = false
+                dock.artFlying = false
+                dock.flyingArt = null
+                dock.creditsFlight.land()
+                dock.artFlight.land()
+            }
         }
     }
     val dockFrame = remember { DockFrame() }
+    // "Cover beside the title over a Canvas", for which cover flies — see
+    // [DockFrame.creditsFly].
+    val coverBesideTitle by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
     // 1 with the player fully open, falling to 0 as the sheet reaches the mini
     // player. Held at 1 — the player exactly as it always was — with no dock,
     // no cover to dock into, or before the sheet's first placement has told
@@ -2908,87 +3193,20 @@ fun NowPlayingScreen(
     // at once the moment it lands. Faded in once the player has arrived.
     val topChromeIn = animateFloatAsState(
         targetValue = if (dockMoving) 0f else 1f,
-        animationSpec = tween(durationMillis = if (dockMoving) 0 else 260, easing = FastOutSlowInEasing),
+        // Out quickly as a trip starts, not cut: it was there one frame and
+        // gone the next.
+        animationSpec = tween(durationMillis = if (dockMoving) 90 else 260, easing = FastOutSlowInEasing),
         label = "topChromeIn",
     )
     // The rest of the player gets out of the way a little ahead of the artwork,
     // so the cover lands on the bar rather than on a ghost of the player.
-    val dockFade: () -> Float = { ((dockT() - DOCK_FADE_LEAD) / (1f - DOCK_FADE_LEAD)).coerceIn(0f, 1f) }
+    val dockFade: () -> Float = { dockFadeAt(dockT()) }
     // The sleeve, drawn over the faded player while it docks — see the sleeve.
     val sleeveLayer = rememberGraphicsLayer()
 
     // The player's own end of the docking, for whichever shape it takes: where
     // it sits on screen, the fade, and the artwork drawn over that fade.
-    val dockHost: Modifier = Modifier
-        .then(
-            if (dock != null) {
-                Modifier.onGloballyPositioned { coordinates ->
-                    dockFrame.host = coordinates
-                    // Where the player would be fully open, on screen: its
-                    // position now, less the sheet's offset that placed it
-                    // there. Constant for the life of the sheet, and that
-                    // plus the offset of any later frame is where the
-                    // player is in that frame.
-                    //
-                    // Measured once, and again only if the player's size
-                    // changes: this is called on every frame the sheet
-                    // moves, with the same answer each time. Measuring it
-                    // each time also walked the artwork back and forth by a
-                    // pixel, the sheet rounding its offset its own way.
-                    if (dockFrame.anchor != null && dockFrame.anchorFor == coordinates.size) {
-                        return@onGloballyPositioned
-                    }
-                    val offset = dock.offset() ?: return@onGloballyPositioned
-                    dockFrame.anchorFor = coordinates.size
-                    dockFrame.anchor = coordinates.positionOnScreen() - Offset(0f, offset.toInt().toFloat())
-                    if (!dock.attached) dock.attached = true
-                }
-            } else {
-                Modifier
-            },
-        )
-        // Outside the fade below, so the artwork is the one thing on the
-        // player that doesn't fade on its way to the bar. Drawn on top of
-        // everything while it travels, as the one thing still moving.
-        .drawWithContent {
-            drawContent()
-            if (docking()) {
-                translate(dockFrame.portalLeft, dockFrame.portalTop) {
-                    val portalScale = dockFrame.portalScale
-                    scale(portalScale, portalScale, pivot = Offset.Zero) { drawLayer(sleeveLayer) }
-                }
-                // The sleeve's share of the controls scrim, which it is drawn
-                // over for the trip: on by degrees as it nears its place, so
-                // the scrim is already on its foot when it lands under it.
-                val share = dockScrimShare(dockT())
-                if (share > 0f && dockFrame.portalScale == 1f) {
-                    val sleeve = dockFrame.sleeveInPlayer()
-                    clipRect(sleeve.left, sleeve.top, sleeve.right, sleeve.bottom) {
-                        for (veil in 0..1) {
-                            val worn = if (veil == 1) dockFrame.veilAlpha else dockFrame.scrimAlpha
-                            if (worn > 0.004f) {
-                                drawControlsScrimBand(
-                                    alpha = worn,
-                                    left = dockFrame.scrimLeft,
-                                    top = dockFrame.scrimTop,
-                                    width = dockFrame.scrimWidth,
-                                    bottom = dockFrame.scrimBottom,
-                                    lead = dockFrame.scrimLead,
-                                    color = if (veil == 1) Color.White else Color.Black,
-                                ) { it * share }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        // Never quite zero while docking. A layer at alpha 0 is skipped
-        // outright, children and all — and the sleeve records itself for
-        // the draw above from inside it, so for the last stretch of the
-        // way home the cover went on being drawn from a stale recording,
-        // bigger and higher than the bar's. One step of 255 is nothing to
-        // look at and keeps the subtree drawing.
-        .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
+    val dockHost: Modifier = dockHostModifier(dock, dockFrame, dockT, docking, dockFade, sleeveLayer)
 
     if (landscape && videoMode && !ytMusicLayout) {
         val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
@@ -3350,6 +3568,7 @@ fun NowPlayingScreen(
                             // fade — see [dockHost] — at the place and size
                             // [landscapeDockPose] gives it.
                             .drawWithContent {
+                                dockFrame.sleeveReady = true
                                 val pose = if (docking()) landscapeDockPose() else null
                                 if (pose != null) {
                                     dockFrame.portalLeft = pose.left
@@ -3577,10 +3796,11 @@ fun NowPlayingScreen(
         SeparateMethod {
         val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
         val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
-        // This layout does not fly its cover to the mini player. The panel
-        // around the player brings the whole of it in and out, which it does
-        // for a player that is not attached to the dock.
-        SideEffect { dock?.let { if (it.attached) it.attached = false } }
+        // To and from the mini player this layout fades as the other does
+        // (see [dockHost]) and flies a cover with a place in it: the small
+        // one beside the song's name over a Canvas, else the large one. With
+        // neither on screen (a music video, the full-bleed cover, the lyrics
+        // or the queue up) nothing flies, and the pill's cover fades in.
         val playerLanded by remember(dock) {
             derivedStateOf { dock == null || dock.openFraction() >= 1f }
         }
@@ -3603,6 +3823,10 @@ fun NowPlayingScreen(
         // and a tap brings them back. Not with the lyrics or the queue up, not
         // while paused or mixing, and not while the seek bar is held.
         val ytClipUp = ytBackdropClip != null && canvasRendered
+        val ytClipAwaited = rememberCanvasAwaited(song.videoId, ytClipUp) && !videoMode
+        SideEffect {
+            dockFrame.creditsFly = (ytClipUp || ytClipAwaited) && coverBesideTitle && !lyricsOpen && !queueOpen
+        }
         var ytControlsOpen by remember(ytBackdropClip?.url) { mutableStateOf(true) }
         // Each touch on the player starts the wait again: scrolling the row
         // of chips, holding a button. Only a player left alone stands down.
@@ -3666,6 +3890,7 @@ fun NowPlayingScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
+                .then(dockHost)
                 .leaveTopEdgeToSystem(active = { statusBarAwayState.value }, edge = statusBarTop)
                 // Seen before anything under it, and left for it: the touch
                 // still scrolls, taps and drags as it would.
@@ -3736,11 +3961,14 @@ fun NowPlayingScreen(
                                                 !leavingNow -> canvasRendered = it
                                             }
                                         },
+                                        // With the rest of the player as it
+                                        // docks: the clip does not reliably
+                                        // take a fade from a layer round it.
                                         presentationAlpha = {
                                             when {
                                                 nextNow -> 0f
-                                                leavingNow -> ytLeavingFade.value
-                                                else -> 1f
+                                                leavingNow -> ytLeavingFade.value * dockFade()
+                                                else -> dockFade()
                                             }
                                         },
                                         leaving = leavingNow,
@@ -3813,6 +4041,7 @@ fun NowPlayingScreen(
                     landscape = landscapeLayout,
                     // A tablet on its side, over a music video: see YtMusicLandscape.
                     cornerVideo = landscapeControlsBeside && ytBackdropClip?.musicVideoId != null,
+                    clipAwaited = ytClipAwaited,
                     statusBarHidden = statusBarAway,
                     onClearQueue = onClearQueue,
                     onOpenMenu = onOpenMenu,
@@ -5070,7 +5299,7 @@ fun NowPlayingScreen(
                 fun towardsDock(rect: Rect, mini: Rect?): Rect {
                     if (mini == null) return rect
                     val unridden = dockFrame.offset * (1f - dockFrame.ride)
-                    return lerp(mini, rect.translate(0f, -unridden), dockT())
+                    return dockRect(mini, rect.translate(0f, -unridden), dockT())
                 }
                 // The banner's dissolve, firmed up into the cover's hard edge as
                 // it docks.
@@ -5091,6 +5320,16 @@ fun NowPlayingScreen(
                 // brought with it then appeared under a cover that had been
                 // sitting there for a while already.
                 val hasPicture = { art.loaded || art.previewLoaded || rowArtLoaded }
+                // For the trip to and from the mini player: the sleeve flies
+                // once it has a picture, or after a moment with none to wait
+                // for (a song with no cover flies its placeholder).
+                var artWaitOver by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    delay(SLEEVE_PICTURE_WAIT_MS)
+                    artWaitOver = true
+                }
+                val sleeveHasPicture = hasPicture() || artWaitOver
+                SideEffect { dockFrame.sleeveReady = sleeveHasPicture }
                 // The sleeve proper — card, banner and thumbnail in turn, see
                 // [sleeveRect]. Separate from the slot below, which keeps the
                 // card's place for the stats line and the gestures: a banner
@@ -5703,9 +5942,16 @@ fun NowPlayingScreen(
                 ) {
                     // The cover beside the song's name while the Canvas has
                     // the screen; not once the sleeve is the header's thumbnail.
+                    val canvasUp = spotifyCanvasPresentation && canvasRendered
+                    val canvasAwaited = rememberCanvasAwaited(song.videoId, canvasUp)
+                    val creditsCoverUp = (canvasUp || (canvasAwaited && !videoMode)) &&
+                        !lyricsOpen && !queueOpen
+                    // It is then what flies to the mini player's cover and
+                    // back, the sleeve being under the Canvas.
+                    SideEffect { dockFrame.creditsFly = creditsCoverUp && coverBesideTitle }
                     CanvasCreditsCover(
                         song = song,
-                        visible = spotifyCanvasPresentation && canvasRendered && !lyricsOpen && !queueOpen,
+                        visible = creditsCoverUp,
                         onOpenAlbum = onOpenAlbum,
                     )
                     Column(

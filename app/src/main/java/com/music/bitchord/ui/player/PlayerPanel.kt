@@ -36,6 +36,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -396,6 +399,17 @@ private fun PanelMiniRow(
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             Spacer(Modifier.width(if (inline) 8.dp else 10.dp))
+            // The words move over for the flying cover as it grows out of the
+            // pill's, and back as it lands: it grew straight across them.
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            val besideCover = Modifier.drawWithContent {
+                val over = dock.artOverhang(rtl)
+                if (over == 0f) {
+                    drawContent()
+                } else {
+                    translate(left = if (rtl) -over else over) { this@drawWithContent.drawContent() }
+                }
+            }
             if (inline) {
                 Text(
                     text = song.title,
@@ -403,10 +417,10 @@ private fun PanelMiniRow(
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).then(besideCover),
                 )
             } else {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).then(besideCover)) {
                     ExplicitSongTitle(song = song, style = MaterialTheme.typography.titleMedium, color = contentColor)
                     Text(
                         text = song.artist,

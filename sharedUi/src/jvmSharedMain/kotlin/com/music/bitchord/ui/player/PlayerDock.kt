@@ -1,6 +1,14 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -10,6 +18,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,6 +67,42 @@ class PlayerDock {
      */
     var attached by mutableStateOf(false)
         internal set
+
+    /**
+     * Whether the player has a cover in flight this frame: one with its
+     * picture, drawn. The mini player's own cover stands aside only then. A
+     * player just composed has no picture for a frame or two, and a cover
+     * hidden for those frames was a hole in the pill, with the flying cover
+     * then appearing in it all at once.
+     */
+    var artFlying by mutableStateOf(false)
+        internal set
+
+    /**
+     * The flying cover this frame, on screen, or null with none. Written as
+     * the player draws, and read in drawing after it: no state.
+     */
+    internal var flyingArt: Rect? = null
+
+    /**
+     * How far the flying cover reaches past the mini player's cover on the
+     * side its words are on, in pixels: the words on the pill move over by
+     * this much, so the cover never grows across them. Read when drawing.
+     */
+    fun artOverhang(rtl: Boolean = false): Float {
+        // Read first, whatever comes of it: what calls this redraws with the trip.
+        val open = openFraction()
+        if (open <= 0f || !artFlying) return 0f
+        val flying = flyingArt ?: return 0f
+        val mini = miniArtOnScreen() ?: return 0f
+        return (if (rtl) mini.left - flying.left else flying.right - mini.right).coerceAtLeast(0f)
+    }
+
+    /** The small cover beside the song's name over a Canvas: see [CoverFlight]. */
+    internal val creditsFlight = CoverFlight()
+
+    /** The player's large cover, where it is not the Apple Music layout's sleeve. */
+    internal val artFlight = CoverFlight()
 
     /** Reported by the mini player's cover whenever it is placed. */
     fun reportMiniArt(coordinates: LayoutCoordinates, corner: Dp, bordered: Boolean = false) {
@@ -246,7 +291,10 @@ class PlayerDock {
         val right = window.width - (window.width - pill.right) * (1f - wide)
         // The artwork grows out of the pill faster than the panel climbs, and
         // a bottom that only kept pace with the climb cut the cover's foot off.
-        val deep = 1f - (1f - (progress / PANEL_DEEP_AT).coerceIn(0f, 1f)).let { it * it }
+        // Eased at the pill's end as well: the last of the way home is slow,
+        // and a bottom that was still well below the pill's for all of it made
+        // the pill land tall and then shrink.
+        val deep = (progress / PANEL_DEEP_AT).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
         val bottom = pill.bottom + (window.height - pill.bottom) * deep
         return Rect(left, offset, right.coerceAtLeast(left + 1f), bottom.coerceAtLeast(offset + 1f))
     }
@@ -311,8 +359,160 @@ class PlayerDock {
     // and every one of those invalidated the page's whole window behind the
     // player: a full redraw, liquid glass and all, for a cover that hadn't
     // changed.
-    private val coversMiniArtState = derivedStateOf { attached && (openFraction() > 0f || panelShown) }
+    private val coversMiniArtState = derivedStateOf {
+        attached && artFlying && (openFraction() > 0f || panelShown)
+    }
 }
+
+/**
+ * A cover of the player's that flies to the mini player's cover and back,
+ * where the player has no sleeve to do it: the small cover beside the song's
+ * name over a Canvas, and the YT Music layout's large cover. The cover gives
+ * its place and its picture (see `dockFlier`), and the player draws that
+ * picture between the two places, over itself and outside its own fade.
+ */
+@Stable
+internal class CoverFlight {
+    /** The cover's picture, recorded while it flies. */
+    var layer: GraphicsLayer? = null
+
+    /** The cover where the player has laid it out. */
+    var source: LayoutCoordinates? = null
+
+    /** Its corner there. */
+    var corner: Dp = 0.dp
+
+    /** Whether it has its picture. */
+    var loaded = false
+
+    /** Set by the player for the trip this cover flies. */
+    var flying = false
+
+    /** Whether the cover has given its picture to [layer] this trip. */
+    var recorded = false
+
+    /**
+     * How small the cover is drawn this frame against its size in the player,
+     * 1 in its place. Written as the player draws it; for a cover that rounds
+     * its own corners, which are drawn that much smaller with it.
+     */
+    var scale = 1f
+
+    /** Whether the player cuts the corners as it draws the cover; else the cover's own shape does. */
+    var clips = true
+
+    /** Whether the cover is on screen with its picture, and so can fly. */
+    fun ready(): Boolean = loaded && layer != null && source?.isAttached == true
+
+    /** The trip is over: the cover is drawn in its own place again. */
+    fun land() {
+        flying = false
+        recorded = false
+        scale = 1f
+    }
+}
+
+/**
+ * Makes this the cover that [flight] flies to the mini player and back: its
+ * place is the player's end of the trip, and while it flies it gives its
+ * picture to the player to draw (see `dockHost` in NowPlayingScreen) instead
+ * of drawing it here. [loaded]: it has a picture to give. [clips]: the player
+ * rounds the flying picture's corners, from [corner] to the mini player's;
+ * false for a cover that reshapes itself off [CoverFlight.scale].
+ */
+@Composable
+internal fun Modifier.dockFlier(
+    dock: PlayerDock?,
+    flight: CoverFlight?,
+    corner: Dp,
+    loaded: Boolean,
+    clips: Boolean = true,
+    /** How much of the cover shows where it stands in something fading: the flying picture fades with it. */
+    alpha: () -> Float = { 1f },
+): Modifier {
+    if (dock == null || flight == null) return this
+    val layer = rememberGraphicsLayer()
+    // Two of these can stand on one flight for a moment (one song's cover
+    // fading into the next's): the one placed last has it, and each speaks
+    // only for itself.
+    val mine = remember { BooleanArray(1) }
+    SideEffect {
+        mine[0] = loaded
+        if (flight.layer === layer) flight.loaded = loaded
+    }
+    DisposableEffect(flight, layer) {
+        onDispose {
+            if (flight.layer === layer) {
+                flight.layer = null
+                flight.source = null
+                flight.loaded = false
+            }
+        }
+    }
+    return this
+        .onGloballyPositioned {
+            flight.layer = layer
+            flight.source = it
+            flight.corner = corner
+            flight.clips = clips
+            flight.loaded = mine[0]
+        }
+        .drawWithContent {
+            // Read whatever comes of it, so every frame of a trip draws this again.
+            val open = dock.openFraction()
+            if (flight.flying && flight.layer === layer && open < 1f) {
+                layer.record { this@drawWithContent.drawContent() }
+                layer.alpha = alpha().coerceIn(0f, 1f)
+                flight.recorded = true
+            } else {
+                drawContent()
+            }
+        }
+}
+
+/**
+ * The rect of a cover in flight, [t] of the way from the mini player's cover
+ * ([mini]) to its place in the open player ([open]). Its corner moves with
+ * the trip; its size is eased at both ends, so for the slow last of the way
+ * home it is the mini player's cover already, and only moving.
+ */
+internal fun dockRect(mini: Rect, open: Rect, t: Float): Rect {
+    val x = t.coerceIn(0f, 1f)
+    val s = x * x * (3f - 2f * x)
+    val left = mini.left + (open.left - mini.left) * x
+    val top = mini.top + (open.top - mini.top) * x
+    return Rect(
+        left = left,
+        top = top,
+        right = left + mini.width + (open.width - mini.width) * s,
+        bottom = top + mini.height + (open.height - mini.height) * s,
+    )
+}
+
+/**
+ * How much of the player itself shows, [t] of the way open, on its way to and
+ * from the mini player: whole for the top of the trip, where it is most of
+ * the screen, then fading, and gone a little before the cover lands, so that
+ * the cover lands on the pill and not on a ghost of the player. Eased at both
+ * ends: nothing of it starts or stops fading in one frame.
+ */
+internal fun dockFadeAt(t: Float): Float {
+    val x = ((t - DOCK_FADE_GONE) / (DOCK_FADE_WHOLE - DOCK_FADE_GONE)).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+/** The player has faded out with this much of the way down still to go. */
+internal const val DOCK_FADE_GONE = 0.15f
+
+/** The player is whole from this far open. */
+internal const val DOCK_FADE_WHOLE = 0.72f
+
+/**
+ * How far open the player can be, on its way up, and still have a cover take
+ * off from the pill: past this the pill's own cover has faded, and a cover
+ * that only then had its picture would appear in mid-air.
+ */
+internal const val FLIGHT_TAKEOFF_UNTIL = 0.12f
 
 /** How far open the player is when the last of the cover's hairline has left its artwork. */
 internal const val COVER_EDGE_UNTIL = 0.5f

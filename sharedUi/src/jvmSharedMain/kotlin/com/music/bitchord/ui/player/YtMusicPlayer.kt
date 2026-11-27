@@ -135,6 +135,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import androidx.compose.ui.unit.lerp
+import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.sharedui.resources.*
@@ -191,7 +194,8 @@ private val YT_BAR_LIFT = 3.5.dp
 
 private val YT_SHEET_CORNER = 22.dp
 private val YtSheetShape = RoundedCornerShape(topStart = YT_SHEET_CORNER, topEnd = YT_SHEET_CORNER)
-private val YtArtShape = RoundedCornerShape(14.dp)
+private val YT_ART_CORNER = 14.dp
+private val YtArtShape = RoundedCornerShape(YT_ART_CORNER)
 private val YtChipShape: CornerBasedShape = RoundedCornerShape(50)
 private val YtStyleChipShape: CornerBasedShape = RoundedCornerShape(9.dp)
 
@@ -397,6 +401,11 @@ internal fun YtMusicPlayer(
      * artist in the corner, and a tap brings it back.
      */
     cornerVideo: Boolean = false,
+    /**
+     * The song's Canvas had the screen when the player was last up, and is a
+     * moment from having it again: the player is arranged for it already.
+     */
+    clipAwaited: Boolean = false,
 ) {
     if (landscape) {
         YtMusicLandscape(
@@ -502,7 +511,14 @@ internal fun YtMusicPlayer(
         // cover with its own sweep, and the cover taken away at its first
         // frame left a dark screen until the sweep had run.
         val banner = fullBleed && !videoMode
-        val artInPlace = !banner && backdropClip == null
+        val artInPlace = !banner && backdropClip == null && !clipAwaited
+        // The cover's own fade in and out of its place, for the cover in
+        // flight to the mini player, which is drawn outside that fade.
+        val artShown = animateFloatAsState(
+            targetValue = if (artInPlace) 1f else 0f,
+            animationSpec = tween(320),
+            label = "ytArtShown",
+        )
         // The foot of the cover's place, in this layout's pixels. Written when
         // that place is laid out and read in layout, so the sheet's travel
         // moves the banner without a recomposition.
@@ -704,6 +720,9 @@ internal fun YtMusicPlayer(
                             onVideoFullscreen = onVideoFullscreen,
                             lastCoverHidden = lastCoverHidden,
                             offset = artOffset,
+                            // Not from under the lyrics or the queue.
+                            flies = !lyricsOpen && !queueOpen,
+                            flightAlpha = { artShown.value },
                         )
                     }
                     YtChipTuner(Modifier.align(Alignment.Center))
@@ -714,7 +733,7 @@ internal fun YtMusicPlayer(
                     onOpenArtist = onOpenArtist,
                     modifier = Modifier.padding(horizontal = YT_GUTTER),
                     // Once the Canvas is in: it has the cover's place.
-                    cover = backdropClip != null && canvasRendered,
+                    cover = (backdropClip != null && canvasRendered) || clipAwaited,
                 )
                 // The chips and the lyric line give their room to the queue as
                 // the sheet comes up to the half rest. The chips also go when
@@ -1824,7 +1843,12 @@ private fun YtArtwork(
     onVideoFullscreen: () -> Unit,
     lastCoverHidden: () -> Boolean,
     offset: () -> Float,
+    /** Whether the cover flies to the mini player's and back with the player: see [CoverFlight]. */
+    flies: Boolean = false,
+    /** How much of the cover shows where it stands, for its picture in flight. */
+    flightAlpha: () -> Float = { 1f },
 ) {
+    val dock = LocalPlayerDock.current
     // A song with a music video after one with a cover, or the other way:
     // the two fade into each other.
     Crossfade(targetState = videoMode, animationSpec = tween(320), label = "ytArtwork") { video ->
@@ -1858,7 +1882,25 @@ private fun YtArtwork(
             )
         }
     } else {
-        val shape: () -> Shape = remember { { YtArtShape } }
+        val flight = dock?.artFlight?.takeIf { flies }
+        // In flight the cover is drawn small, and its corner with it: the
+        // corner is made that much larger, so on screen it rounds off from
+        // its own to the mini player's cover's.
+        val shape: () -> Shape = remember(dock, flight) {
+            {
+                val open = dock?.openFraction() ?: 1f
+                if (dock != null && flight != null && flight.flying && open < 1f) {
+                    RoundedCornerShape(
+                        lerp(dock.miniArtCorner(), YT_ART_CORNER, open) / flight.scale.coerceAtLeast(0.02f),
+                    )
+                } else {
+                    YtArtShape
+                }
+            }
+        }
+        // The mini player's own thumbnail until the large copy is in: it is
+        // in memory, so a player just opened has a picture to fly at once.
+        var thumbLoaded by remember(art) { mutableStateOf(false) }
         LandscapeArtwork(
             artRequest = art.request,
             artLoaded = art.loaded,
@@ -1868,9 +1910,28 @@ private fun YtArtwork(
             isPlaying = isPlaying,
             onCanvasRenderedChange = onCanvasRenderedChange,
             sleeveShape = shape,
-            outgoingArt = { OutgoingArtwork(art, Modifier.fillMaxSize(), lastCoverHidden = lastCoverHidden) },
+            // No shadow in the pill: it goes on the way down, and comes back.
+            shadowFraction = { if (flight != null && flight.flying) dock?.openFraction() ?: 1f else 1f },
+            outgoingArt = {
+                if (flight != null && !art.loaded) {
+                    AsyncImage(
+                        model = art.url.artworkAt(ROW_ART_PX),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        onState = { thumbLoaded = it is coil3.compose.AsyncImagePainter.State.Success },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                OutgoingArtwork(art, Modifier.fillMaxSize(), lastCoverHidden = lastCoverHidden)
+            },
             modifier = Modifier
                 .fitAspect(1f)
+                .dockFlier(
+                    dock, flight, YT_ART_CORNER,
+                    loaded = art.loaded || thumbLoaded,
+                    clips = false,
+                    alpha = flightAlpha,
+                )
                 .graphicsLayer { translationX = offset() },
         )
     }
@@ -1939,6 +2000,7 @@ private fun YtCredits(
 @Composable
 internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (String) -> Unit) {
     val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+    val dock = LocalPlayerDock.current
     androidx.compose.animation.AnimatedVisibility(
         visible = visible && coverWanted,
         enter = fadeIn(tween(YT_CREDITS_COVER_MS, delayMillis = 60)) +
@@ -1967,13 +2029,18 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
                 animationSpec = tween(300),
                 label = "creditsCover",
             ) { art ->
+                var pictured by remember(art) { mutableStateOf(false) }
                 AsyncImage(
                     model = art,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    onState = { pictured = it is coil3.compose.AsyncImagePainter.State.Success },
                     modifier = Modifier
                         .size(YT_CREDITS_COVER)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(YT_CREDITS_COVER_CORNER))
+                        // To the mini player's cover and back, as the player
+                        // goes down to it and comes up: see [CoverFlight].
+                        .dockFlier(dock, dock?.creditsFlight, YT_CREDITS_COVER_CORNER, loaded = pictured)
                         .background(Color.White.copy(alpha = 0.08f))
                         .opensPage(song.albumId, onOpenAlbum),
                 )
@@ -1985,6 +2052,7 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
 
 /** The cover beside the song's name over a Canvas, and how long it takes to come and go. */
 private val YT_CREDITS_COVER = 52.dp
+private val YT_CREDITS_COVER_CORNER = 6.dp
 private const val YT_CREDITS_COVER_MS = 420
 
 /**
