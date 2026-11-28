@@ -1241,6 +1241,27 @@ private fun YtMusicLandscape(
         animationSpec = tween(320),
         label = "ytLandscapeChrome",
     )
+    // A music video in the cover's place: the controls stand down over it as
+    // they do over a clip upright, on a tap on the picture or once the player
+    // is left alone, and the queue or the lyrics on the right go off to the
+    // right, so the picture has the screen. A tap on it brings them back.
+    val videoCanStandDown = videoMode && !clipShown
+    var videoAway by remember(song.videoId) { mutableStateOf(false) }
+    LaunchedEffect(videoCanStandDown) { if (!videoCanStandDown) videoAway = false }
+    val autoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
+    LaunchedEffect(videoCanStandDown, videoAway, autoHide, isPlaying, lyricsOpen, touches) {
+        if (!videoCanStandDown || videoAway || !autoHide || !isPlaying || lyricsOpen) return@LaunchedEffect
+        delay(VIDEO_CORNER_IDLE_MS)
+        videoAway = true
+    }
+    val away = animateFloatAsState(
+        targetValue = if (videoAway) 1f else 0f,
+        animationSpec = tween(YT_LANDSCAPE_AWAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "ytLandscapeAway",
+    )
+    val awayNow: () -> Float = { away.value }
+    // Previous, play and next stay with "Canvas controls" on, as upright.
+    val canvasControls by PlayerSettings.canvasControls.collectAsStateWithLifecycle()
     val counts by rememberYtCounts(song)
     val haptics = rememberHaptics()
     // The dim on the clip comes in as the clip does: see the portrait layout.
@@ -1298,12 +1319,13 @@ private fun YtMusicLandscape(
                 )
             }
         }
-        Row(Modifier.fillMaxSize().graphicsLayer { alpha = chrome }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = chrome }) {
             // ---- Left: the cover and the controls ----
             // The cover fills this side, behind the controls, and fades out
             // at its foot and toward the queue. A music video keeps its own
-            // picture in the place between the top bar and the title.
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            // picture in the place between the top bar and the title. With
+            // the controls stood down over it, this side takes the screen.
+            Box(Modifier.fillMaxHeight().ytLandscapeHalf(right = false, away = awayNow)) {
             // Behind the title and the controls: the cover blurred, and darker
             // under light text or lighter under dark text, coming in from
             // about the middle of the side.
@@ -1314,6 +1336,10 @@ private fun YtMusicLandscape(
                     .padding(top = topInset, bottom = navBottom),
             ) {
                 YtTopBar(
+                    modifier = Modifier.graphicsLayer {
+                        alpha = 1f - away.value
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
                     caption = caption,
                     showRevertCue = showRevertCue,
                     onCollapse = null,
@@ -1336,6 +1362,14 @@ private fun YtMusicLandscape(
                                 ) {
                                     haptics.play(Haptic.Tap)
                                     bare = true
+                                }
+                            } else if (videoCanStandDown) {
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    haptics.play(Haptic.Tap)
+                                    videoAway = !videoAway
                                 }
                             } else {
                                 Modifier
@@ -1370,6 +1404,7 @@ private fun YtMusicLandscape(
                     flies = true,
                 )
                 Spacer(Modifier.height(10.dp))
+                Column(Modifier.foldAway(awayNow)) {
                 YtOptionChips(
                     canLike = canLike,
                     liked = liked,
@@ -1391,6 +1426,8 @@ private fun YtMusicLandscape(
                 )
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.padding(horizontal = YT_GUTTER)) { scrubber() }
+                }
+                Box(Modifier.foldAway { if (canvasControls) 0f else away.value }) {
                 YtTransport(
                     compact = { 0f },
                     accent = accent,
@@ -1407,14 +1444,20 @@ private fun YtMusicLandscape(
                     onCycleRepeat = onCycleRepeat,
                     modifier = Modifier.padding(horizontal = YT_GUTTER - 12.dp),
                 )
+                }
                 Spacer(Modifier.height(6.dp))
             }
             }
             // ---- Right: the queue, or the lyrics ----
+            // Off to the right and faded with the controls stood down.
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
+                    .fillMaxHeight()
+                    .ytLandscapeHalf(right = true, away = awayNow)
+                    .graphicsLayer {
+                        alpha = 1f - away.value
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
             ) {
                 YtPaneSurface(haze, accent)
                 YtDarkSurfaceInk(accent) {
@@ -1792,6 +1835,26 @@ private fun queueTitle(song: Song): String =
  * Gives a block's height away as [fraction] goes from 0 to 1, and fades it
  * out ahead of that. Read in layout and draw, so the fold does not recompose.
  */
+/**
+ * One side of the landscape player: half the width each, and with [away]
+ * (0 to 1) the left side grows to the whole width while the right one moves
+ * off past the right edge.
+ */
+private fun Modifier.ytLandscapeHalf(right: Boolean, away: () -> Float): Modifier = layout { measurable, constraints ->
+    val whole = constraints.maxWidth
+    val half = whole / 2
+    val a = away().coerceIn(0f, 1f)
+    val grown = (half + (whole - half) * a).roundToInt()
+    val width = if (right) whole - half else grown
+    val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+    layout(if (right) whole else width, constraints.maxHeight) {
+        placeable.place(if (right) grown else 0, 0)
+    }
+}
+
+/** How long the landscape controls take to stand down over a music video, and to come back. */
+private const val YT_LANDSCAPE_AWAY_MS = 420
+
 private fun Modifier.foldAway(fraction: () -> Float): Modifier = this
     .layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
