@@ -197,7 +197,7 @@ private val YT_BAR_LIFT = 3.5.dp
 
 private val YT_SHEET_CORNER = 22.dp
 private val YtSheetShape = RoundedCornerShape(topStart = YT_SHEET_CORNER, topEnd = YT_SHEET_CORNER)
-private val YT_ART_CORNER = 14.dp
+internal val YT_ART_CORNER = 14.dp
 private val YtArtShape = RoundedCornerShape(YT_ART_CORNER)
 private val YtChipShape: CornerBasedShape = RoundedCornerShape(50)
 private val YtStyleChipShape: CornerBasedShape = RoundedCornerShape(9.dp)
@@ -453,6 +453,8 @@ internal fun YtMusicPlayer(
                 scope = scope,
             )
         }
+        // The cover and the words on their way to the small header and back: see [YtQueueFlier].
+        val queueFlight = remember { YtQueueFlight() }
         // Written before anything below reads them. They change only with the window.
         with(density) {
             val fullTop = (statusBarTop + YT_MINI_HEADER).toPx()
@@ -499,7 +501,9 @@ internal fun YtMusicPlayer(
 
         // Composed once for each side of a threshold, not for each frame of the sheet.
         val mainShown by remember { derivedStateOf { sheet.value < 1.7f } }
-        val miniShown by remember { derivedStateOf { sheet.value > 1.3f } }
+        // From the half rest up: the cover and the words leaving the player
+        // need the header's places to fly to (see [YtQueueFlier]).
+        val miniShown by remember { derivedStateOf { sheet.value > YT_SHEET_HALF } }
 
         val mainScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = false) }
         // How the small header asks the queue to scroll back to the playing song.
@@ -706,11 +710,19 @@ internal fun YtMusicPlayer(
                 ) {
                     // Empty under a full-bleed cover or a clip: the picture is
                     // behind the player then, and this place takes the swipes.
+                    SideEffect { queueFlight.mainArtShown = artInPlace && !videoMode }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = artInPlace,
                         enter = fadeIn(tween(320)),
                         exit = fadeOut(tween(320)),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .reportsMainArt(queueFlight)
+                            // On its way to the header above the full queue, the copy is the one on screen.
+                            .graphicsLayer {
+                                val away = ytQueueFlightAt(sheet.value) > 0f && queueFlight.miniArt.width > 0f
+                                alpha = if (away && !videoMode) 0f else 1f
+                            },
                     ) {
                         YtArtwork(
                             song = song,
@@ -738,7 +750,12 @@ internal fun YtMusicPlayer(
                     song = song,
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
-                    modifier = Modifier.padding(horizontal = YT_GUTTER),
+                    modifier = Modifier
+                        .padding(horizontal = YT_GUTTER)
+                        .reportsMainText(queueFlight)
+                        .graphicsLayer {
+                            alpha = if (ytQueueFlightAt(sheet.value) > 0f && queueFlight.miniText.height > 0f) 0f else 1f
+                        },
                     // Once the Canvas is in: it has the cover's place.
                     cover = (backdropClip != null && canvasRendered) || clipAwaited,
                     flies = !lyricsOpen && !queueOpen,
@@ -902,6 +919,9 @@ internal fun YtMusicPlayer(
                         if (queueRecenter.action?.invoke() != true) sheet.animateTo(YT_SHEET_PEEK)
                     },
                     modifier = Modifier.widthIn(max = YT_MAX_WIDTH).height(YT_MINI_HEADER),
+                    flight = queueFlight,
+                    // Not until the sheet is fully open: on the way, the travelling copies are.
+                    flying = { sheet.value < YT_SHEET_FULL },
                 )
             }
         }
@@ -1038,6 +1058,15 @@ internal fun YtMusicPlayer(
             }
             }
         }
+
+        // ---- The cover and the words on their way to the header and back ----
+        YtQueueFlier(
+            flight = queueFlight,
+            song = song,
+            art = art,
+            sheetValue = { sheet.value },
+            sheetTop = { sheet.top() },
+        )
         }
     }
 }
@@ -3056,6 +3085,10 @@ private fun YtMiniHeader(
     onPlayPause: () -> Unit,
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Where the cover and the words are told, for their copies on the way: see [YtQueueFlier]. */
+    flight: YtQueueFlight? = null,
+    /** Whether the copies are on screen in place of this cover and these words. */
+    flying: () -> Boolean = { false },
 ) {
     val haptics = rememberHaptics()
     val tappedAt = remember { longArrayOf(0L) }
@@ -3078,6 +3111,8 @@ private fun YtMiniHeader(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
+                .then(if (flight != null) Modifier.reportsMiniArt(flight) else Modifier)
+                .graphicsLayer { alpha = if (flying()) 0f else 1f }
                 .size(44.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color.White.copy(alpha = 0.08f)),
@@ -3087,7 +3122,10 @@ private fun YtMiniHeader(
         Crossfade(
             targetState = song,
             animationSpec = tween(260),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .then(if (flight != null) Modifier.reportsMiniText(flight) else Modifier)
+                .graphicsLayer { alpha = if (flying()) 0f else 1f },
             label = "ytMiniCredits",
         ) { shown ->
             Column {
