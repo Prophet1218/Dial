@@ -18,6 +18,16 @@ class YtMusicSheetTest {
     private fun drag(value: Float, px: Float) = ytSheetValueAfterDrag(value, px, peek, half, full)
 
     @Test
+    fun `a top edge gives back the value it came from`() {
+        for (v in listOf(0f, 0.25f, 0.5f, 1f, 1.3f, 1.75f, 2f)) {
+            assertEquals(v, ytSheetValueAtTop(top(v), peek, half, full), 1e-4f)
+        }
+        // Past either end (a spring thrown hard) it stays at the end.
+        assertEquals(YT_SHEET_PEEK, ytSheetValueAtTop(peek + 40f, peek, half, full), 0f)
+        assertEquals(YT_SHEET_FULL, ytSheetValueAtTop(full - 40f, peek, half, full), 0f)
+    }
+
+    @Test
     fun `the top edge is at each rest and goes straight between them`() {
         assertEquals(peek, top(YT_SHEET_PEEK), 1e-4f)
         assertEquals(half, top(YT_SHEET_HALF), 1e-4f)

@@ -210,7 +210,14 @@ fun PlayerDrawer(
     PlayerPredictiveBackHandler(
         enabled = handlesBack && !closing,
         onProgress = { progress -> scope.launch { backSwipe.snapTo(progress) } },
-        onCancel = { scope.launch { backSwipe.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow)) } },
+        onCancel = {
+            scope.launch {
+                backSwipe.animateTo(
+                    0f,
+                    spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = FRACTION_SETTLED),
+                )
+            }
+        },
         onBack = close,
     )
     val scrimFade by animateFloatAsState(

@@ -849,8 +849,19 @@ internal fun YtMusicPlayer(
                     // Whole down to where the sheet's top is now, and fading
                     // out under it, so the fade is under the sheet and there
                     // is no line where the band ends above it.
+                    // One height for as long as the sheet is on its way, and
+                    // the mask below does the cutting: sized to the sheet's
+                    // top on every frame, the band's frost and its buffer were
+                    // made again at a new size on every frame of the last of
+                    // the way up and the first of the way down, which is
+                    // where the sheet stuttered. At rest fully open it is
+                    // only as tall as it shows, so there is no more of the
+                    // picture under it to blur than there was.
                     .layout { measurable, constraints ->
-                        val h = (sheet.top() + YT_SHEET_CORNER.toPx() + YT_BAND_FADE.toPx()).roundToInt().coerceAtLeast(1)
+                        val atRest = sheet.value == YT_SHEET_FULL
+                        val foot = if (atRest) sheet.top() else sheet.halfTop
+                        val h = (foot + YT_SHEET_CORNER.toPx() + YT_BAND_FADE.toPx()).roundToInt()
+                            .coerceIn(1, constraints.maxHeight.coerceAtLeast(1))
                         val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, h))
                         layout(constraints.maxWidth, h) { placeable.place(0, 0) }
                     }

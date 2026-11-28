@@ -2418,6 +2418,9 @@ fun NowPlayingScreen(
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessLow,
+            // A scale: the default stops a hundredth short, which on a
+            // sleeve the width of the screen is a jump of several pixels.
+            visibilityThreshold = FRACTION_SETTLED,
         ),
         label = "artScale",
     )
@@ -6849,7 +6852,7 @@ private fun rememberPanelBackSwipe(): PanelBackSwipe {
         animate(
             initialValue = from,
             targetValue = 0f,
-            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+            animationSpec = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = FRACTION_SETTLED),
         ) { v, _ -> value.floatValue = v }
     }
     return remember { PanelBackSwipe(value, held) }

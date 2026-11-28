@@ -725,6 +725,13 @@ internal const val DOCK_FADE_WHOLE = 0.72f
  */
 internal const val FLIGHT_TAKEOFF_UNTIL = 0.12f
 
+/**
+ * Near enough to its end for a spring on a fraction (a scale, how far a swipe
+ * has gone) to stop there. The default is a hundredth, and a hundredth of a
+ * thing the size of the screen is a jump that can be seen as it stops.
+ */
+internal const val FRACTION_SETTLED = 0.0005f
+
 /** The parts of the pill's row on the panel: see [PlayerDock.pillRowAlpha]. */
 enum class PillRowPart { ROW, OTHERS, WORDS }
 

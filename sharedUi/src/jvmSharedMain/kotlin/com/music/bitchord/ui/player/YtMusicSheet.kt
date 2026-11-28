@@ -46,6 +46,21 @@ internal fun ytSheetTop(value: Float, peekTop: Float, halfTop: Float, fullTop: F
 }
 
 /**
+ * The sheet value whose top edge is [top] pixels down: [ytSheetTop] the
+ * other way round. For moving the sheet in pixels, which is how it is seen.
+ */
+internal fun ytSheetValueAtTop(top: Float, peekTop: Float, halfTop: Float, fullTop: Float): Float {
+    val lower = peekTop - halfTop
+    val upper = halfTop - fullTop
+    return when {
+        top >= halfTop && lower > 0f -> ((peekTop - top) / lower).coerceIn(YT_SHEET_PEEK, YT_SHEET_HALF)
+        top < halfTop && upper > 0f ->
+            (YT_SHEET_HALF + (halfTop - top) / upper).coerceIn(YT_SHEET_HALF, YT_SHEET_FULL)
+        else -> YT_SHEET_HALF
+    }
+}
+
+/**
  * The sheet value after a finger moves [dragPx] pixels (down is positive)
  * from [value]. The sheet follows the finger exactly, so the two parts of
  * its travel, which are different lengths, each use their own length.
@@ -92,6 +107,9 @@ internal fun ytSheetRestAfterRelease(value: Float, velocity: Float, flick: Float
 /** How much of the way to the next rest down a held back swipe takes the sheet. */
 internal const val YT_BACK_TRAVEL = 0.35f
 
+/** Near enough to its rest for the sheet to stop there, in pixels: less than can be seen. */
+private const val SHEET_SETTLED_PX = 0.5f
+
 /** The queue sheet's position, and the drags and animations that move it. */
 @Stable
 internal class YtQueueSheet(initial: Float, private val scope: CoroutineScope) {
@@ -136,21 +154,43 @@ internal class YtQueueSheet(initial: Float, private val scope: CoroutineScope) {
     }
 
     /** The finger let go, at [velocity] pixels a second (down is positive). */
-    fun settle(velocity: Float) = animateTo(ytSheetRestAfterRelease(value, velocity, flick))
+    fun settle(velocity: Float) = animateTo(ytSheetRestAfterRelease(value, velocity, flick), velocity)
 
-    fun animateTo(rest: Float) {
+    /**
+     * Goes to [rest], carrying on at [velocity] pixels a second (down is
+     * positive): the finger's own speed as it let go, or none.
+     *
+     * The spring runs on the sheet's top edge, in pixels. Run on [value], it
+     * stopped a hundredth of a rest short and the sheet jumped the last of
+     * the way in one frame (a hundredth of the travel is ten pixels or more),
+     * it started from a standstill whatever speed the finger had, and it
+     * changed speed at the half rest, where the two parts of the travel are
+     * different lengths.
+     */
+    fun animateTo(rest: Float, velocity: Float = 0f) {
         target = rest
         motion?.cancel()
         if (value == rest) return
+        val from = top()
+        val to = ytSheetTop(rest, peekTop, halfTop, fullTop)
         motion = scope.launch {
+            if (from == to || peekTop <= fullTop) {
+                // No travel measured yet: there is nothing to move through.
+                value = rest
+                return@launch
+            }
             animate(
-                initialValue = value,
-                targetValue = rest,
+                initialValue = from,
+                targetValue = to,
+                initialVelocity = velocity,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMediumLow,
+                    visibilityThreshold = SHEET_SETTLED_PX,
                 ),
-            ) { now, _ -> value = now }
+            ) { now, _ -> value = ytSheetValueAtTop(now, peekTop, halfTop, fullTop) }
+            // Exactly on the rest: what waits for the sheet to land compares with it.
+            value = rest
         }
     }
 }
