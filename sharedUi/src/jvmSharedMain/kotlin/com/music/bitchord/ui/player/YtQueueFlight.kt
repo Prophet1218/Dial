@@ -10,6 +10,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -51,11 +60,11 @@ internal class YtQueueFlight {
     var origin: Offset = Offset.Zero
 
     /** Whether the player shows its still cover in its own place (not a clip, not a video). */
-    var mainArtShown = true
+    var mainArtShown by mutableStateOf(true)
 
     /** The small cover beside the name, which the player shows in its place over a clip. */
     var creditsArt: Rect = Rect.Zero
-    var creditsArtShown = false
+    var creditsArtShown by mutableStateOf(false)
 
     /** Where the travelling cover starts, and its corner there; null for none to start from. */
     fun artSource(): Pair<Rect, androidx.compose.ui.unit.Dp>? = when {
@@ -129,7 +138,7 @@ internal fun YtQueueFlier(
         // The player's own copy of the cover, which is in memory: the small
         // one the header shows may not be loaded yet when the trip starts.
         AsyncImage(
-            model = art.request,
+            model = rememberQueueFlightArt(flight, song, art),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -161,42 +170,87 @@ internal fun YtQueueFlier(
                 }
                 .background(Color.White.copy(alpha = 0.08f)),
         )
-        // The name and the artist, set as the header has them and drawn as
-        // large as the player's at the start.
-        Column(
+        // The name and the artist in the player's own type, drawn smaller on
+        // the way up until they are the size the header sets them at.
+        Box(
             Modifier
-                // As wide as the header gives its words, so a long name ends where it does there.
+                // As wide as the player gives its words at the start and the
+                // header at the end, so each ends a long name where it does.
                 .layout { measurable, constraints ->
-                    val w = flight.miniText.width.toInt().takeIf { it > 0 } ?: constraints.maxWidth
-                    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = w.coerceAtMost(constraints.maxWidth)))
+                    val t = ytQueueFlightAt(sheetValue())
+                    val wide = lerp(flight.mainText.width, flight.miniText.width / YT_HEADER_TEXT_SCALE, t)
+                    val w = wide.toInt().takeIf { it > 0 } ?: constraints.maxWidth
+                    val placeable = measurable.measure(
+                        constraints.copy(minWidth = 0, maxWidth = w.coerceAtMost(constraints.maxWidth)),
+                    )
                     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                 }
                 .graphicsLayer {
-                val t = ytQueueFlightAt(sheetValue())
-                val to = flight.miniText
-                val from = flight.mainText
-                if (to.height <= 0f || from.height <= 0f) {
-                    alpha = 0f
-                    return@graphicsLayer
-                }
-                val s = lerp(from.height / to.height, 1f, t)
-                transformOrigin = TransformOrigin(0f, 0f)
-                scaleX = s
-                scaleY = s
-                translationX = lerp(from.left, to.left, t) - flight.origin.x
-                translationY = lerp(from.top, to.top, t) - flight.origin.y
-            },
+                    val t = ytQueueFlightAt(sheetValue())
+                    val to = flight.miniText
+                    val from = flight.mainText
+                    if (to.height <= 0f || from.height <= 0f) {
+                        alpha = 0f
+                        return@graphicsLayer
+                    }
+                    val s = lerp(1f, YT_HEADER_TEXT_SCALE, t)
+                    transformOrigin = TransformOrigin(0f, 0f)
+                    scaleX = s
+                    scaleY = s
+                    translationX = lerp(from.left, to.left, t) - flight.origin.x
+                    translationY = lerp(from.top, to.top, t) - flight.origin.y
+                },
         ) {
-            ExplicitSongTitle(song = song, style = MaterialTheme.typography.titleMedium, color = PlayerInk)
-            Text(
-                text = song.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = playerInk(alpha = 0.6f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            YtCreditsWords(song)
         }
     }
+}
+
+/** The header's words are the player's, at this size. */
+internal const val YT_HEADER_TEXT_SCALE = 0.72f
+
+/** The player's title and artist type: the header has the same, smaller. */
+@Composable
+internal fun ytCreditsTitleStyle(): TextStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
+
+@Composable
+internal fun ytCreditsArtistStyle(): TextStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500)
+
+/** [this] at [k] times its size. */
+internal fun TextStyle.scaledBy(k: Float): TextStyle {
+    if (k == 1f) return this
+    fun TextUnit.times(): TextUnit = if (isSp) (value * k).sp else this
+    return copy(fontSize = fontSize.times(), lineHeight = lineHeight.times(), letterSpacing = letterSpacing.times())
+}
+
+/**
+ * The song's name and artist as the player sets them, at [scale] of their
+ * size: the header above the full queue, and the copy on its way there.
+ */
+@Composable
+internal fun YtCreditsWords(song: Song, modifier: Modifier = Modifier, scale: Float = 1f) {
+    Column(modifier) {
+        ExplicitSongTitle(song = song, style = ytCreditsTitleStyle().scaledBy(scale), color = PlayerInk)
+        Spacer(Modifier.height(2.dp * scale))
+        Text(
+            text = song.artist,
+            style = ytCreditsArtistStyle().scaledBy(scale),
+            color = PlayerInk.copy(alpha = YT_ARTIST_ALPHA),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * The picture the header and the travelling cover show: the one the player
+ * shows, so it is the same at both ends of the trip. Over a clip that is the
+ * small cover beside the name; else the player's cover.
+ */
+@Composable
+internal fun rememberQueueFlightArt(flight: YtQueueFlight, song: Song, art: PlayerArtwork): Any? {
+    val beside = rememberRemoteArtworkUrl(song)
+    return if (!flight.mainArtShown && flight.creditsArtShown && beside != null) beside else art.request
 }
 
 private val YT_MINI_ART = 44.dp

@@ -1725,7 +1725,7 @@ private const val YT_TOGGLE_OFF_ALPHA = 0.3f
 private const val YT_CHIPS_SHRINK = 0.25f
 
 /** How strong the artist's name under the title is. */
-private const val YT_ARTIST_ALPHA = 0.5f
+internal const val YT_ARTIST_ALPHA = 0.5f
 
 /** How far the queue's top band fades out, under the top of the sheet. */
 private val YT_BAND_FADE = 40.dp
@@ -3142,7 +3142,9 @@ private fun YtMiniHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
-            model = art.previewRequest,
+            // The same picture as the player's, so the cover that flew up
+            // here is not swapped for another copy when it lands.
+            model = if (flight != null) rememberQueueFlightArt(flight, song, art) else art.previewRequest,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -3163,16 +3165,9 @@ private fun YtMiniHeader(
                 .graphicsLayer { alpha = if (flying()) 0f else 1f },
             label = "ytMiniCredits",
         ) { shown ->
-            Column {
-                ExplicitSongTitle(song = shown, style = MaterialTheme.typography.titleMedium, color = PlayerInk)
-                Text(
-                    text = shown.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = playerInk(alpha = 0.6f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            // The player's own type, smaller: the words that flew up here
+            // land as they are, and do not change to another type.
+            YtCreditsWords(shown, scale = YT_HEADER_TEXT_SCALE)
         }
         Crossfade(targetState = rememberSlowLoading(isLoading), animationSpec = tween(200), label = "ytMiniLoading") { loading ->
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
