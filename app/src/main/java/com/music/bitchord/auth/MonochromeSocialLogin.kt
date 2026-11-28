@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -121,7 +122,11 @@ private fun MonochromeSocialLogin(provider: String, modifier: Modifier = Modifie
     var canGoBack by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var finished by remember { mutableStateOf(false) }
+    // The provider's page. The WebView is made only once it is known: an
+    // empty WebView painted the whole window black on the phone.
+    var startUrl by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val pageColor = MaterialTheme.colorScheme.background.toArgb()
 
     fun finish(token: String) {
         if (finished) return
@@ -172,6 +177,7 @@ private fun MonochromeSocialLogin(provider: String, modifier: Modifier = Modifie
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
         }
+        val url = startUrl ?: return@Column
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { context ->
@@ -182,6 +188,7 @@ private fun MonochromeSocialLogin(provider: String, modifier: Modifier = Modifie
                     )
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
+                    setBackgroundColor(pageColor)
                     // Google turns away a user agent that says it is a WebView.
                     settings.userAgentString = browserUserAgent(settings.userAgentString)
                     CookieManager.getInstance().setAcceptCookie(true)
@@ -208,20 +215,20 @@ private fun MonochromeSocialLogin(provider: String, modifier: Modifier = Modifie
                         }
                     }
                     webView = this
+                    loadUrl(url)
                 }
             },
             onRelease = { it.destroy() },
         )
     }
 
-    LaunchedEffect(provider, webView) {
-        val view = webView ?: return@LaunchedEffect
+    LaunchedEffect(provider) {
         runCatching { MonochromeApi.startSocial(provider) }
             .onSuccess { start ->
                 val cookies = CookieManager.getInstance()
                 start.cookies.forEach { cookies.setCookie(MonochromeApi.AUTH_BASE, it) }
                 cookies.flush()
-                view.loadUrl(start.url)
+                startUrl = start.url
             }
             .onFailure {
                 Log.w("MonochromeSocial", "social sign-in did not start: ${it.message}")

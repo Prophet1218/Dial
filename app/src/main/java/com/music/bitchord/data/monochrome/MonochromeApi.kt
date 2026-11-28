@@ -98,7 +98,7 @@ internal object MonochromeApi {
     }
 
     /** `GET /api/me`: the account's email, or null when the token is no longer good (401). */
-    suspend fun me(token: String): String? = withContext(Dispatchers.IO) {
+    suspend fun me(token: String): String? = withContext(Dispatchers.IO) { unreachable(auth = true) {
         val request = Request.Builder().url("$AUTH_BASE/api/me")
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
@@ -107,12 +107,14 @@ internal object MonochromeApi {
         client.newCall(request).execute().use { response ->
             if (response.code == 401) return@withContext null
             val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw ApiException(response.code, "Session check failed: HTTP ${response.code}")
+            if (!response.isSuccessful) {
+                throw ApiException(response.code, if (response.code >= 500) authDown(response.code) else "Session check failed: HTTP ${response.code}")
+            }
             val root = runCatching { MonochromeData.json.parseToJsonElement(text) as? JsonObject }.getOrNull()
             val user = root?.get("user") as? JsonObject ?: root
             (user?.get("email") as? JsonPrimitive)?.contentOrNull ?: ""
         }
-    }
+    } }
 
     /** `POST /api/auth/sign-out`. Best effort: the token is forgotten here either way. */
     suspend fun signOut(token: String) = withContext(Dispatchers.IO) {
@@ -127,14 +129,14 @@ internal object MonochromeApi {
     }
 
     private fun postAuth(path: String, body: String): Pair<Response, String> {
-        fun send(origin: String?): Pair<Response, String> {
+        fun send(origin: String?): Pair<Response, String> = unreachable(auth = true) {
             val request = Request.Builder().url("$AUTH_BASE$path")
                 .header("Accept", "application/json")
                 .header("User-Agent", USER_AGENT)
                 .apply { if (origin != null) header("Origin", origin) }
                 .post(body.toRequestBody(jsonType))
                 .build()
-            return client.newCall(request).execute().use { response -> response to response.body?.string().orEmpty() }
+            client.newCall(request).execute().use { response -> response to response.body?.string().orEmpty() }
         }
         val first = send(origin = null)
         // better-auth checks the origin of a sign-in; the web app's own is a trusted one.
@@ -144,7 +146,15 @@ internal object MonochromeApi {
         return first
     }
 
+    /** What to show for a server that is down or behind a failing proxy (Cloudflare's 52x). */
+    private fun authDown(code: Int?) =
+        "Monochrome sign-in server is not answering" + (code?.let { " (HTTP $it)" } ?: "") + ". Try again later."
+
+    private fun serverDown(code: Int?) =
+        "Monochrome sync server is not answering" + (code?.let { " (HTTP $it)" } ?: "") + ". Try again later."
+
     private fun errorMessage(root: JsonObject?, text: String, code: Int): String {
+        if (code >= 500) return authDown(code)
         val error = root?.get("error")
         val message = (error as? JsonObject)?.get("message") as? JsonPrimitive
             ?: error as? JsonPrimitive
@@ -154,10 +164,19 @@ internal object MonochromeApi {
             ?: "HTTP $code"
     }
 
+    /** A connection that fails outright (no route, refused, timed out) says which server did not answer. */
+    private inline fun <T> unreachable(auth: Boolean, block: () -> T): T = try {
+        block()
+    } catch (e: ApiException) {
+        throw e
+    } catch (e: IOException) {
+        throw ApiException(-1, if (auth) authDown(null) else serverDown(null))
+    }
+
     // ---- Data ----------------------------------------------------------------
 
     /** `GET /api/sync`, as text: the backup keeps it exactly as it came. */
-    suspend fun getSync(token: String): String = withContext(Dispatchers.IO) {
+    suspend fun getSync(token: String): String = withContext(Dispatchers.IO) { unreachable(auth = false) {
         val request = Request.Builder().url("$DATA_BASE/api/sync")
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
@@ -165,14 +184,16 @@ internal object MonochromeApi {
             .build()
         client.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw ApiException(response.code, "Monochrome sync answered HTTP ${response.code}")
+            if (!response.isSuccessful) {
+                throw ApiException(response.code, if (response.code >= 500) serverDown(response.code) else "Monochrome sync answered HTTP ${response.code}")
+            }
             if (text.isBlank()) throw ApiException(response.code, "Monochrome sync sent an empty answer")
             text
         }
-    }
+    } }
 
     /** `PATCH /api/sync` with [body] (see [MonochromeData.patchBody]). Answers the updated record. */
-    suspend fun patchSync(token: String, body: String): String = withContext(Dispatchers.IO) {
+    suspend fun patchSync(token: String, body: String): String = withContext(Dispatchers.IO) { unreachable(auth = false) {
         val request = Request.Builder().url("$DATA_BASE/api/sync")
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
@@ -181,10 +202,12 @@ internal object MonochromeApi {
             .build()
         client.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw ApiException(response.code, "Monochrome did not save the change: HTTP ${response.code}")
+            if (!response.isSuccessful) {
+                throw ApiException(response.code, if (response.code >= 500) serverDown(response.code) else "Monochrome did not save the change: HTTP ${response.code}")
+            }
             text
         }
-    }
+    } }
 
     /** `GET /search/tracks?q=…`. */
     suspend fun searchTracks(query: String, limit: Int = 10): List<MonochromeData.SearchRow> = withContext(Dispatchers.IO) {
