@@ -3957,12 +3957,15 @@ fun NowPlayingScreen(
         // Each touch on the player starts the wait again: scrolling the row
         // of chips, holding a button. Only a player left alone stands down.
         var ytTouched by remember { mutableIntStateOf(0) }
+        // The queue at its half rest stands down with the controls, left alone
+        // as on a tap: it stood over the clip with nothing else of the player.
+        var ytQueueHalf by remember { mutableStateOf(false) }
         LaunchedEffect(
             ytClipUp, ytControlsOpen, spotifyCanvasAutoHide, isPlaying,
-            scrub.scrubbing, lyricsOpen, queueOpen, mixing, ytTouched,
+            scrub.scrubbing, lyricsOpen, queueOpen, mixing, ytTouched, ytQueueHalf,
         ) {
             if (!ytClipUp || !ytControlsOpen || !spotifyCanvasAutoHide || !isPlaying ||
-                scrub.scrubbing || lyricsOpen || queueOpen || mixing
+                scrub.scrubbing || lyricsOpen || (queueOpen && !ytQueueHalf) || mixing
             ) return@LaunchedEffect
             delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
             ytControlsOpen = false
@@ -4119,6 +4122,8 @@ fun NowPlayingScreen(
                     } else {
                         null
                     },
+                    controlsAway = ytClipUp && !ytControlsOpen,
+                    onQueueHalfChange = { ytQueueHalf = it },
                     backdropSource = Modifier.hazeSource(playerHaze)
                         .let { source -> LocalPlayerGlass.current?.source(source) ?: source },
                     haze = playerHaze,

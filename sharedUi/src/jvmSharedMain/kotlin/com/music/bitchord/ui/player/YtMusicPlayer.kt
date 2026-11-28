@@ -340,6 +340,14 @@ internal fun YtMusicPlayer(
     accent: Color,
     /** A tap on the clip: the controls stand down, or come back. Null with no clip. */
     onClipTap: (() -> Unit)?,
+    /**
+     * The controls have stood down over the clip (a tap, or left alone). The
+     * queue at its half rest goes down with them: it stood over the clip
+     * with nothing else left of the player.
+     */
+    controlsAway: Boolean = false,
+    /** Whether the queue is at its half rest, or on its way there, rather than all the way up. */
+    onQueueHalfChange: (Boolean) -> Unit = {},
     /** What the frosted surfaces of this layout sample. */
     haze: HazeState,
     disliked: Boolean,
@@ -469,6 +477,10 @@ internal fun YtMusicPlayer(
         // The sheet and the player's own two flags say the same thing two ways:
         // the lyrics and the queue are "open" for the back gesture and for the
         // screen the player comes back to. Each follows the other.
+        LaunchedEffect(sheet.target) { onQueueHalfChange(sheet.target == YT_SHEET_HALF) }
+        LaunchedEffect(controlsAway) {
+            if (controlsAway && sheet.target == YT_SHEET_HALF) sheet.animateTo(YT_SHEET_PEEK)
+        }
         LaunchedEffect(sheet.target) {
             if (sheet.target == YT_SHEET_PEEK) {
                 if (lyricsOpen) onCloseLyrics()
