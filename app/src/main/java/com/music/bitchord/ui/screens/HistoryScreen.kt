@@ -85,13 +85,6 @@ fun HistoryScreen(
                         searchPlayingStyle = true,
                         activeTint = PlayingAccent,
                     )
-                    if (index < songs.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-                    }
                 }
             }
         }

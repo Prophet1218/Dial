@@ -4044,14 +4044,13 @@ internal fun SettingsGroup(
     }
 }
 
+/**
+ * Between two rows of a group: nothing, as in the lists of songs. The rows
+ * were split by a hairline; every settings screen calls this, so they all
+ * lose it together.
+ */
 @Composable
-internal fun RowDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = TEXT_INSET),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
-    )
-}
+internal fun RowDivider() = Unit
 
 /**
  * The standard row: glyph, title, optional subtitle, and on the right either

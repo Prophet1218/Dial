@@ -295,13 +295,6 @@ private fun LibraryLinkList(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            if (index < links.lastIndex) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                )
-            }
         }
     }
 }

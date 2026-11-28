@@ -1618,20 +1618,6 @@ fun DetailScreen(
                             searchPlayingStyle = true,
                         )
                         }
-                        if (position < matches.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(
-                                    start = when {
-                                        // Under an episode's bar, from edge to edge as the bar is.
-                                        episode != null -> 0.dp
-                                        numbered -> NUMBERED_ROW_DIVIDER_INSET
-                                        else -> ROW_DIVIDER_INSET
-                                    },
-                                ),
-                                thickness = 0.5.dp,
-                                color = palette.divider,
-                            )
-                        }
                         }
                     }
                     // Placeholders with no song to land on them go out in turn.
@@ -1674,13 +1660,6 @@ fun DetailScreen(
                         isCurrent = song.isSameTrackAs(currentSong),
                         isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
                     )
-                    if (index < suggested.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                            thickness = 0.5.dp,
-                            color = palette.divider,
-                        )
-                    }
                     }
                 }
             }

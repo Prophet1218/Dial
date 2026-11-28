@@ -503,7 +503,6 @@ fun SearchScreen(
                                         onLongPress = onBrowseLongPress?.let { { it(row.item) } },
                                     )
                                 }
-                                if (index < section.rows.lastIndex) RowDivider()
                             }
                         }
                     }
@@ -716,7 +715,6 @@ private fun LazyListScope.librarySearchResults(
                                 activeTint = PlayingAccent,
                                 showSourceQuality = addons,
                             )
-                            if (index < rows.lastIndex) RowDivider()
                         }
                     }
                 } else {
@@ -731,7 +729,6 @@ private fun LazyListScope.librarySearchResults(
                     itemsIndexed(rows, key = { index, _ -> keys[index] }) { index, item ->
                         SearchItem(motion) {
                             BrowseRow(item = item, onClick = { onBrowseClick(item) })
-                            if (index < rows.lastIndex) RowDivider()
                         }
                     }
                 }
@@ -740,15 +737,7 @@ private fun LazyListScope.librarySearchResults(
     }
 }
 
-/** The line between two rows of a section. */
-@Composable
-private fun RowDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
-    )
-}
+
 
 /** "Artist", "Album" or "Playlist": what a row is when it has no line of its own. */
 private fun browseTypeName(type: BrowseType): String =

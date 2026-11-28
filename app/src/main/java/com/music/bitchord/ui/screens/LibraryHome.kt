@@ -493,13 +493,6 @@ private fun LibraryMenuRows(rows: List<MenuRow>, accent: Color) {
                     modifier = Modifier.size(20.dp),
                 )
             }
-            if (index < rows.lastIndex) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = PAGE_GUTTER + MENU_ICON_SIZE + MENU_ICON_GAP),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                )
-            }
         }
     }
 }

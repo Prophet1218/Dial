@@ -147,13 +147,6 @@ fun LibraryDuplicatesScreen(
                             showDuration = false,
                             rowBackground = Color.Transparent,
                         )
-                        if (index < visible.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                                thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                            )
-                        }
                     }
                     if (choices != DuplicateChoices()) {
                         item(key = "reset") {

@@ -768,11 +768,6 @@ private fun CollectionListTab(
                 onLongPress = onLongPress?.let { { it(entry) } },
                 launchKey = launchKey(entry),
             )
-            HorizontalDivider(
-                modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            )
         }
     }
 }
@@ -892,13 +887,6 @@ private fun SongsTab(
                         showDuration = false,
                         onSwipeToQueue = { onSongSwipe(song, it) },
                     )
-                    if (index < songs.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-                    }
                 }
             }
             // Jump to a letter; only shown while the list is in alphabetical order.
@@ -1060,11 +1048,6 @@ private fun ArtistsTab(
                         onClick = { onArtistClick(artist, artistSongs) },
                         onLongPress = onArtistLongPress?.let { { it(artist, artistSongs) } },
                         launchKey = launchKey(artist),
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -1418,11 +1401,6 @@ private fun AlbumsTab(
                         onClick = { onAlbumClick(entry) },
                         onLongPress = onAlbumLongPress?.let { { it(entry) } },
                         launchKey = launchKey(entry),
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -1885,13 +1863,6 @@ private fun DrillDownSongList(
                     onMore = onSongMore?.let { more -> { more(song) } },
                     onSwipeToQueue = { onSongSwipe(song, it) },
                 )
-                if (index < songs.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = NUMBERED_ROW_DIVIDER_INSET),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    )
-                }
             }
         }
     }
