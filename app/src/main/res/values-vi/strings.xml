@@ -1504,7 +1504,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">Đã đăng nhập</string>
-    <string name="monochrome_disclaimer">Monochrome là dịch vụ của bên thứ ba. Dịch vụ này không liên kết chính thức với Dial.</string>
     <string name="monochrome_sign_in_title">Đăng nhập Monochrome</string>
     <string name="monochrome_sign_in_body">Dùng email và mật khẩu của tài khoản Monochrome.</string>
     <string name="monochrome_email">Email</string>

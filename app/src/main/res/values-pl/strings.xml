@@ -1630,7 +1630,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">Zalogowano</string>
-    <string name="monochrome_disclaimer">Monochrome to usługa firmy zewnętrznej. Nie jest oficjalnie powiązana z Dial.</string>
     <string name="monochrome_sign_in_title">Zaloguj się do Monochrome</string>
     <string name="monochrome_sign_in_body">Użyj e-maila i hasła swojego konta Monochrome.</string>
     <string name="monochrome_email">E-mail</string>

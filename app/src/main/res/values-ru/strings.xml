@@ -1622,7 +1622,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">Вход выполнен</string>
-    <string name="monochrome_disclaimer">Monochrome — сторонний сервис. Он официально не связан с Dial.</string>
     <string name="monochrome_sign_in_title">Вход в Monochrome</string>
     <string name="monochrome_sign_in_body">Используйте почту и пароль своего аккаунта Monochrome.</string>
     <string name="monochrome_email">Почта</string>

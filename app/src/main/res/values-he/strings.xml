@@ -1595,7 +1595,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">מחובר</string>
-    <string name="monochrome_disclaimer">Monochrome הוא שירות צד שלישי. הוא אינו קשור באופן רשמי ל-Dial.</string>
     <string name="monochrome_sign_in_title">התחברות ל-Monochrome</string>
     <string name="monochrome_sign_in_body">השתמשו באימייל ובסיסמה של חשבון Monochrome שלכם.</string>
     <string name="monochrome_email">אימייל</string>

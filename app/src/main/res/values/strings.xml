@@ -1435,7 +1435,6 @@
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome" translatable="false">Monochrome</string>
     <string name="monochrome_signed_in">Signed in</string>
-    <string name="monochrome_disclaimer">Monochrome is a third-party service. It is not officially associated with Dial.</string>
     <string name="monochrome_sign_in_title">Sign in to Monochrome</string>
     <string name="monochrome_sign_in_body">Use the email and password of your Monochrome account.</string>
     <string name="monochrome_email">Email</string>

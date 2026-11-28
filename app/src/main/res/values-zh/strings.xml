@@ -1567,7 +1567,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">已登录</string>
-    <string name="monochrome_disclaimer">Monochrome 是第三方服务，与 Dial 没有官方关联。</string>
     <string name="monochrome_sign_in_title">登录 Monochrome</string>
     <string name="monochrome_sign_in_body">使用你的 Monochrome 账号邮箱和密码。</string>
     <string name="monochrome_email">邮箱</string>

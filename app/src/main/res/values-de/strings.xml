@@ -1590,7 +1590,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">Angemeldet</string>
-    <string name="monochrome_disclaimer">Monochrome ist ein Drittanbieterdienst. Er ist nicht offiziell mit Dial verbunden.</string>
     <string name="monochrome_sign_in_title">Bei Monochrome anmelden</string>
     <string name="monochrome_sign_in_body">Verwende die E-Mail und das Passwort deines Monochrome-Kontos.</string>
     <string name="monochrome_email">E-Mail</string>

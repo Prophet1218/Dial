@@ -1590,7 +1590,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">साइन इन है</string>
-    <string name="monochrome_disclaimer">Monochrome एक तृतीय-पक्ष सेवा है। यह आधिकारिक रूप से Dial से जुड़ी नहीं है।</string>
     <string name="monochrome_sign_in_title">Monochrome में साइन इन करें</string>
     <string name="monochrome_sign_in_body">अपने Monochrome खाते का ईमेल और पासवर्ड इस्तेमाल करें।</string>
     <string name="monochrome_email">ईमेल</string>

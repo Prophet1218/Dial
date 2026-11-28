@@ -1567,7 +1567,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">Sudah masuk</string>
-    <string name="monochrome_disclaimer">Monochrome adalah layanan pihak ketiga. Layanan ini tidak terkait resmi dengan Dial.</string>
     <string name="monochrome_sign_in_title">Masuk ke Monochrome</string>
     <string name="monochrome_sign_in_body">Gunakan email dan kata sandi akun Monochrome Anda.</string>
     <string name="monochrome_email">Email</string>

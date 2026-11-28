@@ -1573,7 +1573,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">ลงชื่อเข้าใช้แล้ว</string>
-    <string name="monochrome_disclaimer">Monochrome เป็นบริการของบุคคลที่สาม ไม่มีความเกี่ยวข้องอย่างเป็นทางการกับ Dial</string>
     <string name="monochrome_sign_in_title">ลงชื่อเข้าใช้ Monochrome</string>
     <string name="monochrome_sign_in_body">ใช้อีเมลและรหัสผ่านของบัญชี Monochrome ของคุณ</string>
     <string name="monochrome_email">อีเมล</string>

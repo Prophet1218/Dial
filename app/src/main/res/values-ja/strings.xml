@@ -1568,7 +1568,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">ログイン済み</string>
-    <string name="monochrome_disclaimer">Monochrome はサードパーティのサービスです。Dial と公式な関係はありません。</string>
     <string name="monochrome_sign_in_title">Monochrome にログイン</string>
     <string name="monochrome_sign_in_body">Monochrome アカウントのメールとパスワードを使います。</string>
     <string name="monochrome_email">メール</string>

@@ -1355,7 +1355,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">로그인됨</string>
-    <string name="monochrome_disclaimer">Monochrome은 서드파티 서비스입니다. Dial과 공식적으로 관련이 없습니다.</string>
     <string name="monochrome_sign_in_title">Monochrome에 로그인</string>
     <string name="monochrome_sign_in_body">Monochrome 계정의 이메일과 비밀번호를 사용하세요.</string>
     <string name="monochrome_email">이메일</string>

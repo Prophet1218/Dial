@@ -106,7 +106,6 @@ fun AccountAndScrobblingScreen(
         // out, with the explanation of profiles underneath.
         SettingsGroup(
             header = stringResource(R.string.youtube_music),
-            footer = if (signedIn) stringResource(R.string.account_profiles_help) else null,
             topSpacing = 0.dp,
         ) {
             AccountCard(
@@ -155,7 +154,6 @@ fun AccountAndScrobblingScreen(
 
         SettingsGroup(
             header = stringResource(R.string.spotify),
-            footer = stringResource(R.string.spotify_connect_subtitle),
         ) {
             SettingsRow(
                 iconPainter = painterResource(Res.drawable.spotify_logo),
@@ -224,7 +222,6 @@ fun AccountAndScrobblingScreen(
 
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
-            footer = stringResource(R.string.rich_presence_footer),
         ) {
             SettingsRow(
                 icon = ImageVector.vectorResource(R.drawable.ic_discord),
@@ -242,7 +239,6 @@ fun AccountAndScrobblingScreen(
         if (AppSettings.scrobblingAvailable) {
             SettingsGroup(
                 header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_footer),
             ) {
                 SettingsRow(
                     icon = Icons.Rounded.Cloud,
@@ -399,7 +395,6 @@ fun AccountAndScrobblingScreen(
             // The rows are dimmed and inert via `enabled = false`.
             SettingsGroup(
                 header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_paused_footer),
             ) {
                 SettingsRow(
                     icon = Icons.Rounded.Cloud,

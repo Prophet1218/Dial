@@ -1547,7 +1547,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">Oturum açıldı</string>
-    <string name="monochrome_disclaimer">Monochrome üçüncü taraf bir hizmettir. Dial ile resmi bir bağlantısı yoktur.</string>
     <string name="monochrome_sign_in_title">Monochrome\'da oturum aç</string>
     <string name="monochrome_sign_in_body">Monochrome hesabınızın e-postasını ve şifresini kullanın.</string>
     <string name="monochrome_email">E-posta</string>

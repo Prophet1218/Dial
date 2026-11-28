@@ -1529,7 +1529,6 @@
 
     <!-- Monochrome sign-in and like sync -->
     <string name="monochrome_signed_in">Accesso eseguito</string>
-    <string name="monochrome_disclaimer">Monochrome è un servizio di terze parti. Non è associato ufficialmente a Dial.</string>
     <string name="monochrome_sign_in_title">Accedi a Monochrome</string>
     <string name="monochrome_sign_in_body">Usa l\'email e la password del tuo account Monochrome.</string>
     <string name="monochrome_email">Email</string>

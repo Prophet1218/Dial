@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Sync
@@ -40,12 +39,12 @@ import com.music.bitchord.ui.components.GlassAlert
 import com.music.bitchord.ui.components.IosSwitch
 import com.music.bitchord.ui.components.PillTextField
 import com.music.bitchord.ui.components.maskedUsername
+import com.music.bitchord.ui.icons.BitChordIcons
 import kotlinx.coroutines.launch
 
 /**
  * The Monochrome card in Accounts and Integrations: sign-in, the one-time
  * library copy, the like sync switch, and the state of the last sync.
- * Under it, in red, that Monochrome is not part of Dial.
  */
 @Composable
 internal fun MonochromeSection(hideUserInfo: Boolean) {
@@ -126,14 +125,14 @@ internal fun MonochromeSection(hideUserInfo: Boolean) {
     SettingsGroup(header = stringResource(R.string.monochrome)) {
         if (email == null) {
             SettingsRow(
-                icon = Icons.Rounded.CloudSync,
+                icon = BitChordIcons.Monochrome,
                 title = stringResource(R.string.monochrome),
                 subtitle = stringResource(R.string.tap_to_sign_in),
                 onClick = { showSignIn = true },
             )
         } else {
             SettingsRow(
-                icon = Icons.Rounded.CloudSync,
+                icon = BitChordIcons.Monochrome,
                 title = stringResource(R.string.monochrome),
                 subtitle = email?.takeIf { it.isNotBlank() }
                     ?.let { stringResource(R.string.signed_in_as, it.maskedUsername(hideUserInfo)) }
@@ -184,12 +183,6 @@ internal fun MonochromeSection(hideUserInfo: Boolean) {
             )
         }
     }
-    Text(
-        text = stringResource(R.string.monochrome_disclaimer),
-        style = MaterialTheme.typography.bodyMedium,
-        color = destructiveRed(),
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
-    )
 }
 
 private const val MAX_UNMATCHED_SHOWN = 60
