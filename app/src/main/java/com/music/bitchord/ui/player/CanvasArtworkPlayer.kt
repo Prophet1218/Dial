@@ -377,6 +377,26 @@ internal fun AndroidCanvasArtworkPlayer(
         player.playWhenReady = foreground && !pausedForTransition
     }
 
+    // A clip mounted again after a turn of the phone sometimes never drew a
+    // frame onto its new view: its remembered frame stood in, gave up, and the
+    // still cover stayed for the rest of the song. When no frame has come a
+    // while after the clip was asked to play, it is prepared again from where
+    // it is, onto the same view, up to [STALL_RETRIES] times.
+    var stallRetries by remember(canvas) { mutableIntStateOf(0) }
+    LaunchedEffect(url, rendered, foreground, pausedForTransition, textureView, stallRetries) {
+        if (rendered || !foreground || pausedForTransition || textureView == null) return@LaunchedEffect
+        if (stallRetries >= STALL_RETRIES) return@LaunchedEffect
+        delay(STALL_MS)
+        if (rendered) return@LaunchedEffect
+        Log.w(TAG, "no frame ${STALL_MS}ms after play (try ${stallRetries + 1}), preparing again")
+        val at = player.currentPosition.coerceAtLeast(0L)
+        val item = player.currentMediaItem
+        player.stop()
+        if (item != null) player.setMediaItem(item, at)
+        player.prepare()
+        stallRetries++
+    }
+
     // Repaint onto a surface that has just been handed back. A TextureView's
     // SurfaceTexture does not survive every background/layout transition, and
     // ExoPlayer's old "first frame rendered" callback says nothing about the
@@ -481,8 +501,14 @@ internal fun AndroidCanvasArtworkPlayer(
         }
     }
 
+    // A frame taken at another shape (the whole of a sideways screen, kept
+    // while the phone was turned) stood in blown up after turning back.
+    LaunchedEffect(placeholder, bounds) {
+        val frame = placeholder ?: return@LaunchedEffect
+        if (!frameFits(frame, bounds)) placeholder = null
+    }
     Box(modifier.onSizeChanged { bounds = it }) {
-    placeholder?.let { frame ->
+    placeholder?.takeIf { frameFits(it, bounds) }?.let { frame ->
         Image(
             bitmap = frame,
             contentDescription = null,
@@ -778,6 +804,26 @@ private fun TextureView.captureWhole(maxPx: Int): Bitmap? {
 
 private const val PLACEHOLDER_PX = 1080
 private const val PLACEHOLDER_WAIT_MS = 1_500L
+
+/** How long a clip asked to play may go without a frame before it is started again. */
+private const val STALL_MS = 2_500L
+private const val STALL_RETRIES = 2
+
+/**
+ * Whether a remembered [frame] is of about the shape of [bounds], so it can
+ * stand in there cropped without being blown up. Unknown bounds pass.
+ */
+internal fun frameFits(frame: ImageBitmap, bounds: IntSize): Boolean =
+    frameAspectFits(frame.width, frame.height, bounds.width, bounds.height)
+
+internal fun frameAspectFits(frameW: Int, frameH: Int, boundsW: Int, boundsH: Int): Boolean {
+    if (frameW <= 0 || frameH <= 0 || boundsW <= 0 || boundsH <= 0) return true
+    val ratio = (frameW.toFloat() / frameH) / (boundsW.toFloat() / boundsH)
+    return ratio in (1f / FRAME_FIT_SLACK)..FRAME_FIT_SLACK
+}
+
+/** A frame up to this much wider or taller than the view still stands in. */
+private const val FRAME_FIT_SLACK = 1.35f
 private const val PLACEHOLDER_FADE_MS = 700L
 
 /**
@@ -1169,7 +1215,9 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     // be drawn into the clip that is fading out. The view keeps the last
     // frame it was given, and that frame is what fades.
     val leaving = spec.leaving
-    DisposableEffect(textureView, foreground, leaving) {
+    // Bumped to claim the engine's picture again when no frame comes: see below.
+    var claims by remember { mutableIntStateOf(0) }
+    DisposableEffect(textureView, foreground, leaving, claims) {
         val target = textureView
         val release = if (target != null && foreground && !leaving) {
             MusicVideoEngine.claim(target, MUSIC_VIDEO_CANVAS_PRIORITY)
@@ -1201,6 +1249,16 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     val reportCover by rememberUpdatedState(spec.onCoverChanged)
     val reportAspect by rememberUpdatedState(spec.onAspectRatioChanged)
     LaunchedEffect(clipAspect) { reportAspect(clipAspect) }
+    // Back from a turn of the phone, the picture sometimes never came to the
+    // new view: the last frame stood in, gave up, and the cover stayed. Claim
+    // it again when it has not come a while after the view asked for it.
+    LaunchedEffect(textureView, foreground, leaving, rendered, shownId, claims) {
+        if (rendered || textureView == null || !foreground || leaving || shownId != videoId) return@LaunchedEffect
+        if (claims >= STALL_RETRIES) return@LaunchedEffect
+        delay(STALL_MS)
+        Log.w(TAG, "music video canvas: no frame ${STALL_MS}ms after claim (try ${claims + 1}), claiming again")
+        claims++
+    }
 
     // The first frame gets the Canvas's own entrance: a beat, then the sweep
     // in from the top-left corner. Only ever once per video: coming back to it
@@ -1289,8 +1347,13 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
         }
     }
 
-    Box(modifier) {
-    placeholder?.let { frame ->
+    var bounds by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(placeholder, bounds) {
+        val frame = placeholder ?: return@LaunchedEffect
+        if (!frameFits(frame, bounds)) placeholder = null
+    }
+    Box(modifier.onSizeChanged { bounds = it }) {
+    placeholder?.takeIf { frameFits(it, bounds) }?.let { frame ->
         Image(
             bitmap = frame,
             contentDescription = null,
