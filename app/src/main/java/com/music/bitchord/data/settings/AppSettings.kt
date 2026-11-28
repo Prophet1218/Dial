@@ -683,14 +683,6 @@ object AppSettings {
     /** The video quality on mobile data, which is a metered connection. */
     val videoQualityMobile = MutableStateFlow(VideoQuality.MOBILE_DEFAULT)
 
-    /**
-     * How far the music video picture is held back while the sound goes to a
-     * Bluetooth output, from Settings, Performance. Bluetooth sound comes out
-     * late, and on many headsets the phone does not know by how much, so the
-     * audio position runs ahead of what is heard. Zero is off.
-     */
-    val bluetoothVideoDelayMs = MutableStateFlow(DEFAULT_BLUETOOTH_VIDEO_DELAY_MS)
-
     /** The video quality for the connection the phone has now. */
     val videoQualityNow: VideoQuality
         get() = VideoQuality.forConnection(videoQualityWifi.value, videoQualityMobile.value, meteredConnection.value)
@@ -1293,10 +1285,6 @@ object AppSettings {
                 allowed = VideoQuality.MOBILE_CHOICES,
             )
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
-        // No longer a setting (removed from Settings, Performance): a value saved
-        // by an older build is not read, so everybody gets the default.
-        bluetoothVideoDelayMs.value = DEFAULT_BLUETOOTH_VIDEO_DELAY_MS
-            .coerceIn(0, MAX_BLUETOOTH_VIDEO_DELAY_MS)
         prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, false)
         animatedArt.value = com.music.bitchord.data.canvas.AnimatedArtPrefs(
             // Before the order existed, the Spotify screen's switch was the
@@ -2045,13 +2033,6 @@ object AppSettings {
         prefs.edit().putString(KEY_VIDEO_QUALITY_MOBILE, value.name).apply()
     }
 
-    fun setBluetoothVideoDelayMs(value: Int) {
-        val normalized = value.coerceIn(0, MAX_BLUETOOTH_VIDEO_DELAY_MS)
-        if (bluetoothVideoDelayMs.value == normalized) return
-        bluetoothVideoDelayMs.value = normalized
-        prefs.edit().putInt(KEY_BLUETOOTH_VIDEO_DELAY_MS, normalized).apply()
-    }
-
     fun setSpotifyCanvasAutoHide(value: Boolean) {
         spotifyCanvasAutoHide.value = value
         prefs.edit().putBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, value).apply()
@@ -2700,8 +2681,6 @@ object AppSettings {
 
     const val MIN_LYRICS_OFFSET_MS = -5_000
     const val MAX_LYRICS_OFFSET_MS = 5_000
-    const val DEFAULT_BLUETOOTH_VIDEO_DELAY_MS = 150
-    const val MAX_BLUETOOTH_VIDEO_DELAY_MS = 500
 
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 3
     const val MIN_UPGRADE_LENGTH_SLACK_SECONDS = 0
@@ -2788,7 +2767,6 @@ object AppSettings {
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"
     private const val KEY_VIDEO_QUALITY_WIFI = "video_quality_wifi"
     private const val KEY_VIDEO_QUALITY_MOBILE = "video_quality_mobile"
-    private const val KEY_BLUETOOTH_VIDEO_DELAY_MS = "bluetooth_video_delay_ms"
     private const val KEY_SPOTIFY_CANVAS_AUTO_HIDE = "spotify_canvas_auto_hide"
     private const val KEY_PRIORITIZE_SPOTIFY_CANVAS = "prioritize_spotify_canvas"
     private const val KEY_ANIMATED_ART_ORDER = "animated_art_order"
