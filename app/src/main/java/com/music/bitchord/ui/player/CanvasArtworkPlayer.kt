@@ -25,6 +25,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -205,7 +206,11 @@ internal fun AndroidCanvasArtworkPlayer(
     // own, so coming back to a clip already loaded never flashes the still
     // sleeve first. Given up after a moment if no frame arrives.
     // Played before this session: it fades in, rather than sweeping in as new.
-    val playedBefore = remember(canvas) { CanvasFrameMemory.get(canvas.url) != null }
+    // Either rendition counts: upright plays Apple's tall cut and sideways
+    // its square one, and turning the phone is not a first showing.
+    val playedBefore = remember(canvas) {
+        listOfNotNull(canvas.url, canvas.fallbackUrl, canvas.portraitUrl).any { CanvasFrameMemory.get(it) != null }
+    }
     var placeholder by remember(canvas) {
         mutableStateOf(CanvasFrameMemory.get(canvas.url)?.takeUnless { freshStart })
     }
@@ -220,7 +225,7 @@ internal fun AndroidCanvasArtworkPlayer(
             revealed = false
             return@LaunchedEffect
         }
-        if (revealedOnce || placeholder != null || (freshStart && playedBefore)) {
+        if (revealedOnce || placeholder != null || playedBefore) {
             // Back from a lost surface, or over its own remembered frame:
             // nothing new is arriving, so no ceremony about it. A clip played
             // before, started afresh, fades in over the cover (see [alpha]).
@@ -418,7 +423,11 @@ internal fun AndroidCanvasArtworkPlayer(
 
     val reportRendered by rememberUpdatedState(onRenderedChanged)
     // To the caller the clip is up while its remembered frame stands in for it.
-    val shown = revealed || placeholder != null
+    // Only a remembered frame of the view's own shape stands in (see
+    // [frameFits]); one of another shape is kept, not drawn, as the view's
+    // first measure while the phone turns can be the old shape's.
+    val placeholderUp by remember { derivedStateOf { placeholder?.let { frameFits(it, bounds) } == true } }
+    val shown = revealed || placeholderUp
     LaunchedEffect(shown) { reportRendered(shown) }
     LaunchedEffect(revealed) {
         if (!revealed) return@LaunchedEffect
@@ -488,7 +497,7 @@ internal fun AndroidCanvasArtworkPlayer(
         snapshotFlow {
             // Scaled by the sweep too: a still taken out from under a clip
             // that has only covered a corner of it leaves the rest a hole.
-            maxOf(alpha * wipe.value, if (placeholder != null) 1f else 0f) * currentPresentationAlpha()
+            maxOf(alpha * wipe.value, if (placeholderUp) 1f else 0f) * currentPresentationAlpha()
         }.collect { reportCover(it) }
     }
     DisposableEffect(Unit) {
@@ -502,13 +511,12 @@ internal fun AndroidCanvasArtworkPlayer(
     }
 
     // A frame taken at another shape (the whole of a sideways screen, kept
-    // while the phone was turned) stood in blown up after turning back.
-    LaunchedEffect(placeholder, bounds) {
-        val frame = placeholder ?: return@LaunchedEffect
-        if (!frameFits(frame, bounds)) placeholder = null
-    }
+    // while the phone was turned) stood in blown up after turning back: it
+    // is drawn only while it fits. Dropped for good on a misfit, it was gone
+    // when the view's first measure was the old shape's, and the clip came
+    // in again over the still cover on every turn of the phone.
     Box(modifier.onSizeChanged { bounds = it }) {
-    placeholder?.takeIf { frameFits(it, bounds) }?.let { frame ->
+    placeholder?.takeIf { placeholderUp }?.let { frame ->
         Image(
             bitmap = frame,
             contentDescription = null,
