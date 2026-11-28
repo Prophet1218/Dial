@@ -63,9 +63,10 @@ class OutputLatencyTest {
         // Bluetooth before the first reading, or with no readable output delay.
         assertEquals(fallback, OutputLatency.videoDelayMs(bluetooth = true, reading = null))
         assertEquals(fallback, OutputLatency.videoDelayMs(bluetooth = true, reading = r(30, null)))
-        // Bluetooth, measured: what the clock leaves out, zero included.
+        // Bluetooth, measured: what the clock leaves out.
         assertEquals(190L, OutputLatency.videoDelayMs(bluetooth = true, reading = r(30, 220)))
-        assertEquals(0L, OutputLatency.videoDelayMs(bluetooth = true, reading = r(210, 220)))
-        assertEquals(0L, OutputLatency.videoDelayMs(bluetooth = true, reading = r(null, 220)))
+        // Never less than the fallback on Bluetooth: a reading of none is not believed.
+        assertEquals(fallback, OutputLatency.videoDelayMs(bluetooth = true, reading = r(210, 220)))
+        assertEquals(fallback, OutputLatency.videoDelayMs(bluetooth = true, reading = r(null, 220)))
     }
 }

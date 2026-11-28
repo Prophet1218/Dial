@@ -3314,7 +3314,10 @@ fun NowPlayingScreen(
     // it sits on screen, the fade, and the artwork drawn over that fade.
     val dockHost: Modifier = dockHostModifier(dock, dockFrame, dockT, docking, dockFade, sleeveLayer)
 
-    if (landscape && videoMode && !ytMusicLayout) {
+    // A podcast episode's video sideways is the whole screen in either layout:
+    // the YT Music layout keeps a music video where the cover is, but there an
+    // episode's picture was the size of the cover, on a screen made to watch it.
+    if (landscape && videoMode && (!ytMusicLayout || episodeVideo)) {
         val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
         val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
         Box(modifier = modifier.fillMaxSize().then(dockHost)) {
@@ -3931,7 +3934,8 @@ fun NowPlayingScreen(
         val ytClipUp = ytBackdropClip != null && canvasRendered
         val ytClipAwaited = rememberCanvasAwaited(song.videoId, ytClipUp) && !videoMode
         SideEffect {
-            dockFrame.creditsFly = (ytClipUp || ytClipAwaited) && coverBesideTitle && !lyricsOpen && !queueOpen
+            dockFrame.creditsFly = (ytClipUp || ytClipAwaited) && coverBesideTitle && !song.isEpisode &&
+                !lyricsOpen && !queueOpen
         }
         // Kept stood down into the next song when its clip is up at once
         // (loaded ahead): they came back up at every change of song. Opened
@@ -6064,7 +6068,7 @@ fun NowPlayingScreen(
                         !lyricsOpen && !queueOpen
                     // It is then what flies to the mini player's cover and
                     // back, the sleeve being under the Canvas.
-                    SideEffect { dockFrame.creditsFly = creditsCoverUp && coverBesideTitle }
+                    SideEffect { dockFrame.creditsFly = creditsCoverUp && coverBesideTitle && !song.isEpisode }
                     CanvasCreditsCover(
                         song = song,
                         visible = creditsCoverUp,

@@ -140,6 +140,7 @@ import com.music.bitchord.data.model.artworkAt
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.model.isEpisode
 import com.music.bitchord.sharedui.resources.*
 import com.music.bitchord.ui.components.ExplicitSongTitle
 import com.music.bitchord.ui.components.PlayPauseGlyph
@@ -2028,7 +2029,9 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
     val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
     val dock = LocalPlayerDock.current
     androidx.compose.animation.AnimatedVisibility(
-        visible = visible && coverWanted,
+        // Not for a podcast episode: its picture is the episode, and its cover
+        // beside the name is only the show's logo over again.
+        visible = visible && coverWanted && !song.isEpisode,
         enter = fadeIn(tween(YT_CREDITS_COVER_MS, delayMillis = 60)) +
             expandHorizontally(
                 tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),

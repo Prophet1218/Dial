@@ -202,15 +202,17 @@ object OutputLatency {
      *  - Bluetooth, not measured yet (first seconds on a new output), or the
      *    output delay cannot be read while there are timestamps:
      *    [FALLBACK_BLUETOOTH_DELAY_MS], a delay near most headsets.
-     *  - Bluetooth, measured: [Reading.extraMs]. That is zero when the
-     *    timestamps already hold the headset delay, or when there are no
-     *    timestamps and Media3 takes the output delay off itself.
+     *  - Bluetooth, measured: [Reading.extraMs], but never less than
+     *    [FALLBACK_BLUETOOTH_DELAY_MS]. Phones that say their timestamps
+     *    hold the headset delay read zero here, and on them (a OnePlus 15 on
+     *    LDAC, for one) the picture and the lyrics still came before the
+     *    sound: what the phone reports leaves part of the headset out.
      */
     fun videoDelayMs(bluetooth: Boolean, reading: Reading?): Long = when {
         !bluetooth -> 0L
         reading == null -> FALLBACK_BLUETOOTH_DELAY_MS
         reading.timestampMs != null && reading.outputMs == null -> FALLBACK_BLUETOOTH_DELAY_MS
-        else -> reading.extraMs
+        else -> reading.extraMs.coerceAtLeast(FALLBACK_BLUETOOTH_DELAY_MS)
     }
 
     internal fun median(readings: List<Reading>): Reading {
@@ -236,6 +238,6 @@ object OutputLatency {
     internal const val MIN_EXTRA_MS = 30L
     internal const val MAX_DELAY_MS = 1_000L
 
-    /** The Bluetooth delay used until the output is measured (the old fixed value). */
+    /** The Bluetooth delay used until the output is measured, and the least used after (the old fixed value). */
     const val FALLBACK_BLUETOOTH_DELAY_MS = 150L
 }
