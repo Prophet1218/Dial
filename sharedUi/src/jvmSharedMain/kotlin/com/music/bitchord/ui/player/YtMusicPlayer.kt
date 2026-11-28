@@ -2072,7 +2072,7 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
 /** The cover beside the song's name over a Canvas, and how long it takes to come and go. */
 private val YT_CREDITS_COVER = 52.dp
 
-/** How much of the accent the play button's glass wears: see YtTransport. */
+/** How much of the accent the play button's glass or frost wears: see YtTransport. */
 private const val YT_GLASS_PLAY_WASH = 0.82f
 private val YT_CREDITS_COVER_CORNER = 6.dp
 private const val YT_CREDITS_COVER_MS = 420
@@ -2854,9 +2854,10 @@ private fun YtTransport(
     // frosted circle with a wash of the accent, and its glyph is in the ink;
     // in the solid style it is filled with the accent.
     val plain = ytSurfaceIsPlain()
-    // In the glass style the accent is laid on thick, nearly as the solid
-    // style's fill: a thin wash on clear glass read as a dim, grey button.
-    val glassStyle = !plain && LocalPlayerGlass.current != null
+    // In the glass and frost styles the accent is laid on thick, nearly as
+    // the solid style's fill: a thin wash on glass or frost read as a dim,
+    // grey button.
+    val glassStyle = !plain
     val onInk = if (plain || glassStyle) inkContrast(ink) else PlayerInk
     Row(
         modifier = modifier.fillMaxWidth(),
