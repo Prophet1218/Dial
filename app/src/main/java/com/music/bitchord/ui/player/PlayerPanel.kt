@@ -256,7 +256,7 @@ fun PlayerPanel(
                             .align(Alignment.TopStart)
                             .fillMaxWidth()
                             .height(rowHeight)
-                            .graphicsLayer { alpha = dock.pillRowAlpha(words = false) },
+                            .graphicsLayer { alpha = dock.pillRowAlpha(PillRowPart.ROW) },
                     )
                 }
             }
@@ -402,7 +402,7 @@ private fun PanelMiniRow(
                 contentScale = if (song.isVideo) ContentScale.Crop else thumbnailContentScale(),
                 modifier = Modifier
                     .size(width = artWidth, height = artSize)
-                    .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else dock.pillRowAlpha(words = false) }
+                    .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else dock.pillRowAlpha(PillRowPart.OTHERS) }
                     .clip(RoundedCornerShape(artCorner))
                     // The plain pill's cover has a hairline; so does its stand-in.
                     .then(if (glass) Modifier else Modifier.thumbnailBorder(RoundedCornerShape(artCorner)))
@@ -416,7 +416,7 @@ private fun PanelMiniRow(
             // the same words, in one place while one fades into the other.
             val besideCover = Modifier
                 .graphicsLayer {
-                    alpha = dock.pillRowAlpha(words = true)
+                    alpha = dock.pillRowAlpha(PillRowPart.WORDS)
                     // Its own layer only while it is part see-through.
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
@@ -458,7 +458,7 @@ private fun PanelMiniRow(
             // way: the row is one line, wherever on the panel it is.
             val levelWithWords = Modifier
                 .graphicsLayer {
-                    alpha = dock.pillRowAlpha(words = false)
+                    alpha = dock.pillRowAlpha(PillRowPart.OTHERS)
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
                 .drawWithContent {

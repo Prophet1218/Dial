@@ -772,6 +772,9 @@ private var lastPresentedCanvasUrl: String? = null
  */
 private var lastCanvasSongId: String? = null
 
+/** How long the YT Music layout goes with no clip up before its stood-down controls come back. */
+private const val YT_CLIP_GAP_MS = 400L
+
 /** How long a player waits for the Canvas its song had last time before it takes the song to have none. */
 private const val CANVAS_AWAIT_MS = 1_200L
 
@@ -1909,6 +1912,9 @@ fun NowPlayingScreen(
                     canvas.musicVideoId?.let { PlayerPlatform.host.hasRememberedMusicVideoFrame(it) } == true
                 ) {
                     CanvasSeed(true, 0f, null, false)
+                } else if (preloaded?.rendered == true) {
+                    // Loaded ahead, unseen, in the last seconds of the song before.
+                    CanvasSeed(true, preloaded.aspect, preloaded.frame, true)
                 } else {
                     CanvasSeed.NONE
                 }
@@ -1957,12 +1963,23 @@ fun NowPlayingScreen(
     }
     // Spotify's phone presentation starts with the full control deck over its
     // video. It leaves on a Canvas tap, or after the optional idle timeout.
-    var spotifyCanvasControlsOpen by remember(canvas?.url) { mutableStateOf(true) }
+    //
+    // Kept stood down into the next song when its clip is up from its first
+    // frame (loaded ahead, see [rememberNextCanvas]): the controls came back
+    // up at every change of song, over a clip that never went away. A next
+    // song whose clip is not up yet opens them as before.
+    var spotifyCanvasControlsOpen by remember { mutableStateOf(true) }
+    val clipUpFromStart = remember(canvas?.url) { canvas != null && canvasReturning }
+    LaunchedEffect(canvas?.url) {
+        if (!clipUpFromStart) spotifyCanvasControlsOpen = true
+    }
     // Captured while the deck is fully laid out. SlidingPlayerDeck collapses
     // that deck's measured height, which makes the weighted region grow;
     // retaining both measurements keeps the credits' destination stationary.
-    var spotifyCanvasDeckHeight by remember(canvas?.url) { mutableStateOf(0.dp) }
-    var spotifyCanvasExpandedTopHeight by remember(canvas?.url) { mutableStateOf(0.dp) }
+    // Not let go of at a change of song: a deck kept stood down into the
+    // next one is not laid out open again to measure.
+    var spotifyCanvasDeckHeight by remember { mutableStateOf(0.dp) }
+    var spotifyCanvasExpandedTopHeight by remember { mutableStateOf(0.dp) }
     // The last track's clip, held on screen and faded out once the track moves
     // on, rather than cut the instant its song does: the same dissolve to the
     // next sleeve that a change of album art gets. Kept on the one player
@@ -3910,7 +3927,17 @@ fun NowPlayingScreen(
         SideEffect {
             dockFrame.creditsFly = (ytClipUp || ytClipAwaited) && coverBesideTitle && !lyricsOpen && !queueOpen
         }
-        var ytControlsOpen by remember(ytBackdropClip?.url) { mutableStateOf(true) }
+        // Kept stood down into the next song when its clip is up at once
+        // (loaded ahead): they came back up at every change of song. Opened
+        // again only once no clip is up, after a moment, so the frame or two
+        // of a hand-over between two clips does not count.
+        var ytControlsOpen by remember { mutableStateOf(true) }
+        LaunchedEffect(ytClipUp) {
+            if (!ytClipUp) {
+                delay(YT_CLIP_GAP_MS)
+                ytControlsOpen = true
+            }
+        }
         // Each touch on the player starts the wait again: scrolling the row
         // of chips, holding a button. Only a player left alone stands down.
         var ytTouched by remember { mutableIntStateOf(0) }

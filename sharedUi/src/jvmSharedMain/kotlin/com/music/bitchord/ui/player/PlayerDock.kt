@@ -204,19 +204,19 @@ class PlayerDock {
     }
 
     /**
-     * How much of the pill's row shows, the words apart: whole on the pill,
-     * gone by [pillRowUntil]. With [words] false, the row as a whole; with
-     * the words flying, the parts of it that are not the words.
+     * How much of the pill's row the panel draws this frame, for [part] of it.
+     * The row is whole on the pill and gone by [pillRowUntil]; while the words
+     * fly they are kept out of that fade and go on their own, into the
+     * player's, so the row as a whole is not faded then, only its other parts.
      */
-    fun pillRowAlpha(words: Boolean): Float {
+    fun pillRowAlpha(part: PillRowPart): Float {
         val open = openFraction()
         val row = (1f - open / pillRowUntil).coerceIn(0f, 1f)
         val flying = open > 0f && flyingTextDrift != null
-        return when {
-            words && flying -> 1f - dockTextCrossAt(open)
-            words -> row
-            flying -> row
-            else -> 1f
+        return when (part) {
+            PillRowPart.ROW -> if (flying) 1f else row
+            PillRowPart.OTHERS -> if (flying) row else 1f
+            PillRowPart.WORDS -> if (flying) 1f - dockTextCrossAt(open) else 1f
         }
     }
 
@@ -678,8 +678,8 @@ internal fun dockTextCrossAt(t: Float): Float {
     return x * x * (3f - 2f * x)
 }
 
-internal const val DOCK_TEXT_CROSS_FROM = 0.18f
-const val DOCK_TEXT_CROSS_UNTIL = 0.55f
+internal const val DOCK_TEXT_CROSS_FROM = 0.24f
+const val DOCK_TEXT_CROSS_UNTIL = 0.44f
 
 /**
  * The rect of a cover in flight, [t] of the way from the mini player's cover
@@ -724,6 +724,9 @@ internal const val DOCK_FADE_WHOLE = 0.72f
  * that only then had its picture would appear in mid-air.
  */
 internal const val FLIGHT_TAKEOFF_UNTIL = 0.12f
+
+/** The parts of the pill's row on the panel: see [PlayerDock.pillRowAlpha]. */
+enum class PillRowPart { ROW, OTHERS, WORDS }
 
 /** How far open the player is when the last of the cover's hairline has left its artwork. */
 internal const val COVER_EDGE_UNTIL = 0.5f
