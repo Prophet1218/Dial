@@ -60,27 +60,9 @@ enum class LyricsSource(
         detail = "QQ Music karaoke timings through BetterLyrics",
         wordSynced = true,
     ),
-    PAXSENIX(
-        label = "PaxSenix",
-        detail = "Apple Music timings through the original keyless provider",
-        wordSynced = true,
-    ),
-    // Directly ahead of [PAXSENIX_SPOTIFY]: the same Spotify lyrics, asked
-    // with the listener's own sign-in, so the keyed route behind it is the
-    // fallback rather than the first try.
     SPOTIFY(
         label = "Spotify",
         detail = "Spotify lyrics with your own Spotify sign-in",
-        wordSynced = true,
-    ),
-    PAXSENIX_SPOTIFY(
-        label = "PaxSenix: Spotify",
-        detail = "Spotify lyrics with PaxSenix fallback; API key required",
-        wordSynced = false,
-    ),
-    PAXSENIX_MUSIXMATCH(
-        label = "PaxSenix: Musixmatch",
-        detail = "Musixmatch timings with PaxSenix fallback; API key required",
         wordSynced = true,
     ),
     LYRICS_PLUS(
@@ -136,11 +118,6 @@ enum class LyricsSource(
         label = "LRCLIB",
         detail = "Mostly whole lines, word by word where uploaded that way",
         wordSynced = true,
-    ),
-    MUSIXMATCH(
-        label = "Musixmatch",
-        detail = "Whole lines, from the biggest lyrics database there is",
-        wordSynced = false,
     ),
     GENIUS(
         label = "Genius",

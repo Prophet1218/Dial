@@ -863,9 +863,6 @@ object AppSettings {
     /** Treat an answer of two lines or fewer as no answer: almost always a stub or a wrong match. */
     val ignoreShortLyrics = MutableStateFlow(true)
 
-    /** User-issued credential required by api.paxsenix.org. */
-    val paxSenixApiKey = MutableStateFlow("")
-
     /**
      * Disk budget for cached audio. [AudioCache][com.music.bitchord.playback.AudioCache] evicts past it.
      * [UNLIMITED_CACHE_LIMIT_BYTES] means no ceiling of the app's own.
@@ -1376,8 +1373,9 @@ object AppSettings {
         instrumentalTracks.value = prefs.getStringSet(KEY_INSTRUMENTAL_TRACKS, null)?.toSet().orEmpty()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, true)
         ignoreShortLyrics.value = prefs.getBoolean(KEY_IGNORE_SHORT_LYRICS, true)
-        paxSenixApiKey.value = prefs.getString(KEY_PAXSENIX_API_KEY, "").orEmpty()
-        com.music.bitchord.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
+        // A key for a lyrics source this build no longer has: delete it, so
+        // the old credential does not stay on the device.
+        if (prefs.contains(KEY_REMOVED_LYRICS_API_KEY)) prefs.edit().remove(KEY_REMOVED_LYRICS_API_KEY).apply()
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
@@ -1994,12 +1992,10 @@ object AppSettings {
      */
     private val LEGACY_SOURCES = setOf(
         LyricsSource.LYRICS_PLUS,
-        LyricsSource.PAXSENIX,
         LyricsSource.BETTER_LYRICS,
         LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
-        LyricsSource.MUSIXMATCH,
         LyricsSource.GENIUS,
     )
 
@@ -2037,13 +2033,6 @@ object AppSettings {
     fun setPrioritizeSyllableSync(value: Boolean) {
         prioritizeSyllableSync.value = value
         prefs.edit().putBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, value).apply()
-    }
-
-    fun setPaxSenixApiKey(value: String) {
-        val normalized = com.music.bitchord.data.lyrics.normalizePaxSenixApiKey(value)
-        paxSenixApiKey.value = normalized
-        prefs.edit().putString(KEY_PAXSENIX_API_KEY, normalized).apply()
-        com.music.bitchord.data.lyrics.PaxSenix.setApiKey(normalized)
     }
 
     /**
@@ -2698,7 +2687,7 @@ object AppSettings {
         KEY_LASTFM_SECRET,
         KEY_LISTENBRAINZ_TOKEN,
         KEY_SPOTIFY_SPDC_TOKEN,
-        KEY_PAXSENIX_API_KEY,
+        KEY_REMOVED_LYRICS_API_KEY,
     )
 
     /**
@@ -2842,7 +2831,8 @@ object AppSettings {
     private const val KEY_INSTRUMENTAL_TRACKS = "instrumental_tracks"
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_IGNORE_SHORT_LYRICS = "ignore_short_lyrics"
-    private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
+    /** Only read to delete it; see where the lyrics settings load. */
+    private const val KEY_REMOVED_LYRICS_API_KEY = "paxsenix_api_key"
     private const val KEY_REPLAY_GENRES = "replay_genres"
     private const val KEY_WRITE_SONG_FIX_TO_FILE = "write_song_fix_to_file"
     private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"

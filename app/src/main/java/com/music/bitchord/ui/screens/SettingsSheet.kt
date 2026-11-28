@@ -1323,7 +1323,7 @@ fun SettingsScreen(
                 )
             }
             val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
-            row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch") {
+            row(lyricsSourcesTitle, "lyrics", "lrclib") {
                 SettingsRow(
                     icon = Icons.Rounded.Language,
                     title = lyricsSourcesTitle,

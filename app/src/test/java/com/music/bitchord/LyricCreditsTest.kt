@@ -25,7 +25,7 @@ class LyricCreditsTest {
             "Music composed by Hans Zimmer",
             "Prod. by Metro Boomin",
             "Written by: Jane Doe",
-            "Lyrics provided by Musixmatch",
+            "Lyrics provided by Example Lyrics",
             "(Lyrics by Jane Doe)",
             "LYRICS BY JANE DOE",
             "Lead vocals by Jane Doe",
