@@ -944,6 +944,21 @@ internal fun YtMusicPlayer(
                     flight = queueFlight,
                     // Not until the sheet is fully open: on the way, the travelling copies are.
                     flying = { sheet.value < YT_SHEET_FULL },
+                    travel = {
+                        val words = queueFlight.mainText
+                        val place = queueFlight.miniText
+                        if (words.height <= 0f || place.height <= 0f) {
+                            0f
+                        } else {
+                            // The middle of the travelling words (see
+                            // [YtQueueFlier]), less the header's own middle.
+                            val t = ytQueueFlightAt(sheet.value)
+                            val top = androidx.compose.ui.util.lerp(words.top, place.top, t)
+                            val middle = top + words.height * androidx.compose.ui.util.lerp(1f, YT_HEADER_TEXT_SCALE, t) / 2f
+                            val atRest = place.top + words.height * YT_HEADER_TEXT_SCALE / 2f
+                            middle - atRest
+                        }
+                    },
                 )
             }
         }
@@ -3124,6 +3139,8 @@ private fun YtMiniHeader(
     flight: YtQueueFlight? = null,
     /** Whether the copies are on screen in place of this cover and these words. */
     flying: () -> Boolean = { false },
+    /** How far below its place the play button is drawn, in pixels: level with the travelling words. */
+    travel: () -> Float = { 0f },
 ) {
     val haptics = rememberHaptics()
     val tappedAt = remember { longArrayOf(0L) }
@@ -3169,7 +3186,14 @@ private fun YtMiniHeader(
             // land as they are, and do not change to another type.
             YtCreditsWords(shown, scale = YT_HEADER_TEXT_SCALE)
         }
-        Crossfade(targetState = rememberSlowLoading(isLoading), animationSpec = tween(200), label = "ytMiniLoading") { loading ->
+        Crossfade(
+            targetState = rememberSlowLoading(isLoading),
+            animationSpec = tween(200),
+            // Level with the travelling words on their way up, and up into
+            // its place with them.
+            modifier = Modifier.graphicsLayer { translationY = travel() },
+            label = "ytMiniLoading",
+        ) { loading ->
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
             if (loading) {
                 CircularProgressIndicator(color = PlayerInk, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
