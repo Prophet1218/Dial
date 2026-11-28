@@ -224,8 +224,6 @@
     <string name="reduce_dynamic_blur_subtitle">Mengganti kaca buram dengan warna solid di seluruh aplikasi</string>
     <string name="full_screen_cover_art">Sampul layar penuh</string>
     <string name="animated_cover_art">Sampul animasi</string>
-    <string name="synced_lyrics">Lirik tersinkron</string>
-    <string name="synced_lyrics_subtitle">Menyorot kata-kata di pemutar saat dinyanyikan</string>
     <string name="lyrics_sources">Sumber lirik</string>
     <string name="song_cache_limit">Batas cache</string>
     <string name="clear_song_cache">Bersihkan cache lagu</string>
@@ -251,7 +249,6 @@
     <string name="system">Sistem</string>
     <string name="light">Terang</string>
     <string name="dark">Gelap</string>
-    <string name="full_screen_cover_art_subtitle">Membuat sampul memenuhi tepi pemutar alih-alih berbentuk persegi</string>
     <string name="animated_cover_art_subtitle">Memutar video berulang yang disertakan beberapa rilisan alih-alih sampul diam</string>
     <string name="dont_repeat_songs_subtitle">Putar Otomatis tidak akan menyarankan lagu yang sudah diputar atau disarankan dalam sesi ini</string>
     <string name="download_quality_subtitle">%1$s per trek, apa pun koneksinya</string>
@@ -259,11 +256,8 @@
     <string name="filter_non_music_audio_subtitle">Menyembunyikan klip di bawah 30 detik, file WAV, catatan suara, rekaman, dan suara sistem</string>
     <string name="performance">Performa</string>
     <string name="video_quality">Kualitas video</string>
-    <string name="video_quality_subtitle">Untuk video musik dan untuk video musik yang ditampilkan sebagai Canvas sebuah lagu. Kualitas maksimum memakai hingga 4K. Pilihan ini memakai jauh lebih banyak data dan baterai, dan bisa lambat pada ponsel yang lemah.</string>
     <string name="video_quality_mobile">Data seluler</string>
     <string name="video_quality_mobile_off_note">Dengan data seluler, tidak ada Canvas atau video yang diputar. Pemutar menampilkan sampul dan musik diputar seperti biasa. Canvas yang disimpan bersama lagu yang diunduh tetap diputar.</string>
-    <string name="bluetooth_video_delay">Jeda video Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Menahan video selama waktu ini saat suara keluar lewat Bluetooth, karena suara Bluetooth datang terlambat. Jika gambar mendahului suara, atur nilai yang lebih tinggi.</string>
     <string name="video_quality_max">Kualitas maksimum</string>
     <string name="high_performance_mode">Mode performa tinggi</string>
     <string name="high_performance_subtitle">Meminta refresh rate layar yang lebih tinggi</string>
@@ -664,7 +658,6 @@
     <string name="automix_disabled_subtitle">Mengatur waktu dan memadukan transisi secara otomatis, tanpa penggeser. Performa dapat bervariasi pada perangkat yang lebih lambat.</string>
     <string name="advanced_automix">Automix Lanjutan</string>
     <string name="advanced_automix_subtitle">Mencampur seperti DJ: menjaga ketukan tetap selaras, melakukan setiap perpindahan tepat di ketukan, dan memotong antar lagu yang tidak cocok. Tanpa pemrosesan tambahan.</string>
-    <string name="no_lyrics_sources_enabled">Tidak ada. Lirik tidak akan diambil.</string>
     <string name="song_cache_large_subtitle">Menyimpan hingga %1$s audio yang diunduh di disk. Ini dapat memakan porsi ruang kosong yang cukup besar.</string>
     <string name="song_cache_limit_subtitle">Menyimpan audio yang diunduh di disk untuk pencarian posisi dan pemutaran ulang instan</string>
     <string name="replay_genres_enabled_subtitle">Meminta genre artis dari Last.fm. Hanya nama artis yang dikirim.</string>
@@ -811,7 +804,6 @@
 
     <string name="add_addon_detail">Arahkan Dial ke server addon yang Anda miliki atau bagikan tautan</string>
 
-    <string name="addon_url_description">Tempel URL addon — direktori utama atau manifest.json.</string>
 
     <string name="advanced_options">Opsi lanjutan</string>
 
@@ -836,7 +828,6 @@
 
     <string name="blur_unfocused_lyrics">Buramkan lirik yang tidak aktif</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Menjaga fokus pada baris saat ini</string>
 
     <string name="brand_account">Akun merek</string>
 
@@ -881,7 +872,6 @@
 
     <string name="player_theme_simple">Sederhana</string>
 
-    <string name="player_blur_style_subtitle">Gaya efek buram di bawah sampul album</string>
     <string name="player_layout">Tata letak pemutar</string>
     <string name="player_layout_subtitle">Susunan layar pemutar</string>
     <string name="player_style">Gaya pemutar</string>
@@ -913,7 +903,6 @@
     <string name="liquid_glass_subtitle">Efek kaca pada bilah navigasi. Khusus Android 12+.</string>
 
     <string name="liquid_glass_unavailable">Memerlukan Android 12 atau yang lebih baru</string>
-    <string name="glass_options_subtitle">Atur seberapa tembus pandang, berwarna, dan buram kacanya</string>
     <string name="glass_transparency">Transparansi</string>
     <string name="glass_blur">Buram</string>
     <string name="glass_saturation">Saturasi</string>
@@ -1479,7 +1468,6 @@
     <string name="canvas_fix_resync_failed">Tidak dapat menyelaraskan Canvas dengan lagu ini</string>
     <string name="canvas_fix_reset_done">Perbaikan untuk lagu ini diurungkan</string>
     <string name="speed_dials_setting">Panggilan cepat</string>
-    <string name="speed_dials_setting_subtitle">Buka Beranda di halaman panggilan cepat. Nonaktif, Beranda hanya berisi daftar bagian</string>
     <string name="glass_style">Gaya</string>
     <string name="glass_style_classic">Klasik</string>
     <string name="glass_style_new">Baru</string>
@@ -1547,7 +1535,6 @@
     <string name="app_color_secondary">Warna kedua</string>
     <string name="app_color_default">Default</string>
     <string name="top_bar_blur">Blur di bawah bilah atas</string>
-    <string name="top_bar_blur_subtitle">Pada tab utama, halaman menjadi blur saat bergulir ke bawah bagian atas layar. Matikan jika guliran tidak mulus.</string>
     <string name="canvas_cover_thumbnail">Sampul di samping judul di atas Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Sampul album tampil kecil di samping nama lagu saat Canvas diputar.</string>
     <string name="downloads_kept_private">Unduhan disimpan di dalam Dial, tempat pengelola file tidak dapat melihatnya. Untuk menyimpannya di Music/Dial, aktifkan Ekspor unduhan yang kompatibel di Setelan &gt; Unduhan.</string>

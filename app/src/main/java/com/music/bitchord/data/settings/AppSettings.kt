@@ -1293,7 +1293,9 @@ object AppSettings {
                 allowed = VideoQuality.MOBILE_CHOICES,
             )
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
-        bluetoothVideoDelayMs.value = prefs.getInt(KEY_BLUETOOTH_VIDEO_DELAY_MS, DEFAULT_BLUETOOTH_VIDEO_DELAY_MS)
+        // No longer a setting (removed from Settings, Performance): a value saved
+        // by an older build is not read, so everybody gets the default.
+        bluetoothVideoDelayMs.value = DEFAULT_BLUETOOTH_VIDEO_DELAY_MS
             .coerceIn(0, MAX_BLUETOOTH_VIDEO_DELAY_MS)
         prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, false)
         animatedArt.value = com.music.bitchord.data.canvas.AnimatedArtPrefs(
@@ -1346,8 +1348,11 @@ object AppSettings {
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
-        syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
-        lyricsInNotification.value = prefs.getBoolean(KEY_LYRICS_IN_NOTIFICATION, false)
+        // Neither is a setting any more (removed from Settings, Player): synced
+        // lyrics are always on and the notification line is always off, whatever
+        // an older build saved.
+        syncedLyrics.value = true
+        lyricsInNotification.value = false
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         instrumentalTracks.value = prefs.getStringSet(KEY_INSTRUMENTAL_TRACKS, null)?.toSet().orEmpty()

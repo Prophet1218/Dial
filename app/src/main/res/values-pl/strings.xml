@@ -227,8 +227,6 @@
     <string name="reduce_dynamic_blur_subtitle">Zastępuje matowe szkło jednolitymi wypełnieniami w całej aplikacji</string>
     <string name="full_screen_cover_art">Pełnoekranowa okładka</string>
     <string name="animated_cover_art">Animowana okładka</string>
-    <string name="synced_lyrics">Zsynchronizowany tekst</string>
-    <string name="synced_lyrics_subtitle">Podświetla słowa na odtwarzaczu w miarę ich śpiewania</string>
     <string name="lyrics_sources">Źródła tekstów</string>
     <string name="song_cache_limit">Limit pamięci podręcznej</string>
     <string name="clear_song_cache">Wyczyść pamięć podręczną utworów</string>
@@ -254,7 +252,6 @@
     <string name="system">System</string>
     <string name="light">Jasny</string>
     <string name="dark">Ciemny</string>
-    <string name="full_screen_cover_art_subtitle">Wyświetla okładkę na całym ekranie odtwarzacza zamiast kwadratowej okładki</string>
     <string name="animated_cover_art_subtitle">Odtwarza animowaną okładkę dostępną w niektórych wydaniach zamiast statycznej</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay nie zaproponuje utworu, który został już odtworzony lub zaproponowany w tej sesji</string>
     <string name="download_quality_subtitle">%1$s na utwór, niezależnie od połączenia</string>
@@ -262,11 +259,8 @@
     <string name="filter_non_music_audio_subtitle">Ukrywa klipy krótsze niż 30 sekund, pliki WAV, notatki głosowe, nagrania i dźwięki systemowe</string>
     <string name="performance">Wydajność</string>
     <string name="video_quality">Jakość wideo</string>
-    <string name="video_quality_subtitle">Dla teledysków i dla teledysku pokazywanego jako Canvas utworu. Maksymalna jakość używa do 4K. Zużywa dużo więcej danych i baterii i może działać wolno na słabszych telefonach.</string>
     <string name="video_quality_mobile">Dane komórkowe</string>
     <string name="video_quality_mobile_off_note">Na danych komórkowych nie jest odtwarzany żaden Canvas ani film. Odtwarzacz pokazuje okładkę, a muzyka gra jak zwykle. Canvas zapisany z pobranym utworem nadal jest odtwarzany.</string>
-    <string name="bluetooth_video_delay">Opóźnienie wideo przez Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Opóźnia wideo o ten czas, gdy dźwięk idzie do Bluetooth, bo dźwięk Bluetooth przychodzi później. Jeśli obraz wyprzedza dźwięk, ustaw wyższą wartość.</string>
     <string name="video_quality_max">Maksymalna jakość</string>
     <string name="high_performance_mode">Tryb wysokiej wydajności</string>
     <string name="high_performance_subtitle">Żąda wyższej częstotliwości odświeżania ekranu</string>
@@ -634,7 +628,6 @@
     <string name="automix_disabled_subtitle">Dostosowuje czas i miesza przejścia automatycznie, bez suwaka. Wydajność może różnić się na wolniejszych urządzeniach.</string>
     <string name="advanced_automix">Zaawansowany Automix</string>
     <string name="advanced_automix_subtitle">Miksuje jak DJ: utrzymuje zgrane bity, każdą zmianę robi w rytm i tnie między utworami, które do siebie nie pasują. Bez dodatkowego przetwarzania.</string>
-    <string name="no_lyrics_sources_enabled">Brak. Teksty nie zostaną pobrane.</string>
     <string name="song_cache_large_subtitle">Zachowuje maksymalnie %1$s pobranego dźwięku na dysku. To może zająć znaczną część wolnego miejsca.</string>
     <string name="song_cache_limit_subtitle">Trzyma pobrany dźwięk na dysku do natychmiastowego przeglądania i odtwarzania</string>
     <string name="replay_genres_enabled_subtitle">Pobiera z Last.fm gatunki artysty. Wysłane zostaje tylko imię/nazwa artysty.</string>
@@ -870,7 +863,6 @@
 
     <string name="add_addon_detail">Wskaż serwer wtyczki, który hostujesz lub do którego masz link</string>
 
-    <string name="addon_url_description">Wklej adres URL wtyczki — katalog główny lub manifest.json.</string>
 
     <string name="advanced_options">Opcje zaawansowane i eksperymentalne</string>
 
@@ -895,7 +887,6 @@
 
     <string name="blur_unfocused_lyrics">Rozmywaj nieaktywne wersy</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Utrzymuje skupienie na bieżącej linii</string>
 
     <string name="brand_account">Konto marki</string>
 
@@ -940,7 +931,6 @@
 
     <string name="player_theme_simple">Prosty</string>
 
-    <string name="player_blur_style_subtitle">Styl rozmycia pod okładką albumu</string>
     <string name="player_layout">Układ odtwarzacza</string>
     <string name="player_layout_subtitle">Układ ekranu odtwarzacza</string>
     <string name="player_style">Styl odtwarzacza</string>
@@ -972,7 +962,6 @@
     <string name="liquid_glass_subtitle">Efekt szkła na pasku nawigacyjnym. Tylko Android 12+.</string>
 
     <string name="liquid_glass_unavailable">Wymaga systemu Android 12 lub nowszego</string>
-    <string name="glass_options_subtitle">Dostosuj przezroczystość, odcień i rozmycie szkła</string>
     <string name="glass_transparency">Przezroczystość</string>
     <string name="glass_blur">Rozmycie</string>
     <string name="glass_saturation">Nasycenie</string>
@@ -1542,7 +1531,6 @@
     <string name="canvas_fix_resync_failed">Nie udało się dopasować Canvas do tej piosenki</string>
     <string name="canvas_fix_reset_done">Cofnięto poprawki dla tej piosenki</string>
     <string name="speed_dials_setting">Szybkie wybieranie</string>
-    <string name="speed_dials_setting_subtitle">Otwieraj stronę główną na stronach szybkiego wybierania. Wyłączone: strona główna to tylko lista sekcji</string>
     <string name="glass_style">Styl</string>
     <string name="glass_style_classic">Klasyczny</string>
     <string name="glass_style_new">Nowy</string>
@@ -1610,7 +1598,6 @@
     <string name="app_color_secondary">Kolor dodatkowy</string>
     <string name="app_color_default">Domyślny</string>
     <string name="top_bar_blur">Rozmycie pod górnym paskiem</string>
-    <string name="top_bar_blur_subtitle">Na głównych kartach strona jest rozmywana, gdy przewija się pod górę ekranu. Wyłącz, jeśli przewijanie nie jest płynne.</string>
     <string name="canvas_cover_thumbnail">Okładka obok tytułu nad Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Okładka albumu jest pokazywana w małym rozmiarze obok nazwy utworu, gdy odtwarzany jest Canvas.</string>
     <string name="downloads_kept_private">Pobrane pliki są przechowywane w Dial, gdzie menedżery plików ich nie widzą. Aby zapisywać je w Music/Dial, włącz Eksportuj zgodne pobrania w Ustawienia &gt; Pobrane.</string>

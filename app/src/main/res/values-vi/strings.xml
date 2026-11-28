@@ -256,7 +256,6 @@
     <string name="liquid_glass">Kính lỏng (Liquid Glass)</string>
     <string name="liquid_glass_subtitle">Hiệu ứng kính khúc xạ trên thanh điều hướng nổi. Chỉ dành cho Android 12+; sử dụng nhiều GPU hơn.</string>
     <string name="liquid_glass_unavailable">Yêu cầu Android 12 trở lên</string>
-    <string name="glass_options_subtitle">Điều chỉnh độ trong suốt, màu phủ và độ mờ của kính</string>
     <string name="glass_transparency">Độ trong suốt</string>
     <string name="glass_blur">Độ mờ</string>
     <string name="glass_saturation">Độ bão hòa</string>
@@ -276,7 +275,6 @@
     <string name="player_theme_default">Mặc định</string>
     <string name="player_theme_legacy">Cổ điển</string>
     <string name="player_theme_simple">Đơn giản</string>
-    <string name="player_blur_style_subtitle">Kiểu làm mờ bên dưới ảnh bìa album</string>
     <string name="player_layout">Bố cục trình phát</string>
     <string name="player_layout_subtitle">Cách sắp xếp màn hình trình phát</string>
     <string name="player_style">Kiểu trình phát</string>
@@ -303,8 +301,6 @@
     <string name="match_not_this">Không phải bài này</string>
     <string name="match_choose_other">Chọn bài khác</string>
     <string name="animated_cover_art">Ảnh bìa động</string>
-    <string name="synced_lyrics">Lời bài hát đồng bộ</string>
-    <string name="synced_lyrics_subtitle">Làm sáng các từ trên trình phát khi đang được hát</string>
     <string name="lyrics_sources">Nguồn lời bài hát</string>
     <string name="song_cache_limit">Giới hạn bộ nhớ đệm</string>
     <string name="clear_song_cache">Xóa bộ nhớ đệm bài hát</string>
@@ -330,7 +326,6 @@
     <string name="system">Hệ thống</string>
     <string name="light">Sáng</string>
     <string name="dark">Tối</string>
-    <string name="full_screen_cover_art_subtitle">Mở rộng ảnh bìa ra các cạnh của trình phát thay vì khung vuông</string>
     <string name="animated_cover_art_subtitle">Phát video vòng lặp mà một số bản phát hành cung cấp thay vì ảnh tĩnh</string>
     <string name="miscellaneous_footer">Khi bật, việc đóng ứng dụng khỏi màn hình ứng dụng gần đây cũng sẽ dừng phát nhạc.</string>
     <string name="dont_repeat_songs_subtitle">Tự động phát sẽ không gợi ý bài hát đã phát hoặc đã được gợi ý trong phiên này</string>
@@ -339,11 +334,8 @@
     <string name="filter_non_music_audio_subtitle">Ẩn các đoạn âm thanh dưới 30 giây, tệp WAV, ghi âm giọng nói, bản thu âm và âm thanh hệ thống</string>
     <string name="performance">Hiệu năng</string>
     <string name="video_quality">Chất lượng video</string>
-    <string name="video_quality_subtitle">Dành cho video âm nhạc và video âm nhạc hiển thị làm Canvas của bài hát. Chất lượng tối đa dùng đến 4K. Lựa chọn này dùng nhiều dữ liệu và pin hơn nhiều, và có thể chậm trên điện thoại yếu.</string>
     <string name="video_quality_mobile">Dữ liệu di động</string>
     <string name="video_quality_mobile_off_note">Khi dùng dữ liệu di động, không phát Canvas hay video. Trình phát hiển thị ảnh bìa và nhạc vẫn phát như bình thường. Canvas được lưu cùng bài hát đã tải xuống vẫn phát.</string>
-    <string name="bluetooth_video_delay">Độ trễ video Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Giữ video chậm lại khoảng thời gian này khi âm thanh phát qua Bluetooth, vì âm thanh Bluetooth đến muộn. Nếu hình đi trước tiếng, hãy đặt giá trị cao hơn.</string>
     <string name="video_quality_max">Chất lượng tối đa</string>
     <string name="high_performance_mode">Chế độ hiệu năng cao</string>
     <string name="high_performance_subtitle">Yêu cầu tần số quét màn hình cao hơn</string>
@@ -510,7 +502,6 @@
     <string name="max_delay_subtitle">Độ trễ scrobble tối đa tính bằng giây</string>
     <string name="min_song_duration">Thời lượng bài hát tối thiểu</string>
     <string name="min_song_duration_subtitle">Các bài hát ngắn hơn sẽ không được scrobble</string>
-    <string name="addon_url_description">Dán URL của tiện ích mở rộng — đường dẫn gốc hoặc manifest.json. Dial sẽ đọc các mục có thể tìm kiếm và phát, sau đó yêu cầu bản nhạc qua giao thức HTTP tiêu chuẩn.</string>
     <string name="monthly_listeners">%1$s người nghe hàng tháng</string>
     <string name="name">Tên</string>
     <string name="no_playlists_yet">Chưa có danh sách phát nào. Dùng hàng bên trên để tạo danh sách phát.</string>
@@ -749,7 +740,6 @@
     <string name="automix_disabled_subtitle">Tự động căn thời gian và hòa âm đoạn chuyển bài mà không cần thanh trượt. Hiệu năng có thể khác nhau trên các thiết bị yếu hơn.</string>
     <string name="advanced_automix">Automix nâng cao</string>
     <string name="advanced_automix_subtitle">Trộn nhạc như DJ: giữ nhịp khớp nhau, chuyển bài đúng phách và cắt giữa những bài không hòa hợp. Không xử lý thêm.</string>
-    <string name="no_lyrics_sources_enabled">Không có. Sẽ không tải lời bài hát.</string>
     <string name="song_cache_large_subtitle">Lưu tối đa %1$s âm thanh đã tải trên ổ đĩa. Tùy chọn này có thể chiếm dung lượng đáng kể trong bộ nhớ trống của bạn.</string>
     <string name="song_cache_limit_subtitle">Lưu trữ âm thanh đã tải trên đĩa để tua nhanh và phát lại tức thì</string>
     <string name="replay_genres_enabled_subtitle">Hỏi Last.fm về thể loại của nghệ sĩ. Chỉ tên nghệ sĩ được gửi đi.</string>
@@ -804,7 +794,6 @@
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
     <string name="blur_unfocused_lyrics">Làm mờ lời không tập trung</string>
-    <string name="blur_unfocused_lyrics_subtitle">Tập trung vào câu hát hiện tại</string>
     <string name="advanced_options">Tùy chọn nâng cao</string>
     <string name="lyrics_debug_logs">Nhật ký gỡ lỗi lời bài hát</string>
     <string name="lyrics_debug_logs_subtitle">Hiển thị truy vấn API và hoạt động lấy dữ liệu trên bảng lời bài hát</string>
@@ -1416,7 +1405,6 @@
     <string name="canvas_fix_resync_failed">Không thể căn Canvas theo bài hát này</string>
     <string name="canvas_fix_reset_done">Đã hoàn tác sửa đổi cho bài hát này</string>
     <string name="speed_dials_setting">Quay số nhanh</string>
-    <string name="speed_dials_setting_subtitle">Mở Trang chủ ở các trang quay số nhanh. Khi tắt, Trang chủ chỉ là danh sách các mục</string>
     <string name="glass_style">Kiểu</string>
     <string name="glass_style_classic">Cổ điển</string>
     <string name="glass_style_new">Mới</string>
@@ -1484,7 +1472,6 @@
     <string name="app_color_secondary">Màu phụ</string>
     <string name="app_color_default">Mặc định</string>
     <string name="top_bar_blur">Làm mờ dưới thanh trên cùng</string>
-    <string name="top_bar_blur_subtitle">Trên các thẻ chính, trang được làm mờ khi cuộn lên dưới phần trên của màn hình. Tắt nếu cuộn không mượt.</string>
     <string name="canvas_cover_thumbnail">Bìa bên cạnh tiêu đề khi có Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Bìa album hiển thị nhỏ bên cạnh tên bài hát khi Canvas đang phát.</string>
     <string name="downloads_kept_private">Bản tải xuống được giữ trong Dial, nơi trình quản lý tệp không thấy được. Để lưu chúng vào Music/Dial, hãy bật Xuất bản tải xuống tương thích trong Cài đặt &gt; Tải xuống.</string>

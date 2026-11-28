@@ -252,7 +252,6 @@
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Yüzen gezinme çubuğunda gerçek kırılan cam. Yalnızca Android 12+; daha fazla GPU kullanır.</string>
     <string name="liquid_glass_unavailable">Android 12 veya daha yenisini gerektirir</string>
-    <string name="glass_options_subtitle">Camın saydamlığını, tonunu ve bulanıklığını ayarlayın</string>
     <string name="glass_transparency">Saydamlık</string>
     <string name="glass_blur">Bulanıklık</string>
     <string name="glass_saturation">Doygunluk</string>
@@ -269,8 +268,6 @@
     <string name="glass_tint_black">Siyah</string>
     <string name="full_screen_cover_art">Tam ekran kapak resmi</string>
     <string name="animated_cover_art">Hareketli kapak resmi</string>
-    <string name="synced_lyrics">Senkronize sözler</string>
-    <string name="synced_lyrics_subtitle">Söylenirken oynatıcıdaki kelimeleri aydınlatır</string>
     <string name="lyrics_sources">Söz kaynakları</string>
     <string name="song_cache_limit">Önbellek sınırı</string>
     <string name="clear_song_cache">Şarkı önbelleğini temizle</string>
@@ -296,7 +293,6 @@
     <string name="system">Sistem</string>
     <string name="light">Açık</string>
     <string name="dark">Koyu</string>
-    <string name="full_screen_cover_art_subtitle">Kapağı kare bir kılıf yerine oynatıcının kenarlarına kadar uzatır</string>
     <string name="animated_cover_art_subtitle">Bazı sürümlerin geldiği döngülü videoyu sabit bir kılıf yerine oynatır</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay bu oturumda zaten çalınmış veya önerilmiş bir şarkıyı önermez</string>
     <string name="download_quality_subtitle">Bağlantı ne olursa olsun parça başına %1$s</string>
@@ -304,11 +300,8 @@
     <string name="filter_non_music_audio_subtitle">30 saniyeden kısa klipleri, WAV dosyalarını, sesli notları, kayıtları ve sistem seslerini gizler</string>
     <string name="performance">Performans</string>
     <string name="video_quality">Video kalitesi</string>
-    <string name="video_quality_subtitle">Müzik videoları ve bir şarkının Canvas\'ı olarak gösterilen müzik videosu için. En yüksek kalite 4K\'ya kadar kullanır. Çok daha fazla veri ve pil kullanır, zayıf telefonlarda yavaş olabilir.</string>
     <string name="video_quality_mobile">Mobil veri</string>
     <string name="video_quality_mobile_off_note">Mobil veride Canvas veya video oynatılmaz. Oynatıcı kapak görselini gösterir ve müzik her zamanki gibi çalar. İndirilen bir şarkıyla kaydedilen Canvas yine de oynatılır.</string>
-    <string name="bluetooth_video_delay">Bluetooth video gecikmesi</string>
-    <string name="bluetooth_video_delay_subtitle">Ses Bluetooth\'a gittiğinde videoyu bu süre kadar geciktirir, çünkü Bluetooth sesi geç gelir. Görüntü sesten önce gidiyorsa daha yüksek bir değer seçin.</string>
     <string name="video_quality_max">En yüksek kalite</string>
     <string name="high_performance_mode">Yüksek performans modu</string>
     <string name="high_performance_subtitle">Daha yüksek bir ekran yenileme hızı ister</string>
@@ -728,7 +721,6 @@
     <string name="automix_disabled_subtitle">Geçişlerin zamanlamasını ve karışımını kaydırıcı olmadan otomatik olarak yapar. Performans daha yavaş cihazlarda değişebilir.</string>
     <string name="advanced_automix">Gelişmiş Automix</string>
     <string name="advanced_automix_subtitle">Bir DJ gibi miksler: ritimleri senkron tutar, her geçişi vuruşta yapar ve uyuşmayan şarkılar arasında keser. Ek işlem yok.</string>
-    <string name="no_lyrics_sources_enabled">Yok. Sözler alınmayacak.</string>
     <string name="song_cache_large_subtitle">Diskte %1$s\'a kadar indirilen sesi tutar. Bu, boş alanının önemli bir kısmını kaplayabilir.</string>
     <string name="song_cache_limit_subtitle">Anında atlama ve tekrar dinleme için indirilen sesi diskte tutar</string>
     <string name="replay_genres_enabled_subtitle">Last.fm\'den bir sanatçının türlerini ister. Yalnızca sanatçı adı gönderilir.</string>
@@ -883,13 +875,11 @@
 
     <string name="add_addon_detail">Dial\'ı barındırdığınız veya bağlantısını aldığınız bir eklenti sunucusuna yönlendirin</string>
 
-    <string name="addon_url_description">Eklentinin URL\'sini yapıştırın — kök dizin veya manifest.json. Dial arama ve oynatma yeteneklerini okur.</string>
 
     <string name="advanced_options">Gelişmiş seçenekler</string>
 
     <string name="blur_unfocused_lyrics">Odaklanmamış şarkı sözlerini bulanıklaştır</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Geçerli satırı vurgular</string>
 
     <string name="card_plays_format">%1$s oynatma</string>
 
@@ -913,7 +903,6 @@
 
     <string name="player_theme_simple">Sade</string>
 
-    <string name="player_blur_style_subtitle">Albüm kapağının altındaki bulanıklığın stili</string>
     <string name="player_layout">Oynatıcı düzeni</string>
     <string name="player_layout_subtitle">Oynatıcı ekranının düzeni</string>
     <string name="player_style">Oynatıcı stili</string>
@@ -1459,7 +1448,6 @@
     <string name="canvas_fix_resync_failed">Canvas bu şarkıyla hizalanamadı</string>
     <string name="canvas_fix_reset_done">Bu şarkının düzeltmeleri geri alındı</string>
     <string name="speed_dials_setting">Hızlı arama</string>
-    <string name="speed_dials_setting_subtitle">Ana sayfayı hızlı arama sayfalarında aç. Kapalıyken ana sayfa yalnızca bölüm listesidir</string>
     <string name="glass_style">Stil</string>
     <string name="glass_style_classic">Klasik</string>
     <string name="glass_style_new">Yeni</string>
@@ -1527,7 +1515,6 @@
     <string name="app_color_secondary">İkinci renk</string>
     <string name="app_color_default">Varsayılan</string>
     <string name="top_bar_blur">Üst çubuğun altında bulanıklık</string>
-    <string name="top_bar_blur_subtitle">Ana sekmelerde sayfa, ekranın üst kısmının altına kaydıkça bulanıklaşır. Kaydırma akıcı değilse bunu kapatın.</string>
     <string name="canvas_cover_thumbnail">Canvas üzerinde başlığın yanında kapak</string>
     <string name="canvas_cover_thumbnail_subtitle">Bir Canvas oynatılırken albüm kapağı şarkı adının yanında küçük olarak gösterilir.</string>
     <string name="downloads_kept_private">İndirmeler Dial içinde tutulur ve dosya yöneticileri bunları göremez. Music/Dial içine kaydetmek için Ayarlar &gt; İndirmeler bölümünde Uyumlu indirmeleri dışa aktar seçeneğini açın.</string>

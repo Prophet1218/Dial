@@ -340,7 +340,6 @@
     <string name="player_theme_default">기본</string>
     <string name="player_theme_legacy">이전</string>
     <string name="player_theme_simple">심플</string>
-    <string name="player_blur_style_subtitle">앨범 아트 아래 블러의 스타일</string>
     <string name="player_layout">플레이어 레이아웃</string>
     <string name="player_layout_subtitle">플레이어 화면의 배치</string>
     <string name="player_style">플레이어 스타일</string>
@@ -372,8 +371,6 @@
     <string name="artist_signatures_url">서명 API URL</string>
     <string name="artist_signatures_unconfigured">설정하지 않음 — 눌러서 API URL을 설정하세요</string>
     <string name="artist_signatures_test_failed">해당 URL로 API에 접근할 수 없습니다</string>
-    <string name="synced_lyrics">싱크 가사</string>
-    <string name="synced_lyrics_subtitle">지금 불리는 가사를 밝게 표시합니다</string>
     <string name="lyrics_sources">가사 소스</string>
     <string name="song_cache_limit">캐시 제한</string>
     <string name="clear_song_cache">음악 캐시 지우기</string>
@@ -401,7 +398,6 @@
     <string name="system">시스템</string>
     <string name="light">밝게</string>
     <string name="dark">어둡게</string>
-    <string name="full_screen_cover_art_subtitle">커버를 정사각형에 가두지 않고 화면 모서리까지 확대합니다</string>
     <string name="animated_cover_art_subtitle">일부 출시 버전에 반복 동영상이 있다면 정적 커버 대신 우선으로 재생합니다</string>
     <string name="dont_repeat_songs_subtitle">이번 세션에서 제안했거나 이미 재생한 곡은 다시 자동 재생으로 제안하지 않습니다</string>
     <string name="download_quality_subtitle">연결에 상관없이 곡당 %1$s</string>
@@ -409,11 +405,8 @@
     <string name="filter_non_music_audio_subtitle">30초 미만의 클립, WAV 파일, 음성 기록, 녹음, 시스템 소리를 숨깁니다</string>
     <string name="performance">성능</string>
     <string name="video_quality">동영상 화질</string>
-    <string name="video_quality_subtitle">뮤직비디오와 노래의 Canvas로 표시되는 뮤직비디오에 적용됩니다. 최고 화질은 최대 4K를 사용합니다. 데이터와 배터리를 훨씬 많이 쓰며 성능이 낮은 휴대전화에서는 느릴 수 있습니다.</string>
     <string name="video_quality_mobile">모바일 데이터</string>
     <string name="video_quality_mobile_off_note">모바일 데이터에서는 Canvas나 동영상을 재생하지 않습니다. 플레이어에 커버 아트가 표시되고 음악은 평소처럼 재생됩니다. 다운로드한 곡과 함께 저장된 Canvas는 계속 재생됩니다.</string>
-    <string name="bluetooth_video_delay">블루투스 동영상 지연</string>
-    <string name="bluetooth_video_delay_subtitle">소리가 블루투스로 나갈 때 동영상을 이 시간만큼 늦춥니다. 블루투스 소리는 늦게 들리기 때문입니다. 영상이 소리보다 앞서면 값을 높이세요.</string>
     <string name="video_quality_max">최고 화질</string>
     <string name="high_performance_mode">고성능 모드</string>
     <string name="high_performance_subtitle">더 높은 화면 주사율을 요청합니다</string>
@@ -655,7 +648,6 @@
     <string name="max_delay_subtitle">초 단위로 최대 스크로블 지연을 설정합니다</string>
     <string name="min_song_duration">최소 곡 길이</string>
     <string name="min_song_duration_subtitle">이보다 짧은 곡은 스크로블하지 않습니다</string>
-    <string name="addon_url_description">애드온의 루트 경로나 manifest.json으로 가는 URL을 붙여넣으세요. Dial에서 애드온이 검색하고 스트리밍할 수 있는 항목을 읽은 뒤, 평문으로 음악을 요청합니다.</string>
     <string name="monthly_listeners">월간 청취자 %1$s</string>
     <string name="name">이름</string>
     <string name="no_playlists_yet">아직 재생목록이 없습니다. 상단의 행을 이용해 새로 만드세요.</string>
@@ -905,7 +897,6 @@
     <string name="automix_disabled_subtitle">슬라이더 없이 자연스러운 타이밍에 전환을 시도합니다. 저사양 기기에서는 성능이 떨어질 수 있습니다.</string>
     <string name="advanced_automix">고급 자동 믹스</string>
     <string name="advanced_automix_subtitle">DJ처럼 믹싱합니다. 비트에 맞춰 전환하며, 어울리지 않는 곡 사이는 컷으로 넘깁니다. 처리를 추가로 요하지 않습니다.</string>
-    <string name="no_lyrics_sources_enabled">없음. 가사를 가져오지 않습니다.</string>
     <string name="song_cache_large_subtitle">저장소에 최대 %1$s의 다운로드한 오디오를 유지합니다. 저장공간을 유의미할 정도로 차지할 수 있습니다.</string>
     <string name="song_cache_limit_subtitle">빠르게 탐색하고 다시 듣기 위해 다운로드한 오디오를 저장소에 유지합니다</string>
     <string name="replay_genres_enabled_subtitle">Last.fm에 아티스트의 장르를 묻습니다. 아티스트의 이름만 전송합니다.</string>
@@ -1067,7 +1058,6 @@
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
     <string name="blur_unfocused_lyrics">주변 가사 흐림</string>
-    <string name="blur_unfocused_lyrics_subtitle">현재 가사 줄을 돋보이게 합니다</string>
     <string name="advanced_options">고급 및 실험 설정</string>
     <string name="lyrics_debug_logs">가사 디버그 로그</string>
     <string name="lyrics_debug_logs_subtitle">가사 창에 실시간 API 쿼리와 스크래퍼 활동 표시</string>
@@ -1170,7 +1160,6 @@
     <string name="pause_at_zero_volume_subtitle">볼륨을 다시 올리면 재생을 이어갑니다</string>
     <string name="hide_user_info">사용자 정보 숨기기</string>
     <string name="hide_user_info_subtitle">스크린샷용으로 이름, 이메일, 프로필 사진 대신 자리표시자를 보여줍니다</string>
-    <string name="glass_options_subtitle">유리의 투명도, 색조, 흐림 정도를 조절합니다</string>
     <string name="glass_transparency">투명도</string>
     <string name="glass_blur">흐림</string>
     <string name="glass_saturation">채도</string>
@@ -1267,7 +1256,6 @@
     <string name="canvas_fix_resync_failed">Canvas를 이 곡에 맞출 수 없음</string>
     <string name="canvas_fix_reset_done">이 곡의 수정을 취소함</string>
     <string name="speed_dials_setting">단축 다이얼</string>
-    <string name="speed_dials_setting_subtitle">홈을 단축 다이얼 페이지로 엽니다. 끄면 홈은 섹션 목록만 표시됩니다</string>
     <string name="glass_style">스타일</string>
     <string name="glass_style_classic">클래식</string>
     <string name="glass_style_new">새로운</string>
@@ -1335,7 +1323,6 @@
     <string name="app_color_secondary">보조 색상</string>
     <string name="app_color_default">기본값</string>
     <string name="top_bar_blur">상단 바 아래 흐림 효과</string>
-    <string name="top_bar_blur_subtitle">기본 탭에서 페이지가 화면 상단 아래로 스크롤될 때 흐려집니다. 스크롤이 부드럽지 않으면 끄세요.</string>
     <string name="canvas_cover_thumbnail">Canvas 위 제목 옆에 커버 표시</string>
     <string name="canvas_cover_thumbnail_subtitle">Canvas가 재생되는 동안 앨범 커버를 곡 이름 옆에 작게 표시합니다.</string>
     <string name="downloads_kept_private">다운로드는 Dial 안에 저장되어 파일 관리자에서 볼 수 없습니다. Music/Dial에 저장하려면 설정 &gt; 다운로드에서 호환되는 다운로드 내보내기를 켜세요.</string>

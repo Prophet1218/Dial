@@ -992,7 +992,7 @@ internal fun SourceEditorAlert(
         } else {
             config.displayName
         },
-        description = stringResource(R.string.addon_url_description),
+        description = "",
         urlValue = baseUrl,
         // A result describes the address it was run against, so the moment that
         // address is edited it stops being true and is cleared. Left up, it

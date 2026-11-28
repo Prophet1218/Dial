@@ -224,8 +224,6 @@
     <string name="reduce_dynamic_blur_subtitle">在整个应用中用纯色填充替代磨砂玻璃效果</string>
     <string name="full_screen_cover_art">全屏封面</string>
     <string name="animated_cover_art">动态封面</string>
-    <string name="synced_lyrics">同步歌词</string>
-    <string name="synced_lyrics_subtitle">随着演唱在播放器上高亮显示歌词</string>
     <string name="lyrics_sources">歌词来源</string>
     <string name="song_cache_limit">缓存上限</string>
     <string name="clear_song_cache">清除歌曲缓存</string>
@@ -251,7 +249,6 @@
     <string name="system">跟随系统</string>
     <string name="light">浅色</string>
     <string name="dark">深色</string>
-    <string name="full_screen_cover_art_subtitle">让封面延伸至播放器边缘，而不是显示为方形</string>
     <string name="animated_cover_art_subtitle">播放部分发行版自带的循环视频，而不是静态封面</string>
     <string name="dont_repeat_songs_subtitle">自动播放不会在本次会话中重复推荐已播放或已推荐过的歌曲</string>
     <string name="download_quality_subtitle">无论何种网络连接，每首曲目均为%1$s</string>
@@ -259,11 +256,8 @@
     <string name="filter_non_music_audio_subtitle">隐藏时长低于 30 秒的片段、WAV 文件、语音备忘录、录音和系统提示音</string>
     <string name="performance">性能</string>
     <string name="video_quality">视频画质</string>
-    <string name="video_quality_subtitle">适用于音乐视频，以及作为歌曲 Canvas 显示的音乐视频。最高画质最高使用 4K，会消耗更多流量和电量，在性能较弱的手机上可能较慢。</string>
     <string name="video_quality_mobile">移动数据</string>
     <string name="video_quality_mobile_off_note">使用移动数据时不播放 Canvas 或视频。播放器显示封面，音乐照常播放。随已下载歌曲保存的 Canvas 仍会播放。</string>
-    <string name="bluetooth_video_delay">蓝牙视频延迟</string>
-    <string name="bluetooth_video_delay_subtitle">声音通过蓝牙输出时，将视频推迟这段时间，因为蓝牙声音会晚到。如果画面比声音快，请调高数值。</string>
     <string name="video_quality_max">最高画质</string>
     <string name="high_performance_mode">高性能模式</string>
     <string name="high_performance_subtitle">请求更高的屏幕刷新率</string>
@@ -664,7 +658,6 @@
     <string name="automix_disabled_subtitle">自动把控过渡的时机与混合效果，无需手动调节。在性能较弱的设备上效果可能有所不同。</string>
     <string name="advanced_automix">高级自动混音</string>
     <string name="advanced_automix_subtitle">像 DJ 一样混音：保持节拍同步，每次切换都踩在拍子上，并在不搭的歌曲之间直接切换。无需额外处理。</string>
-    <string name="no_lyrics_sources_enabled">无。将不会获取歌词。</string>
     <string name="song_cache_large_subtitle">最多在磁盘上保留 %1$s 的已下载音频，这可能会占用较多可用空间。</string>
     <string name="song_cache_limit_subtitle">将已下载的音频保留在磁盘上，以便即时跳转和重播</string>
     <string name="replay_genres_enabled_subtitle">向 Last.fm 请求艺人的流派信息，仅会发送艺人名称。</string>
@@ -811,7 +804,6 @@
 
     <string name="add_addon_detail">将 Dial 指向你自建或获取链接的插件服务器</string>
 
-    <string name="addon_url_description">粘贴插件网址 — 根目录或 manifest.json 均可。Dial 会读取其搜索和流式播放内容，并通过标准 HTTP 请求曲目。</string>
 
     <string name="advanced_options">高级选项</string>
 
@@ -836,7 +828,6 @@
 
     <string name="blur_unfocused_lyrics">虚化非焦点歌词</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">突出显示当前歌词行</string>
 
     <string name="brand_account">品牌账号</string>
 
@@ -881,7 +872,6 @@
 
     <string name="player_theme_simple">简洁</string>
 
-    <string name="player_blur_style_subtitle">专辑封面下方模糊效果的样式</string>
     <string name="player_layout">播放器布局</string>
     <string name="player_layout_subtitle">播放器界面的排列方式</string>
     <string name="player_style">播放器样式</string>
@@ -913,7 +903,6 @@
     <string name="liquid_glass_subtitle">浮动导航栏上的折射玻璃效果。仅限 Android 12+；会占用更多 GPU。</string>
 
     <string name="liquid_glass_unavailable">需要 Android 12 或更高版本</string>
-    <string name="glass_options_subtitle">调整玻璃的透明度、色调和模糊程度</string>
     <string name="glass_transparency">透明度</string>
     <string name="glass_blur">模糊</string>
     <string name="glass_saturation">饱和度</string>
@@ -1479,7 +1468,6 @@
     <string name="canvas_fix_resync_failed">无法将 Canvas 与这首歌对齐</string>
     <string name="canvas_fix_reset_done">已撤销这首歌的修复</string>
     <string name="speed_dials_setting">快速拨号</string>
-    <string name="speed_dials_setting_subtitle">在快速拨号页面打开首页。关闭后，首页仅显示版块列表</string>
     <string name="glass_style">样式</string>
     <string name="glass_style_classic">经典</string>
     <string name="glass_style_new">新版</string>
@@ -1547,7 +1535,6 @@
     <string name="app_color_secondary">辅色</string>
     <string name="app_color_default">默认</string>
     <string name="top_bar_blur">顶部栏下方模糊</string>
-    <string name="top_bar_blur_subtitle">在主标签页上，页面滚动到屏幕顶部下方时会变模糊。如果滚动不流畅，请关闭此项。</string>
     <string name="canvas_cover_thumbnail">Canvas 播放时在标题旁显示封面</string>
     <string name="canvas_cover_thumbnail_subtitle">Canvas 播放时，专辑封面会以小图显示在歌曲名称旁。</string>
     <string name="downloads_kept_private">下载内容保存在 Dial 内部，文件管理器无法看到。若要保存到 Music/Dial，请在 设置 &gt; 下载 中打开“导出兼容的下载”。</string>

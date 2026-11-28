@@ -70,12 +70,6 @@ internal fun AnimatedArtPriorityRows() {
     val settle = remember { Animatable(0f) }
 
     Column(Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.animated_art_priority_caption),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 4.dp),
-        )
         order.forEachIndexed { index, kind ->
             // Keyed on the kind, so its handle's gesture follows it from slot
             // to slot as the others move round it, instead of restarting.

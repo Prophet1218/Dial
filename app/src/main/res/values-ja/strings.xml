@@ -224,8 +224,6 @@
     <string name="reduce_dynamic_blur_subtitle">アプリ全体ですりガラス効果を単色の塗りつぶしに置き換えます</string>
     <string name="full_screen_cover_art">全画面カバーアート</string>
     <string name="animated_cover_art">アニメーションカバーアート</string>
-    <string name="synced_lyrics">同期歌詞</string>
-    <string name="synced_lyrics_subtitle">歌われている歌詞をプレイヤー上でハイライト表示します</string>
     <string name="lyrics_sources">歌詞のソース</string>
     <string name="song_cache_limit">キャッシュの上限</string>
     <string name="clear_song_cache">曲のキャッシュを削除</string>
@@ -251,7 +249,6 @@
     <string name="system">システム</string>
     <string name="light">ライト</string>
     <string name="dark">ダーク</string>
-    <string name="full_screen_cover_art_subtitle">正方形のジャケットの代わりにカバーをプレイヤーの端まで広げます</string>
     <string name="animated_cover_art_subtitle">静止画のジャケットの代わりに一部のリリースが持つループ動画を再生します</string>
     <string name="dont_repeat_songs_subtitle">オートプレイは、このセッションで既に再生または提案された曲を再度提案しません</string>
     <string name="download_quality_subtitle">接続にかかわらず、1トラックあたり%1$s</string>
@@ -259,11 +256,8 @@
     <string name="filter_non_music_audio_subtitle">30秒未満のクリップ、WAVファイル、ボイスメモ、録音、システム音を非表示にします</string>
     <string name="performance">パフォーマンス</string>
     <string name="video_quality">動画の画質</string>
-    <string name="video_quality_subtitle">ミュージックビデオと、曲の Canvas として表示されるミュージックビデオに適用されます。最高画質は最大 4K を使います。データとバッテリーを大幅に多く使い、性能の低い端末では動作が遅くなることがあります。</string>
     <string name="video_quality_mobile">モバイルデータ</string>
     <string name="video_quality_mobile_off_note">モバイルデータでは Canvas と動画を再生しません。プレーヤーにはカバーアートが表示され、音楽は通常どおり再生されます。ダウンロードした曲と一緒に保存した Canvas は再生されます。</string>
-    <string name="bluetooth_video_delay">Bluetooth の動画遅延</string>
-    <string name="bluetooth_video_delay_subtitle">音声が Bluetooth に出力されるとき、動画をこの時間だけ遅らせます。Bluetooth の音声は遅れて届くためです。映像が音より先に進む場合は、値を大きくしてください。</string>
     <string name="video_quality_max">最高画質</string>
     <string name="high_performance_mode">高パフォーマンスモード</string>
     <string name="high_performance_subtitle">より高いディスプレイリフレッシュレートをリクエストします</string>
@@ -664,7 +658,6 @@
     <string name="automix_disabled_subtitle">スライダーなしで切り替えのタイミングとブレンドを自動的に計算します。低スペック端末ではパフォーマンスが変わることがあります。</string>
     <string name="advanced_automix">高度なオートミックス</string>
     <string name="advanced_automix_subtitle">DJ のようにミックスします。ビートを揃え、切り替えを拍に合わせ、合わない曲同士はカットでつなぎます。追加の処理は不要です。</string>
-    <string name="no_lyrics_sources_enabled">なし。歌詞は取得されません。</string>
     <string name="song_cache_large_subtitle">ダウンロードした音声を最大%1$sまでディスクに保持します。空き容量をかなり使用することがあります。</string>
     <string name="song_cache_limit_subtitle">即座にシークや再生ができるよう、ダウンロードした音声をディスクに保持します</string>
     <string name="replay_genres_enabled_subtitle">Last.fmにアーティストのジャンルを問い合わせます。送信されるのはアーティスト名のみです。</string>
@@ -852,7 +845,6 @@
 
     <string name="blur_unfocused_lyrics">フォーカスされていない歌詞をぼかす</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">現在の行をハイライトします</string>
 
     <string name="advanced_options">詳細設定</string>
 
@@ -951,7 +943,6 @@
 
     <string name="add_addon_detail">ホストしているかリンクを受け取ったアドオン サーバーを Dial に指定します</string>
 
-    <string name="addon_url_description">アドオンの URL（ルートまたは manifest.json）を貼り付けます。Dial が検索および再生できる曲を読み取ります。</string>
 
     <string name="automix_mode_balanced">バランス</string>
 
@@ -997,7 +988,6 @@
 
     <string name="player_theme_simple">シンプル</string>
 
-    <string name="player_blur_style_subtitle">アルバムアートの下に表示するぼかしのスタイル</string>
     <string name="player_layout">プレーヤーのレイアウト</string>
     <string name="player_layout_subtitle">プレーヤー画面の配置</string>
     <string name="player_style">プレーヤーのスタイル</string>
@@ -1029,7 +1019,6 @@
     <string name="liquid_glass_subtitle">フローティング ナビゲーション バーの屈折ガラス効果。Android 12 以降のみ。</string>
 
     <string name="liquid_glass_unavailable">Android 12 以降が必要です</string>
-    <string name="glass_options_subtitle">ガラスの透明度、色味、ぼかしを調整します</string>
     <string name="glass_transparency">透明度</string>
     <string name="glass_blur">ぼかし</string>
     <string name="glass_saturation">彩度</string>
@@ -1480,7 +1469,6 @@
     <string name="canvas_fix_resync_failed">Canvasをこの曲に合わせられませんでした</string>
     <string name="canvas_fix_reset_done">この曲の修正を取り消しました</string>
     <string name="speed_dials_setting">スピードダイヤル</string>
-    <string name="speed_dials_setting_subtitle">ホームをスピードダイヤルのページで開きます。オフにすると、ホームはセクションの一覧だけになります</string>
     <string name="glass_style">スタイル</string>
     <string name="glass_style_classic">クラシック</string>
     <string name="glass_style_new">新しい</string>
@@ -1548,7 +1536,6 @@
     <string name="app_color_secondary">サブカラー</string>
     <string name="app_color_default">デフォルト</string>
     <string name="top_bar_blur">上部バーの下をぼかす</string>
-    <string name="top_bar_blur_subtitle">メインタブで、ページが画面上部の下にスクロールするとぼかされます。スクロールが滑らかでない場合はオフにしてください。</string>
     <string name="canvas_cover_thumbnail">Canvas 再生中にタイトルの横にカバーを表示</string>
     <string name="canvas_cover_thumbnail_subtitle">Canvas の再生中にアルバムカバーを曲名の横に小さく表示します。</string>
     <string name="downloads_kept_private">ダウンロードは Dial の中に保存され、ファイルマネージャーからは見えません。Music/Dial に保存するには、設定 &gt; ダウンロード で「互換性のあるダウンロードをエクスポート」をオンにしてください。</string>

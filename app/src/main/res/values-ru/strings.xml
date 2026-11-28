@@ -239,8 +239,6 @@
     <string name="reduce_dynamic_blur_subtitle">Заменяет матовое стекло сплошной заливкой во всём приложении</string>
     <string name="full_screen_cover_art">Обложка на весь экран</string>
     <string name="animated_cover_art">Анимированная обложка</string>
-    <string name="synced_lyrics">Синхронизированный текст</string>
-    <string name="synced_lyrics_subtitle">Подсвечивает слова в плеере по мере исполнения</string>
     <string name="lyrics_sources">Источники текстов</string>
     <string name="song_cache_limit">Лимит кэша</string>
     <string name="clear_song_cache">Очистить кэш песен</string>
@@ -266,7 +264,6 @@
     <string name="system">Системная</string>
     <string name="light">Светлая</string>
     <string name="dark">Тёмная</string>
-    <string name="full_screen_cover_art_subtitle">Растягивает обложку до краёв плеера вместо квадратного варианта</string>
     <string name="animated_cover_art_subtitle">Воспроизводит зацикленное видео, которое есть у некоторых релизов вместо неподвижной обложки</string>
     <string name="dont_repeat_songs_subtitle">Автовоспроизведение не будет предлагать уже сыгранную или предложенную в этой сессии песню</string>
     <string name="download_quality_subtitle">%1$s за трек, независимо от соединения</string>
@@ -274,11 +271,8 @@
     <string name="filter_non_music_audio_subtitle">Скрывает клипы короче 30 секунд, файлы WAV, голосовые заметки, записи и системные звуки</string>
     <string name="performance">Производительность</string>
     <string name="video_quality">Качество видео</string>
-    <string name="video_quality_subtitle">Для музыкальных клипов и для клипа, который показывается как Canvas песни. «Максимальное качество» использует до 4K. Оно расходует намного больше трафика и заряда и может работать медленно на слабых телефонах.</string>
     <string name="video_quality_mobile">Мобильный интернет</string>
     <string name="video_quality_mobile_off_note">В мобильной сети Canvas и видео не воспроизводятся. Плеер показывает обложку, музыка играет как обычно. Canvas, сохранённый вместе со скачанной песней, по-прежнему воспроизводится.</string>
-    <string name="bluetooth_video_delay">Задержка видео при Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Задерживает видео на это время, когда звук идёт через Bluetooth, потому что звук Bluetooth приходит позже. Если картинка опережает звук, задайте большее значение.</string>
     <string name="video_quality_max">Максимальное качество</string>
     <string name="high_performance_mode">Режим высокой производительности</string>
     <string name="high_performance_subtitle">Запрашивает более высокую частоту обновления экрана</string>
@@ -708,7 +702,6 @@
     <string name="automix_disabled_subtitle">Автоматически рассчитывает время и смешивает переходы без ползунка. Производительность может отличаться на медленных устройствах.</string>
     <string name="advanced_automix">Расширенный автомикс</string>
     <string name="advanced_automix_subtitle">Сводит как диджей: держит биты синхронно, делает каждый переход в долю и режет между треками, которые не сочетаются. Без дополнительной обработки.</string>
-    <string name="no_lyrics_sources_enabled">Ничего. Текст песен не будет загружаться.</string>
     <string name="song_cache_large_subtitle">Хранит на диске до %1$s загруженного аудио. Это может занять заметную часть свободного места.</string>
     <string name="song_cache_limit_subtitle">Хранит загруженное аудио на диске для мгновенной перемотки и повторного прослушивания</string>
     <string name="replay_genres_enabled_subtitle">Запрашивает у Last.fm жанры исполнителя. Отправляется только имя исполнителя.</string>
@@ -860,7 +853,6 @@
 
     <string name="add_addon_detail">Подключите Dial к серверу плагина</string>
 
-    <string name="addon_url_description">Вставьте URL плагина — корень или manifest.json. Dial считает доступные треки.</string>
 
     <string name="advanced_options">Расширенные настройки</string>
 
@@ -885,7 +877,6 @@
 
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Акцентирует внимание на текущей строке</string>
 
     <string name="brand_account">Брендовый аккаунт</string>
 
@@ -930,7 +921,6 @@
 
     <string name="player_theme_simple">Простая</string>
 
-    <string name="player_blur_style_subtitle">Стиль размытия под обложкой альбома</string>
     <string name="player_layout">Макет плеера</string>
     <string name="player_layout_subtitle">Расположение элементов на экране плеера</string>
     <string name="player_style">Стиль плеера</string>
@@ -962,7 +952,6 @@
     <string name="liquid_glass_subtitle">Эффект стекла на панели навигации. Только Android 12+.</string>
 
     <string name="liquid_glass_unavailable">Требуется Android 12 или новее</string>
-    <string name="glass_options_subtitle">Настройте прозрачность, оттенок и размытие стекла</string>
     <string name="glass_transparency">Прозрачность</string>
     <string name="glass_blur">Размытие</string>
     <string name="glass_saturation">Насыщенность</string>
@@ -1534,7 +1523,6 @@
     <string name="canvas_fix_resync_failed">Не удалось выровнять Canvas по этой песне</string>
     <string name="canvas_fix_reset_done">Исправления для этой песни отменены</string>
     <string name="speed_dials_setting">Быстрый набор</string>
-    <string name="speed_dials_setting_subtitle">Открывать главную на страницах быстрого набора. Если выключено, главная — это просто список разделов</string>
     <string name="glass_style">Стиль</string>
     <string name="glass_style_classic">Классический</string>
     <string name="glass_style_new">Новый</string>
@@ -1602,7 +1590,6 @@
     <string name="app_color_secondary">Дополнительный цвет</string>
     <string name="app_color_default">По умолчанию</string>
     <string name="top_bar_blur">Размытие под верхней панелью</string>
-    <string name="top_bar_blur_subtitle">На основных вкладках страница размывается, когда прокручивается под верх экрана. Отключите, если прокрутка не плавная.</string>
     <string name="canvas_cover_thumbnail">Обложка рядом с названием поверх Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">Обложка альбома показывается в уменьшенном виде рядом с названием трека, пока воспроизводится Canvas.</string>
     <string name="downloads_kept_private">Загрузки хранятся внутри Dial, и файловые менеджеры их не видят. Чтобы сохранять их в Music/Dial, включите «Экспорт совместимых загрузок» в Настройки &gt; Загрузки.</string>

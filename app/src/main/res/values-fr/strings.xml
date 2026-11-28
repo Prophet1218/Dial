@@ -230,8 +230,6 @@
     <string name="reduce_dynamic_blur_subtitle">Remplace le verre dépoli par des couleurs unies dans toute l\'application</string>
     <string name="full_screen_cover_art">Pochette plein écran</string>
     <string name="animated_cover_art">Pochette animée</string>
-    <string name="synced_lyrics">Paroles synchronisées</string>
-    <string name="synced_lyrics_subtitle">Met en surbrillance les mots au fil de la chanson</string>
     <string name="lyrics_sources">Sources des paroles</string>
     <string name="song_cache_limit">Limite du cache</string>
     <string name="clear_song_cache">Vider le cache des chansons</string>
@@ -257,7 +255,6 @@
     <string name="system">Système</string>
     <string name="light">Clair</string>
     <string name="dark">Sombre</string>
-    <string name="full_screen_cover_art_subtitle">Étend la pochette jusqu\'aux bords du lecteur au lieu d\'un carré</string>
     <string name="animated_cover_art_subtitle">Lit la vidéo en boucle que proposent certaines sorties au lieu d\'une pochette fixe</string>
     <string name="dont_repeat_songs_subtitle">La lecture automatique ne proposera pas une chanson déjà jouée ou suggérée pendant cette session</string>
     <string name="download_quality_subtitle">%1$s par piste, quelle que soit la connexion</string>
@@ -265,11 +262,8 @@
     <string name="filter_non_music_audio_subtitle">Masque les extraits de moins de 30 secondes, les fichiers WAV, les notes vocales, les enregistrements et les sons système</string>
     <string name="performance">Performance</string>
     <string name="video_quality">Qualité vidéo</string>
-    <string name="video_quality_subtitle">Pour les clips musicaux et pour un clip affiché comme Canvas d\'un titre. Qualité max utilise jusqu\'à la 4K. Elle consomme beaucoup plus de données et de batterie, et peut être lente sur les téléphones peu puissants.</string>
     <string name="video_quality_mobile">Données mobiles</string>
     <string name="video_quality_mobile_off_note">Avec les données mobiles, aucun Canvas ni aucune vidéo n\'est lu. Le lecteur affiche la pochette et la musique est lue normalement. Un Canvas enregistré avec un titre téléchargé est toujours lu.</string>
-    <string name="bluetooth_video_delay">Délai vidéo en Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Retarde la vidéo de cette durée quand le son passe par Bluetooth, car le son Bluetooth arrive en retard. Si l’image est en avance sur le son, augmentez la valeur.</string>
     <string name="video_quality_max">Qualité max</string>
     <string name="high_performance_mode">Mode haute performance</string>
     <string name="high_performance_subtitle">Demande un taux de rafraîchissement plus élevé</string>
@@ -684,7 +678,6 @@
     <string name="automix_disabled_subtitle">Chronomètre et mélange les transitions automatiquement, sans curseur. Les performances peuvent varier sur les appareils plus lents.</string>
     <string name="advanced_automix">Automix avancé</string>
     <string name="advanced_automix_subtitle">Mixe comme un DJ : garde les temps calés, place chaque changement sur le temps et coupe entre les morceaux qui ne se mélangent pas. Aucun traitement supplémentaire.</string>
-    <string name="no_lyrics_sources_enabled">Aucune. Les paroles ne seront pas récupérées.</string>
     <string name="song_cache_large_subtitle">Conserve jusqu\'à %1$s d\'audio téléchargé sur le disque. Cela peut occuper une part importante de votre espace libre.</string>
     <string name="song_cache_limit_subtitle">Conserve l\'audio téléchargé sur le disque pour une recherche instantanée et de nouvelles écoutes</string>
     <string name="replay_genres_enabled_subtitle">Demande à Last.fm les genres d\'un artiste. Seul le nom de l\'artiste est envoyé.</string>
@@ -833,7 +826,6 @@
 
     <string name="add_addon_detail">Pointez Dial vers un serveur d\'extension hébergé ou partagé</string>
 
-    <string name="addon_url_description">Collez l\'URL de l\'extension — racine ou manifest.json. Dial lira ce qu\'il peut rechercher et diffuser.</string>
 
     <string name="advanced_options">Options avancées</string>
 
@@ -858,7 +850,6 @@
 
     <string name="blur_unfocused_lyrics">Flouter les paroles non actives</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Garde l\'attention sur la ligne actuelle</string>
 
     <string name="brand_account">Compte de marque</string>
 
@@ -903,7 +894,6 @@
 
     <string name="player_theme_simple">Simple</string>
 
-    <string name="player_blur_style_subtitle">Le style du flou sous la pochette de l\'album</string>
     <string name="player_layout">Disposition du lecteur</string>
     <string name="player_layout_subtitle">La disposition de l’écran du lecteur</string>
     <string name="player_style">Style du lecteur</string>
@@ -935,7 +925,6 @@
     <string name="liquid_glass_subtitle">Effet de verre réfracté sur la barre flottante. Android 12+ uniquement.</string>
 
     <string name="liquid_glass_unavailable">Nécessite Android 12 ou plus récent</string>
-    <string name="glass_options_subtitle">Réglez la transparence, la teinte et le flou du verre</string>
     <string name="glass_transparency">Transparence</string>
     <string name="glass_blur">Flou</string>
     <string name="glass_saturation">Saturation</string>
@@ -1503,7 +1492,6 @@
     <string name="canvas_fix_resync_failed">Impossible d\'aligner le Canvas sur cette chanson</string>
     <string name="canvas_fix_reset_done">Corrections de cette chanson annulées</string>
     <string name="speed_dials_setting">Numérotation rapide</string>
-    <string name="speed_dials_setting_subtitle">Ouvre l\'accueil sur les pages de numérotation rapide. Désactivé, l\'accueil n\'est que la liste des sections</string>
     <string name="glass_style">Style</string>
     <string name="glass_style_classic">Classique</string>
     <string name="glass_style_new">Nouveau</string>
@@ -1571,7 +1559,6 @@
     <string name="app_color_secondary">Couleur secondaire</string>
     <string name="app_color_default">Par défaut</string>
     <string name="top_bar_blur">Flou sous la barre supérieure</string>
-    <string name="top_bar_blur_subtitle">Sur les onglets principaux, la page devient floue en défilant sous le haut de l’écran. Désactivez-le si le défilement n’est pas fluide.</string>
     <string name="canvas_cover_thumbnail">Pochette à côté du titre sur un Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">La pochette s’affiche en petit à côté du nom du titre pendant la lecture d’un Canvas.</string>
     <string name="downloads_kept_private">Les téléchargements sont gardés dans Dial, où les gestionnaires de fichiers ne les voient pas. Pour les enregistrer dans Music/Dial, activez Exporter les téléchargements compatibles dans Paramètres &gt; Téléchargements.</string>

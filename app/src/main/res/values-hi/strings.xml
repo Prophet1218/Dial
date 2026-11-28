@@ -229,8 +229,6 @@
     <string name="reduce_dynamic_blur_subtitle">पूरे ऐप में फ्रॉस्टेड ग्लास की जगह ठोस रंग लगाता है</string>
     <string name="full_screen_cover_art">फ़ुल-स्क्रीन कवर आर्ट</string>
     <string name="animated_cover_art">एनिमेटेड कवर आर्ट</string>
-    <string name="synced_lyrics">सिंक किए गए लिरिक्स</string>
-    <string name="synced_lyrics_subtitle">गाए जाने के साथ प्लेयर पर शब्दों को हाइलाइट करता है</string>
     <string name="lyrics_sources">लिरिक्स के स्रोत</string>
     <string name="song_cache_limit">कैश सीमा</string>
     <string name="clear_song_cache">गाना कैश साफ़ करें</string>
@@ -256,7 +254,6 @@
     <string name="system">सिस्टम</string>
     <string name="light">लाइट</string>
     <string name="dark">डार्क</string>
-    <string name="full_screen_cover_art_subtitle">चौकोर स्लीव के बजाय कवर को प्लेयर के किनारों तक ले जाता है</string>
     <string name="animated_cover_art_subtitle">स्थिर स्लीव के बजाय कुछ रिलीज़ में मौजूद लूपिंग वीडियो चलाता है</string>
     <string name="dont_repeat_songs_subtitle">ऑटोप्ले इस सेशन में पहले से चलाया या सुझाया गया गाना दोबारा सुझाव नहीं देगा</string>
     <string name="download_quality_subtitle">%1$s प्रति ट्रैक, कनेक्शन चाहे जो भी हो</string>
@@ -264,11 +261,8 @@
     <string name="filter_non_music_audio_subtitle">30 सेकंड से छोटे क्लिप, WAV फ़ाइलें, वॉइस नोट्स, रिकॉर्डिंग और सिस्टम साउंड छिपाता है</string>
     <string name="performance">परफ़ॉर्मेंस</string>
     <string name="video_quality">वीडियो क्वालिटी</string>
-    <string name="video_quality_subtitle">म्यूज़िक वीडियो के लिए, और उस म्यूज़िक वीडियो के लिए जो किसी गाने के Canvas के रूप में दिखता है। अधिकतम क्वालिटी 4K तक का उपयोग करती है। इसमें बहुत ज़्यादा डेटा और बैटरी लगती है, और कमज़ोर फ़ोन पर यह धीमी हो सकती है।</string>
     <string name="video_quality_mobile">मोबाइल डेटा</string>
     <string name="video_quality_mobile_off_note">मोबाइल डेटा पर कोई Canvas या वीडियो नहीं चलता। प्लेयर कवर आर्ट दिखाता है और संगीत सामान्य रूप से चलता है। डाउनलोड किए गए गाने के साथ सहेजा गया Canvas फिर भी चलता है।</string>
-    <string name="bluetooth_video_delay">Bluetooth वीडियो देरी</string>
-    <string name="bluetooth_video_delay_subtitle">जब आवाज़ Bluetooth पर जाती है, तो वीडियो को इतने समय तक रोकता है, क्योंकि Bluetooth आवाज़ देर से आती है। अगर वीडियो आवाज़ से पहले चलता है, तो बड़ा मान चुनें।</string>
     <string name="video_quality_max">अधिकतम क्वालिटी</string>
     <string name="high_performance_mode">हाई परफ़ॉर्मेंस मोड</string>
     <string name="high_performance_subtitle">डिस्प्ले का ज़्यादा रिफ़्रेश रेट मांगता है</string>
@@ -683,7 +677,6 @@
     <string name="automix_disabled_subtitle">बिना स्लाइडर के, ट्रांज़िशन का समय और मिश्रण अपने आप तय करता है। धीमे डिवाइस पर परफ़ॉर्मेंस अलग हो सकती है।</string>
     <string name="advanced_automix">एडवांस्ड ऑटोमिक्स</string>
     <string name="advanced_automix_subtitle">DJ की तरह मिक्स करता है: बीट्स को मिलाए रखता है, हर बदलाव बीट पर करता है और जो गाने मेल नहीं खाते उनके बीच कट करता है। कोई अतिरिक्त प्रोसेसिंग नहीं।</string>
-    <string name="no_lyrics_sources_enabled">कोई नहीं। लिरिक्स नहीं लिए जाएंगे।</string>
     <string name="song_cache_large_subtitle">डिस्क पर %1$s तक डाउनलोड किया गया ऑडियो रखता है। इससे आपकी खाली जगह का एक बड़ा हिस्सा इस्तेमाल हो सकता है।</string>
     <string name="song_cache_limit_subtitle">तुरंत सीक करने और दोबारा सुनने के लिए डाउनलोड किया गया ऑडियो डिस्क पर रखता है</string>
     <string name="replay_genres_enabled_subtitle">किसी कलाकार की शैलियों के लिए Last.fm से पूछता है। केवल कलाकार का नाम भेजा जाता है।</string>
@@ -832,7 +825,6 @@
 
     <string name="add_addon_detail">Dial को किसी एडऑन सर्वर से कनेक्ट करें</string>
 
-    <string name="addon_url_description">एडऑन का URL पेस्ट करें — रूट या manifest.json।</string>
 
     <string name="advanced_options">उन्नत विकल्प</string>
 
@@ -857,7 +849,6 @@
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">वर्तमान पंक्ति पर ध्यान केंद्रित रखता है</string>
 
     <string name="brand_account">ब्रांड खाता</string>
 
@@ -902,7 +893,6 @@
 
     <string name="player_theme_simple">सरल</string>
 
-    <string name="player_blur_style_subtitle">एल्बम आर्ट के नीचे ब्लर की स्टाइल</string>
     <string name="player_layout">प्लेयर लेआउट</string>
     <string name="player_layout_subtitle">प्लेयर स्क्रीन की व्यवस्था</string>
     <string name="player_style">प्लेयर शैली</string>
@@ -934,7 +924,6 @@
     <string name="liquid_glass_subtitle">नेविगेशन बार पर ग्लास प्रभाव। केवल Android 12+।</string>
 
     <string name="liquid_glass_unavailable">Android 12 या नए की आवश्यकता है</string>
-    <string name="glass_options_subtitle">काँच की पारदर्शिता, रंगत और धुंधलापन बदलें</string>
     <string name="glass_transparency">पारदर्शिता</string>
     <string name="glass_blur">धुंधलापन</string>
     <string name="glass_saturation">संतृप्ति</string>
@@ -1502,7 +1491,6 @@
     <string name="canvas_fix_resync_failed">Canvas को इस गाने के साथ नहीं मिलाया जा सका</string>
     <string name="canvas_fix_reset_done">इस गाने के सुधार पूर्ववत किए गए</string>
     <string name="speed_dials_setting">स्पीड डायल</string>
-    <string name="speed_dials_setting_subtitle">होम को स्पीड डायल पेजों पर खोलें। बंद होने पर होम सिर्फ़ सेक्शन की सूची है</string>
     <string name="glass_style">शैली</string>
     <string name="glass_style_classic">क्लासिक</string>
     <string name="glass_style_new">नया</string>
@@ -1570,7 +1558,6 @@
     <string name="app_color_secondary">दूसरा रंग</string>
     <string name="app_color_default">डिफ़ॉल्ट</string>
     <string name="top_bar_blur">ऊपरी बार के नीचे धुंधलापन</string>
-    <string name="top_bar_blur_subtitle">मुख्य टैब पर, पेज स्क्रीन के ऊपरी हिस्से के नीचे स्क्रॉल होते समय धुंधला होता है। अगर स्क्रॉल करना सहज नहीं है तो इसे बंद करें।</string>
     <string name="canvas_cover_thumbnail">Canvas पर शीर्षक के पास कवर</string>
     <string name="canvas_cover_thumbnail_subtitle">Canvas चलते समय एल्बम कवर गाने के नाम के पास छोटा दिखता है।</string>
     <string name="downloads_kept_private">डाउनलोड Dial के अंदर रखे जाते हैं, जहाँ फ़ाइल मैनेजर उन्हें नहीं देख सकते। उन्हें Music/Dial में सहेजने के लिए सेटिंग्स &gt; डाउनलोड में संगत डाउनलोड निर्यात करें चालू करें।</string>

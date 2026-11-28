@@ -77,7 +77,6 @@ internal fun TopBarBlurRow(title: String) {
     SettingsRow(
         icon = Icons.Rounded.BlurOn,
         title = title,
-        subtitle = stringResource(R.string.top_bar_blur_subtitle),
         trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setTopBarBlur) },
         onClick = { AppSettings.setTopBarBlur(!on) },
     )

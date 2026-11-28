@@ -231,8 +231,6 @@
     <string name="reduce_dynamic_blur_subtitle">Troca o vidro fosco por preenchimentos sólidos em todo o app</string>
     <string name="full_screen_cover_art">Capa em tela cheia</string>
     <string name="animated_cover_art">Capa animada</string>
-    <string name="synced_lyrics">Letras sincronizadas</string>
-    <string name="synced_lyrics_subtitle">Destaca as palavras no player conforme são cantadas</string>
     <string name="lyrics_sources">Fontes de letras</string>
     <string name="song_cache_limit">Limite de cache</string>
     <string name="clear_song_cache">Limpar cache de músicas</string>
@@ -258,7 +256,6 @@
     <string name="system">Sistema</string>
     <string name="light">Claro</string>
     <string name="dark">Escuro</string>
-    <string name="full_screen_cover_art_subtitle">Estende a capa até as bordas do player em vez de um quadrado</string>
     <string name="animated_cover_art_subtitle">Reproduz o vídeo em loop que alguns lançamentos trazem em vez de uma capa estática</string>
     <string name="dont_repeat_songs_subtitle">A reprodução automática não sugerirá uma música já tocada ou sugerida nesta sessão</string>
     <string name="download_quality_subtitle">%1$s por faixa, independentemente da conexão</string>
@@ -266,11 +263,8 @@
     <string name="filter_non_music_audio_subtitle">Oculta clipes com menos de 30 segundos, arquivos WAV, notas de voz, gravações e sons do sistema</string>
     <string name="performance">Desempenho</string>
     <string name="video_quality">Qualidade de vídeo</string>
-    <string name="video_quality_subtitle">Para vídeos musicais e para um vídeo musical mostrado como Canvas de uma música. Qualidade máxima usa até 4K. Usa muito mais dados e bateria e pode ser lenta em telefones fracos.</string>
     <string name="video_quality_mobile">Dados móveis</string>
     <string name="video_quality_mobile_off_note">Com dados móveis, nenhum Canvas ou vídeo é reproduzido. O player mostra a capa e a música toca normalmente. Um Canvas salvo com uma música baixada ainda é reproduzido.</string>
-    <string name="bluetooth_video_delay">Atraso do vídeo no Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Atrasa o vídeo por este tempo quando o som vai para o Bluetooth, porque o som Bluetooth chega atrasado. Se a imagem vier antes do som, defina um valor maior.</string>
     <string name="video_quality_max">Qualidade máxima</string>
     <string name="high_performance_mode">Modo de alto desempenho</string>
     <string name="high_performance_subtitle">Solicita uma taxa de atualização de tela mais alta</string>
@@ -636,7 +630,6 @@
     <string name="automix_disabled_subtitle">Mistura transições automaticamente, sem slider. O desempenho pode variar.</string>
     <string name="advanced_automix">Automix avançado</string>
     <string name="advanced_automix_subtitle">Mixa como um DJ: mantém as batidas alinhadas, faz cada mudança no tempo e corta entre músicas que não combinam. Sem processamento extra.</string>
-    <string name="no_lyrics_sources_enabled">Nenhuma. As letras não serão baixadas.</string>
     <string name="song_cache_large_subtitle">Mantém até %1$s de áudio em disco. Isso pode usar bastante espaço.</string>
     <string name="song_cache_limit_subtitle">Mantém áudio em disco para navegação instantânea e replays</string>
     <string name="replay_genres_enabled_subtitle">Pede os gêneros de um artista ao Last.fm. Apenas o nome do artista é enviado.</string>
@@ -837,7 +830,6 @@
 
     <string name="add_addon_detail">Aponte o Dial para um servidor de extensão que você hospeda ou recebeu um link</string>
 
-    <string name="addon_url_description">Cole a URL da extensão — raiz ou manifest.json. O Dial lerá os conteúdos disponíveis.</string>
 
     <string name="advanced_options">Opções avançadas</string>
 
@@ -862,7 +854,6 @@
 
     <string name="blur_unfocused_lyrics">Desfocar letras sem foco</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Mantém o destaque na linha atual</string>
 
     <string name="brand_account">Conta de marca</string>
 
@@ -907,7 +898,6 @@
 
     <string name="player_theme_simple">Simples</string>
 
-    <string name="player_blur_style_subtitle">O estilo do desfoque abaixo da capa do álbum</string>
     <string name="player_layout">Layout do player</string>
     <string name="player_layout_subtitle">A disposição da tela do player</string>
     <string name="player_style">Estilo do player</string>
@@ -939,7 +929,6 @@
     <string name="liquid_glass_subtitle">Efeito de vidro na barra de navegação. Requer Android 12+.</string>
 
     <string name="liquid_glass_unavailable">Requer Android 12 ou superior</string>
-    <string name="glass_options_subtitle">Ajuste a transparência, a tonalidade e o desfoque do vidro</string>
     <string name="glass_transparency">Transparência</string>
     <string name="glass_blur">Desfoque</string>
     <string name="glass_saturation">Saturação</string>
@@ -1507,7 +1496,6 @@
     <string name="canvas_fix_resync_failed">Não foi possível alinhar o Canvas com esta música</string>
     <string name="canvas_fix_reset_done">Correções desta música desfeitas</string>
     <string name="speed_dials_setting">Discagem rápida</string>
-    <string name="speed_dials_setting_subtitle">Abre o Início nas páginas de discagem rápida. Desativado, o Início é só a lista de seções</string>
     <string name="glass_style">Estilo</string>
     <string name="glass_style_classic">Clássico</string>
     <string name="glass_style_new">Novo</string>
@@ -1575,7 +1563,6 @@
     <string name="app_color_secondary">Cor secundária</string>
     <string name="app_color_default">Padrão</string>
     <string name="top_bar_blur">Desfoque sob a barra superior</string>
-    <string name="top_bar_blur_subtitle">Nas abas principais, a página fica desfocada ao rolar sob o topo da tela. Desative se a rolagem não estiver suave.</string>
     <string name="canvas_cover_thumbnail">Capa ao lado do título sobre um Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">A capa do álbum aparece pequena ao lado do nome da música enquanto um Canvas é reproduzido.</string>
     <string name="downloads_kept_private">Os downloads ficam dentro do Dial, onde gerenciadores de arquivos não os veem. Para salvá-los em Music/Dial, ative Exportar downloads compatíveis em Configurações &gt; Downloads.</string>

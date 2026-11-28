@@ -246,7 +246,6 @@
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">กระจกหักเหแสงจริงบนแถบนำทางแบบลอย ใช้ได้เฉพาะ Android 12 ขึ้นไป และใช้ GPU มากขึ้น</string>
     <string name="liquid_glass_unavailable">ต้องใช้ Android 12 ขึ้นไป</string>
-    <string name="glass_options_subtitle">ปรับความโปร่งใส สี และความเบลอของกระจก</string>
     <string name="glass_transparency">ความโปร่งใส</string>
     <string name="glass_blur">ความเบลอ</string>
     <string name="glass_saturation">ความอิ่มตัวของสี</string>
@@ -263,8 +262,6 @@
     <string name="glass_tint_black">ดำ</string>
     <string name="full_screen_cover_art">ปกอัลบั้มเต็มจอ</string>
     <string name="animated_cover_art">ปกอัลบั้มเคลื่อนไหว</string>
-    <string name="synced_lyrics">เนื้อเพลงซิงค์</string>
-    <string name="synced_lyrics_subtitle">ไฮไลต์คำร้องบนหน้าเครื่องเล่นตามจังหวะที่ร้อง</string>
     <string name="lyrics_sources">แหล่งเนื้อเพลง</string>
     <string name="song_cache_limit">ขีดจำกัดแคช</string>
     <string name="clear_song_cache">ล้างแคชเพลง</string>
@@ -290,7 +287,6 @@
     <string name="system">ระบบ</string>
     <string name="light">สว่าง</string>
     <string name="dark">มืด</string>
-    <string name="full_screen_cover_art_subtitle">ขยายปกอัลบั้มเต็มขอบเครื่องเล่นแทนปกสี่เหลี่ยมจัตุรัส</string>
     <string name="animated_cover_art_subtitle">เล่นวิดีโอวนซ้ำที่บางผลงานมีให้แทนปกนิ่ง</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay จะไม่แนะนำเพลงที่เล่นหรือแนะนำไปแล้วในเซสชันนี้</string>
     <string name="download_quality_subtitle">%1$s ต่อแทร็ก ไม่ว่าการเชื่อมต่อจะเป็นแบบใด</string>
@@ -298,11 +294,8 @@
     <string name="filter_non_music_audio_subtitle">ซ่อนคลิปสั้นกว่า 30 วินาที ไฟล์ WAV บันทึกเสียง การอัดเสียง และเสียงระบบ</string>
     <string name="performance">ประสิทธิภาพ</string>
     <string name="video_quality">คุณภาพวิดีโอ</string>
-    <string name="video_quality_subtitle">สำหรับมิวสิกวิดีโอ และมิวสิกวิดีโอที่แสดงเป็น Canvas ของเพลง คุณภาพสูงสุดใช้สูงสุด 4K ตัวเลือกนี้ใช้ข้อมูลและแบตเตอรี่มากขึ้นมาก และอาจช้าในโทรศัพท์ที่สเปกต่ำ</string>
     <string name="video_quality_mobile">ข้อมูลมือถือ</string>
     <string name="video_quality_mobile_off_note">เมื่อใช้ข้อมูลมือถือ จะไม่เล่น Canvas หรือวิดีโอ เครื่องเล่นจะแสดงภาพปกและเล่นเพลงตามปกติ Canvas ที่บันทึกไว้กับเพลงที่ดาวน์โหลดยังคงเล่นได้</string>
-    <string name="bluetooth_video_delay">หน่วงวิดีโอเมื่อใช้ Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">หน่วงวิดีโอตามเวลานี้เมื่อเสียงออกทาง Bluetooth เพราะเสียง Bluetooth มาช้า หากภาพมาก่อนเสียง ให้ตั้งค่าที่สูงขึ้น</string>
     <string name="video_quality_max">คุณภาพสูงสุด</string>
     <string name="high_performance_mode">โหมดประสิทธิภาพสูง</string>
     <string name="high_performance_subtitle">ขออัตรารีเฟรชหน้าจอที่สูงขึ้น</string>
@@ -708,7 +701,6 @@
     <string name="automix_disabled_subtitle">กำหนดจังหวะและผสานช่วงเปลี่ยนเพลงโดยอัตโนมัติ โดยไม่มีแถบเลื่อน ประสิทธิภาพอาจแตกต่างกันในอุปกรณ์ที่ช้ากว่า</string>
     <string name="advanced_automix">Automix ขั้นสูง</string>
     <string name="advanced_automix_subtitle">มิกซ์แบบดีเจ: รักษาจังหวะให้ตรงกัน เปลี่ยนเพลงตรงจังหวะ และตัดข้ามเพลงที่เข้ากันไม่ได้ ไม่มีการประมวลผลเพิ่ม</string>
-    <string name="no_lyrics_sources_enabled">ไม่มี จะไม่มีการดึงเนื้อเพลง</string>
     <string name="song_cache_large_subtitle">เก็บเสียงที่ดาวน์โหลดไว้บนดิสก์สูงสุด %1$s ซึ่งอาจใช้พื้นที่ว่างของคุณไปมาก</string>
     <string name="song_cache_limit_subtitle">เก็บเสียงที่ดาวน์โหลดไว้บนดิสก์เพื่อการเลื่อนฟังและฟังซ้ำได้ทันที</string>
     <string name="replay_genres_enabled_subtitle">ขอข้อมูลแนวเพลงของศิลปินจาก Last.fm โดยส่งเฉพาะชื่อศิลปินเท่านั้น</string>
@@ -1006,7 +998,6 @@
 
     <string name="player_theme_simple">เรียบง่าย</string>
 
-    <string name="player_blur_style_subtitle">รูปแบบการเบลอใต้ภาพปกอัลบั้ม</string>
     <string name="player_layout">เค้าโครงโปรแกรมเล่น</string>
     <string name="player_layout_subtitle">การจัดวางหน้าจอโปรแกรมเล่น</string>
     <string name="player_style">สไตล์โปรแกรมเล่น</string>
@@ -1137,7 +1128,6 @@
 
     <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
 
-    <string name="addon_url_description">Paste the addon’s URL — either its root or its manifest.json. Dial reads what it can search and stream, then asks it for tracks over plain HTTP.</string>
 
     <string name="sort_date_added_oldest">Date added (oldest first)</string>
 
@@ -1190,7 +1180,6 @@
     <string name="blur_unfocused_lyrics">Blur unfocused lyrics</string>
 
 
-    <string name="blur_unfocused_lyrics_subtitle">Keeps the spotlight on the current line</string>
 
 
     <string name="advanced_options">Advanced options</string>
@@ -1485,7 +1474,6 @@
     <string name="canvas_fix_resync_failed">จัด Canvas ให้ตรงกับเพลงนี้ไม่ได้</string>
     <string name="canvas_fix_reset_done">เลิกทำการแก้ไขของเพลงนี้แล้ว</string>
     <string name="speed_dials_setting">โทรด่วน</string>
-    <string name="speed_dials_setting_subtitle">เปิดหน้าหลักที่หน้าโทรด่วน เมื่อปิด หน้าหลักจะเป็นเพียงรายการหมวด</string>
     <string name="glass_style">สไตล์</string>
     <string name="glass_style_classic">คลาสสิก</string>
     <string name="glass_style_new">ใหม่</string>
@@ -1553,7 +1541,6 @@
     <string name="app_color_secondary">สีรอง</string>
     <string name="app_color_default">ค่าเริ่มต้น</string>
     <string name="top_bar_blur">เบลอใต้แถบด้านบน</string>
-    <string name="top_bar_blur_subtitle">ในแท็บหลัก หน้าจะเบลอเมื่อเลื่อนขึ้นไปใต้ส่วนบนของหน้าจอ ปิดหากการเลื่อนไม่ลื่นไหล</string>
     <string name="canvas_cover_thumbnail">ปกข้างชื่อเพลงเมื่อมี Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">ปกอัลบั้มจะแสดงขนาดเล็กข้างชื่อเพลงขณะที่ Canvas เล่นอยู่</string>
     <string name="downloads_kept_private">ไฟล์ที่ดาวน์โหลดเก็บไว้ใน Dial ซึ่งตัวจัดการไฟล์มองไม่เห็น หากต้องการบันทึกไว้ใน Music/Dial ให้เปิด ส่งออกการดาวน์โหลดที่เข้ากันได้ ใน การตั้งค่า &gt; ดาวน์โหลด</string>

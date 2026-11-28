@@ -46,7 +46,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Apps
@@ -54,7 +53,6 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.AutoAwesome
 import com.music.bitchord.data.settings.AppStyle
-import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Cached
@@ -339,13 +337,9 @@ fun SettingsScreen(
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val videoQualityWifi by AppSettings.videoQualityWifi.collectAsStateWithLifecycle()
     val videoQualityMobile by AppSettings.videoQualityMobile.collectAsStateWithLifecycle()
-    val bluetoothVideoDelayMs by AppSettings.bluetoothVideoDelayMs.collectAsStateWithLifecycle()
     val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
     val playerLayout by AppSettings.playerLayout.collectAsStateWithLifecycle()
-    val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
-    val lyricsInNotification by AppSettings.lyricsInNotification.collectAsStateWithLifecycle()
-    val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val contentCountry by AppSettings.contentCountry.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
@@ -1140,7 +1134,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Gradient,
                     title = playerBlurStyleTitle,
-                    subtitle = stringResource(R.string.player_blur_style_subtitle),
                 )
                 SegmentedControl(
                     options = PlayerTheme.entries.map {
@@ -1167,7 +1160,6 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.Fullscreen,
                         title = fullScreenCoverArtTitle,
-                        subtitle = stringResource(R.string.full_screen_cover_art_subtitle),
                         trailing = {
                             IosSwitch(
                                 checked = fullBleedArtwork,
@@ -1281,41 +1273,6 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.lyrics_settings)) {
-            val syncedLyricsTitle = stringResource(R.string.synced_lyrics)
-            // Only the current-line strip on the player: lyrics still load
-            // and open from the lyrics button with this off.
-            row(syncedLyricsTitle, "lyrics", "translation", "lrclib", "musixmatch") {
-                SettingsRow(
-                    icon = Icons.AutoMirrored.Rounded.Notes,
-                    title = syncedLyricsTitle,
-                    subtitle = stringResource(R.string.synced_lyrics_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = syncedLyrics,
-                            onCheckedChange = AppSettings::setSyncedLyrics,
-                        )
-                    },
-                    onClick = { AppSettings.setSyncedLyrics(!syncedLyrics) },
-                )
-            }
-            // The same line on the notification, lock screen and Bluetooth
-            // displays. Its own switch, off by default: see the setting.
-            val notificationLyricsTitle = stringResource(R.string.lyrics_in_notification)
-            row(notificationLyricsTitle, "lyrics", "notification", "bluetooth", "lock screen") {
-                SettingsRow(
-                    icon = Icons.AutoMirrored.Rounded.Notes,
-                    title = notificationLyricsTitle,
-                    subtitle = stringResource(R.string.lyrics_in_notification_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = lyricsInNotification && syncedLyrics,
-                            onCheckedChange = AppSettings::setLyricsInNotification,
-                            enabled = syncedLyrics,
-                        )
-                    },
-                    onClick = { if (syncedLyrics) AppSettings.setLyricsInNotification(!lyricsInNotification) },
-                )
-            }
             // Shown whether or not the strip is on: lyrics are still looked
             // up for the lyrics button, from these same third-party services.
             val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
@@ -1323,7 +1280,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.BlurOn,
                     title = lyricsBlurTitle,
-                    subtitle = stringResource(R.string.blur_unfocused_lyrics_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = lyricsBlur,
@@ -1353,10 +1309,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Language,
                     title = lyricsSourcesTitle,
-                    subtitle = lyricsSources
-                        .sortedBy { it.ordinal }
-                        .joinToString(", ") { it.label }
-                        .ifEmpty { stringResource(R.string.no_lyrics_sources_enabled) },
                     trailing = { Chevron() },
                     onClick = onLyricsSources,
                 )
@@ -1402,7 +1354,6 @@ fun SettingsScreen(
                         com.music.bitchord.sharedui.resources.Res.drawable.ic_player_next,
                     ),
                     title = miniNextTitle,
-                    subtitle = stringResource(R.string.mini_player_next_button_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = miniPlayerNextButton,
@@ -1521,7 +1472,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Tune,
                     title = adjustGlassTitle,
-                    subtitle = stringResource(R.string.adjust_glass_effect_subtitle),
                     enabled = appStyle == AppStyle.GLASS,
                     trailing = { Chevron() },
                     onClick = onLiquidGlassOptions,
@@ -1532,7 +1482,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.UnfoldMore,
                     title = animatedNavTitle,
-                    subtitle = stringResource(R.string.animated_nav_bar_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = !keepNavBarExpanded,
@@ -1547,7 +1496,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.BubbleChart,
                     title = ambientTitle,
-                    subtitle = stringResource(R.string.ambient_background_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = ambientBackground,
@@ -1603,7 +1551,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Draw,
                     title = artistSignaturesTitle,
-                    subtitle = stringResource(R.string.artist_signatures_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = signatureApiEnabled,
@@ -1808,7 +1755,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Apps,
                     title = speedDialsTitle,
-                    subtitle = stringResource(R.string.speed_dials_setting_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = speedDials,
@@ -1824,7 +1770,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Person,
                     title = artistDialTitle,
-                    subtitle = stringResource(R.string.artist_dial_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = artistDial,
@@ -1918,7 +1863,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Videocam,
                     title = videoQualityTitle,
-                    subtitle = stringResource(R.string.video_quality_subtitle),
                 )
                 VideoQualityChoice(
                     label = stringResource(R.string.video_quality_wifi),
@@ -1948,29 +1892,6 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
-            }
-            val bluetoothVideoDelayTitle = stringResource(R.string.bluetooth_video_delay)
-            row(
-                bluetoothVideoDelayTitle, "bluetooth", "delay", "latency", "sync", "lip sync", "video",
-                "headphones", "earbuds", "audio", "late",
-            ) {
-                SliderRow(
-                    icon = Icons.Rounded.Bluetooth,
-                    title = bluetoothVideoDelayTitle,
-                    subtitle = stringResource(R.string.bluetooth_video_delay_subtitle),
-                    value = if (bluetoothVideoDelayMs == 0) {
-                        stringResource(R.string.off)
-                    } else {
-                        "$bluetoothVideoDelayMs ms"
-                    },
-                    sliderValue = bluetoothVideoDelayMs.toFloat(),
-                    onSliderValue = { value ->
-                        AppSettings.setBluetoothVideoDelayMs((value / 10f).roundToInt() * 10)
-                    },
-                    valueRange = 0f..AppSettings.MAX_BLUETOOTH_VIDEO_DELAY_MS.toFloat(),
-                    // 10 ms stops.
-                    steps = AppSettings.MAX_BLUETOOTH_VIDEO_DELAY_MS / 10 - 1,
-                )
             }
             val staticBackgroundTitle = stringResource(R.string.static_background)
             row(staticBackgroundTitle, "background", "colour", "color", "ambient", "blobs", "animation", "still", "move") {
@@ -2068,7 +1989,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.FilterAlt,
                     title = hideDuplicatesTitle,
-                    subtitle = stringResource(R.string.hide_combined_duplicates_subtitle),
                     // The switch turns hiding on and off; the rest of the row
                     // opens the duplicates it found, to sort out one by one.
                     trailing = {
@@ -3468,11 +3388,6 @@ internal fun LiquidGlassOptions() {
                     text = stringResource(R.string.liquid_glass),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = stringResource(R.string.glass_options_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

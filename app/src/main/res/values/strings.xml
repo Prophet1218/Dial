@@ -131,8 +131,8 @@
     <string name="test">Test</string>
     <string name="testing">Testing…</string>
     <string name="connected">Connected</string>
-    <string name="account_integrations">Account &amp; integrations</string>
-    <string name="youtube_premium_audio">High quality audio</string>
+    <string name="account_integrations">Account &amp; Integrations</string>
+    <string name="youtube_premium_audio">High Quality Audio</string>
     <string name="youtube_premium_audio_subtitle">Stream the 256 kbps Opus audio instead of the standard 160 kbps</string>
     <string name="spotify">Spotify</string>
     <string name="spotify_connect_subtitle">Sign in to load your playlists. Playback uses YouTube Music.</string>
@@ -145,7 +145,7 @@
     <string name="account_scrobbling">Account &amp; scrobbling</string>
     <string name="rich_presence">Rich presence</string>
     <string name="scrobbling">Scrobbling</string>
-    <string name="now_playing">Now playing</string>
+    <string name="now_playing">Now Playing</string>
     <string name="selected">Selected</string>
     <string name="select_all">Select all</string>
     <string name="password">Password</string>
@@ -202,8 +202,8 @@
     <string name="widget_pill_label">Now playing 4×1</string>
     <string name="widget_pill_description">The track with Like, Shuffle and playback controls, in a single row.</string>
     <string name="widget_preview_pill">Song title - Artist</string>
-    <string name="download_quality">Download quality</string>
-    <string name="download_wifi_only">Download over Wi-Fi only</string>
+    <string name="download_quality">Download Quality</string>
+    <string name="download_wifi_only">Download over Wi-Fi Only</string>
     <string name="convert_to_audio">Convert to audio</string>
     <string name="fix_canvas_audio_mismatch">Song fixes</string>
     <string name="lyrics_text_heading">Controls brightness</string>
@@ -256,16 +256,16 @@
     <string name="dolby_atmos">Dolby Atmos</string>
     <string name="dolby_atmos_subtitle">Play the more immersive, surround version of a song when there is one.</string>
     <string name="dolby_atmos_unavailable">This device can\'t play Atmos, so these songs play in their usual version</string>
-    <string name="spatial_audio">Spatial audio</string>
+    <string name="spatial_audio">Spatial Audio</string>
     <string name="spatial_audio_subtitle">Widens stereo tracks for a more immersive feel</string>
     <string name="spatial_audio_atmos_subtitle">Paused for this track — Dolby Atmos is already spatial</string>
-    <string name="animated_cover_cellular">Play animated cover over cellular</string>
+    <string name="animated_cover_cellular">Play Animated Cover over Cellular</string>
     <string name="replay">Replay</string>
     <string name="replay_subtitle">Your top songs, artists, albums and genres</string>
-    <string name="work_out_genres">Work out genres</string>
-    <string name="export_data">Export data</string>
+    <string name="work_out_genres">Work Out Genres</string>
+    <string name="export_data">Export Data</string>
     <string name="export_data_subtitle">Settings, playlists, dial pins and listening history, as one JSON file</string>
-    <string name="import_data">Import data</string>
+    <string name="import_data">Import Data</string>
     <string name="import_data_subtitle">Replaces the settings and history on this device</string>
     <string name="import_backup_title">Import a backup?</string>
     <string name="choose_file">Choose file</string>
@@ -274,7 +274,7 @@
     <string name="top_genres">Top genres</string>
     <string name="cancel_all">Cancel all</string>
     <string name="language">Language</string>
-    <string name="app_language">App language</string>
+    <string name="app_language">App Language</string>
     <string name="app_language_description">Choose the language used by Dial.</string>
     <string name="english">English</string>
     <string name="spanish">Spanish</string>
@@ -306,17 +306,17 @@
     <string name="mini_player_settings">Mini-player</string>
     <string name="appearance">Appearance</string>
     <string name="storage">Storage</string>
-    <string name="your_data">Your data</string>
+    <string name="your_data">Your Data</string>
     <string name="miscellaneous">Miscellaneous</string>
     <string name="lossless_hq_audio">Lossless / HQ Audio</string>
     <string name="on_wifi">On Wi-Fi</string>
-    <string name="on_mobile_data">On mobile data</string>
+    <string name="on_mobile_data">On Mobile Data</string>
     <string name="in_use">In use</string>
     <string name="blocking">Blocking</string>
     <string name="crossfade">Crossfade</string>
     <string name="crossfade_subtitle">Blends one track into the next</string>
     <string name="automix">Automix [BETA]</string>
-    <string name="automix_performance">Automix performance</string>
+    <string name="automix_performance">Automix Performance</string>
     <string name="automix_performance_subtitle">Sets how much CPU background analysis may use</string>
     <string name="automix_performance_warning">Higher performance analyses tracks faster, but can use more battery and make the phone warmer.</string>
     <string name="automix_mode_efficient">Efficient</string>
@@ -325,12 +325,12 @@
     <string name="automix_mode_balanced_subtitle">2 threads · recommended balance of speed, heat and battery</string>
     <string name="automix_mode_performance">Performance</string>
     <string name="automix_mode_performance_subtitle">4 threads · fastest analysis · higher heat and battery use</string>
-    <string name="skip_silence">Skip silence</string>
+    <string name="skip_silence">Skip Silence</string>
     <string name="skip_silence_subtitle">Trim gaps longer than a second</string>
     <string name="skip_silence_float_subtitle">Unavailable on 32-bit float output</string>
-    <string name="pause_at_zero_volume">Pause at zero volume</string>
+    <string name="pause_at_zero_volume">Pause at Zero Volume</string>
     <string name="pause_at_zero_volume_subtitle">Resume when the volume comes back up</string>
-    <string name="smart_version_alignment">Smart audio alignment</string>
+    <string name="smart_version_alignment">Smart Audio Alignment</string>
     <string name="smart_version_alignment_subtitle">Analyze audio waveforms to match the exact corresponding playback moment</string>
     <string name="equalizer">Equalizer</string>
     <string name="equalizer_subtitle">Tone, seven bands and balance</string>
@@ -377,25 +377,24 @@
     <string name="eq_preset_custom">Custom</string>
     <string name="show_nerd_stats">Show stats for nerds</string>
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
-    <string name="hide_user_info">Hide user info</string>
+    <string name="hide_user_info">Hide User Info</string>
     <string name="hide_user_info_subtitle">Shows placeholders for your name, email and profile photos, for screenshots</string>
     <string name="theme">Theme</string>
-    <string name="reduce_animation">Reduce animation</string>
+    <string name="reduce_animation">Reduce Animation</string>
     <string name="reduce_animation_subtitle">Freezes the main player\'s gradient instead of drifting</string>
     <string name="reduce_dynamic_blur">Reduce dynamic blur</string>
     <string name="reduce_dynamic_blur_subtitle">Swaps frosted glass for solid fills across the app</string>
-    <string name="liquid_glass">Liquid Glass</string>
+    <string name="liquid_glass">Glass Settings</string>
     <string name="show_listen_together_button">Show Listen Together button</string>
     <string name="show_listen_together_button_subtitle">The output and Listen Together pill under the player controls</string>
-    <string name="app_icon">App icon</string>
+    <string name="app_icon">App Icon</string>
     <string name="liquid_glass_subtitle">Real refracting glass on the floating nav bar. Android 12+ only; uses more GPU.</string>
     <string name="liquid_glass_unavailable">Requires Android 12 or newer</string>
-    <string name="glass_options_subtitle">Adjust how see-through, tinted and blurred the glass is</string>
     <string name="glass_transparency">Transparency</string>
     <string name="glass_blur">Blur</string>
     <string name="glass_saturation">Saturation</string>
     <string name="glass_tint">Tint</string>
-    <string name="glass_tint_darkness">Tint darkness</string>
+    <string name="glass_tint_darkness">Tint Darkness</string>
     <string name="glass_tint_default">Default</string>
     <string name="glass_tint_accent">Accent</string>
     <string name="glass_tint_song">Playing song</string>
@@ -405,29 +404,28 @@
     <string name="glass_tint_orange">Orange</string>
     <string name="glass_tint_green">Green</string>
     <string name="glass_tint_black">Black</string>
-    <string name="full_screen_cover_art">Full-screen cover art</string>
-    <string name="player_blur_style">Player blur style</string>
+    <string name="full_screen_cover_art">Full-Screen Cover Art</string>
+    <string name="player_blur_style">Player Blur Style</string>
     <string name="player_theme_default">Default</string>
     <string name="player_theme_legacy">Legacy</string>
     <string name="player_theme_simple">Simple</string>
-    <string name="player_blur_style_subtitle">The style of the blur below the album art</string>
-    <string name="player_layout">Player layout</string>
+    <string name="player_layout">Player Layout</string>
     <string name="player_layout_subtitle">The arrangement of the player screen</string>
-    <string name="player_style">Player style</string>
+    <string name="player_style">Player Style</string>
     <string name="player_style_subtitle">What the buttons and panels of the player are made of</string>
     <string name="player_style_follow">App</string>
-    <string name="match_files">Match files to YT Music</string>
+    <string name="match_files">Match Files to YT Music</string>
     <string name="match_files_subtitle">Find the YT Music song for each file, for its likes, comments and playlists</string>
     <string name="match_files_progress">Checked %1$d of %2$d</string>
     <string name="match_files_result">%1$d matched · %2$d to check</string>
     <string name="match_files_failed">The scan stopped. Check the connection.</string>
     <string name="match_files_access">Tap to let Dial read your music files</string>
     <string name="match_files_none">No files to match. Each file has a match.</string>
-    <string name="lyric_word_pop">Pop the word being sung</string>
+    <string name="lyric_word_pop">Pop the Word Being Sung</string>
     <string name="lyric_word_pop_subtitle">The word lights up at once and grows a little, in place of the sweep across it. For word-synced lyrics.</string>
     <string name="song_fix_compare_link">Use as this YT Music song</string>
     <string name="song_fix_compare_link_about">Shows its likes and comments, and opens its album and artist pages. The file still plays.</string>
-    <string name="match_review">Matches to check</string>
+    <string name="match_review">Matches to Check</string>
     <string name="match_review_about">Dial is not sure about these. Tap Same song where the two are the same.</string>
     <string name="match_doubt_runtime">Different run time</string>
     <string name="match_doubt_artist">Different artist</string>
@@ -439,17 +437,15 @@
     <string name="player_layout_apple_music" translatable="false">Apple Music</string>
     <string name="player_layout_yt_music" translatable="false">YT Music</string>
     <string name="animated_cover_art">Animated cover art</string>
-    <string name="synced_lyrics">Synced lyrics</string>
-    <string name="synced_lyrics_subtitle">Lights up the words on the player as they’re sung</string>
-    <string name="lyrics_sources">Lyrics sources</string>
-    <string name="song_cache_limit">Cache limit</string>
-    <string name="clear_song_cache">Clear song cache</string>
+    <string name="lyrics_sources">Lyrics Sources</string>
+    <string name="song_cache_limit">Cache Limit</string>
+    <string name="clear_song_cache">Clear Song Cache</string>
     <string name="clear_song_cache_subtitle">Frees space used by downloaded audio</string>
-    <string name="clear_image_cache">Clear image cache</string>
+    <string name="clear_image_cache">Clear Image Cache</string>
     <string name="clear_image_cache_subtitle">Frees space used by album artwork</string>
     <string name="play_next_on_swipe">Play next on swipe</string>
-    <string name="dont_repeat_songs">Don’t repeat songs in current session</string>
-    <string name="stop_music_on_close">Stop music on close from recents</string>
+    <string name="dont_repeat_songs">Don’t Repeat Songs in Current Session</string>
+    <string name="stop_music_on_close">Stop Music on Close from Recents</string>
     <string name="stop_music_on_close_subtitle">Stops playback when swiped away from recent apps</string>
     <string name="hide_volume_bar">Hide volume bar</string>
     <string name="hide_volume_bar_subtitle">Removes the volume slider from the main player</string>
@@ -468,35 +464,31 @@
     <string name="system">System</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
-    <string name="full_screen_cover_art_subtitle">Runs the cover to the edges of the player instead of a square sleeve</string>
     <string name="animated_cover_art_subtitle">Plays the looping video some releases ship instead of a still sleeve</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay won’t suggest a song already played or suggested this session</string>
     <string name="download_quality_subtitle">%1$s per track, whatever the connection</string>
-    <string name="filter_non_music_audio">Filter non-music audio</string>
+    <string name="filter_non_music_audio">Filter Non-Music Audio</string>
     <string name="filter_non_music_audio_subtitle">Hides clips under 30 seconds, WAV files, voice notes, recordings and system sounds</string>
     <string name="performance">Performance</string>
-    <string name="video_quality">Video quality</string>
-    <string name="video_quality_subtitle">For music videos, and for a music video that shows as the Canvas of a song. Max quality uses up to 4K. It uses much more data and battery, and can be slow on weak phones.</string>
+    <string name="video_quality">Video Quality</string>
     <string name="video_quality_wifi" translatable="false">Wi-Fi</string>
     <string name="video_quality_mobile">Mobile data</string>
     <string name="video_quality_mobile_off_note">On mobile data, no Canvas or video plays. The player shows the cover art and the music plays as usual. A Canvas saved with a downloaded song still plays.</string>
-    <string name="bluetooth_video_delay">Bluetooth video delay</string>
-    <string name="bluetooth_video_delay_subtitle">Holds the video back by this time when the sound goes to Bluetooth, because Bluetooth sound comes late. If the video moves before the sound, set a higher value.</string>
     <string name="video_quality_480" translatable="false">480p</string>
     <string name="video_quality_1080" translatable="false">1080p</string>
     <string name="video_quality_max">Max quality</string>
-    <string name="high_performance_mode">High performance mode</string>
+    <string name="high_performance_mode">High Performance Mode</string>
     <string name="high_performance_subtitle">Requests a higher display refresh rate</string>
     <string name="high_performance_active">%1$d Hz requested. Android may lower it when needed.</string>
     <string name="beta">Beta</string>
-    <string name="refresh_rate">Refresh rate</string>
+    <string name="refresh_rate">Refresh Rate</string>
     <string name="high_performance_battery_needed">Set the battery usage of Dial to Unrestricted. Tap here to open the settings.</string>
-    <string name="disable_haptics">Disable haptics</string>
+    <string name="disable_haptics">Disable Haptics</string>
     <string name="disable_haptics_subtitle">Stops all vibration feedback in Dial</string>
-    <string name="hide_ai_music">Hide AI music</string>
-    <string name="hide_ai_music_subtitle" formatted="false">Removes songs by known AI artists from search, Home, mixes and radio. This filter is not 100% effective.</string>
+    <string name="hide_ai_music">Hide AI Music</string>
+    <string name="hide_ai_music_subtitle" formatted="false">Attempts to remove songs by known AI artists from search, Home, mixes and radio.</string>
     <string name="hide_ai_music_sources">Lists: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial gets new lists one time each day.</string>
-    <string name="static_background">Static background colours</string>
+    <string name="static_background">Static Background Colours</string>
     <string name="static_background_subtitle">Stops the movement of the colours behind the app\'s pages</string>
     <string name="enable">Enable</string>
     <string name="activity">Activity</string>
@@ -516,13 +508,13 @@
     <string name="back_in_future_version">Back in a future version</string>
     <string name="buttons">Buttons</string>
     <string name="clear_name">Clear name</string>
-    <string name="translation_language">Translation language</string>
+    <string name="translation_language">Translation Language</string>
     <string name="translation_language_description">The language the translate button turns lyrics into.</string>
     <string name="translation_language_app_default">App language</string>
     <string name="translation_language_subtitle">Follows the app language</string>
     <string name="search_languages">Search languages</string>
     <string name="no_languages_match">No languages match</string>
-    <string name="language_and_location">Language &amp; location</string>
+    <string name="language_and_location">Language &amp; Location</string>
     <string name="content_country">Country</string>
     <string name="content_country_subtitle">Recommendations, charts and new releases come from this country</string>
     <string name="content_country_description">YouTube Music gives recommendations, charts and new releases for this country. Spotify uses the country of your account.</string>
@@ -535,7 +527,7 @@
     <string name="couldnt_find">Couldn\'t find %1$s</string>
     <string name="couldnt_open_link">Couldn\'t open that link</string>
     <string name="create_playlist">Create playlist</string>
-    <string name="customize_card">Customize the card</string>
+    <string name="customize_card">Customize the Card</string>
     <string name="customize_card_subtitle">Status, wording and both buttons</string>
     <string name="delete">Delete</string>
     <string name="disconnect">Disconnect</string>
@@ -544,7 +536,7 @@
     <string name="discord_button_variables">{song_name}, {artist_name} and {album_name} are replaced with the current track.</string>
     <string name="discord_buttons_footer">{song_name}, {artist_name} and {album_name} are replaced with the track. The first button opens the song on YouTube Music and the second opens this project.</string>
     <string name="discord_presence_footer">The card updates when the track, position or playback state changes. It clears when playback stops.</string>
-    <string name="discord_show_audio_quality">Show audio quality</string>
+    <string name="discord_show_audio_quality">Show Audio Quality</string>
     <string name="discord_show_audio_quality_subtitle">Hi-Res, lossless and Dolby specs on the presence card</string>
     <string name="discord_sign_in_footer">Signing in opens Discord\'s login page. Nothing is typed into Dial.</string>
     <string name="discord_token">Discord token</string>
@@ -558,10 +550,10 @@
     <string name="downloaded">Downloaded</string>
     <string name="drag_to_reorder">Drag to reorder</string>
     <string name="enabled">Enabled</string>
-    <string name="enter_token_instead">Enter a token instead</string>
+    <string name="enter_token_instead">Enter a Token Instead</string>
     <string name="enter_token_instead_subtitle">Use this if the login page does not load</string>
     <string name="enter_token_to_enable">Enter a token to enable</string>
-    <string name="first_button">First button</string>
+    <string name="first_button">First Button</string>
     <string name="got_it">Got it</string>
     <string name="pause">Pause</string>
     <string name="shuffle_on">Shuffle on</string>
@@ -698,7 +690,7 @@
         <item quantity="one">Log copied · %1$d line</item>
         <item quantity="other">Log copied · %1$d lines</item>
     </plurals>
-    <string name="integrate_spotify_canvas">Set up Spotify Canvas</string>
+    <string name="integrate_spotify_canvas">Set Up Spotify Canvas</string>
     <string name="lastfm_login">Last.fm login</string>
     <string name="lastfm_login_description">Sign in with your Last.fm account to enable scrobbling.</string>
     <string name="lastfm_api_key">API key</string>
@@ -714,9 +706,9 @@
     <string name="lastfm_browser_expired">That sign-in request expired. Start again.</string>
     <string name="lastfm_browser_unavailable">No browser found to open last.fm.</string>
     <string name="lastfm_now_playing_subtitle">Update Last.fm with what you are listening to</string>
-    <string name="scrobble_primary_artist_only">Only scrobble primary artist</string>
+    <string name="scrobble_primary_artist_only">Only Scrobble Primary Artist</string>
     <string name="scrobble_primary_artist_only_subtitle">Use the first artist when a track credits multiple artists</string>
-    <string name="lead_with_song">Lead with the song</string>
+    <string name="lead_with_song">Lead with the Song</string>
     <string name="lead_with_song_subtitle">Puts the title on the bold line instead of the artist</string>
     <string name="like">Like</string>
     <string name="listenbrainz_token">ListenBrainz token</string>
@@ -726,11 +718,10 @@
     <string name="paxsenix_api_key">PaxSenix API key</string>
     <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
     <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
-    <string name="max_delay">Maximum delay</string>
+    <string name="max_delay">Maximum Delay</string>
     <string name="max_delay_subtitle">Maximum scrobble delay in seconds</string>
-    <string name="min_song_duration">Minimum song duration</string>
+    <string name="min_song_duration">Minimum Song Duration</string>
     <string name="min_song_duration_subtitle">Shorter songs will not scrobble</string>
-    <string name="addon_url_description">Paste the addon’s URL — either its root or its manifest.json. Dial reads what it can search and stream, then asks it for tracks over plain HTTP.</string>
     <string name="monthly_listeners">%1$s monthly listeners</string>
     <string name="name">Name</string>
     <string name="no_playlists_yet">No playlists yet. Use the row above to create one.</string>
@@ -764,20 +755,20 @@
     <string name="save_order">Save</string>
     <string name="saved_to_downloads">Saved to Downloads</string>
     <string name="saved_to_youtube_music_account">Saved to your YouTube Music account</string>
-    <string name="scrobble_delay">Scrobble delay</string>
+    <string name="scrobble_delay">Scrobble Delay</string>
     <string name="scrobble_delay_subtitle">How far into a song to scrobble it</string>
     <string name="scrobble_timing">Scrobble timing</string>
-    <string name="scrobble_tracks">Scrobble tracks</string>
+    <string name="scrobble_tracks">Scrobble Tracks</string>
     <string name="scrobble_tracks_subtitle">Log plays to your Last.fm timeline</string>
     <string name="scrobbling_footer">Scrobble your listens to Last.fm and ListenBrainz.</string>
     <string name="scrobbling_paused_footer">Last.fm and ListenBrainz are paused for this release and will return later. Existing connections remain saved.</string>
     <string name="search_this_folder">Search this folder</string>
     <string name="search_this_list">Search this list</string>
-    <string name="second_button">Second button</string>
+    <string name="second_button">Second Button</string>
     <string name="share">Share</string>
     <string name="sharing_as">Sharing as @%1$s</string>
     <string name="sharing_listens">Sharing your listens</string>
-    <string name="show_what_playing">Show what I am playing</string>
+    <string name="show_what_playing">Show What I Am Playing</string>
     <string name="signed_in_as">Signed in as %1$s</string>
     <string name="signing_in">Signing in…</string>
     <string name="sleep_timer">Sleep timer</string>
@@ -793,7 +784,7 @@
     <string name="enable_anyway">Enable anyway</string>
     <string name="sources_subtitle">Where audio comes from and the order used</string>
     <string name="source_matching">Source matching</string>
-    <string name="upgrade_length_slack">Track length tolerance</string>
+    <string name="upgrade_length_slack">Track Length Tolerance</string>
     <string name="upgrade_length_slack_subtitle">Maximum duration difference allowed for a replacement stream</string>
     <string name="upgrade_length_slack_footer">A larger tolerance accepts more source matches; a smaller tolerance is stricter. The default is 3 seconds.</string>
     <string name="seconds_short">%1$d s</string>
@@ -912,7 +903,7 @@
         <item quantity="other">%1$s songs</item>
     </plurals>
     <string name="all_audio_folders">All audio folders</string>
-    <string name="local_music_folder">Local music folder</string>
+    <string name="local_music_folder">Local Music Folder</string>
     <string name="sort_music">Sort music</string>
     <string name="sort_title_ascending">Alphabetical (A to Z)</string>
     <string name="sort_title_descending">Alphabetical (Z to A)</string>
@@ -929,7 +920,7 @@
     <string name="sort_default">Default order</string>
     <string name="sort_library">Sort</string>
     <string name="sort_songs">Sort songs</string>
-    <string name="use_all_audio_folders">Use all audio folders</string>
+    <string name="use_all_audio_folders">Use All Audio Folders</string>
     <string name="use_all_audio_folders_subtitle">Remove the folder limit and scan music across the device</string>
     <string name="album">album</string>
     <string name="artist">artist</string>
@@ -982,10 +973,9 @@
     <string name="automix_disabled_subtitle">Times and blends transitions automatically, without a slider. Performance may vary on slower devices.</string>
     <string name="advanced_automix">Advanced Automix</string>
     <string name="advanced_automix_subtitle">Mixes like a DJ: keeps the beats locked, makes each move on the beat, and cuts between songs that won\'t blend. No extra processing.</string>
-    <string name="no_lyrics_sources_enabled">None. Lyrics will not be fetched.</string>
     <string name="song_cache_large_subtitle">Keeps up to %1$s of downloaded audio on disk. This can take a noticeable share of your free space.</string>
     <string name="song_cache_limit_subtitle">Keeps downloaded audio on disk for instant seeking and replays</string>
-    <string name="replay_genres_enabled_subtitle">Asks Last.fm for an artist’s genres. Only the artist name is sent.</string>
+    <string name="replay_genres_enabled_subtitle">Asks Last.fm for an artist’s genres.</string>
     <string name="replay_genres_disabled_subtitle">The Replay genre chart stays hidden while this is off</string>
     <string name="swipe_plays_next">Swiping a song plays it next</string>
     <string name="swipe_adds_to_queue">When disabled, swiping adds the song to the end of the queue</string>
@@ -1018,7 +1008,7 @@
     <string name="current_account">Current account</string>
     <string name="current_profile">Current profile</string>
     <string name="selected_account">Selected account</string>
-    <string name="listen_as">Listen as</string>
+    <string name="listen_as">Listen As</string>
     <string name="default_youtube_profile">YouTube Music default profile</string>
     <string name="account_profiles_help">A Google account can have Personal and Brand profiles. Each has its own library, likes and history.</string>
     <string name="choose_profile">Choose a profile</string>
@@ -1027,7 +1017,7 @@
     <string name="profile_unavailable">No signed-in profile is available on this page yet.</string>
 
     <!-- Listen together -->
-    <string name="listen_together">Listen together</string>
+    <string name="listen_together">Listen Together</string>
     <string name="listen_together_subtitle">Share a code and play the same music, in time</string>
     <string name="listen_together_in_party">In a party · %1$s</string>
     <string name="listen_together_sign_in_footer">Listening together needs an account, so everyone in the party can see who else is in it.</string>
@@ -1132,13 +1122,13 @@
 
     <string name="miscellaneous_footer">When enabled, closing the app from the recent apps screen will also stop music playback.</string>
 
-    <string name="export_compatible_downloads">Export compatible downloads</string>
+    <string name="export_compatible_downloads">Export Compatible Downloads</string>
 
-    <string name="output_precision">Output precision</string>
+    <string name="output_precision">Output Precision</string>
 
     <string name="prefer_usb_dac">Prefer USB DAC</string>
 
-    <string name="bit_perfect_output">Bit-perfect output</string>
+    <string name="bit_perfect_output">Bit-Perfect Output</string>
     <string name="bit_perfect_bypassed_footer">Bit-perfect output is ready, so the faded settings are bypassed and Dolby Atmos versions aren\'t requested. They work again when the DAC is disconnected or the mode is off.</string>
     <string name="bit_perfect_sheet_warning">Sends the track to the DAC unchanged. The equalizer, loudness normalization, crossfade, Automix, playback speed and Dial\'s volume are bypassed.</string>
     <string name="bit_perfect_mode_off_subtitle">Audio goes through Android\'s mixer and Dial\'s effects.</string>
@@ -1150,13 +1140,13 @@
     <string name="bit_perfect_requires_android_8_1">Requires Android 8.1 or later</string>
     <string name="bit_perfect_mode_usb_direct">USB DAC (direct driver)</string>
     <string name="bit_perfect_mode_usb_direct_subtitle">Dial drives the DAC itself, on any Android version, and sets its volume on the DAC. Asks for USB permission. Can be much louder than normal output.</string>
-    <string name="dac_volume">DAC volume</string>
+    <string name="dac_volume">DAC Volume</string>
     <string name="dac_volume_subtitle">Set on the DAC itself; the music is not scaled</string>
-    <string name="usb_allow_fixed_volume">Allow DACs without volume control</string>
+    <string name="usb_allow_fixed_volume">Allow DACs Without Volume Control</string>
     <string name="usb_allow_fixed_volume_subtitle">Otherwise such a DAC plays through normal output</string>
     <string name="usb_allow_fixed_volume_confirm_title">Play at full scale?</string>
     <string name="usb_allow_fixed_volume_confirm_message">Dial can\'t set this kind of DAC\'s volume, so it plays at full scale and only the DAC\'s own knob, if it has one, controls loudness. This can be dangerously loud with sensitive headphones.</string>
-    <string name="convert_for_limited_dac">Convert for lower-spec DACs</string>
+    <string name="convert_for_limited_dac">Convert for Lower-Spec DACs</string>
     <string name="convert_for_limited_dac_subtitle">Converts tracks above your DAC\'s limit to its highest format. Tracks may take longer to start and won\'t be bit-perfect to the original.</string>
     <string name="bit_perfect_confirm_title">Turn on bit-perfect output?</string>
     <string name="bit_perfect_confirm_message">The DAC gets the music at full scale, and the phone\'s volume buttons may stop working. Turn the DAC or amplifier down before you play.</string>
@@ -1166,7 +1156,7 @@
     <string name="bit_perfect_status_waiting">Waiting for a lossless track on a supported output</string>
     <string name="bit_perfect_status_unavailable">Not available for this track (%1$s)</string>
 
-    <string name="loudness_normalization">Loudness normalization</string>
+    <string name="loudness_normalization">Loudness Normalization</string>
 
     <string name="loudness_normalization_subtitle">Levels every track to the same loudness</string>
     <string name="loudness_off_on_speaker">Disable on Phone Speaker</string>
@@ -1191,11 +1181,10 @@
 
     <string name="loudness_lufs">%1$s LUFS</string>
 
-    <string name="blur_unfocused_lyrics">Blur unfocused lyrics</string>
+    <string name="blur_unfocused_lyrics">Blur Unfocused Lyrics</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Keeps the spotlight on the current line</string>
 
-    <string name="advanced_options">Advanced &amp; experimental options</string>
+    <string name="advanced_options">Advanced &amp; Experimental Options</string>
 
     <string name="lyrics_debug_logs">Lyrics debug logs</string>
 
@@ -1302,7 +1291,7 @@
     <string name="remove_from_history_failed">Couldn\'t remove from history</string>
     <string name="cached_song_remove">Remove</string>
     <string name="removed_from_cache">Removed from the song cache</string>
-    <string name="show_cache_folder">Show cached songs folder</string>
+    <string name="show_cache_folder">Show Cached Songs Folder</string>
     <string name="show_cache_folder_subtitle">Adds a Cached songs folder to Library with the YouTube and JioSaavn songs kept in the song cache</string>
     <string name="song_cache_unlimited">Unlimited</string>
     <string name="song_cache_unlimited_subtitle">No limit. Cached audio can keep growing until your storage is full.</string>
@@ -1346,14 +1335,14 @@
     <string name="song_info_unavailable">Not available</string>
     <string name="song_info_error">Some information could not be loaded.</string>
     <string name="song_info_retry">Retry</string>
-    <string name="artist_signatures">Artist signatures</string>
+    <string name="artist_signatures">Artist Signatures</string>
     <string name="artist_signatures_subtitle">Shows a handwritten signature when Apple Music has no title logo</string>
     <string name="artist_signatures_url">Signature API URL</string>
     <string name="artist_signatures_unconfigured">Not configured — tap to set the API URL</string>
     <string name="artist_signatures_test_failed">Could not reach the API at that URL</string>
     <string name="signed_by">Signed by %1$s</string>
     <string name="direct_source_stream_subtitle">Playback will only begin once an addon source is found. Falls back to YT Music if no addons return a match.</string>
-    <string name="sync_downloaded_playlists">Keep playlists updated</string>
+    <string name="sync_downloaded_playlists">Keep Playlists Updated</string>
     <string name="sync_downloaded_playlists_subtitle">Checks twice a day and downloads songs newly added to your downloaded playlists</string>
     <string name="playlist_sync_ask_title">New songs in %1$s: %2$d</string>
     <string name="playlist_sync_ask_text">Tap to download</string>
@@ -1392,14 +1381,14 @@
     <string name="episode_filter_in_progress">In progress</string>
     <string name="episode_filter_played">Played</string>
     <string name="episode_filter_none">No episodes in this filter.</string>
-    <string name="spotify_dial_seeds">Spotify picks from</string>
+    <string name="spotify_dial_seeds">Spotify Picks From</string>
     <string name="spotify_dial_seeds_plays">Plays in Dial</string>
     <string name="spotify_dial_seeds_top">Spotify top</string>
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Free</string>
     <string name="youtube_premium_audio_needs_premium">Only for YouTube Music Premium</string>
-    <string name="home_sections">Home sections</string>
-    <string name="home_sections_subtitle">Show or hide parts of the Home tab. The dials have their own switches above.</string>
+    <string name="home_sections">Home Sections</string>
+    <string name="home_sections_subtitle">Toggle what is shown on your home tab.</string>
     <string name="home_section_categories">Category chips</string>
     <string name="home_section_recents">Recents</string>
     <string name="home_section_top_picks">Top Picks for You</string>
@@ -1410,11 +1399,10 @@
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="theme_vibrant">Vibrant</string>
-    <string name="app_color_primary">Primary color</string>
-    <string name="app_color_secondary">Secondary color</string>
+    <string name="app_color_primary">Primary Color</string>
+    <string name="app_color_secondary">Secondary Color</string>
     <string name="app_color_default">Default</string>
-    <string name="top_bar_blur">Blur under the top bar</string>
-    <string name="top_bar_blur_subtitle">On the main tabs, the page is blurred as it scrolls up under the top of the screen. Turn this off if scrolling is not smooth.</string>
+    <string name="top_bar_blur">Progressive Blur</string>
     <string name="canvas_cover_thumbnail">Cover beside the title over a Canvas</string>
     <string name="canvas_cover_thumbnail_subtitle">The album cover shows small beside the song name while a Canvas plays.</string>
     <string name="downloads_kept_private">Downloads are kept inside Dial, where file managers cannot see them. To save them in Music/Dial, turn on Export compatible downloads in Settings &gt; Downloads.</string>
@@ -1440,7 +1428,7 @@
     <string name="monochrome_email">Email</string>
     <string name="monochrome_continue_with">Continue with %1$s</string>
     <string name="monochrome_or">or</string>
-    <string name="monochrome_copy">Copy my YouTube Music library to Monochrome</string>
+    <string name="monochrome_copy">Copy My YouTube Music Library to Monochrome</string>
     <string name="monochrome_copy_summary">Copies your liked songs and playlists. A second copy adds only the songs that are missing.</string>
     <string name="monochrome_copy_confirm_title">Copy your library?</string>
     <string name="monochrome_copy_confirm_body">Dial finds each liked song and each playlist song on Monochrome and adds it to your Monochrome account. Dial does not remove items. This can take some minutes.</string>
@@ -1451,14 +1439,14 @@
     <string name="monochrome_copy_done">Added %1$d songs and %2$d playlists.</string>
     <string name="monochrome_copy_unmatched">Monochrome has no match for %1$d songs:</string>
     <string name="monochrome_copy_failed">The copy stopped: %1$s</string>
-    <string name="monochrome_like_sync">Like sync</string>
+    <string name="monochrome_like_sync">Like Sync</string>
     <string name="monochrome_like_sync_summary">When you like a song in Dial, on Monochrome or on Spotify, Dial likes it on all of them.</string>
-    <string name="monochrome_sync_now">Sync now</string>
+    <string name="monochrome_sync_now">Sync Now</string>
     <string name="monochrome_last_sync">Last sync: %1$s</string>
     <string name="monochrome_never_synced">Not synced yet</string>
     <string name="monochrome_last_error">Last error: %1$s</string>
     <string name="monochrome_syncing">Syncing…</string>
     <string name="monochrome_social_failed">Sign-in failed: %1$s</string>
-    <string name="spotify_likes_in">Bring Spotify likes to Dial</string>
+    <string name="spotify_likes_in">Bring Spotify Likes to Dial</string>
     <string name="spotify_likes_in_summary">When you like a song on Spotify, Dial likes it on YouTube Music too.</string>
 </resources>
