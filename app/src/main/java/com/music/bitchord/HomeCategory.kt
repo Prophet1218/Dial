@@ -385,8 +385,7 @@ private fun HomeCategoryChips(floating: Boolean) {
         contentPadding = PaddingValues(start = if (floating) PAGE_GUTTER else 0.dp, end = PAGE_GUTTER),
         modifier = Modifier
             .fillMaxWidth()
-            .onSizeChanged { HomeCategory.rowHeightPx = it.height }
-            .chipRowEdgeFade(rowState),
+            .onSizeChanged { HomeCategory.rowHeightPx = it.height },
     ) {
         items(chips, key = { it.params }) { chip ->
             CategoryChip(
@@ -478,51 +477,8 @@ private fun CategoryChip(title: String, selected: Boolean, floating: Boolean, on
     }
 }
 
-/**
- * Feathers the chip row's ends, as the player's scrolling titles are, rather
- * than cutting the chips off sharp. Each end fades only where there are chips
- * past it, and the left fade comes in over the first [CHIP_EDGE_FADE] of the
- * scroll, so a row at its start shows its first chip clear. Read at draw time:
- * a scroll only redraws the mask.
- */
-private fun Modifier.chipRowEdgeFade(state: LazyListState): Modifier = this
-    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val edge = CHIP_EDGE_FADE.toPx().coerceAtMost(size.width / 2f)
-        if (edge <= 0f) return@drawWithContent
-        val info = state.layoutInfo
-        val scrolled = if (state.firstVisibleItemIndex > 0) edge else state.firstVisibleItemScrollOffset.toFloat()
-        val last = info.visibleItemsInfo.lastOrNull()
-        val remaining = if (last == null || info.totalItemsCount == 0) {
-            0f
-        } else if (last.index < info.totalItemsCount - 1) {
-            edge
-        } else {
-            (last.offset + last.size + info.afterContentPadding - info.viewportEndOffset).toFloat()
-        }
-        fun fade(strength: Float, fromLeft: Boolean) {
-            if (strength <= 0f) return
-            val x0 = if (fromLeft) 0f else size.width - edge
-            val clear = Color.Black.copy(alpha = 1f - strength)
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    0f to if (fromLeft) clear else Color.Black,
-                    1f to if (fromLeft) Color.Black else clear,
-                    startX = x0,
-                    endX = x0 + edge,
-                ),
-                topLeft = Offset(x0, 0f),
-                size = Size(edge, size.height),
-                blendMode = BlendMode.DstIn,
-            )
-        }
-        fade((scrolled / edge).coerceIn(0f, 1f), fromLeft = true)
-        fade((remaining / edge).coerceIn(0f, 1f), fromLeft = false)
-    }
 
 private val CHIP_SHAPE = RoundedCornerShape(12.dp)
-private val CHIP_EDGE_FADE = 28.dp
 private const val CHIP_FILL_MS = 240
 private const val CHIP_GLASS_FILL = 0.86f
 private const val CHIP_PRESS_SCALE = 0.88f

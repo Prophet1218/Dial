@@ -325,6 +325,9 @@ interface PlayerSettingsSource {
     /** Turns Automix on or off, from the player's bottom capsule. */
     fun setSmartFadeEnabled(value: Boolean) = Unit
     fun setLyricsOffsetMs(value: Int)
+
+    /** The song playing now: [lyricsOffsetMs] and its setter are that song's own. */
+    fun setLyricsOffsetSong(videoId: String?) = Unit
     /** Saves a provider priority reordered from the player's provider drawer. */
     fun setLyricsSourceOrder(value: List<LyricsSource>) = Unit
 }

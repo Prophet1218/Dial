@@ -628,8 +628,18 @@ object AppSettings {
     /** Previous, play and next stay on screen while the controls stand down over a Canvas. */
     val canvasControls = MutableStateFlow(false)
 
-    /** Positive values delay synced lyrics; negative values bring them forward. */
+    /**
+     * The playing song's lyrics offset: positive values delay synced lyrics,
+     * negative values bring them forward. Each song keeps its own (see
+     * [setLyricsOffsetSong]); a song never adjusted is at 0.
+     */
     val lyricsOffsetMs = MutableStateFlow(0)
+
+    /** Each song's lyrics offset, by video id, for the songs that have one. */
+    private val lyricsOffsets = LinkedHashMap<String, Int>()
+
+    /** The song [lyricsOffsetMs] is for. */
+    private var lyricsOffsetSong: String? = null
 
     /**
      * Which language the lyrics translate button translates *into*.
@@ -1261,8 +1271,20 @@ object AppSettings {
             }
             editor.apply()
         }
-        lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
-            .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
+        // One offset for every song until now: it was set for whatever was
+        // playing, and is not carried over to every other song.
+        if (prefs.contains(KEY_LYRICS_OFFSET_MS)) prefs.edit().remove(KEY_LYRICS_OFFSET_MS).apply()
+        lyricsOffsets.clear()
+        prefs.getString(KEY_LYRICS_OFFSETS, null)?.let { stored ->
+            runCatching {
+                val json = org.json.JSONObject(stored)
+                json.keys().forEach { id ->
+                    val ms = json.optInt(id, 0).coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
+                    if (ms != 0) lyricsOffsets[id] = ms
+                }
+            }
+        }
+        lyricsOffsetMs.value = lyricsOffsetSong?.let { lyricsOffsets[it] } ?: 0
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         contentCountry.value = prefs.getString(KEY_CONTENT_COUNTRY, "").orEmpty()
         // On for good: its switch is gone, and the switches of the three kinds
@@ -1869,11 +1891,26 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LYRIC_WORD_POP, value).apply()
     }
 
+    /** Sets the playing song's lyrics offset: see [lyricsOffsetMs]. */
     fun setLyricsOffsetMs(value: Int) {
         val normalized = value.coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         if (lyricsOffsetMs.value == normalized) return
         lyricsOffsetMs.value = normalized
-        prefs.edit().putInt(KEY_LYRICS_OFFSET_MS, normalized).apply()
+        val song = lyricsOffsetSong ?: return
+        lyricsOffsets.remove(song)
+        if (normalized != 0) lyricsOffsets[song] = normalized
+        // The songs adjusted most lately, and no more than this many.
+        while (lyricsOffsets.size > MAX_LYRICS_OFFSETS) lyricsOffsets.remove(lyricsOffsets.keys.first())
+        val json = org.json.JSONObject()
+        lyricsOffsets.forEach { (id, ms) -> json.put(id, ms) }
+        prefs.edit().putString(KEY_LYRICS_OFFSETS, json.toString()).apply()
+    }
+
+    /** The song now playing, whose own offset [lyricsOffsetMs] is from now on. */
+    fun setLyricsOffsetSong(videoId: String?) {
+        if (lyricsOffsetSong == videoId) return
+        lyricsOffsetSong = videoId
+        lyricsOffsetMs.value = videoId?.let { lyricsOffsets[it] } ?: 0
     }
 
     /** Blank restores "follow the app language"; see [translationLanguage]. */
@@ -2760,6 +2797,8 @@ object AppSettings {
     private const val KEY_LYRICS_LINE = "lyrics_line"
     private const val KEY_CANVAS_CONTROLS = "canvas_controls"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
+    private const val KEY_LYRICS_OFFSETS = "lyrics_offsets_by_song"
+    private const val MAX_LYRICS_OFFSETS = 1000
     private const val KEY_LYRICS_BASELINE_MOVED = "lyrics_baseline_moved"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_CONTENT_COUNTRY = "content_country"

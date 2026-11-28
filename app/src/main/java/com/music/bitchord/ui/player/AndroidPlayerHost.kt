@@ -125,6 +125,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
         override fun setLastPlayerScreen(value: LastPlayerScreen) = AppSettings.setLastPlayerScreen(value)
         override fun setLyricsOffsetMs(value: Int) = AppSettings.setLyricsOffsetMs(value)
+        override fun setLyricsOffsetSong(videoId: String?) = AppSettings.setLyricsOffsetSong(videoId)
         override fun setSmartFadeEnabled(value: Boolean) = AppSettings.setSmartFadeEnabled(value)
         override fun setOutputIcon(key: String, icon: String?) =
             com.music.bitchord.data.settings.CustomizationSettings.setOutputIcon(key, icon)

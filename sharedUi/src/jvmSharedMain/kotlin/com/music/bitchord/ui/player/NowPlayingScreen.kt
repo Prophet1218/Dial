@@ -1676,6 +1676,8 @@ fun NowPlayingScreen(
     // And "Lyrics Line" on in Settings.
     val lyricsLineWanted by PlayerSettings.lyricsLine.collectAsStateWithLifecycle()
     val lyricStripShown = syncedLyricsEnabled && lyricsLineWanted && !lyricsInstrumental && !song.isEpisode
+    // Each song's own lyrics offset: the player says which song is up.
+    SideEffect { PlayerSettings.setLyricsOffsetSong(song.videoId) }
     val lyricsOffsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     // A lambda, not a value: read by the lyric strip and panel in scopes of
     // their own, so a tick recomposes them and not the player around them.
