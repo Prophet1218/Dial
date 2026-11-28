@@ -568,7 +568,10 @@ internal fun YtMusicPlayer(
                 YtBanner(
                     art = art,
                     // The clip behind the whole player plays the clip: not here too.
-                    canvas = canvas.takeIf { mainShown && backdropClip == null },
+                    // Kept up under the queue drawn to the top, as a Canvas
+                    // behind the whole player is: taken away there, the
+                    // animated cover cut to the still one in one frame.
+                    canvas = canvas.takeIf { backdropClip == null },
                     canvasRendered = canvasRendered && backdropClip == null,
                     isPlaying = isPlaying,
                     onCanvasRenderedChange = onCanvasRenderedChange,
@@ -710,8 +713,9 @@ internal fun YtMusicPlayer(
                             song = song,
                             isPlaying = isPlaying,
                             art = art,
-                            // A clip under a sheet that covers it is work nobody sees.
-                            canvas = canvas.takeIf { mainShown },
+                            // Kept playing under the queue, so it carries on, not
+                            // from its start, when the queue goes back down.
+                            canvas = canvas,
                             canvasRendered = canvasRendered,
                             onCanvasRenderedChange = onCanvasRenderedChange,
                             videoMode = videoMode && mainShown,
