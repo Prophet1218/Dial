@@ -478,9 +478,19 @@ internal fun YtMusicPlayer(
         // the lyrics and the queue are "open" for the back gesture and for the
         // screen the player comes back to. Each follows the other.
         LaunchedEffect(sheet.target) { onQueueHalfChange(sheet.target == YT_SHEET_HALF) }
+        // Taken down with the controls, the half queue comes back up with them.
+        var queueTakenDown by remember { mutableStateOf(false) }
         LaunchedEffect(controlsAway) {
-            if (controlsAway && sheet.target == YT_SHEET_HALF) sheet.animateTo(YT_SHEET_PEEK)
+            if (controlsAway && sheet.target == YT_SHEET_HALF) {
+                queueTakenDown = true
+                sheet.animateTo(YT_SHEET_PEEK)
+            } else if (!controlsAway && queueTakenDown) {
+                queueTakenDown = false
+                if (sheet.target == YT_SHEET_PEEK) sheet.animateTo(YT_SHEET_HALF)
+            }
         }
+        // Moved by hand in between (opened, say): that is where it stays.
+        LaunchedEffect(sheet.target) { if (sheet.target != YT_SHEET_PEEK) queueTakenDown = false }
         LaunchedEffect(sheet.target) {
             if (sheet.target == YT_SHEET_PEEK) {
                 if (lyricsOpen) onCloseLyrics()
@@ -653,7 +663,11 @@ internal fun YtMusicPlayer(
                     // sheet closed nothing is cut: there is only its handle and
                     // label there, and while the controls stood down or came
                     // back the cut ran across the foot of the play button.
-                    if (sheet.value <= 0.001f) {
+                    // Nor while the controls stand down over a clip and take
+                    // the half queue with them: the song's name comes down
+                    // past the sheet's falling top, and cut there, it showed
+                    // a band over it until the sheet was all the way down.
+                    if (sheet.value <= 0.001f || compact() > 0f) {
                         drawContent()
                     } else {
                         clipRect(bottom = sheet.top()) { this@drawWithContent.drawContent() }
