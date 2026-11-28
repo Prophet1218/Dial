@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +101,8 @@ internal fun DailyDiscoverShelf(
                 val item = songs[page]
                 DailyDiscoverCard(
                     item = item,
+                    // Only the card at rest in view moves: one clip at a time.
+                    live = pager.settledPage == page && !pager.isScrollInProgress,
                     playing = currentSong?.videoId == item.videoId,
                     onClick = { play(page) },
                     onLongPress = onItemLongPress?.let { { it(item) } },
@@ -112,6 +116,7 @@ internal fun DailyDiscoverShelf(
 @Composable
 private fun DailyDiscoverCard(
     item: ShelfItem,
+    live: Boolean,
     playing: Boolean,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)?,
@@ -144,6 +149,11 @@ private fun DailyDiscoverCard(
                     },
                 ),
         )
+        // The song's own moving picture over its still one, as YouTube Music's
+        // cards move: its Canvas or animated cover, where it has one, looped
+        // without sound on the card at rest in view. A music video has no
+        // clip of its own here: its picture plays only with its sound.
+        if (live) DiscoverCardClip(item)
         // The dark wash under the words at the top, gone by a third of the way down.
         Box(
             Modifier
@@ -212,3 +222,41 @@ private val DISCOVER_GAP = 10.dp
 private val DISCOVER_MAX_WIDTH = 460.dp
 private const val DISCOVER_ART_PX = 720
 private const val VIDEO_BAND_ZOOM = 4f / 3f
+
+/**
+ * [item]'s Canvas or animated cover, looped silently over the card and faded
+ * in once its first frame is up. Looked up only for the card in view, under
+ * the same settings as the player's (Animated cover art's kinds, cellular).
+ */
+@Composable
+private fun DiscoverCardClip(item: ShelfItem) {
+    val videoId = item.videoId ?: return
+    val song = androidx.compose.runtime.remember(videoId) {
+        Song(
+            videoId = videoId,
+            title = item.title,
+            artist = com.music.bitchord.data.innertube.InnertubeParser.artistFromSubtitle(item.subtitle),
+            thumbnailUrl = item.thumbnailUrl,
+            isVideo = item.isVideo,
+        )
+    }
+    val clip = com.music.bitchord.ui.player.rememberCanvasLookup(song).canvas
+        ?.takeIf { it.musicVideoId == null } ?: return
+    var shown by androidx.compose.runtime.remember(clip.url) { androidx.compose.runtime.mutableStateOf(false) }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (shown) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(DISCOVER_CLIP_FADE_MS),
+        label = "discoverClip",
+    )
+    com.music.bitchord.ui.player.CanvasArtworkPlayer(
+        canvas = clip,
+        isPlaying = true,
+        presentationAlpha = { alpha },
+        onRenderedChanged = { shown = it },
+        // A square of the clip, as the card is: a tall Canvas from its middle.
+        contentMode = com.music.bitchord.ui.player.CanvasContentMode.CROP,
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
+private const val DISCOVER_CLIP_FADE_MS = 400
