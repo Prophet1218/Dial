@@ -166,6 +166,11 @@ fun SongActionsSheet(
      * and the callbacks act on that song. It is still not downloaded.
      */
     matched: Boolean = false,
+    /**
+     * [song] is a download of a YouTube Music song: a file, but one with that
+     * song's identity, so it can still be disliked and shared as that song.
+     */
+    downloadedSong: Boolean = false,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     onStartRadio: () -> Unit,
@@ -337,6 +342,9 @@ fun SongActionsSheet(
     // about the file itself (a download, an upload) still sees a file.
     val isFile = song.localUri != null
     val isOffline = isFile && !matched
+    // Disliked and shared as its song, as a download is: both were gone the
+    // moment a song finished downloading.
+    val hasSongIdentity = !isOffline || downloadedSong
     // A podcast episode: no other cut to swap to, no radio, mix, lyrics or
     // song fixes; its one choice is the video or the sound alone.
     val episode = song.isEpisode
@@ -346,7 +354,7 @@ fun SongActionsSheet(
         // the iOS way: the rating — kept up after a tap, so the new state
         // shows in place — and Share. The sheet keeps them as rows below.
         val canRate = isOffline || signedIn
-        val shareAction = onShare?.takeIf { !isOffline }
+        val shareAction = onShare?.takeIf { hasSongIdentity }
         if (menu && (canRate || shareAction != null)) {
             IosMenuQuickActions {
                 if (canRate) {
@@ -359,7 +367,7 @@ fun SongActionsSheet(
                 }
                 // No dislike for a device file: there is no recommendation
                 // feed on the device for one to steer.
-                if (signedIn && !isOffline) {
+                if (signedIn && hasSongIdentity) {
                     IosMenuQuickAction(
                         icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
                         label = stringResource(if (disliked) R.string.undo_dislike else R.string.dislike),
@@ -446,6 +454,17 @@ fun SongActionsSheet(
                     iconContent = likeHeart,
                     onClick = toggleLike,
                 )
+                // A download is still its YouTube Music song: its dislike
+                // steers that song's recommendations as before it was saved.
+                if (signedIn && downloadedSong) {
+                    ActionRow(
+                        icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+                        label = if (disliked) stringResource(R.string.undo_dislike) else stringResource(R.string.dislike),
+                        tint = if (disliked) palette.accent else null,
+                        accent = palette.accent,
+                        onClick = onToggleDislike,
+                    )
+                }
             }
             ActionRow(
                 icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
@@ -645,7 +664,7 @@ fun SongActionsSheet(
         onChangeAlbumArt?.let {
             ActionRow(Icons.Rounded.Image, stringResource(R.string.change_album_art), accent = palette.accent, onClick = it)
         }
-        if (!isOffline && !menu) {
+        if (hasSongIdentity && !menu) {
             onShare?.let {
                 ActionRow(Icons.Rounded.Share, stringResource(R.string.share), accent = palette.accent, onClick = it)
             }

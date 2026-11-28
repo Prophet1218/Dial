@@ -3319,7 +3319,8 @@ private fun BitChordApp(
                     }
                 },
                 // A link needs a YouTube id, which a file on the device does not have.
-                onShare = if (!onDevice && known.videoId.isNotBlank()) {
+                // A download is its song still, and is shared as that song.
+                onShare = if ((!onDevice || downloaded) && known.videoId.isNotBlank()) {
                     {
                         val sendIntent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -3377,7 +3378,7 @@ private fun BitChordApp(
                 radioLoading = radioStarting,
                 // As the menu's Dislike: a song that is playing when it is
                 // disliked is skipped.
-                onToggleDislike = if (!onDevice && signedIn) {
+                onToggleDislike = if ((!onDevice || downloaded) && signedIn) {
                     {
                         val previousStatus = viewModel.toggleDislike(known.videoId)
                         if (
@@ -7195,6 +7196,7 @@ private fun BitChordApp(
                 signedIn = signedIn,
                 likeStatus = likeStatusOf(song),
                 matched = menuTwin != null,
+                downloadedSong = song.localUri != null && song.videoId in savedDownloads,
                 onPlayNext = { playNext(song); songActions = null },
                 onAddToQueue = { addToQueue(song); songActions = null },
                 // The file itself: it goes on playing from the device, and
