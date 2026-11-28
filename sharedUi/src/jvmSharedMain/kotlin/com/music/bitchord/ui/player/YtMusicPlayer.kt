@@ -503,7 +503,11 @@ internal fun YtMusicPlayer(
         val mainShown by remember { derivedStateOf { sheet.value < 1.7f } }
         // From the half rest up: the cover and the words leaving the player
         // need the header's places to fly to (see [YtQueueFlier]).
-        val miniShown by remember { derivedStateOf { sheet.value > YT_SHEET_HALF } }
+        // Kept while a drag on it is under way, too: taken away under the
+        // finger, the rest of the drag went on to the panel, which put the
+        // player away.
+        var headerDragging by remember { mutableStateOf(false) }
+        val miniShown by remember { derivedStateOf { sheet.value > YT_SHEET_HALF || headerDragging } }
 
         val mainScroll = remember(sheet) { ytSheetScroll(sheet, keepLeftover = false) }
         // How the small header asks the queue to scroll back to the playing song.
@@ -908,6 +912,19 @@ internal fun YtMusicPlayer(
                         )
                     }
                     .ytFrostedBand(haze, accent)
+                    // A drag on the header (and the status bar's room above
+                    // it) moves the queue, as the queue's own header does:
+                    // left to the player around it, a drag down here put the
+                    // whole player away.
+                    .draggable(
+                        state = rememberDraggableState { delta -> sheet.dragBy(delta) },
+                        orientation = Orientation.Vertical,
+                        onDragStarted = { headerDragging = true },
+                        onDragStopped = { velocity ->
+                            headerDragging = false
+                            sheet.settle(velocity)
+                        },
+                    )
                     .padding(top = statusBarTop),
                 contentAlignment = Alignment.TopCenter,
             ) {
@@ -921,7 +938,9 @@ internal fun YtMusicPlayer(
                         // Back to the playing song; already there, back to the player.
                         if (queueRecenter.action?.invoke() != true) sheet.animateTo(YT_SHEET_PEEK)
                     },
-                    modifier = Modifier.widthIn(max = YT_MAX_WIDTH).height(YT_MINI_HEADER),
+                    modifier = Modifier
+                        .widthIn(max = YT_MAX_WIDTH)
+                        .height(YT_MINI_HEADER),
                     flight = queueFlight,
                     // Not until the sheet is fully open: on the way, the travelling copies are.
                     flying = { sheet.value < YT_SHEET_FULL },
