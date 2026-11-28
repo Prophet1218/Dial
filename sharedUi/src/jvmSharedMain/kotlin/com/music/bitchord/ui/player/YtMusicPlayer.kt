@@ -2072,6 +2072,24 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
 /** The cover beside the song's name over a Canvas, and how long it takes to come and go. */
 private val YT_CREDITS_COVER = 52.dp
 
+/**
+ * [accent], taken toward black until white reads on it: unchanged where it
+ * already does. The play button's circle, under its white glyph.
+ */
+internal fun deepenedForWhite(accent: Color): Color {
+    if (accent.luminance() <= PLAY_FILL_MAX_LUMINANCE) return accent
+    var lo = 0f
+    var hi = 1f
+    repeat(12) {
+        val mid = (lo + hi) / 2f
+        if (androidx.compose.ui.graphics.lerp(accent, Color.Black, mid).luminance() > PLAY_FILL_MAX_LUMINANCE) lo = mid else hi = mid
+    }
+    return androidx.compose.ui.graphics.lerp(accent, Color.Black, hi)
+}
+
+/** The brightest the play button's circle may be, for its white glyph to read on it. */
+private const val PLAY_FILL_MAX_LUMINANCE = 0.3f
+
 /** How much of the accent the play button's glass or frost wears: see YtTransport. */
 private const val YT_GLASS_PLAY_WASH = 0.82f
 private val YT_CREDITS_COVER_CORNER = 6.dp
@@ -2858,7 +2876,11 @@ private fun YtTransport(
     // the solid style's fill: a thin wash on glass or frost read as a dim,
     // grey button.
     val glassStyle = !plain
-    val onInk = if (plain || glassStyle) inkContrast(ink) else PlayerInk
+    // The glyph is always white: it never flips to dark over a light accent.
+    // The circle's accent is deepened instead, as far as white needs to read
+    // on it, and no further.
+    val circleFill = remember(ink) { deepenedForWhite(ink) }
+    val onInk = Color.White
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2891,7 +2913,7 @@ private fun YtTransport(
                 // is then drawn in the ink on its own.
                 .then(
                     if (plain) {
-                        Modifier.drawBehind { drawRect(ink.copy(alpha = ink.alpha * (1f - compact()))) }
+                        Modifier.drawBehind { drawRect(circleFill.copy(alpha = circleFill.alpha * (1f - compact()))) }
                     } else {
                         Modifier
                     },
@@ -2909,7 +2931,7 @@ private fun YtTransport(
                         .matchParentSize()
                         .graphicsLayer { alpha = 1f - compact() }
                         .ytSurface(CircleShape)
-                        .background(ink.copy(alpha = if (glassStyle) YT_GLASS_PLAY_WASH else 0.34f)),
+                        .background(circleFill.copy(alpha = if (glassStyle) YT_GLASS_PLAY_WASH else 0.34f)),
                 )
             }
             // The spinner of a song that is loading and the glyph fade into
