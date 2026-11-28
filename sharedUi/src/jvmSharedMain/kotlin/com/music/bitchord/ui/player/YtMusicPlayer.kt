@@ -553,7 +553,11 @@ internal fun YtMusicPlayer(
         )
         val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-        CompositionLocalProvider(LocalYtHaze provides haze, LocalYtAccent provides accent) {
+        CompositionLocalProvider(
+            LocalYtHaze provides haze,
+            LocalYtAccent provides accent,
+            LocalYtQueueFlight provides queueFlight,
+        ) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -752,7 +756,6 @@ internal fun YtMusicPlayer(
                     onOpenArtist = onOpenArtist,
                     modifier = Modifier
                         .padding(horizontal = YT_GUTTER)
-                        .reportsMainText(queueFlight)
                         .graphicsLayer {
                             alpha = if (ytQueueFlightAt(sheet.value) > 0f && queueFlight.miniText.height > 0f) 0f else 1f
                         },
@@ -2020,7 +2023,14 @@ private fun YtCredits(
         label = "ytCredits",
     ) {
         val titleStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
-        Column(Modifier.dockCredits(titleStyle, flies)) {
+        // The words alone, after the cover beside them: where their copy
+        // leaves from for the header above the full queue.
+        val queueFlight = LocalYtQueueFlight.current
+        Column(
+            Modifier
+                .dockCredits(titleStyle, flies)
+                .then(if (queueFlight != null) Modifier.reportsMainText(queueFlight) else Modifier),
+        ) {
             var titleOverflowing by remember { mutableStateOf(false) }
             MarqueeText(
                 text = song.title,
@@ -2061,10 +2071,15 @@ private fun YtCredits(
 internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (String) -> Unit) {
     val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
     val dock = LocalPlayerDock.current
+    // Over a clip this is the cover the player shows: it is the one that
+    // travels up into the header above the full queue (see [YtQueueFlier]).
+    val queueFlight = LocalYtQueueFlight.current
+    val shown = visible && coverWanted && !song.isEpisode
+    if (queueFlight != null) SideEffect { queueFlight.creditsArtShown = shown }
     androidx.compose.animation.AnimatedVisibility(
         // Not for a podcast episode: its picture is the episode, and its cover
         // beside the name is only the show's logo over again.
-        visible = visible && coverWanted && !song.isEpisode,
+        visible = shown,
         enter = fadeIn(tween(YT_CREDITS_COVER_MS, delayMillis = 60)) +
             expandHorizontally(
                 tween(YT_CREDITS_COVER_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
@@ -2098,6 +2113,7 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
                     contentScale = ContentScale.Crop,
                     onState = { pictured = it is coil3.compose.AsyncImagePainter.State.Success },
                     modifier = Modifier
+                        .then(if (queueFlight != null) Modifier.reportsCreditsArt(queueFlight) else Modifier)
                         .size(YT_CREDITS_COVER)
                         .clip(RoundedCornerShape(YT_CREDITS_COVER_CORNER))
                         // To the mini player's cover and back, as the player
@@ -2139,7 +2155,7 @@ private const val PLAY_FILL_MAX_LUMINANCE = 0.3f
 
 /** How much of the accent the play button's glass or frost wears: see YtTransport. */
 private const val YT_GLASS_PLAY_WASH = 0.82f
-private val YT_CREDITS_COVER_CORNER = 6.dp
+internal val YT_CREDITS_COVER_CORNER = 6.dp
 private const val YT_CREDITS_COVER_MS = 420
 
 /**

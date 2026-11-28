@@ -52,7 +52,24 @@ internal class YtQueueFlight {
 
     /** Whether the player shows its still cover in its own place (not a clip, not a video). */
     var mainArtShown = true
+
+    /** The small cover beside the name, which the player shows in its place over a clip. */
+    var creditsArt: Rect = Rect.Zero
+    var creditsArtShown = false
+
+    /** Where the travelling cover starts, and its corner there; null for none to start from. */
+    fun artSource(): Pair<Rect, androidx.compose.ui.unit.Dp>? = when {
+        mainArtShown && mainArt.width > 0f -> mainArt to YT_ART_CORNER
+        creditsArtShown && creditsArt.width > 0f -> creditsArt to YT_CREDITS_COVER_CORNER
+        else -> null
+    }
 }
+
+/** The player's flight to the header, for what is drawn inside the player: null outside it. */
+internal val LocalYtQueueFlight = androidx.compose.runtime.compositionLocalOf<YtQueueFlight?> { null }
+
+internal fun Modifier.reportsCreditsArt(flight: YtQueueFlight): Modifier =
+    onGloballyPositioned { flight.creditsArt = it.boundsInRoot() }
 
 /** How far the sheet is from the half rest to full, 0 to 1. */
 internal fun ytQueueFlightAt(sheetValue: Float): Float =
@@ -109,8 +126,10 @@ internal fun YtQueueFlier(
                 clipRect(bottom = sheetTop() + 1f) { this@drawWithContent.drawContent() }
             },
     ) {
+        // The player's own copy of the cover, which is in memory: the small
+        // one the header shows may not be loaded yet when the trip starts.
         AsyncImage(
-            model = art.previewRequest,
+            model = art.request,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -122,7 +141,8 @@ internal fun YtQueueFlier(
                         alpha = 0f
                         return@graphicsLayer
                     }
-                    val from = if (flight.mainArtShown && flight.mainArt.width > 0f) flight.mainArt else to
+                    val source = flight.artSource()
+                    val from = source?.first ?: to
                     val now = flightRect(from, to, t)
                     val s = now.width / size.width.coerceAtLeast(1f)
                     transformOrigin = TransformOrigin(0f, 0f)
@@ -131,10 +151,11 @@ internal fun YtQueueFlier(
                     translationX = now.left - flight.origin.x
                     translationY = now.top - flight.origin.y
                     // No cover on the player to come from (a clip, a video): it comes in where it lands.
-                    alpha = if (flight.mainArtShown) 1f else t
+                    alpha = if (source != null) 1f else t
                     // The player's corner on its cover, the header's on its own.
                     shape = RoundedCornerShape(
-                        lerp(YT_ART_CORNER.toPx(), YT_MINI_ART_CORNER.toPx(), t) / s.coerceAtLeast(0.02f),
+                        lerp((source?.second ?: YT_MINI_ART_CORNER).toPx(), YT_MINI_ART_CORNER.toPx(), t) /
+                            s.coerceAtLeast(0.02f),
                     )
                     clip = true
                 }
