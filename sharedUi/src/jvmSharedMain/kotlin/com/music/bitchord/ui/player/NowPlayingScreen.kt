@@ -1675,7 +1675,6 @@ fun NowPlayingScreen(
     // Nor has a podcast episode a line to show: no lyrics are looked for it.
     // And "Lyrics Line" on in Settings.
     val lyricsLineWanted by PlayerSettings.lyricsLine.collectAsStateWithLifecycle()
-    val lyricStripShown = syncedLyricsEnabled && lyricsLineWanted && !lyricsInstrumental && !song.isEpisode
     // Each song's own lyrics offset: the player says which song is up.
     SideEffect { PlayerSettings.setLyricsOffsetSong(song.videoId) }
     // With the Bluetooth delay of the sound: a tapped line plays as it is heard.
@@ -2724,10 +2723,17 @@ fun NowPlayingScreen(
     // and artist sit down on the transport instead of a line's height above it.
     // Its own value rather than [canvasCompact]: an answer that comes in while
     // the controls are already compact still moves the credits down smoothly.
-    val noLyricLine = !lyricStripShown ||
-        (lyricsUnavailable && lyricsTranslation.displayedLyrics.isEmpty())
+    // And only for a song with timed lyrics, word by word or line by line:
+    // with none, or plain lyrics only, there is no line, and the controls
+    // close up the room it took.
+    val lyricStripShown = rememberLyricLineWanted(
+        allowed = syncedLyricsEnabled && lyricsLineWanted && !lyricsInstrumental && !song.isEpisode,
+        trackKey = song.videoId,
+        lines = lyricsTranslation.displayedLyrics,
+        unavailable = lyricsUnavailable,
+    )
     val lyricSlotFold = animateFloatAsState(
-        targetValue = if (canvasCompactMode && noLyricLine) 1f else 0f,
+        targetValue = if (lyricStripShown) 0f else 1f,
         animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
         label = "lyricSlotFold",
     )

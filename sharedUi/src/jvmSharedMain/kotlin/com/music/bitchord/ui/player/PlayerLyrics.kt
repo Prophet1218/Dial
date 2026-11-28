@@ -544,6 +544,45 @@ private data class StripShown(val trackKey: String, val state: Int, val lines: L
 /** How long lyrics without timing wait before the strip shows them, for timed ones to come first. */
 private const val PLAIN_LYRICS_HOLD_MS = 1_500L
 
+/**
+ * Whether the player's one lyric line has a place for [trackKey]: while its
+ * lyrics are looked for, and once they come with timing (word by word or
+ * line by line). Not with none, nor with plain lyrics alone, which have no
+ * line to follow: given [PLAIN_LYRICS_HOLD_MS] first, as timed ones are
+ * often a moment behind the plain.
+ */
+@Composable
+internal fun rememberLyricLineWanted(
+    /** The line is on at all: synced lyrics and the Lyrics line on in Settings, and not an instrumental or episode. */
+    allowed: Boolean,
+    trackKey: String,
+    lines: List<LyricLine>,
+    unavailable: Boolean,
+): Boolean {
+    val timed = remember(lines) { hasTimedLines(lines) }
+    val plainOnly = lines.isNotEmpty() && !timed
+    var plainSettled by remember(trackKey) { mutableStateOf(false) }
+    LaunchedEffect(trackKey, plainOnly) {
+        plainSettled = false
+        if (plainOnly) {
+            delay(PLAIN_LYRICS_HOLD_MS)
+            plainSettled = true
+        }
+    }
+    return allowed &&
+        lyricLineWanted(timed = timed, found = lines.isNotEmpty(), unavailable = unavailable, plainSettled = plainSettled)
+}
+
+/** Whether [lines] carry timing: at least one starts after zero. */
+internal fun hasTimedLines(lines: List<LyricLine>): Boolean = lines.any { it.timeMs > 0L }
+
+/** The rule behind [rememberLyricLineWanted], apart from its timing. */
+internal fun lyricLineWanted(timed: Boolean, found: Boolean, unavailable: Boolean, plainSettled: Boolean): Boolean = when {
+    timed -> true
+    found -> !plainSettled
+    else -> !unavailable
+}
+
 /** What [CurrentLyricStrip] shows: the lyrics, the line saying there are none, or nothing yet. */
 private const val STRIP_LINES = 2
 private const val STRIP_UNAVAILABLE = 1
