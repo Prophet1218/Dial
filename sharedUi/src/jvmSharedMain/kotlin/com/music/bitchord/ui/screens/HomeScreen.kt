@@ -253,11 +253,16 @@ fun HomeScreen(
      * [PlaylistPreviewShelf]. Null keeps them ordinary cards.
      */
     playlistPreviews: PlaylistPreviewActions? = null,
+    /** Plays a shelf's songs from one of them, as its queue: see [LocalShelfPlayer]. */
+    shelfPlayer: ((HomeShelf, Int) -> Unit)? = null,
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     var showAllMoods by remember { mutableStateOf(false) }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalPlaylistPreviews provides playlistPreviews) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalPlaylistPreviews provides playlistPreviews,
+        LocalShelfPlayer provides shelfPlayer,
+    ) {
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -732,6 +737,15 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                         isPlaying = isPlaying,
                         viewType = recentsViewType,
                         onViewTypeToggle = onRecentsViewTypeToggle,
+                    )
+                } else if (shelf.isDailyDiscover()) {
+                    // "Your daily discover", as YouTube Music draws it.
+                    DailyDiscoverShelf(
+                        shelf = shelf,
+                        onItemClick = openItem,
+                        onItemLongPress = onItemLongPress,
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
                     )
                 } else if (LocalPlaylistPreviews.current != null && shelf.isPlaylistShelf()) {
                     // For You's playlists, as YouTube Music draws them.

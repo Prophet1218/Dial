@@ -4476,6 +4476,18 @@ private fun BitChordApp(
                             },
                             onItemLongPress = onShelfLongPress,
                             onDialItemLongPress = onDialLongPress,
+                            // A shelf played as its own queue, from one of its
+                            // songs: "Your daily discover" and its Play all.
+                            shelfPlayer = { shelf, index ->
+                                val playable = shelf.items.filter { it.videoId != null }
+                                val songs = playable.mapNotNull(shelfSong)
+                                val start = playable.getOrNull(index)?.let { item ->
+                                    songs.indexOfFirst { it.videoId == item.videoId }
+                                }?.takeIf { it >= 0 } ?: 0
+                                if (songs.isNotEmpty()) {
+                                    playFrom(songs, start, QueueSource(shelf.title, PlaybackSourceType.HOME))
+                                }
+                            },
                             // For You's playlists as YouTube Music draws them:
                             // a card with the first songs, which play from here.
                             playlistPreviews = if (homeFeed.filtered) {
