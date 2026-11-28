@@ -625,6 +625,13 @@ object AppSettings {
     /** The one line of lyrics on the player's main page. */
     val lyricsLine = MutableStateFlow(true)
 
+    /**
+     * How long the video and the lyrics wait for the sound on Bluetooth, in
+     * ms; 0 lets Dial measure it (see OutputLatency.videoDelayMs). Set by
+     * hand for a headset whose delay the phone reports short.
+     */
+    val bluetoothDelayMs = MutableStateFlow(0)
+
     /** Previous, play and next stay on screen while the controls stand down over a Canvas. */
     val canvasControls = MutableStateFlow(false)
 
@@ -1259,6 +1266,7 @@ object AppSettings {
         canvasCoverThumbnail.value = prefs.getBoolean(KEY_CANVAS_COVER_THUMBNAIL, true)
         uiFlip.value = prefs.getBoolean(KEY_UI_FLIP, false)
         lyricsLine.value = prefs.getBoolean(KEY_LYRICS_LINE, true)
+        bluetoothDelayMs.value = prefs.getInt(KEY_BLUETOOTH_DELAY, 0)
         canvasControls.value = prefs.getBoolean(KEY_CANVAS_CONTROLS, false)
         // The lyrics' baseline moved 350 ms forward (LYRICS_BASELINE_OFFSET_MS).
         // An offset the listener set by hand is counted from the new baseline
@@ -1874,6 +1882,11 @@ object AppSettings {
     fun setUiFlip(value: Boolean) {
         uiFlip.value = value
         prefs.edit().putBoolean(KEY_UI_FLIP, value).apply()
+    }
+
+    fun setBluetoothDelayMs(value: Int) {
+        bluetoothDelayMs.value = value
+        prefs.edit().putInt(KEY_BLUETOOTH_DELAY, value).apply()
     }
 
     fun setLyricsLine(value: Boolean) {
@@ -2795,6 +2808,7 @@ object AppSettings {
     private const val KEY_CANVAS_COVER_THUMBNAIL = "canvas_cover_thumbnail"
     private const val KEY_UI_FLIP = "ui_flip"
     private const val KEY_LYRICS_LINE = "lyrics_line"
+    private const val KEY_BLUETOOTH_DELAY = "bluetooth_delay_ms"
     private const val KEY_CANVAS_CONTROLS = "canvas_controls"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
     private const val KEY_LYRICS_OFFSETS = "lyrics_offsets_by_song"

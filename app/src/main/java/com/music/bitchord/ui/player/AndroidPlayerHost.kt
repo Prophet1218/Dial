@@ -225,8 +225,12 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
                 if (bluetooth.value) com.music.bitchord.playback.audio.OutputLatency.sample()
             }
         }
-        combine(bluetooth, com.music.bitchord.playback.audio.OutputLatency.reading) { onBluetooth, reading ->
-            com.music.bitchord.playback.audio.OutputLatency.videoDelayMs(onBluetooth, reading)
+        combine(
+            bluetooth,
+            com.music.bitchord.playback.audio.OutputLatency.reading,
+            com.music.bitchord.data.settings.AppSettings.bluetoothDelayMs,
+        ) { onBluetooth, reading, manual ->
+            com.music.bitchord.playback.audio.OutputLatency.heldBackMs(onBluetooth, reading, manual)
         }.stateIn(scope, SharingStarted.Eagerly, 0L)
     }
 

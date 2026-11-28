@@ -282,8 +282,9 @@ object MusicVideoEngine {
             combine(
                 AudioOutputStatus.current.map { it.routeKind == AudioRouting.Kind.BLUETOOTH }.distinctUntilChanged(),
                 OutputLatency.reading,
-            ) { bluetooth, reading -> bluetooth to reading }.collect { (bluetooth, reading) ->
-                val delayMs = OutputLatency.videoDelayMs(bluetooth, reading)
+                AppSettings.bluetoothDelayMs,
+            ) { bluetooth, reading, manual -> Triple(bluetooth, reading, manual) }.collect { (bluetooth, reading, manual) ->
+                val delayMs = OutputLatency.heldBackMs(bluetooth, reading, manual)
                 if (reading != null) {
                     TrackLog.d(
                         TAG,
@@ -415,7 +416,8 @@ object MusicVideoEngine {
         if (song.isVideo || song.isEpisode) {
             if (videoOff) return null
             // An episode set to audio only has no picture to decode.
-            if (!song.isVideo && !EpisodeVideo.on.value) return null
+            // The player's Video chip turns it off for a video upload too.
+            if (song.isEpisode && !EpisodeVideo.on.value) return null
             return (song.videoId to null).takeIf {
                 song.videoId !in noPicture && song.videoId !in AudioOnlyVideos && song.videoId !in stillVideos
             }

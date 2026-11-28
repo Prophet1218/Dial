@@ -1603,4 +1603,7 @@
     <string name="monochrome_social_failed">Anmeldung fehlgeschlagen: %1$s</string>
     <string name="spotify_likes_in">Spotify-Likes zu Dial holen</string>
     <string name="spotify_likes_in_summary">Wenn du einen Song auf Spotify likest, likt Dial ihn auch auf YouTube Music.</string>
+    <string name="bluetooth_delay">Bluetooth-Verzögerung</string>
+    <string name="bluetooth_delay_subtitle">Wie lange Video und Songtext bei Bluetooth-Kopfhörern auf den Ton warten. Verlängern, wenn der Ton nach dem Bild kommt.</string>
+    <string name="bluetooth_delay_auto">Automatisch</string>
 </resources>

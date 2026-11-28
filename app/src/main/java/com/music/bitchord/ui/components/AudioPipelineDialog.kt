@@ -550,10 +550,13 @@ fun AudioPipelineDialog(
                             ).joinToString(" · "),
                         )
                     }
-                    val videoMs = com.music.bitchord.playback.audio.OutputLatency.videoDelayMs(bluetooth = true, reading = reading)
+                    val manualMs by com.music.bitchord.data.settings.AppSettings.bluetoothDelayMs.collectAsStateWithLifecycle()
+                    val videoMs = com.music.bitchord.playback.audio.OutputLatency.heldBackMs(true, reading, manualMs)
                     PipelineRow(
                         "Video Held Back",
-                        if (reading == null || reading.timestampMs != null && reading.outputMs == null) {
+                        if (manualMs > 0) {
+                            "$videoMs ms (set by hand)"
+                        } else if (reading == null || reading.timestampMs != null && reading.outputMs == null) {
                             "$videoMs ms (not measured)"
                         } else {
                             "$videoMs ms"

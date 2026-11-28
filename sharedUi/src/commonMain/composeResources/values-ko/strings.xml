@@ -285,4 +285,5 @@
     <string name="mix_view_seconds">%1$d초</string>
     <string name="mix_view_bpm">%1$d bpm</string>
     <string name="play_all">모두 재생</string>
+    <string name="episode_video">동영상</string>
 </resources>

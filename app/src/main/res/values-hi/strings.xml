@@ -1603,4 +1603,7 @@
     <string name="monochrome_social_failed">साइन इन नहीं हुआ: %1$s</string>
     <string name="spotify_likes_in">Spotify की पसंद Dial में लाएं</string>
     <string name="spotify_likes_in_summary">जब आप Spotify पर कोई गाना पसंद करते हैं, तो Dial उसे YouTube Music पर भी पसंद करता है।</string>
+    <string name="bluetooth_delay">ब्लूटूथ देरी</string>
+    <string name="bluetooth_delay_subtitle">ब्लूटूथ हेडफ़ोन पर वीडियो और बोल आवाज़ का कितना इंतज़ार करें। अगर आवाज़ तस्वीर के बाद आती है, तो इसे बढ़ाएँ।</string>
+    <string name="bluetooth_delay_auto">अपने आप</string>
 </resources>

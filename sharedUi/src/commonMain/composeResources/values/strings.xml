@@ -304,4 +304,5 @@
     <string name="mix_view_bpm">%1$d bpm</string>
     <string name="automix_toggle">Automix</string>
     <string name="play_all">Play all</string>
+    <string name="episode_video">Video</string>
 </resources>

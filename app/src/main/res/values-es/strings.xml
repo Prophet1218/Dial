@@ -1575,4 +1575,7 @@
     <string name="monochrome_social_failed">Error al iniciar sesión: %1$s</string>
     <string name="spotify_likes_in">Traer los Me gusta de Spotify a Dial</string>
     <string name="spotify_likes_in_summary">Cuando te gusta una canción en Spotify, Dial también la marca como Me gusta en YouTube Music.</string>
+    <string name="bluetooth_delay">Retraso de Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Cuánto esperan el video y la letra al sonido con auriculares Bluetooth. Auméntalo si el sonido llega después de la imagen.</string>
+    <string name="bluetooth_delay_auto">Automático</string>
 </resources>

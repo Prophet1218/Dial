@@ -1635,4 +1635,7 @@
     <string name="monochrome_social_failed">Не удалось войти: %1$s</string>
     <string name="spotify_likes_in">Переносить лайки из Spotify в Dial</string>
     <string name="spotify_likes_in_summary">Когда вы ставите лайк треку в Spotify, Dial ставит лайк и в YouTube Music.</string>
+    <string name="bluetooth_delay">Задержка Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Сколько видео и текст ждут звук в Bluetooth-наушниках. Увеличьте, если звук идёт после картинки.</string>
+    <string name="bluetooth_delay_auto">Авто</string>
 </resources>

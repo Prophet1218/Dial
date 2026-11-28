@@ -1608,4 +1608,7 @@
     <string name="monochrome_social_failed">Falha ao entrar: %1$s</string>
     <string name="spotify_likes_in">Trazer curtidas do Spotify para o Dial</string>
     <string name="spotify_likes_in_summary">Quando você curte uma música no Spotify, o Dial também a curte no YouTube Music.</string>
+    <string name="bluetooth_delay">Atraso do Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Quanto o vídeo e a letra esperam pelo som em fones Bluetooth. Aumente se o som vier depois da imagem.</string>
+    <string name="bluetooth_delay_auto">Automático</string>
 </resources>

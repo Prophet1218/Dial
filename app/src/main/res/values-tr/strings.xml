@@ -1560,4 +1560,7 @@
     <string name="monochrome_social_failed">Oturum açılamadı: %1$s</string>
     <string name="spotify_likes_in">Spotify beğenilerini Dial\'a getir</string>
     <string name="spotify_likes_in_summary">Spotify\'da bir şarkıyı beğendiğinizde Dial onu YouTube Music\'te de beğenir.</string>
+    <string name="bluetooth_delay">Bluetooth gecikmesi</string>
+    <string name="bluetooth_delay_subtitle">Bluetooth kulaklıkta videonun ve şarkı sözlerinin sesi ne kadar beklediği. Ses görüntüden sonra geliyorsa artırın.</string>
+    <string name="bluetooth_delay_auto">Otomatik</string>
 </resources>

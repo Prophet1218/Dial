@@ -1581,4 +1581,7 @@
     <string name="monochrome_social_failed">ログインに失敗しました: %1$s</string>
     <string name="spotify_likes_in">Spotify の高評価を Dial に取り込む</string>
     <string name="spotify_likes_in_summary">Spotify で曲を高く評価すると、Dial は YouTube Music でも高く評価します。</string>
+    <string name="bluetooth_delay">Bluetoothの遅延</string>
+    <string name="bluetooth_delay_subtitle">Bluetoothヘッドホンで動画と歌詞が音を待つ時間。音が映像より遅れるときは長くします。</string>
+    <string name="bluetooth_delay_auto">自動</string>
 </resources>

@@ -1517,4 +1517,7 @@
     <string name="monochrome_social_failed">Đăng nhập thất bại: %1$s</string>
     <string name="spotify_likes_in">Đưa lượt thích Spotify vào Dial</string>
     <string name="spotify_likes_in_summary">Khi bạn thích một bài trên Spotify, Dial cũng thích bài đó trên YouTube Music.</string>
+    <string name="bluetooth_delay">Độ trễ Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Thời gian video và lời bài hát chờ âm thanh trên tai nghe Bluetooth. Tăng lên nếu âm thanh đến sau hình.</string>
+    <string name="bluetooth_delay_auto">Tự động</string>
 </resources>

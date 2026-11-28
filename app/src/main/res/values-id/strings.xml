@@ -1580,4 +1580,7 @@
     <string name="monochrome_social_failed">Gagal masuk: %1$s</string>
     <string name="spotify_likes_in">Bawa suka Spotify ke Dial</string>
     <string name="spotify_likes_in_summary">Saat Anda menyukai lagu di Spotify, Dial juga menyukainya di YouTube Music.</string>
+    <string name="bluetooth_delay">Jeda Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Berapa lama video dan lirik menunggu suara di headphone Bluetooth. Perpanjang jika suara datang setelah gambar.</string>
+    <string name="bluetooth_delay_auto">Otomatis</string>
 </resources>

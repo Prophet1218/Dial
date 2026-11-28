@@ -1580,4 +1580,7 @@
     <string name="monochrome_social_failed">登录失败：%1$s</string>
     <string name="spotify_likes_in">将 Spotify 的喜欢带到 Dial</string>
     <string name="spotify_likes_in_summary">在 Spotify 上喜欢一首歌时，Dial 也会在 YouTube Music 上喜欢它。</string>
+    <string name="bluetooth_delay">蓝牙延迟</string>
+    <string name="bluetooth_delay_subtitle">使用蓝牙耳机时，视频和歌词等待声音的时间。如果声音比画面晚，请调长。</string>
+    <string name="bluetooth_delay_auto">自动</string>
 </resources>

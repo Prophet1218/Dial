@@ -1368,4 +1368,7 @@
     <string name="monochrome_social_failed">로그인 실패: %1$s</string>
     <string name="spotify_likes_in">Spotify 좋아요를 Dial로 가져오기</string>
     <string name="spotify_likes_in_summary">Spotify에서 노래에 좋아요를 누르면 Dial이 YouTube Music에서도 좋아요를 누릅니다.</string>
+    <string name="bluetooth_delay">블루투스 지연</string>
+    <string name="bluetooth_delay_subtitle">블루투스 헤드폰에서 동영상과 가사가 소리를 기다리는 시간입니다. 소리가 화면보다 늦으면 늘리세요.</string>
+    <string name="bluetooth_delay_auto">자동</string>
 </resources>

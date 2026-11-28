@@ -215,6 +215,13 @@ object OutputLatency {
         else -> reading.extraMs.coerceAtLeast(FALLBACK_BLUETOOTH_DELAY_MS)
     }
 
+    /**
+     * [videoDelayMs], or on Bluetooth the delay set by hand ([manualMs] above
+     * zero) in its place: what the video and the lyrics are held back by.
+     */
+    fun heldBackMs(bluetooth: Boolean, reading: Reading?, manualMs: Int): Long =
+        if (bluetooth && manualMs > 0) manualMs.toLong() else videoDelayMs(bluetooth, reading)
+
     internal fun median(readings: List<Reading>): Reading {
         fun mid(values: List<Long>): Long? = values.sorted().let { if (it.isEmpty()) null else it[it.size / 2] }
         val stamps = readings.mapNotNull { it.timestampMs }

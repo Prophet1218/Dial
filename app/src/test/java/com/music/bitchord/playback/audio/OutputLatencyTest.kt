@@ -69,4 +69,14 @@ class OutputLatencyTest {
         assertEquals(fallback, OutputLatency.videoDelayMs(bluetooth = true, reading = r(210, 220)))
         assertEquals(fallback, OutputLatency.videoDelayMs(bluetooth = true, reading = r(null, 220)))
     }
+
+    @Test
+    fun aDelaySetByHandTakesThePlaceOfTheMeasuredOne() {
+        // Bluetooth, set by hand: that, whatever was measured.
+        assertEquals(320L, OutputLatency.heldBackMs(bluetooth = true, reading = null, manualMs = 320))
+        // Auto (0): the measured one, with its floor.
+        assertEquals(OutputLatency.FALLBACK_BLUETOOTH_DELAY_MS, OutputLatency.heldBackMs(true, null, 0))
+        // Never off Bluetooth.
+        assertEquals(0L, OutputLatency.heldBackMs(bluetooth = false, reading = null, manualMs = 320))
+    }
 }

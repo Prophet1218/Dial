@@ -1608,4 +1608,7 @@
     <string name="monochrome_social_failed">ההתחברות נכשלה: %1$s</string>
     <string name="spotify_likes_in">הבאת לייקים מ-Spotify ל-Dial</string>
     <string name="spotify_likes_in_summary">כשאתם עושים לייק לשיר ב-Spotify, Dial עושה לו לייק גם ב-YouTube Music.</string>
+    <string name="bluetooth_delay">השהיית Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">כמה זמן הווידאו והמילים מחכים לצליל באוזניות Bluetooth. הגדילו אם הצליל מגיע אחרי התמונה.</string>
+    <string name="bluetooth_delay_auto">אוטומטי</string>
 </resources>

@@ -1604,4 +1604,7 @@
     <string name="monochrome_social_failed">Échec de la connexion : %1$s</string>
     <string name="spotify_likes_in">Importer les J\'aime de Spotify dans Dial</string>
     <string name="spotify_likes_in_summary">Quand vous aimez un titre sur Spotify, Dial l\'aime aussi sur YouTube Music.</string>
+    <string name="bluetooth_delay">Délai Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Durée pendant laquelle la vidéo et les paroles attendent le son avec un casque Bluetooth. Augmentez-la si le son arrive après l\'image.</string>
+    <string name="bluetooth_delay_auto">Auto</string>
 </resources>

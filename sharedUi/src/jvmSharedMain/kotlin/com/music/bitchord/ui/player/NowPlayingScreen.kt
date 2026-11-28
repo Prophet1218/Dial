@@ -1709,7 +1709,7 @@ fun NowPlayingScreen(
     // audio only either way, and the frame or two before that was known put
     // the player in its video layout and straight back.
     val musicVideo = showsMusicVideo(song) && song.videoId !in audioOnlyVideos && !videoOff &&
-        !songVersionPending && (song.isVideo || !song.isEpisode || episodeVideoOn)
+        !songVersionPending && (!song.isEpisode || episodeVideoOn)
     val restoredPlayerScreen = remember { PlayerSettings.lastPlayerScreen.value }
     var queueOpen by remember {
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.QUEUE)

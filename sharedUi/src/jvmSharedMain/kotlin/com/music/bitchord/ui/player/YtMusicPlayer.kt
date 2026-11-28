@@ -72,6 +72,8 @@ import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.VideocamOff
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -775,6 +777,7 @@ internal fun YtMusicPlayer(
                         onToggleAutoplay = onToggleAutoplay,
                         onListenTogether = onListenTogether,
                         onOpenListenTogetherMembers = onOpenListenTogetherMembers,
+                        episode = song.isEpisode,
                     )
                     }
                     // The line opens its room and fades in when a song has
@@ -1292,6 +1295,7 @@ private fun YtMusicLandscape(
                     onToggleAutoplay = onToggleAutoplay,
                     onListenTogether = onListenTogether,
                     onOpenListenTogetherMembers = onOpenListenTogetherMembers,
+                    episode = song.isEpisode,
                 )
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.padding(horizontal = YT_GUTTER)) { scrubber() }
@@ -2585,6 +2589,8 @@ private fun YtOptionChips(
     onToggleAutoplay: () -> Unit,
     onListenTogether: () -> Unit,
     onOpenListenTogetherMembers: () -> Unit,
+    /** A podcast episode: the Video switch takes Radio's place. */
+    episode: Boolean = false,
 ) {
     val showParty by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val party by PlayerPlatform.host.party.collectAsStateWithLifecycle()
@@ -2673,7 +2679,18 @@ private fun YtOptionChips(
                 modifier = gap,
             )
         }
-        AnimatedVisibility(visible = quickActions?.onStartRadio != null, enter = YtChipEnter, exit = YtChipExit) {
+        // An episode has no radio to start; its video, or the sound alone, in its place.
+        AnimatedVisibility(visible = episode, enter = YtChipEnter, exit = YtChipExit) {
+            val videoOn by com.music.bitchord.data.EpisodeVideo.on.collectAsStateWithLifecycle()
+            YtChip(
+                label = stringResource(Res.string.episode_video),
+                icon = if (videoOn) Icons.Rounded.Videocam else Icons.Rounded.VideocamOff,
+                selected = videoOn,
+                onClick = { com.music.bitchord.data.EpisodeVideo.set(!videoOn) },
+                modifier = gap,
+            )
+        }
+        AnimatedVisibility(visible = !episode && quickActions?.onStartRadio != null, enter = YtChipEnter, exit = YtChipExit) {
             YtChip(
                 label = stringResource(Res.string.start_radio),
                 icon = Icons.Rounded.Radio,

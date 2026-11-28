@@ -1643,4 +1643,7 @@
     <string name="monochrome_social_failed">Logowanie nieudane: %1$s</string>
     <string name="spotify_likes_in">Przenoś polubienia ze Spotify do Dial</string>
     <string name="spotify_likes_in_summary">Gdy polubisz utwór w Spotify, Dial polubi go też w YouTube Music.</string>
+    <string name="bluetooth_delay">Opóźnienie Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Jak długo wideo i tekst czekają na dźwięk w słuchawkach Bluetooth. Wydłuż, jeśli dźwięk przychodzi po obrazie.</string>
+    <string name="bluetooth_delay_auto">Automatycznie</string>
 </resources>

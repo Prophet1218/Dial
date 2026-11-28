@@ -1542,4 +1542,7 @@
     <string name="monochrome_social_failed">Accesso non riuscito: %1$s</string>
     <string name="spotify_likes_in">Porta i Mi piace di Spotify su Dial</string>
     <string name="spotify_likes_in_summary">Quando metti Mi piace a un brano su Spotify, Dial lo mette anche su YouTube Music.</string>
+    <string name="bluetooth_delay">Ritardo Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Quanto video e testi attendono il suono con le cuffie Bluetooth. Aumentalo se il suono arriva dopo l\'immagine.</string>
+    <string name="bluetooth_delay_auto">Automatico</string>
 </resources>

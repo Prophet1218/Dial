@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.screens
 
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Album
@@ -1239,6 +1240,23 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
+                )
+            }
+            // For a headset whose delay the phone reports short: the video
+            // and the lyrics then come before the sound. All the way left is
+            // Auto, Dial's own measure.
+            val bluetoothDelayTitle = stringResource(R.string.bluetooth_delay)
+            row(bluetoothDelayTitle, "bluetooth", "delay", "latency", "sync", "video", "lyrics", "headphones") {
+                val bluetoothDelay by AppSettings.bluetoothDelayMs.collectAsStateWithLifecycle()
+                SliderRow(
+                    icon = Icons.Rounded.Bluetooth,
+                    title = bluetoothDelayTitle,
+                    subtitle = stringResource(R.string.bluetooth_delay_subtitle),
+                    value = if (bluetoothDelay == 0) stringResource(R.string.bluetooth_delay_auto) else "$bluetoothDelay ms",
+                    sliderValue = bluetoothDelay.toFloat(),
+                    onSliderValue = { AppSettings.setBluetoothDelayMs((it / BLUETOOTH_DELAY_STEP_MS).roundToInt() * BLUETOOTH_DELAY_STEP_MS) },
+                    valueRange = 0f..BLUETOOTH_DELAY_MAX_MS.toFloat(),
+                    steps = BLUETOOTH_DELAY_MAX_MS / BLUETOOTH_DELAY_STEP_MS - 1,
                 )
             }
         }
@@ -4486,3 +4504,7 @@ private fun SettingsColophon(version: String, onShowUpdate: () -> Unit) {
         )
     }
 }
+
+/** The Bluetooth delay slider: 0 (Auto) to 800 ms, by 20 ms. */
+private const val BLUETOOTH_DELAY_MAX_MS = 800
+private const val BLUETOOTH_DELAY_STEP_MS = 20

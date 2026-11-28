@@ -202,4 +202,5 @@
     <string name="search_addons_empty">Search every enabled addon at once. Tracks play straight from the addon.</string>
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
     <string name="play_all">सभी चलाएं</string>
+    <string name="episode_video">वीडियो</string>
 </resources>
