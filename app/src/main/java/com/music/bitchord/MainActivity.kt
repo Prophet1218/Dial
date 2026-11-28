@@ -1467,12 +1467,18 @@ private fun BitChordApp(
     val twinOf: (Song) -> Song? = { song ->
         LocalLinks.linkKeyOf(song)?.let { localLinks[it] }?.let { LocalLinks.twinOf(song) }
     }
+    // A download is a file with its song's own YouTube Music id: rated there,
+    // as that song, like a file matched to its song. Its heart showed empty
+    // for a song in Liked Music, read off the device's Liked playlist.
+    val downloadIds by com.music.bitchord.download.Downloads.saved.collectAsStateWithLifecycle()
+    val isDownloadOf: (Song) -> Boolean = { song -> song.localUri != null && song.videoId in downloadIds }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
         // Signed out there is no account to rate on: the device's own heart.
         val twin = twinOf(song).takeIf { signedIn }
         when {
             twin != null -> likeStatuses[twin.videoId] ?: LikeStatus.INDIFFERENT
+            signedIn && isDownloadOf(song) -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
             uri != null -> if (uri in offlineLiked) LikeStatus.LIKE else LikeStatus.INDIFFERENT
             else -> likeStatuses[song.videoId] ?: LikeStatus.INDIFFERENT
         }
@@ -1481,6 +1487,7 @@ private fun BitChordApp(
         val twin = twinOf(song).takeIf { signedIn }
         when {
             twin != null -> viewModel.toggleLike(twin.videoId, twin)
+            signedIn && isDownloadOf(song) -> viewModel.toggleLike(song.videoId, song)
             song.localUri != null -> OfflinePlaylists.toggleLike(song)
             else -> viewModel.toggleLike(song.videoId, song)
         }
