@@ -217,8 +217,16 @@ internal fun ytSheetScroll(
      */
     opensTo: Float = YT_SHEET_FULL,
 ) = object : NestedScrollConnection {
+    /**
+     * Whether this swipe began with the sheet up. Such a swipe moves the
+     * sheet and nothing else: a move down that took the queue all the way
+     * down went on to put the player away as well.
+     */
+    var startedUp: Boolean? = null
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (startedUp == null) startedUp = sheet.value > YT_SHEET_PEEK
         if (available.y < 0f && sheet.value < opensTo) return Offset(0f, sheet.dragBy(available.y))
         return Offset.Zero
     }
@@ -229,7 +237,7 @@ internal fun ytSheetScroll(
         } else {
             0f
         }
-        return if (keepLeftover) available else Offset(0f, used)
+        return if (keepLeftover || startedUp == true) available else Offset(0f, used)
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
@@ -241,6 +249,9 @@ internal fun ytSheetScroll(
         return Velocity.Zero
     }
 
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-        if (keepLeftover) available else Velocity.Zero
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        val sheetsSwipe = startedUp == true
+        startedUp = null
+        return if (keepLeftover || sheetsSwipe) available else Velocity.Zero
+    }
 }
