@@ -943,6 +943,8 @@ private fun SpeedDialArt(
                 onLoaded?.invoke()
             },
             onError = {
+                // In the log (System.out), so a tile that stays empty can be told apart.
+                println("SpeedDialArt: no art for ${shownUrl?.take(160)}: ${it.result.throwable.message}")
                 settled = true
                 failed = true
                 onLoaded?.invoke()

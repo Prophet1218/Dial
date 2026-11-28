@@ -2486,6 +2486,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Whether the next page of the Podcasts page's shelves is on its way. */
     val podcastsLoadingMore: StateFlow<Boolean> = _podcastsLoadingMore.asStateFlow()
 
+    /**
+     * New pictures for podcast shows whose saved one has expired, by show id:
+     * see [com.music.bitchord.data.podcasts.PodcastsDial.artExpired].
+     */
+    private val _showArt = MutableStateFlow<Map<String, String>>(emptyMap())
+    val showArt: StateFlow<Map<String, String>> = _showArt.asStateFlow()
+    private val showArtAsked = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Asks each show of [browseIds] once for its picture, from the show's own page. */
+    fun lookUpShowArt(browseIds: Collection<String>) {
+        val ask = browseIds.filter { showArtAsked.add(it) }
+        if (ask.isEmpty()) return
+        viewModelScope.launch {
+            ask.forEach { id ->
+                val page = YtMusicRepository.browseSongs(id)
+                val url = page.getOrNull()?.header?.thumbnailUrl?.takeIf { it.isNotBlank() }
+                // In the log (System.out): which show's picture was asked for again, and what came.
+                println("ShowArt: $id -> ${url?.take(120) ?: page.exceptionOrNull()?.message ?: "no picture"}")
+                if (url == null) return@forEach
+                _showArt.value = _showArt.value + (id to url)
+            }
+        }
+    }
+
     private val _podcastSpotify = MutableStateFlow<List<ShelfItem>?>(null)
 
     /**

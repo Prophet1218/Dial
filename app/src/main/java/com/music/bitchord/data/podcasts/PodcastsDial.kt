@@ -227,4 +227,70 @@ object PodcastsDial {
         }
 
     private fun titleKey(title: String): String = title.trim().lowercase()
+
+    /**
+     * [items] with the picture of each that [art] has a newer one for (by
+     * [speedDialId]). A YouTube show's picture is a signed address that stops
+     * working after a time: the pins and the saved dial kept theirs, and those
+     * tiles came up empty.
+     */
+    fun withArt(items: List<ShelfItem>, art: Map<String, String>): List<ShelfItem> {
+        if (art.isEmpty()) return items
+        var changed = false
+        val out = items.map { item ->
+            val fresh = item.speedDialId?.let(art::get)
+            if (fresh != null && fresh != item.thumbnailUrl) {
+                changed = true
+                item.copy(thumbnailUrl = fresh)
+            } else {
+                item
+            }
+        }
+        return if (changed) out else items
+    }
+
+    /** The pictures of [items] by [speedDialId], the first one each time. */
+    fun artOf(items: List<ShelfItem>): Map<String, String> {
+        val art = HashMap<String, String>()
+        items.forEach { item ->
+            val id = item.speedDialId ?: return@forEach
+            val url = item.thumbnailUrl?.takeIf { it.isNotBlank() } ?: return@forEach
+            if (!artExpired(url)) art.putIfAbsent(id, url)
+        }
+        return art
+    }
+
+    /**
+     * Whether [url] is a YouTube show picture (`i.ytimg.com/pl_c/…`) signed
+     * longer ago than [ART_LIFETIME_SECONDS]. Its `sqp` holds the time it was
+     * signed, and YouTube answers 404 for one a few hours old: the picture has
+     * to be asked for again. Any other address does not expire.
+     */
+    fun artExpired(url: String?, nowSeconds: Long = System.currentTimeMillis() / 1000): Boolean {
+        val signed = signedAtSeconds(url ?: return false) ?: return false
+        return nowSeconds - signed > ART_LIFETIME_SECONDS
+    }
+
+    /** When a `pl_c` picture's address was signed, from its `sqp`; null for any other address. */
+    internal fun signedAtSeconds(url: String): Long? {
+        if (!url.contains("i.ytimg.com/pl_c/")) return null
+        val sqp = url.substringAfter("sqp=", "").substringBefore('&').takeIf { it.isNotEmpty() } ?: return null
+        val bytes = runCatching {
+            java.util.Base64.getUrlDecoder().decode(sqp.trimEnd('='))
+        }.getOrNull() ?: return null
+        // Field 1, a varint: the time in seconds.
+        if (bytes.isEmpty() || bytes[0] != 0x08.toByte()) return null
+        var value = 0L
+        var shift = 0
+        for (i in 1 until minOf(bytes.size, 11)) {
+            val b = bytes[i].toInt() and 0xff
+            value = value or ((b and 0x7f).toLong() shl shift)
+            if (b and 0x80 == 0) return value.takeIf { it in 1_400_000_000L..4_000_000_000L }
+            shift += 7
+        }
+        return null
+    }
+
+    /** Taken as the life of a signed show picture: a picture older than this is asked for again. */
+    private const val ART_LIFETIME_SECONDS = 4L * 60 * 60
 }
