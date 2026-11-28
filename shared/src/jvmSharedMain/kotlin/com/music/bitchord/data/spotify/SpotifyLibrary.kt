@@ -401,6 +401,14 @@ object SpotifyLibrary {
         largestSource(root.obj("data")?.obj("playlistV2")?.obj("images"))
     }
 
+    /**
+     * The newest page of Liked Songs (up to 100, newest first), for the like
+     * sync to see what was liked on Spotify since it last looked.
+     */
+    suspend fun recentLiked(): List<SpotifyTrack> = withContext(Dispatchers.IO) {
+        likedPage(authHeaders(), 0).first
+    }
+
     private fun likedPage(headers: Map<String, String>, offset: Int): Triple<List<SpotifyTrack>, Int, Int> {
         val variables = buildJsonObject {
             put("offset", offset)

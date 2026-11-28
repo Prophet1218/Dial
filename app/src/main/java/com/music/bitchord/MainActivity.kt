@@ -9321,6 +9321,9 @@ private fun BitChordApp(
             }
         }
 
+        // ---- Monochrome social sign-in (full screen WebView) ----
+        com.music.bitchord.auth.MonochromeSocialHost()
+
         if (showSpotifyCanvasAuth) {
             BackHandler { showSpotifyCanvasAuth = false }
             SpotifyCanvasAuthScreen(

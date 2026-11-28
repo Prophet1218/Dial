@@ -1431,4 +1431,35 @@
     <string name="vis_nerd_stats">Nerd Stats</string>
     <string name="vis_lyrics_line">Lyrics Line</string>
     <string name="vis_canvas_controls">Canvas Controls</string>
+
+    <!-- Monochrome sign-in and like sync -->
+    <string name="monochrome" translatable="false">Monochrome</string>
+    <string name="monochrome_signed_in">Signed in</string>
+    <string name="monochrome_disclaimer">Monochrome is a third-party service. It is not officially associated with Dial.</string>
+    <string name="monochrome_sign_in_title">Sign in to Monochrome</string>
+    <string name="monochrome_sign_in_body">Use the email and password of your Monochrome account.</string>
+    <string name="monochrome_email">Email</string>
+    <string name="monochrome_continue_with">Continue with %1$s</string>
+    <string name="monochrome_or">or</string>
+    <string name="monochrome_copy">Copy my YouTube Music library to Monochrome</string>
+    <string name="monochrome_copy_summary">Copies your liked songs and playlists. A second copy adds only the songs that are missing.</string>
+    <string name="monochrome_copy_confirm_title">Copy your library?</string>
+    <string name="monochrome_copy_confirm_body">Dial finds each liked song and each playlist song on Monochrome and adds it to your Monochrome account. Dial does not remove items. This can take some minutes.</string>
+    <string name="monochrome_copy_start">Copy</string>
+    <string name="monochrome_copy_loading">Reading your YouTube Music library…</string>
+    <string name="monochrome_copy_matching">Finding songs: %1$d of %2$d</string>
+    <string name="monochrome_copy_saving">Saving to Monochrome…</string>
+    <string name="monochrome_copy_done">Added %1$d songs and %2$d playlists.</string>
+    <string name="monochrome_copy_unmatched">Monochrome has no match for %1$d songs:</string>
+    <string name="monochrome_copy_failed">The copy stopped: %1$s</string>
+    <string name="monochrome_like_sync">Like sync</string>
+    <string name="monochrome_like_sync_summary">When you like a song in Dial, on Monochrome or on Spotify, Dial likes it on all of them.</string>
+    <string name="monochrome_sync_now">Sync now</string>
+    <string name="monochrome_last_sync">Last sync: %1$s</string>
+    <string name="monochrome_never_synced">Not synced yet</string>
+    <string name="monochrome_last_error">Last error: %1$s</string>
+    <string name="monochrome_syncing">Syncing…</string>
+    <string name="monochrome_social_failed">Sign-in failed: %1$s</string>
+    <string name="spotify_likes_in">Bring Spotify likes to Dial</string>
+    <string name="spotify_likes_in_summary">When you like a song on Spotify, Dial likes it on YouTube Music too.</string>
 </resources>

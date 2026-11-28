@@ -3680,6 +3680,13 @@ class PlaybackService : MediaLibraryService() {
                         metadata?.artist?.toString(),
                         liked = target == LikeStatus.LIKE,
                     )
+                    com.music.bitchord.data.monochrome.MonochromeSync.onDialLike(
+                        videoId,
+                        song = null,
+                        title = metadata?.title?.toString(),
+                        artist = metadata?.artist?.toString(),
+                        liked = target == LikeStatus.LIKE,
+                    )
                 }
                 .onFailure {
                     LikeState.set(videoId, previous)
