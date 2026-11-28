@@ -6599,9 +6599,9 @@ private fun BitChordApp(
                     // the page and above the blur while the page scrolls.
                     HomeCategoryFixedRow(
                         lift = { homeTitleLift.value },
-                        // Not over the Artists page, whose tiles start higher
-                        // than the speed dial's, where the chips' row is.
-                        visible = homeRoot && homePage != HomePage.ARTISTS &&
+                        // Over the Artists page too, in the room under its
+                        // title, as over the feed.
+                        visible = homeRoot &&
                             com.music.bitchord.data.settings.HomeSection.CATEGORIES !in hiddenHomeSections,
                         listState = homeListState,
                         top = topBarContentPadding(),

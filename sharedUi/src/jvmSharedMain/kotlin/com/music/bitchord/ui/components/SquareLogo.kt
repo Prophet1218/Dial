@@ -277,15 +277,26 @@ val LocalLogoTint = androidx.compose.runtime.compositionLocalOf<Color?> { null }
  */
 fun homeMarkRise(listState: LazyListState, travelPx: Float, restPx: Float, lift: Float = 0f): Float {
     if (travelPx <= 0f) return lift.coerceIn(0f, 1f)
-    val dial = listState.layoutInfo.visibleItemsInfo.lastOrNull {
-        it.index <= 2 && (it.key == ARTIST_DIAL_PAGE_KEY || it.key in SPEED_DIAL_PAGE_KEYS)
-    }
-    val scrolled = when {
-        dial != null -> restPx - dial.offset
+    val scrolled = homeMarkScrolled(listState, travelPx, restPx)
+    return maxOf(scrolled / travelPx, lift).coerceIn(0f, 1f)
+}
+
+/**
+ * How far the list has gone past where Home's mark rests, in px, for the mark
+ * to rise by: measured from the page the list opens on (the speed dial, or the
+ * artists' dial where it is the first). Measured from whichever dial page was
+ * showing, the mark came down as the Artists page came up into view from the
+ * feed, and went back up as that page took the mark up with it: a bump.
+ */
+internal fun homeMarkScrolled(listState: LazyListState, travelPx: Float, restPx: Float): Float {
+    val visible = listState.layoutInfo.visibleItemsInfo
+    val first = visible.firstOrNull { it.index <= 2 && it.key in SPEED_DIAL_PAGE_KEYS }
+        ?: visible.firstOrNull { it.index <= 1 && it.key == ARTIST_DIAL_PAGE_KEY }
+    return when {
+        first != null -> restPx - first.offset
         listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
         else -> travelPx
     }
-    return maxOf(scrolled / travelPx, lift).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -325,18 +336,11 @@ fun HomeStickyLogo(
         modifier = Modifier
             .offset {
                 val travel = (restTop - pinnedTop).toPx()
-                // Measured from the last dial page showing, so the mark stays
-                // put while the dials turn (both rest in the same place under
-                // it) and only rides up once the list goes on past them.
+                // Measured from the page Home opens on (see homeMarkScrolled):
+                // the mark rides up as the list leaves that page, to the place
+                // the Artists page holds it at, and stays there over the feed.
                 val rest = HOME_LOGO_RESERVE.toPx()
-                val dial = listState.layoutInfo.visibleItemsInfo.lastOrNull {
-                    it.index <= 2 && (it.key == ARTIST_DIAL_PAGE_KEY || it.key in SPEED_DIAL_PAGE_KEYS)
-                }
-                val scrolled = when {
-                    dial != null -> rest - dial.offset
-                    listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
-                    else -> travel
-                }
+                val scrolled = homeMarkScrolled(listState, travel, rest)
                 val held = maxOf(scrolled.coerceIn(0f, travel), travel * lift().coerceIn(0f, 1f))
                 IntOffset(0, (restTop.toPx() - held).roundToInt())
             }
