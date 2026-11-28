@@ -2898,6 +2898,11 @@ private fun YtBanner(
     lastCoverHidden: () -> Boolean,
     foot: androidx.compose.ui.unit.Density.() -> Float,
 ) {
+    // How much of the still cover the clip hides, 0 to 1 (see
+    // CanvasArtworkPlayer's onCoverChanged): the still goes as the clip comes.
+    // Left under it, the still showed through the clip's faded foot (a second
+    // title under the clip's own) and through the clip as it faded in.
+    val clipCover = remember { mutableFloatStateOf(0f) }
     Box(
         Modifier
             .fillMaxSize()
@@ -2931,6 +2936,7 @@ private fun YtBanner(
                 // Not drawn under a clip that is up and has no cover yet.
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer { alpha = 1f - clipCover.floatValue.coerceIn(0f, 1f) }
                     .drawWithContent { if (art.loaded || !canvasRendered) drawContent() },
             )
             OutgoingArtwork(art, Modifier.fillMaxSize(), lastCoverHidden = lastCoverHidden)
@@ -2940,10 +2946,12 @@ private fun YtBanner(
                 canvas = clip,
                 isPlaying = isPlaying,
                 onRenderedChanged = onCanvasRenderedChange,
+                onCoverChanged = { clipCover.floatValue = it },
                 bottomFade = YT_BANNER_FADE,
                 modifier = Modifier.fillMaxSize(),
             )
         }
+        if (canvas == null) SideEffect { clipCover.floatValue = 0f }
         // Under the status bar and the top bar's buttons.
         Box(
             Modifier
