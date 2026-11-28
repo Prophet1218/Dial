@@ -1678,7 +1678,8 @@ fun NowPlayingScreen(
     val lyricStripShown = syncedLyricsEnabled && lyricsLineWanted && !lyricsInstrumental && !song.isEpisode
     // Each song's own lyrics offset: the player says which song is up.
     SideEffect { PlayerSettings.setLyricsOffsetSong(song.videoId) }
-    val lyricsOffsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
+    // With the Bluetooth delay of the sound: a tapped line plays as it is heard.
+    val lyricsOffsetMs by rememberLyricsShiftMs()
     // A lambda, not a value: read by the lyric strip and panel in scopes of
     // their own, so a tick recomposes them and not the player around them.
     val lyricsPlayhead = rememberLyricPlayhead(position)

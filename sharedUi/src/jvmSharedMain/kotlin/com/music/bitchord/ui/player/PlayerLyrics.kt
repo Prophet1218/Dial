@@ -670,8 +670,20 @@ internal class LyricPlayhead(
 
 @Composable
 internal fun rememberLyricPlayhead(position: PlaybackPosition): LyricPlayhead {
-    val offset = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
+    val offset = rememberLyricsShiftMs()
     return remember(position, offset) { LyricPlayhead(position, offset) }
+}
+
+/**
+ * How much later the lyrics are drawn than the player's clock, in ms: the
+ * song's own lyrics offset, and the Bluetooth delay of the sound, so the line
+ * lights up when it is heard rather than when it leaves the phone.
+ */
+@Composable
+internal fun rememberLyricsShiftMs(): State<Int> {
+    val offset = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
+    val outputDelay = PlayerPlatform.host.audioOutputDelayMs.collectAsStateWithLifecycle()
+    return remember { androidx.compose.runtime.derivedStateOf { offset.value + outputDelay.value.toInt() } }
 }
 
 private fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0

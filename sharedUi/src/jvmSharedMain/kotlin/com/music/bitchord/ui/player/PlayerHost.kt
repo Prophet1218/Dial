@@ -118,6 +118,13 @@ interface PlayerHost {
     /** The negotiated output format, as the pipeline row and the hi-res shine read it. */
     val outputFormat: StateFlow<OutputFormatUi>
 
+    /**
+     * How much later than the player's clock the sound is heard, in ms: the
+     * part of a Bluetooth headset's delay the clock does not hold (see the
+     * music video, which is held back by the same). Zero on other outputs.
+     */
+    val audioOutputDelayMs: StateFlow<Long> get() = NoOutputDelay
+
     /** The Listen Together party this device is in, as the player draws it. */
     val party: StateFlow<PartyUi>
 
@@ -536,6 +543,7 @@ private val DefaultPlayerLayout: StateFlow<PlayerLayout> = kotlinx.coroutines.fl
 private val WavyProgressBarDefault: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val LyricWordPopOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val CanvasCoverThumbnailOn: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
+private val NoOutputDelay: StateFlow<Long> = kotlinx.coroutines.flow.MutableStateFlow(0L)
 private val SettingOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val GlowProgressBarDefault: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
 private val NoPreferredLyricsSource: StateFlow<LyricsSource?> = kotlinx.coroutines.flow.MutableStateFlow(null)

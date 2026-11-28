@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -211,6 +212,24 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         )
     }
 
+    override val audioOutputDelayMs: StateFlow<Long> by lazy {
+        val bluetooth = AudioOutputStatus.current
+            .map { it.routeKind == AudioRouting.Kind.BLUETOOTH }
+            .stateIn(scope, SharingStarted.Eagerly, false)
+        // Measured while on Bluetooth whether or not a music video is up: the
+        // video's own sync was the only thing that sampled it, so with no
+        // video the lyrics had only the fallback guess.
+        scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(OUTPUT_DELAY_SAMPLE_MS)
+                if (bluetooth.value) com.music.bitchord.playback.audio.OutputLatency.sample()
+            }
+        }
+        combine(bluetooth, com.music.bitchord.playback.audio.OutputLatency.reading) { onBluetooth, reading ->
+            com.music.bitchord.playback.audio.OutputLatency.videoDelayMs(onBluetooth, reading)
+        }.stateIn(scope, SharingStarted.Eagerly, 0L)
+    }
+
     override val party: StateFlow<PartyUi> by lazy {
         ListenTogether.state
             .map { it.toPartyUi() }
@@ -382,3 +401,6 @@ private fun playerReducesBlur(
     com.music.bitchord.data.settings.AppStyle.of(liquidGlass, reduceDynamicBlur),
     com.music.bitchord.ui.components.isGlassSupported(),
 ) == com.music.bitchord.data.settings.AppStyle.SOLID
+
+/** How often the Bluetooth output delay is sampled while it is the output. */
+private const val OUTPUT_DELAY_SAMPLE_MS = 1_000L
