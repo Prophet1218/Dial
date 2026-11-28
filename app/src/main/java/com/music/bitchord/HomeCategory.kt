@@ -353,7 +353,14 @@ internal fun BoxScope.HomeCategoryPinnedRow(inFeed: () -> Boolean, top: Dp) {
  * under the top bar, rather than the one in Home's list.
  */
 @Composable
-private fun HomeCategoryChips(floating: Boolean) {
+private fun HomeCategoryChips(
+    floating: Boolean,
+    /**
+     * Drawn over the pages rather than in Home's list, so the chips are the
+     * real glass (or frost) of what scrolls under them, as the bars are.
+     */
+    overPage: Boolean = floating,
+) {
     val context = LocalContext.current
     remember(context) { HomeCategory.attach(context) }
     val live by YtMusicRepository.homeChips.collectAsStateWithLifecycle()
@@ -391,7 +398,7 @@ private fun HomeCategoryChips(floating: Boolean) {
             CategoryChip(
                 title = chip.title,
                 selected = chip.params == selected?.params,
-                floating = floating,
+                overPage = overPage,
                 onClick = {
                     haptics.play(Haptic.Select)
                     HomeCategory.toggle(chip)
@@ -402,7 +409,7 @@ private fun HomeCategoryChips(floating: Boolean) {
 }
 
 @Composable
-private fun CategoryChip(title: String, selected: Boolean, floating: Boolean, onClick: () -> Unit) {
+private fun CategoryChip(title: String, selected: Boolean, overPage: Boolean, onClick: () -> Unit) {
     // The accent the tab bar's selected tab wears.
     val accent = LocalAmbientAccent.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     val style = appStyle()
@@ -444,7 +451,7 @@ private fun CategoryChip(title: String, selected: Boolean, floating: Boolean, on
                 scaleY = scale.value
             }
             .then(
-                if (floating) {
+                if (overPage) {
                     // Over the pages, as the bars are: the real glass (or
                     // frost, or solid fill) of the page scrolling under it.
                     Modifier.liquidGlass(CHIP_SHAPE, carriesText = true)
@@ -535,7 +542,10 @@ internal fun BoxScope.HomeCategoryFixedRow(
                 },
             contentAlignment = Alignment.BottomStart,
         ) {
-            HomeCategoryChips(floating = false)
+            // Held over the page as it scrolls under them: the real glass,
+            // with its blur. As plain list chips they were see-through with
+            // none, in the glass theme.
+            HomeCategoryChips(floating = false, overPage = true)
         }
     }
 }
