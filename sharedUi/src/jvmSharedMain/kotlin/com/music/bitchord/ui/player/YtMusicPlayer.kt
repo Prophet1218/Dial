@@ -479,14 +479,20 @@ internal fun YtMusicPlayer(
         // screen the player comes back to. Each follows the other.
         LaunchedEffect(sheet.target) { onQueueHalfChange(sheet.target == YT_SHEET_HALF) }
         // Taken down with the controls, the half queue comes back up with them.
+        // On the controls' own timing, so the two go as one: on its spring the
+        // queue came up faster than the controls and ran into the song's name.
         var queueTakenDown by remember { mutableStateOf(false) }
         LaunchedEffect(controlsAway) {
+            val withControls = tween<Float>(
+                SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS,
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+            )
             if (controlsAway && sheet.target == YT_SHEET_HALF) {
                 queueTakenDown = true
-                sheet.animateTo(YT_SHEET_PEEK)
+                sheet.animateTo(YT_SHEET_PEEK, spec = withControls)
             } else if (!controlsAway && queueTakenDown) {
                 queueTakenDown = false
-                if (sheet.target == YT_SHEET_PEEK) sheet.animateTo(YT_SHEET_HALF)
+                if (sheet.target == YT_SHEET_PEEK) sheet.animateTo(YT_SHEET_HALF, spec = withControls)
             }
         }
         // Moved by hand in between (opened, say): that is where it stays.

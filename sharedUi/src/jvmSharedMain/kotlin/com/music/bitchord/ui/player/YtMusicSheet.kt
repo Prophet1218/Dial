@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
@@ -166,8 +167,11 @@ internal class YtQueueSheet(initial: Float, private val scope: CoroutineScope) {
      * it started from a standstill whatever speed the finger had, and it
      * changed speed at the half rest, where the two parts of the travel are
      * different lengths.
+     *
+     * With [spec], the sheet moves on that instead: to go in step with
+     * something else that moves on it.
      */
-    fun animateTo(rest: Float, velocity: Float = 0f) {
+    fun animateTo(rest: Float, velocity: Float = 0f, spec: AnimationSpec<Float>? = null) {
         target = rest
         motion?.cancel()
         if (value == rest) return
@@ -183,7 +187,7 @@ internal class YtQueueSheet(initial: Float, private val scope: CoroutineScope) {
                 initialValue = from,
                 targetValue = to,
                 initialVelocity = velocity,
-                animationSpec = spring(
+                animationSpec = spec ?: spring(
                     dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMediumLow,
                     visibilityThreshold = SHEET_SETTLED_PX,
