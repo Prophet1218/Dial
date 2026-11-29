@@ -214,6 +214,15 @@ internal fun AndroidCanvasArtworkPlayer(
     var placeholder by remember(canvas) {
         mutableStateOf(CanvasFrameMemory.get(canvas.url)?.takeUnless { freshStart })
     }
+    LaunchedEffect(Unit) {
+        val frame = placeholder
+        Log.d(
+            TAG,
+            "mounted ${canvas.url.takeLast(24)}: remembered frame " +
+                (frame?.let { "${it.width}x${it.height}" } ?: "none") +
+                ", played before $playedBefore, fresh $freshStart",
+        )
+    }
     LaunchedEffect(placeholder != null, rendered) {
         if (placeholder == null) return@LaunchedEffect
         // Held through the clip's own fade in over it, then dropped.
@@ -515,7 +524,14 @@ internal fun AndroidCanvasArtworkPlayer(
     // is drawn only while it fits. Dropped for good on a misfit, it was gone
     // when the view's first measure was the old shape's, and the clip came
     // in again over the still cover on every turn of the phone.
-    Box(modifier.onSizeChanged { bounds = it }) {
+    Box(
+        modifier.onSizeChanged {
+            if (bounds == IntSize.Zero) {
+                Log.d(TAG, "laid out ${it.width}x${it.height}, frame fits $placeholderUp")
+            }
+            bounds = it
+        },
+    ) {
     placeholder?.takeIf { placeholderUp }?.let { frame ->
         Image(
             bitmap = frame,
