@@ -274,6 +274,7 @@ import com.music.bitchord.ui.screens.LibraryMenu
 import com.music.bitchord.ui.screens.LibraryChoiceMenu
 import com.music.bitchord.ui.screens.LibraryDuplicatesScreen
 import com.music.bitchord.data.LocalLinks
+import com.music.bitchord.data.hasYouTubeId
 import com.music.bitchord.data.linkedTo
 import com.music.bitchord.ui.components.LinkToYouTubeSheet
 import com.music.bitchord.ui.components.SongFixHost
@@ -1471,7 +1472,11 @@ private fun BitChordApp(
     // as that song, like a file matched to its song. Its heart showed empty
     // for a song in Liked Music, read off the device's Liked playlist.
     val downloadIds by com.music.bitchord.download.Downloads.saved.collectAsStateWithLifecycle()
-    val isDownloadOf: (Song) -> Boolean = { song -> song.localUri != null && song.videoId in downloadIds }
+    // So is a YouTube Music song that plays from a file on the device (a
+    // lossless copy found for it): it keeps its own id, and is rated there.
+    val isDownloadOf: (Song) -> Boolean = { song ->
+        song.localUri != null && (song.videoId in downloadIds || song.hasYouTubeId())
+    }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
         // Signed out there is no account to rate on: the device's own heart.
@@ -3311,7 +3316,10 @@ private fun BitChordApp(
             // downloaded: it is on the device already.
             val twin = twinOf(song)
             val isFile = song.localUri != null
-            val onDevice = isFile && twin == null
+            // A YouTube Music song played from a file on the device (a lossless
+            // copy found for it) is still that song: rated, shared and with
+            // its radio, as a download is. Only a file with no song there is not.
+            val onDevice = isFile && twin == null && !song.hasYouTubeId()
             val known = twin ?: song
             val downloaded = song.videoId in savedDownloads
             val deviceFile = song.videoId.startsWith("content:") || song.videoId.startsWith("file:")
