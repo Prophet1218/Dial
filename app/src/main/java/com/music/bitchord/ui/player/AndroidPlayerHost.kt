@@ -12,7 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.CanvasAudioFixes
+import com.music.bitchord.data.canvas.AnimatedArtKind
 import com.music.bitchord.data.canvas.CanvasArtwork
+import com.music.bitchord.data.canvas.kind
 import com.music.bitchord.data.canvas.CanvasDownloads
 import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.download.Downloads
@@ -140,18 +142,52 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     // it is the one the listener had when they downloaded it, and it costs
     // nothing to show. A saved music video answers "no clip" without a lookup,
     // which is what lets its picture stand in — see [CanvasDownloads].
-    override fun cachedCanvas(song: Song): CanvasArtwork? =
-        CanvasDownloads.storedCanvas(song.videoId)
-            ?: if (CanvasAudioFixes.showsAlbumArt(song.videoId)) CanvasRepository.cachedAlbum(song) else CanvasRepository.cached(song)
+    //
+    // Unless the saved one is of a kind ranked below one found now: a clip is
+    // saved as the lookup answered at the time, and that answer can be a
+    // lower kind (Spotify's Canvas, or the music video) when the source of
+    // the kind ranked above it was down. Saved, it then stood for good in
+    // front of the listener's first choice. Offline, or with nothing better
+    // found, the saved one still plays.
+    override fun cachedCanvas(song: Song): CanvasArtwork? {
+        val lookedUp = if (CanvasAudioFixes.showsAlbumArt(song.videoId)) {
+            CanvasRepository.cachedAlbum(song)
+        } else {
+            CanvasRepository.cached(song)
+        }
+        if (!CanvasDownloads.has(song.videoId)) return lookedUp
+        val saved = CanvasDownloads.storedCanvas(song.videoId)
+        return if (outranksSaved(lookedUp, saved)) lookedUp else saved
+    }
 
     override suspend fun canvasFor(song: Song): CanvasArtwork? {
-        if (CanvasDownloads.has(song.videoId)) return CanvasDownloads.storedCanvas(song.videoId)
-        if (song.videoId in Downloads.saved.value) CanvasDownloads.onDownloadedSongShown(song)
-        return if (CanvasAudioFixes.showsAlbumArt(song.videoId)) {
-            CanvasRepository.albumCanvasFor(song) ?: CanvasRepository.canvasFor(song)
-        } else {
-            CanvasRepository.canvasFor(song)
-        }
+        val saved = CanvasDownloads.storedCanvas(song.videoId)
+        val hasSaved = CanvasDownloads.has(song.videoId)
+        if (hasSaved && rank(saved?.kind ?: AnimatedArtKind.MUSIC_VIDEO) == 0) return saved
+        if (!hasSaved && song.videoId in Downloads.saved.value) CanvasDownloads.onDownloadedSongShown(song)
+        val lookedUp = runCatching {
+            if (CanvasAudioFixes.showsAlbumArt(song.videoId)) {
+                CanvasRepository.albumCanvasFor(song) ?: CanvasRepository.canvasFor(song)
+            } else {
+                CanvasRepository.canvasFor(song)
+            }
+        }.getOrNull()
+        if (!hasSaved) return lookedUp
+        return if (outranksSaved(lookedUp, saved)) lookedUp else saved
+    }
+
+    /**
+     * Whether [found] ranks above what is saved with the download: [saved],
+     * or the music video when the saved Canvas is the video's picture.
+     */
+    private fun outranksSaved(found: CanvasArtwork?, saved: CanvasArtwork?): Boolean =
+        found != null && rank(found.kind) < rank(saved?.kind ?: AnimatedArtKind.MUSIC_VIDEO)
+
+    /** Where [kind] stands in Appearance settings' order of the kinds turned on, 0 first. */
+    private fun rank(kind: AnimatedArtKind): Int {
+        val prefs = AppSettings.animatedArt.value
+        val on = prefs.order.filter { prefs.allows(it) }
+        return on.indexOf(kind).takeIf { it >= 0 } ?: on.size
     }
 
     override fun hasDownloadedCanvas(videoId: String): Boolean = CanvasDownloads.has(videoId)
