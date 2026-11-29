@@ -223,12 +223,6 @@ internal fun AndroidCanvasArtworkPlayer(
                 ", played before $playedBefore, fresh $freshStart",
         )
     }
-    LaunchedEffect(placeholder != null, rendered) {
-        if (placeholder == null) return@LaunchedEffect
-        // Held through the clip's own fade in over it, then dropped.
-        delay(if (rendered) PLACEHOLDER_FADE_MS else PLACEHOLDER_WAIT_MS)
-        placeholder = null
-    }
     LaunchedEffect(rendered) {
         if (!rendered) {
             revealed = false
@@ -438,6 +432,22 @@ internal fun AndroidCanvasArtworkPlayer(
     val placeholderUp by remember { derivedStateOf { placeholder?.let { frameFits(it, bounds) } == true } }
     val shown = revealed || placeholderUp
     LaunchedEffect(shown) { reportRendered(shown) }
+    LaunchedEffect(placeholder != null, rendered, placeholderUp) {
+        if (placeholder == null) return@LaunchedEffect
+        // Let go as soon as the clip's own frame is up over it (the clip comes
+        // straight in over its own frame, see [alpha]), and given up on if the
+        // clip's frame is not coming. Held through a fade, both were up at
+        // once for 700 ms: each fades out at its foot, so the two together
+        // hid more of the backdrop there than the clip alone, and the middle
+        // of the screen went a step lighter when the frame was let go.
+        if (rendered && placeholderUp) {
+            withFrameMillis { }
+            withFrameMillis { }
+        } else {
+            delay(PLACEHOLDER_WAIT_MS)
+        }
+        placeholder = null
+    }
     LaunchedEffect(revealed) {
         if (!revealed) return@LaunchedEffect
         // Let the surface actually paint the frame that just triggered this
@@ -483,19 +493,21 @@ internal fun AndroidCanvasArtworkPlayer(
         }
     }
 
-    val sweeping = revealed && wipe.value < 1f
-    val alpha by animateFloatAsState(
-        targetValue = if (revealed) 1f else 0f,
-        // Long enough to read as a crossfade from the still artwork. Straight
-        // up while there is a sweep, which does the fading itself: that keeps
-        // the cover this reports equal to the sweep's progress, which is what
-        // a caller erasing its still art on the same front needs to follow.
-        animationSpec = tween(
-            durationMillis = if (sweeping) 0 else 650,
-            easing = FastOutSlowInEasing,
-        ),
-        label = "canvasAlpha",
-    )
+    // Long enough to read as a crossfade from the still artwork. Straight
+    // up while there is a sweep, which does the fading itself: that keeps
+    // the cover this reports equal to the sweep's progress, which is what
+    // a caller erasing its still art on the same front needs to follow.
+    // Straight up too over the clip's own remembered frame, which is the
+    // same picture: nothing to fade between, and the frame can go at once.
+    val fade = remember(canvas) { Animatable(0f) }
+    LaunchedEffect(revealed, placeholderUp) {
+        if (revealed && (placeholderUp || wipe.value < 1f)) {
+            fade.snapTo(1f)
+        } else {
+            fade.animateTo(if (revealed) 1f else 0f, tween(durationMillis = 650, easing = FastOutSlowInEasing))
+        }
+    }
+    val alpha by fade.asState()
 
     // Published rather than left for the caller to mirror with a second
     // animation off [onRenderedChanged]: one fade, one account of how far along
@@ -848,7 +860,6 @@ internal fun frameAspectFits(frameW: Int, frameH: Int, boundsW: Int, boundsH: In
 
 /** A frame up to this much wider or taller than the view still stands in. */
 private const val FRAME_FIT_SLACK = 1.35f
-private const val PLACEHOLDER_FADE_MS = 700L
 
 /**
  * A frame off the clip, no bigger than [maxPx] on its longest edge — see
