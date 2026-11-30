@@ -195,6 +195,24 @@ private val YT_MAX_WIDTH = 620.dp
 /** How far the bar is drawn above its place, to sit as far under the lyric line as the line is under the chips. */
 private val YT_BAR_LIFT = 3.5.dp
 
+/**
+ * With no lyric line, the bar as far under the chips as the chips are under
+ * the artist's name: the line's place closes, and this opens in its stead.
+ * On the line's own timing, so the bar moves once, not twice.
+ */
+@Composable
+private fun YtNoLineRoom(noLine: Boolean, modifier: Modifier = Modifier) {
+    val room by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (noLine) YT_NO_LINE_ROOM else 0.dp,
+        animationSpec = tween(if (noLine) 240 else 280),
+        label = "ytNoLineRoom",
+    )
+    Spacer(modifier.height(room))
+}
+
+/** What the bar lacks under the chips, with no lyric line, to sit as far under them as they are under the name. */
+private val YT_NO_LINE_ROOM = 6.dp
+
 private val YT_SHEET_CORNER = 22.dp
 private val YtSheetShape = RoundedCornerShape(topStart = YT_SHEET_CORNER, topEnd = YT_SHEET_CORNER)
 internal val YT_ART_CORNER = 14.dp
@@ -858,6 +876,8 @@ internal fun YtMusicPlayer(
                             (lyricStrip ?: keptStrip.value)?.invoke()
                         }
                     }
+                    // Folds with the chips over a clip: it is their room.
+                    YtNoLineRoom(noLine = lyricStrip == null, modifier = Modifier.foldAway { compact() })
                 }
                 // The bar as far under the lyric line as the line is under
                 // the chips. The line's text box is 12 dp under the chips (6
