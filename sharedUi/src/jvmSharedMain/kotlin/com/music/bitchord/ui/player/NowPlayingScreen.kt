@@ -1861,8 +1861,8 @@ fun NowPlayingScreen(
     // tap brings the player back. Only a music video: a Canvas keeps the player.
     val landscapeVideoCorner = landscapeControlsBeside && landscapeVideoBehind
     var landscapeTouches by remember { mutableIntStateOf(0) }
-    LaunchedEffect(landscapeVideoCorner, landscapeVideoFullscreenAsked, isPlaying, lyricsOpen, landscapeTouches) {
-        if (!landscapeVideoCorner || landscapeVideoFullscreenAsked || !isPlaying || lyricsOpen) return@LaunchedEffect
+    LaunchedEffect(landscapeVideoCorner, landscapeVideoFullscreenAsked, isPlaying, lyricsOpen, landscapeTouches, spotifyCanvasAutoHide) {
+        if (!landscapeVideoCorner || landscapeVideoFullscreenAsked || !isPlaying || lyricsOpen || !spotifyCanvasAutoHide) return@LaunchedEffect
         delay(VIDEO_CORNER_IDLE_MS)
         landscapeVideoFullscreenAsked = true
     }

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Visibility
@@ -1267,6 +1268,9 @@ fun SettingsScreen(
             val lyricsLine by AppSettings.lyricsLine.collectAsStateWithLifecycle()
             val canvasControls by AppSettings.canvasControls.collectAsStateWithLifecycle()
             val canvasCover by AppSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+            // Also on the Spotify screen; it is for every clip behind the
+            // player (a Canvas, an animated cover, a music video), so here too.
+            val autoHide by AppSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
             val visRow: @Composable (Int, androidx.compose.ui.graphics.vector.ImageVector, Boolean, (Boolean) -> Unit, Array<String>) -> Unit =
                 { titleRes, icon, shown, onShown, keys ->
                     val title = stringResource(titleRes)
@@ -1285,6 +1289,7 @@ fun SettingsScreen(
             visRow(R.string.vis_status_bar, Icons.Rounded.Fullscreen, !hidePlayerStatusBar, { AppSettings.setHidePlayerStatusBar(!it) }, arrayOf("player", "status bar", "full screen", "immersive", "hide"))
             visRow(R.string.vis_canvas_thumbnail, Icons.Rounded.Album, canvasCover, AppSettings::setCanvasCoverThumbnail, arrayOf("player", "canvas", "cover", "album art", "thumbnail", "artwork"))
             visRow(R.string.vis_canvas_controls, Icons.Rounded.PlayCircle, canvasControls, AppSettings::setCanvasControls, arrayOf("player", "canvas", "controls", "transport", "play", "idle", "hide"))
+            visRow(R.string.spotify_canvas_auto_hide, Icons.Rounded.Timer, autoHide, AppSettings::setSpotifyCanvasAutoHide, arrayOf("player", "canvas", "music video", "controls", "auto", "hide", "minimize", "idle"))
             visRow(R.string.vis_queue_history, Icons.Rounded.History, showQueueHistory, AppSettings::setShowQueueHistory, arrayOf("player", "queue", "history", "previously played"))
             visRow(R.string.vis_listen_together, Icons.Rounded.Groups, listenTogetherButton, AppSettings::setShowListenTogetherButton, arrayOf("party", "jam", "listen together", "player"))
             visRow(R.string.vis_nerd_stats, Icons.Rounded.BarChart, nerdStats, AppSettings::setShowNerdStats, arrayOf("debug", "bitrate", "codec", "stats for nerds"))
