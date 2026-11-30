@@ -44,6 +44,13 @@ object ReleaseChrome {
     var saved by mutableStateOf<Boolean?>(null)
         private set
 
+    /**
+     * Whether the page may turn out to offer saving: so while it loads, and
+     * [saved] is not known yet, the save button's place can be held for it.
+     */
+    var canSave by mutableStateOf(false)
+        private set
+
     private var toggle: (() -> Unit)? = null
     private var more: (() -> Unit)? = null
 
@@ -73,6 +80,7 @@ object ReleaseChrome {
         owner = key
         browseId = pageId
         this.saved = saved
+        canSave = onToggleSave != null
         toggle = onToggleSave
         more = onMore
         hasMore = onMore != null
@@ -83,6 +91,7 @@ object ReleaseChrome {
         owner = null
         browseId = null
         saved = null
+        canSave = false
         toggle = null
         more = null
         hasMore = false

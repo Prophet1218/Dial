@@ -1973,6 +1973,11 @@ private fun ReleaseActions(
     savePageId: String? = null,
 ) {
     val saved = if (ReleaseChrome.owns(savePageId)) ReleaseChrome.saved else null
+    // While the page loads, whether it is saved is not known yet: the save
+    // circle's place is held wherever the page may offer saving, so the circle
+    // has a placeholder as Shuffle and Play have. Not a page of this device.
+    val saveMayCome = saved != null ||
+        (ReleaseChrome.owns(savePageId) && ReleaseChrome.canSave && savePageId?.startsWith("local:") != true)
     // Shuffle and Play shrink away while the search is open, and pop back
     // as it closes; the row keeps its height, the field takes it over.
     val rowFold by animateFloatAsState(
@@ -2005,7 +2010,7 @@ private fun ReleaseActions(
                 ReleaseActionsRow(
                     shuffle = { ShimmerBox(it, CircleShape) },
                     play = { ShimmerBox(it, CircleShape) },
-                    save = if (saved != null) {
+                    save = if (saveMayCome) {
                         { ShimmerBox(it, CircleShape) }
                     } else {
                         null
