@@ -6415,11 +6415,6 @@ private fun BitChordApp(
                             // list to reorder, and the device folders already
                             // carry this same control themselves (see
                             // `LocalSearchField`).
-                            // An album or playlist page's save "+", first in
-                            // the pill, where the header's circle used to be.
-                            if (detailActiveShelf == null && !showStats) {
-                                com.music.bitchord.ui.components.ReleaseSaveButton(detail?.browseId)
-                            }
                             if (detail != null && !isLocalDetail && detail.type != BrowseType.ARTIST && !showStats) {
                                 // The menu itself is [FrostedSortMenu], composed
                                 // with the app's other frosted overlays further
@@ -6753,7 +6748,12 @@ private fun BitChordApp(
                 )
 
                 // One tab handler, whichever bar is drawing it.
-                val onTabSelected: (Int) -> Unit = { index ->
+                val onTabSelected: (Int) -> Unit = tab@{ index ->
+                    // On an album, playlist or artist page, Search searches
+                    // that page. Pressed again there, it is the Search tab.
+                    if (index == TAB_SEARCH && detailActiveShelf == null && !showStats &&
+                        com.music.bitchord.ui.components.PageSearch.openOn(detail?.browseId)
+                    ) return@tab
                     // Home tapped while already on Home, with nothing open over
                     // it: back up to the speed dial, on its first page.
                     if (index == TAB_HOME && rootTab == TAB_HOME) {

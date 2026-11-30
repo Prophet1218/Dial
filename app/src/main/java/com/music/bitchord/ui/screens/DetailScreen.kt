@@ -244,6 +244,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.music.bitchord.ui.components.LibraryCheck
 import com.music.bitchord.ui.components.liquidGlass
 import com.music.bitchord.ui.components.PublishReleaseChrome
+import com.music.bitchord.ui.components.PublishPageSearch
+import com.music.bitchord.ui.components.ReleaseChrome
 import com.music.bitchord.ui.components.PublishArtistChrome
 import com.music.bitchord.ui.components.rememberLikeAnimation
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
@@ -774,6 +776,14 @@ fun DetailScreen(
             playRowFolded = true
         }
     }
+    // The bottom bar's Search button opens this search while the page is up
+    // (see [PageSearch]): the row of controls has no Search of its own.
+    PublishPageSearch(
+        pageId = page.browseId,
+        searching = searching,
+        offered = if (isArtist) artistSongs.isNotEmpty() else songs.isNotEmpty(),
+        onOpen = toggleSearch,
+    )
     // Putting the keyboard away with nothing typed is leaving the search.
     val imeShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     var imeSeen by remember(page.browseId) { mutableStateOf(false) }
@@ -1049,7 +1059,6 @@ fun DetailScreen(
                 onShuffle = { if (artistSongs.isNotEmpty()) onShuffle(artistSongs) },
                 searching = searching,
                 playRowShown = !playRowFolded,
-                onSearch = toggleSearch,
                 onSearchPlaced = { top, height, left, width ->
                     searchPillTop = top
                     searchPillHeight = height
@@ -1328,7 +1337,6 @@ fun DetailScreen(
                         episodeFilter = filterControl,
                         searching = searching,
                         playRowShown = !playRowFolded,
-                        onSearch = toggleSearch,
                         onArtistClick = onArtistClick,
                         onControlsPlaced = { top, height, lead ->
                             controlsOffset = top
@@ -1757,7 +1765,6 @@ fun DetailScreen(
                                 episodeFilter = filterControl,
                                 searching = searching,
                                 playRowShown = !playRowFolded,
-                                onSearch = toggleSearch,
                                 onArtistClick = onArtistClick,
                                 onSearchPlaced = { top, height, left, width ->
                                     searchPillTop = top
@@ -1848,7 +1855,6 @@ private fun ReleaseHeader(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     searching: Boolean,
-    onSearch: () -> Unit,
     onArtistClick: (String, String) -> Unit,
     /** A show's episode filter, in Shuffle's place; null on a release. */
     episodeFilter: EpisodeFilterControl? = null,
@@ -1969,8 +1975,8 @@ private fun ReleaseHeader(
                     episodeFilter = episodeFilter,
                     searching = searching,
                     playRowShown = playRowShown,
-                    onSearch = onSearch,
                     onSearchPlaced = onSearchPlaced,
+                    savePageId = page.browseId,
                     modifier = Modifier
                         .onGloballyPositioned { row ->
                             val header = headerCoords[0]?.takeIf { it.isAttached } ?: return@onGloballyPositioned
@@ -1985,10 +1991,11 @@ private fun ReleaseHeader(
 }
 
 /**
- * A release's controls: Play and Shuffle side by side, and under them a wide
- * Search pill that becomes the search field when pressed (the field itself is
- * drawn by [DetailScreen], over the pill's place). Saving the release and its
- * menu live up in the top bar — see [com.music.bitchord.ui.components.ReleaseChrome].
+ * A release's controls, as Apple Music lays them out: Play in the middle, the
+ * round Shuffle on its left and the round save "+" on its right. The page's
+ * search opens from the bottom bar's Search button, and its field (drawn by
+ * [DetailScreen]) opens out of Play's place. The release's menu lives up in
+ * the top bar — see [com.music.bitchord.ui.components.ReleaseChrome].
  *
  * Drawn in the header, and again pinned under the top bar once the header has
  * scrolled it up there, so both copies have to be the same thing. While the
@@ -2002,25 +2009,20 @@ private fun ReleaseActions(
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     searching: Boolean,
-    onSearch: () -> Unit,
     modifier: Modifier = Modifier,
     /** A show's episode filter, drawn in Shuffle's place; null on a release. */
     episodeFilter: EpisodeFilterControl? = null,
     playRowShown: Boolean = true,
     /**
-     * Where the Search circle sits inside these controls, in px: its top and
-     * height, and its left edge and width (the field opens out of it).
+     * Where Play sits inside these controls, in px: its top and height, and
+     * its left edge and width (the search field opens out of it).
      */
     onSearchPlaced: (top: Int, height: Int, left: Int, width: Int) -> Unit = { _, _, _, _ -> },
+    /** The page whose save "+" stands right of Play; null where there is none (an artist). */
+    savePageId: String? = null,
 ) {
     val rootCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    // The circle hands over to the field (and back) as the field opens out
-    // of it and folds back into it.
-    val circleAlpha by animateFloatAsState(
-        targetValue = if (searching) 0f else 1f,
-        animationSpec = tween(SEARCH_OPEN_MS, easing = FastOutSlowInEasing),
-        label = "searchCircle",
-    )
+    val saved = if (ReleaseChrome.owns(savePageId)) ReleaseChrome.saved else null
     // Shuffle and Play shrink away while the search is open, and pop back
     // as it closes; the row keeps its height, the field takes it over.
     val rowFold by animateFloatAsState(
@@ -2052,13 +2054,16 @@ private fun ReleaseActions(
             if (!ready) {
                 ReleaseActionsRow(
                     shuffle = { ShimmerBox(it, CircleShape) },
-                    search = { ShimmerBox(it, CircleShape) },
                     play = { ShimmerBox(it, CircleShape) },
+                    save = if (saved != null) {
+                        { ShimmerBox(it, CircleShape) }
+                    } else {
+                        null
+                    },
                 )
                 return@Box
             }
-            // Shuffle, the round Search, then Play on the right. Shuffle gives
-            // up the room the circle takes, so Play keeps half the row.
+            // The round Shuffle, Play in the middle, then the round save "+".
             ReleaseActionsRow(
                 shuffle = if (episodeFilter != null) {
                     {
@@ -2079,7 +2084,7 @@ private fun ReleaseActions(
                     }
                 } else {
                     {
-                    // Icon only: beside the circle there is no room for the word.
+                    // Icon only: a circle, as Apple's is.
                     GlassPill(
                         icon = BitChordIcons.Shuffle,
                         label = null,
@@ -2091,19 +2096,6 @@ private fun ReleaseActions(
                     )
                     }
                 },
-                search = {
-                    SearchCircle(
-                        onClick = onSearch,
-                        enabled = !searching,
-                        modifier = it
-                            .onGloballyPositioned { circle ->
-                                val root = rootCoords[0]?.takeIf { r -> r.isAttached } ?: return@onGloballyPositioned
-                                val at = root.localPositionOf(circle, Offset.Zero)
-                                onSearchPlaced(at.y.roundToInt(), circle.size.height, at.x.roundToInt(), circle.size.width)
-                            }
-                            .graphicsLayer { alpha = circleAlpha },
-                    )
-                },
                 play = {
                     PlayPill(
                         onClick = { if (!searching) onPlay() },
@@ -2114,8 +2106,26 @@ private fun ReleaseActions(
                         containerColor = palette.accent,
                         fillAlpha = RELEASE_PLAY_FILL_ALPHA,
                         lightContent = true,
-                        modifier = it.then(folding),
+                        modifier = it
+                            .onGloballyPositioned { pill ->
+                                val root = rootCoords[0]?.takeIf { r -> r.isAttached } ?: return@onGloballyPositioned
+                                val at = root.localPositionOf(pill, Offset.Zero)
+                                onSearchPlaced(at.y.roundToInt(), pill.size.height, at.x.roundToInt(), pill.size.width)
+                            }
+                            .then(folding),
                     )
+                },
+                save = if (saved != null) {
+                    {
+                        SaveCircle(
+                            saved = saved,
+                            onToggle = ReleaseChrome::toggleSave,
+                            enabled = !searching,
+                            modifier = it.then(folding),
+                        )
+                    }
+                } else {
+                    null
                 },
             )
         }
@@ -2123,45 +2133,56 @@ private fun ReleaseActions(
 }
 
 /**
- * The release controls' one row: Shuffle, the Search circle, and Play, which
- * keeps half the row; Shuffle takes what is left. Each slot is handed the
- * modifier that sizes it.
+ * The release controls' one row, as Apple Music's: Play in the middle of the
+ * row at [RELEASE_PLAY_SHARE] of its width, Shuffle against its left and the
+ * save circle against its right. Shuffle's slot is a circle, or wider for
+ * what stands in it on a show (its episode filter, a word). Each slot is
+ * handed the modifier that sizes it; [save] is null where nothing is saved.
  */
 @Composable
 private fun ReleaseActionsRow(
     shuffle: @Composable (Modifier) -> Unit,
-    search: @Composable (Modifier) -> Unit,
     play: @Composable (Modifier) -> Unit,
+    save: (@Composable (Modifier) -> Unit)?,
 ) {
     androidx.compose.ui.layout.Layout(
         content = {
             shuffle(Modifier.height(RELEASE_PILL_HEIGHT))
-            search(Modifier.size(RELEASE_PILL_HEIGHT))
             play(Modifier.height(RELEASE_PILL_HEIGHT))
+            if (save != null) save(Modifier.size(RELEASE_PILL_HEIGHT))
         },
         modifier = Modifier.fillMaxWidth(),
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val gap = RELEASE_PILL_GAP.roundToPx()
         val circle = RELEASE_PILL_HEIGHT.roundToPx()
-        val playWidth = ((width - gap) / 2).coerceAtLeast(0)
-        val shuffleWidth = (width - playWidth - circle - 2 * gap).coerceAtLeast(0)
-        val shuffle = measurables[0].measure(Constraints.fixed(shuffleWidth, circle))
-        val search = measurables[1].measure(Constraints.fixed(circle, circle))
-        val play = measurables[2].measure(Constraints.fixed(playWidth, circle))
+        val side = ((width - 2 * gap) / 2).coerceAtLeast(0)
+        val playWidth = (width * RELEASE_PLAY_SHARE).roundToInt()
+            .coerceIn(0, (width - 2 * (circle + gap)).coerceAtLeast(0))
+        val playLeft = (width - playWidth) / 2
+        val leftRoom = (playLeft - gap).coerceAtLeast(0)
+        val shuffle = measurables[0].measure(
+            Constraints(minWidth = minOf(circle, leftRoom), maxWidth = minOf(side, leftRoom), minHeight = circle, maxHeight = circle),
+        )
+        val play = measurables[1].measure(Constraints.fixed(playWidth, circle))
+        val save = measurables.getOrNull(2)?.measure(Constraints.fixed(circle, circle))
         layout(width, circle) {
-            shuffle.place(0, 0)
-            search.place(shuffleWidth + gap, 0)
-            play.place(width - playWidth, 0)
+            shuffle.place(playLeft - gap - shuffle.width, 0)
+            play.place(playLeft, 0)
+            save?.place(playLeft + playWidth + gap, 0)
         }
     }
 }
 
-/** The round, icon-only Search on the release row; the field opens out of it. */
+/**
+ * The round save "+" right of Play: a plus that folds into a tick once the
+ * release is in the library, with the like heart's burst.
+ */
 @Composable
-private fun SearchCircle(onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+private fun SaveCircle(saved: Boolean, onToggle: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
     val haptics = rememberHaptics()
-    val description = stringResource(R.string.search_this_list)
+    val burst = rememberLikeAnimation()
+    val description = stringResource(if (saved) R.string.remove_from_library else R.string.add_to_library)
     val dent = rememberPressDent()
     Box(
         modifier = modifier
@@ -2170,24 +2191,28 @@ private fun SearchCircle(onClick: () -> Unit, enabled: Boolean, modifier: Modifi
             .clip(CircleShape)
             .pressShade(dent)
             .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled) {
-                haptics.play(Haptic.Tap)
-                onClick()
-            }
-            .semantics { contentDescription = description },
+                haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
+                burst.onToggle(wasLiked = saved)
+                onToggle()
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = BitChordIcons.Search,
-            contentDescription = null,
+        LibraryCheck(
+            saved = saved,
+            animation = burst,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp),
+            size = 22.dp,
+            contentDescription = description,
         )
     }
 }
 
-/** The release header's pills: Play, Shuffle and Search. */
+/** The release header's buttons: Play, and the Shuffle and save circles beside it. */
 private val RELEASE_PILL_HEIGHT = 50.dp
 private val RELEASE_PILL_GAP = 12.dp
+
+/** How much of the row's width Play takes, in its middle. */
+private const val RELEASE_PLAY_SHARE = 0.42f
 
 /** The gap between the top bar and the controls held under it. */
 private val CONTROLS_PIN_GAP = 6.dp

@@ -24,9 +24,10 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 
 /**
- * The album or playlist page's own controls that live in the top bar: the
- * save "+" beside the sort button, and the ⋯ that stands in for the account
- * photo and opens everything else the page can do.
+ * The album or playlist page's own controls that live in the top bar: the ⋯
+ * that stands in for the account photo and opens everything else the page
+ * can do. Whether the release is saved is held here too, for the round save
+ * "+" beside the page's Play.
  *
  * A single slot, like [ListSelection]: the page that is up publishes through
  * [PublishReleaseChrome], and the bar shows the controls only while the page
@@ -126,31 +127,59 @@ fun PublishReleaseChrome(
 }
 
 /**
- * The save control in the bar's pill: a plus that folds into a tick once the
- * release is in the library, with the like heart's burst. Nothing at all
- * where the page offers no saving (a guest, a device playlist).
+ * The search of the album, playlist or artist page that is up, for the
+ * bottom bar's Search button: on such a page the button searches the page.
+ *
+ * A single slot, as [ReleaseChrome] is: the page publishes through
+ * [PublishPageSearch].
  */
+object PageSearch {
+    private var owner: Any? = null
+    private var pageId: String? = null
+    private var searching = false
+    private var open: (() -> Unit)? = null
+
+    /**
+     * Opens the search of the page [id], when that page is the one up, has
+     * something to search and is not searching already. False otherwise: the
+     * button then goes to the Search tab, as it does everywhere else (a
+     * second press on a page that is searching, too).
+     */
+    fun openOn(id: String?): Boolean {
+        val action = open
+        if (id == null || id != pageId || searching || action == null) return false
+        action()
+        return true
+    }
+
+    internal fun publish(key: Any, id: String, searching: Boolean, onOpen: (() -> Unit)?, claim: Boolean) {
+        if (!claim && owner !== key) return
+        owner = key
+        pageId = id
+        this.searching = searching
+        open = onOpen
+    }
+
+    internal fun withdraw(key: Any) {
+        if (owner !== key) return
+        owner = null
+        pageId = null
+        searching = false
+        open = null
+    }
+}
+
+/** Hands the page's search to [PageSearch]; [offered] is false while there is nothing to search. */
 @Composable
-fun ReleaseSaveButton(pageId: String?) {
-    if (!ReleaseChrome.owns(pageId)) return
-    val saved = ReleaseChrome.saved ?: return
-    val burst = rememberLikeAnimation()
-    val description = stringResource(if (saved) R.string.remove_from_library else R.string.add_to_library)
-    val haptics = rememberHaptics()
-    IconButton(
-        onClick = {
-            haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
-            burst.onToggle(wasLiked = saved)
-            ReleaseChrome.toggleSave()
-        },
-    ) {
-        LibraryCheck(
-            saved = saved,
-            animation = burst,
-            tint = MaterialTheme.colorScheme.onSurface,
-            size = 22.dp,
-            contentDescription = description,
-        )
+fun PublishPageSearch(pageId: String, searching: Boolean, offered: Boolean, onOpen: () -> Unit) {
+    val key = remember { Any() }
+    val open by rememberUpdatedState(onOpen)
+    DisposableEffect(pageId) {
+        PageSearch.publish(key, pageId, searching, if (offered) ({ open() }) else null, claim = true)
+        onDispose { PageSearch.withdraw(key) }
+    }
+    SideEffect {
+        PageSearch.publish(key, pageId, searching, if (offered) ({ open() }) else null, claim = false)
     }
 }
 
