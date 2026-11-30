@@ -127,17 +127,44 @@ fun PublishReleaseChrome(
 }
 
 /**
- * The search of the album, playlist or artist page that is up, for the
- * bottom bar's Search button: on such a page the button searches the page.
+ * The search of the album, playlist or artist page that is up. The bottom
+ * bar's Search button opens it (on such a page the button searches the page),
+ * and its field is the top bar's pill, opened out: see [PageSearchActions].
  *
  * A single slot, as [ReleaseChrome] is: the page publishes through
  * [PublishPageSearch].
  */
 object PageSearch {
     private var owner: Any? = null
-    private var pageId: String? = null
-    private var searching = false
-    private var open: (() -> Unit)? = null
+
+    /** The page the search belongs to. */
+    var pageId by mutableStateOf<String?>(null)
+        private set
+
+    var searching by mutableStateOf(false)
+        private set
+
+    /** What is typed, as the page has it. */
+    var query by mutableStateOf("")
+        private set
+
+    /** Whether the field still owes the keyboard an appearance. */
+    var autoFocus by mutableStateOf(false)
+        private set
+
+    internal class Hooks(
+        val open: () -> Unit,
+        val close: () -> Unit,
+        val onQueryChange: (String) -> Unit,
+        val onFocused: () -> Unit,
+        val onFocusChanged: (Boolean) -> Unit,
+    )
+
+    internal var hooks: Hooks? = null
+        private set
+
+    /** Whether the page [id] is the one up, and searching. */
+    fun searchingOn(id: String?): Boolean = id != null && id == pageId && searching
 
     /**
      * Opens the search of the page [id], when that page is the one up, has
@@ -146,18 +173,28 @@ object PageSearch {
      * second press on a page that is searching, too).
      */
     fun openOn(id: String?): Boolean {
-        val action = open
+        val action = hooks?.open
         if (id == null || id != pageId || searching || action == null) return false
         action()
         return true
     }
 
-    internal fun publish(key: Any, id: String, searching: Boolean, onOpen: (() -> Unit)?, claim: Boolean) {
+    internal fun publish(
+        key: Any,
+        id: String,
+        searching: Boolean,
+        query: String,
+        autoFocus: Boolean,
+        hooks: Hooks?,
+        claim: Boolean,
+    ) {
         if (!claim && owner !== key) return
         owner = key
         pageId = id
         this.searching = searching
-        open = onOpen
+        this.query = query
+        this.autoFocus = autoFocus
+        this.hooks = hooks
     }
 
     internal fun withdraw(key: Any) {
@@ -165,21 +202,47 @@ object PageSearch {
         owner = null
         pageId = null
         searching = false
-        open = null
+        query = ""
+        autoFocus = false
+        hooks = null
     }
 }
 
 /** Hands the page's search to [PageSearch]; [offered] is false while there is nothing to search. */
 @Composable
-fun PublishPageSearch(pageId: String, searching: Boolean, offered: Boolean, onOpen: () -> Unit) {
+fun PublishPageSearch(
+    pageId: String,
+    searching: Boolean,
+    offered: Boolean,
+    query: String,
+    autoFocus: Boolean,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onFocused: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+) {
     val key = remember { Any() }
     val open by rememberUpdatedState(onOpen)
+    val close by rememberUpdatedState(onClose)
+    val queryChange by rememberUpdatedState(onQueryChange)
+    val focused by rememberUpdatedState(onFocused)
+    val focusChanged by rememberUpdatedState(onFocusChanged)
+    val hooks = remember {
+        PageSearch.Hooks(
+            open = { open() },
+            close = { close() },
+            onQueryChange = { queryChange(it) },
+            onFocused = { focused() },
+            onFocusChanged = { focusChanged(it) },
+        )
+    }
     DisposableEffect(pageId) {
-        PageSearch.publish(key, pageId, searching, if (offered) ({ open() }) else null, claim = true)
+        PageSearch.publish(key, pageId, searching, query, autoFocus, hooks.takeIf { offered }, claim = true)
         onDispose { PageSearch.withdraw(key) }
     }
     SideEffect {
-        PageSearch.publish(key, pageId, searching, if (offered) ({ open() }) else null, claim = false)
+        PageSearch.publish(key, pageId, searching, query, autoFocus, hooks.takeIf { offered }, claim = false)
     }
 }
 

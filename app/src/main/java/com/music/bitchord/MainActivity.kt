@@ -6294,6 +6294,7 @@ private fun BitChordApp(
                     // they are simply there again, like the back button.
                     accessoryReturns = folderReturns,
                     accessoryCovered = coveredFolderId != null,
+                    pageSearchId = detail?.browseId?.takeIf { detailActiveShelf == null && !showStats },
                     actions = {
                         // This is intentionally scoped to Listen together: the
                         // round-trip time is meaningful while coordinating a

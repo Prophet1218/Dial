@@ -75,6 +75,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -242,6 +243,11 @@ fun FrostedTopBar(
      * caller draws it where it was, for the opening page to cover.
      */
     accessoryCovered: Boolean = false,
+    /**
+     * The album, playlist or artist page under the bar, whose search (see
+     * [PageSearch]) opens the actions pill out into its field; null elsewhere.
+     */
+    pageSearchId: String? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -290,11 +296,13 @@ fun FrostedTopBar(
                 } else Modifier,
             ),
     ) {
+        var barWidthPx by remember { mutableIntStateOf(0) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(TopBarContentHeight),
+                .height(TopBarContentHeight)
+                .onSizeChanged { barWidthPx = it.width },
         ) {
             /* Temporarily hidden: keep the scrolling center-title implementation
              * intact so it can be restored without rebuilding its transitions.
@@ -519,14 +527,30 @@ fun FrostedTopBar(
                     if (actionsShown) Spacer(Modifier.width(ACCESSORY_GAP))
                 }
                 if (actionsShown) {
+                    // The page's search: the pill opens out to the back button
+                    // and is the field, its own buttons fading out.
+                    val barDensity = LocalDensity.current
+                    val fieldWidth = {
+                        with(barDensity) {
+                            val taken = if (useFloatingChrome) {
+                                BAR_GUTTER + 44.dp + ACCESSORY_GAP + edge + PILL_INSET
+                            } else {
+                                4.dp + 48.dp + ACCESSORY_GAP + edge
+                            }
+                            (barWidthPx - taken.roundToPx()).coerceAtLeast(0)
+                        }
+                    }
+                    val searchable: @Composable () -> Unit = {
+                        PageSearchActions(pageId = pageSearchId, fieldWidthPx = fieldWidth, content = actions)
+                    }
                     if (useFloatingChrome) {
                         ArtworkPageActions(
                             hazeState = backButtonHazeState,
                             animateSize = !actionsSettle,
-                            content = actions,
+                            content = searchable,
                         )
                     } else {
-                        Row(Modifier.menuAnchor(), verticalAlignment = Alignment.CenterVertically) { actions() }
+                        Row(Modifier.menuAnchor(), verticalAlignment = Alignment.CenterVertically) { searchable() }
                     }
                 }
             }

@@ -744,8 +744,9 @@ fun DetailScreen(
     // is disposed, and a field that asks for focus every time it is composed
     // would throw the keyboard back up each time it scrolled into view.
     var focusSearch by remember(page.browseId) { mutableStateOf(false) }
-    // Play and Shuffle (and the title and details) fold away while the
-    // search is open, and unfold again as it closes.
+    // Play and Shuffle (and the title and details) folded away while the
+    // search was open in their row. Its field is the top bar's pill now, and
+    // they stay: this is never set.
     var playRowFolded by rememberSaveable(page.browseId) { mutableStateOf(false) }
     var searchFocused by remember(page.browseId) { mutableStateOf(false) }
     // Once the search has been used the list keeps room at its foot, so a
@@ -773,7 +774,6 @@ fun DetailScreen(
             searchUsed = true
             searching = true
             focusSearch = true
-            playRowFolded = true
         }
     }
     // The bottom bar's Search button opens this search while the page is up
@@ -782,7 +782,13 @@ fun DetailScreen(
         pageId = page.browseId,
         searching = searching,
         offered = if (isArtist) artistSongs.isNotEmpty() else songs.isNotEmpty(),
+        query = query,
+        autoFocus = focusSearch,
         onOpen = toggleSearch,
+        onClose = closeSearch,
+        onQueryChange = { query = it },
+        onFocused = { focusSearch = false },
+        onFocusChanged = { searchFocused = it },
     )
     // Putting the keyboard away with nothing typed is leaving the search.
     val imeShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -1025,24 +1031,6 @@ fun DetailScreen(
     // its own copy has faded the logo in.
     var shownLogoUrl by remember(page.browseId) { mutableStateOf<String?>(null) }
 
-    // Where the Search pill sits inside the controls' list item (the release
-    // header, or the artist's actions item), and how tall it is, in px.
-    // Opening the search turns the pill into the field and pushes the page up
-    // until it sits just under the top bar, where it holds while the rows
-    // scroll under it.
-    var searchPillTop by remember(page.browseId) { mutableIntStateOf(0) }
-    var searchPillHeight by remember(page.browseId) { mutableIntStateOf(0) }
-    var searchPillLeft by remember(page.browseId) { mutableIntStateOf(0) }
-    var searchPillWidth by remember(page.browseId) { mutableIntStateOf(0) }
-    // The pill's place: in the list until the controls reach their stop,
-    // then in the held controls. [searchPillTop] is measured from the top of
-    // the controls; the circle shares Play and Shuffle's row.
-    val searchFieldTop: () -> Int = {
-        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == controlsIndex }
-        val held = pinTop + searchPillTop
-        if (item == null) held else maxOf(item.offset + controlsOffset + searchPillTop, held)
-    }
-
     // The artist page's controls, laid out as a release's — Shuffle and Play
     // with the round Search between them — in the list and again in the held
     // header. The star, the radio and the "only local files" switch are up in
@@ -1059,12 +1047,6 @@ fun DetailScreen(
                 onShuffle = { if (artistSongs.isNotEmpty()) onShuffle(artistSongs) },
                 searching = searching,
                 playRowShown = !playRowFolded,
-                onSearchPlaced = { top, height, left, width ->
-                    searchPillTop = top
-                    searchPillHeight = height
-                    searchPillLeft = left
-                    searchPillWidth = width
-                },
             )
             Spacer(Modifier.height(bottomSpace))
         }
@@ -1109,8 +1091,8 @@ fun DetailScreen(
     LaunchedEffect(searching) {
         if (!searching) return@LaunchedEffect
         // Carried up until the controls reach their stop under the bar, if
-        // they aren't held there already; once held, nothing moves but the
-        // fold, and the field takes the pill's place under the bar.
+        // they aren't held there already, so the rows the search narrows are
+        // in view over the keyboard.
         withFrameNanos { }
         val short = controlsOvershoot() ?: return@LaunchedEffect
         if (short < 0f) {
@@ -1179,6 +1161,17 @@ fun DetailScreen(
                 // the narrow one it was written for.
                 val artHeight = (maxWidth / if (isArtist) ARTIST_PHOTO_RATIO else SLEEVE_RATIO)
                     .coerceAtMost(maxHeight * 0.6f)
+                // An album or playlist opens zoomed in on its picture, as
+                // Apple Music's does: the picture runs this much further down
+                // the page, with the title and the buttons under it lower.
+                // The first of the scroll takes the zoom back out, to the
+                // picture at the page's own width; from there it is as it was.
+                val artRoom = if (isArtist) {
+                    0.dp
+                } else {
+                    (maxHeight * HEADER_ZOOM_REACH - artHeight).coerceIn(0.dp, artHeight * HEADER_ZOOM_MAX)
+                }
+                val artRoomPx by rememberUpdatedState(with(LocalDensity.current) { artRoom.toPx() })
 
                 // Tell the top bar and the status bar what they are over: the
                 // top of the picture while it is up there, the page's own
@@ -1195,7 +1188,7 @@ fun DetailScreen(
                         topChromeOverDark(
                             artLuminance = bannerArtLuminance(bannerTopLuminance, clipTone.luminance, clipTone.showing),
                             washLuminance = washLuminance,
-                            artShowing = listState.artUnderTopBar(bannerPx, headerStopScroll()),
+                            artShowing = listState.artUnderTopBar(bannerPx, headerStopScroll(), artRoomPx),
                             themeDark = appThemeDark,
                             was = was,
                         ).also { was = it }
@@ -1213,6 +1206,7 @@ fun DetailScreen(
                     palette = palette,
                     canvas = bannerCanvas?.takeIf { launchSettled },
                     artHeight = artHeight,
+                    zoomRoom = artRoom,
                     listState = listState,
                     heroUrl = appleArt?.heroUrl?.takeIf { launchSettled },
                     placeholderUrl = dialArt,
@@ -1241,8 +1235,10 @@ fun DetailScreen(
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
-                            val artPx = artHeight.toPx()
-                            val artTop = listState.artTop(artPx, headerStopScroll())
+                            val roomPx = artRoom.toPx()
+                            val artTop = listState.artTop(artHeight.toPx(), headerStopScroll(), roomPx)
+                            // The picture as tall as it is drawn now: zoomed, it runs further down.
+                            val artPx = artHeight.toPx() + listState.artGrow(roomPx)
                             // The bottom of the header block (title, controls,
                             // and the search field while it is open), which
                             // is never cut by the rows' fade.
@@ -1275,15 +1271,8 @@ fun DetailScreen(
                                     blendMode = BlendMode.DstIn,
                                 )
                             }
-                            // The open search field, once it is holding under
-                            // the bar: the rows go under it and are gone above.
-                            val fieldTop = searchFieldTop()
                             if (!controlsPinned) return@drawWithContent
-                            val cut = if (searching && searchPillHeight > 0) {
-                                (fieldTop + searchPillHeight).toFloat()
-                            } else {
-                                (pinTop - pinBandPx).coerceAtLeast(0f)
-                            }
+                            val cut = (pinTop - pinBandPx).coerceAtLeast(0f)
                             drawRect(
                                 color = Color.Transparent,
                                 topLeft = Offset.Zero,
@@ -1329,7 +1318,7 @@ fun DetailScreen(
                     ReleaseHeader(
                         page = page,
                         palette = palette,
-                        artHeight = artHeight,
+                        artHeight = artHeight + artRoom,
                         trackCount = songs.size,
                         songs = songs,
                         onPlay = { onSongClick(songs, 0) },
@@ -1342,12 +1331,6 @@ fun DetailScreen(
                             controlsOffset = top
                             controlsHeight = height
                             controlsLead = lead
-                        },
-                        onSearchPlaced = { top, height, left, width ->
-                            searchPillTop = top
-                            searchPillHeight = height
-                            searchPillLeft = left
-                            searchPillWidth = width
                         },
                         controlsPinned = { controlsPinned },
                         dock = titleDock,
@@ -1757,7 +1740,7 @@ fun DetailScreen(
                             ReleaseHeader(
                                 page = page,
                                 palette = palette,
-                                artHeight = artHeight,
+                                artHeight = artHeight + artRoom,
                                 trackCount = songs.size,
                                 songs = songs,
                                 onPlay = { onSongClick(songs, 0) },
@@ -1766,45 +1749,19 @@ fun DetailScreen(
                                 searching = searching,
                                 playRowShown = !playRowFolded,
                                 onArtistClick = onArtistClick,
-                                onSearchPlaced = { top, height, left, width ->
-                                    searchPillTop = top
-                                    searchPillHeight = height
-                                    searchPillLeft = left
-                                    searchPillWidth = width
-                                },
                                 dock = titleDock,
                             )
                         }
                     }
                 }
 
-                // The open search: the Search circle opened out into a field,
-                // left and right to the full width, and folded back into it on
-                // closing. It rides with the circle's place in the header until
-                // that reaches the bar, then holds there. Kept out of the list
-                // so scrolling the header away never takes the field (and the
-                // keyboard) with it, and over the held controls, so it is what
-                // a touch there lands on.
+                // The search field is the top bar's pill, opened out over the
+                // place the name docks in: the docked name gives way to it.
                 val searchOpen by animateFloatAsState(
                     targetValue = if (searching) 1f else 0f,
-                    animationSpec = tween(SEARCH_OPEN_MS + 60, easing = FastOutSlowInEasing),
-                    label = "searchField",
+                    animationSpec = tween(SEARCH_OPEN_MS, easing = FastOutSlowInEasing),
+                    label = "searchOpen",
                 )
-                if (searching || searchOpen > 0f) CompositionLocalProvider(LocalDetailGlass provides pageBackdrop.takeIf { realGlass }) {
-                    DetailSearchField(
-                        query = query,
-                        onQueryChange = { query = it },
-                        onClose = closeSearch,
-                        autoFocus = focusSearch,
-                        onFocused = { focusSearch = false },
-                        palette = palette,
-                        onFocusChanged = { searchFocused = it },
-                        open = { searchOpen },
-                        circleLeft = { searchPillLeft },
-                        circleWidth = { searchPillWidth },
-                        modifier = Modifier.offset { IntOffset(0, searchFieldTop()) },
-                    )
-                }
 
                 // The name in the bar: drawn over the header's own copy the
                 // whole way in, and alone once the header holds.
@@ -1821,6 +1778,7 @@ fun DetailScreen(
                         dock = titleDock,
                         slotWidthPx = (rightPx - dockLeftPx).coerceAtLeast(0f),
                         headerTop = { headerStopTop - (controlsOvershoot() ?: 0f).coerceAtMost(0f) },
+                        shown = { 1f - searchOpen },
                     )
                 }
     }
@@ -1865,8 +1823,6 @@ private fun ReleaseHeader(
      * far above it the title starts, in px.
      */
     onControlsPlaced: (top: Int, height: Int, lead: Int) -> Unit = { _, _, _ -> },
-    /** Where the Search circle sits in the controls: top, height, left and width, in px. */
-    onSearchPlaced: (top: Int, height: Int, left: Int, width: Int) -> Unit = { _, _, _, _ -> },
     /** True while the pinned copy above the list stands in for the row here. */
     controlsPinned: () -> Boolean = { false },
     /** The name on its way into the top bar; null where it stays put. */
@@ -1975,7 +1931,6 @@ private fun ReleaseHeader(
                     episodeFilter = episodeFilter,
                     searching = searching,
                     playRowShown = playRowShown,
-                    onSearchPlaced = onSearchPlaced,
                     savePageId = page.browseId,
                     modifier = Modifier
                         .onGloballyPositioned { row ->
@@ -1993,9 +1948,10 @@ private fun ReleaseHeader(
 /**
  * A release's controls, as Apple Music lays them out: Play in the middle, the
  * round Shuffle on its left and the round save "+" on its right. The page's
- * search opens from the bottom bar's Search button, and its field (drawn by
- * [DetailScreen]) opens out of Play's place. The release's menu lives up in
- * the top bar — see [com.music.bitchord.ui.components.ReleaseChrome].
+ * search opens from the bottom bar's Search button, and its field is the top
+ * bar's pill, opened out (see [com.music.bitchord.ui.components.PageSearch]).
+ * The release's menu lives up in that pill — see
+ * [com.music.bitchord.ui.components.ReleaseChrome].
  *
  * Drawn in the header, and again pinned under the top bar once the header has
  * scrolled it up there, so both copies have to be the same thing. While the
@@ -2013,15 +1969,9 @@ private fun ReleaseActions(
     /** A show's episode filter, drawn in Shuffle's place; null on a release. */
     episodeFilter: EpisodeFilterControl? = null,
     playRowShown: Boolean = true,
-    /**
-     * Where Play sits inside these controls, in px: its top and height, and
-     * its left edge and width (the search field opens out of it).
-     */
-    onSearchPlaced: (top: Int, height: Int, left: Int, width: Int) -> Unit = { _, _, _, _ -> },
     /** The page whose save "+" stands right of Play; null where there is none (an artist). */
     savePageId: String? = null,
 ) {
-    val rootCoords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val saved = if (ReleaseChrome.owns(savePageId)) ReleaseChrome.saved else null
     // Shuffle and Play shrink away while the search is open, and pop back
     // as it closes; the row keeps its height, the field takes it over.
@@ -2043,7 +1993,7 @@ private fun ReleaseActions(
         },
         contentAlignment = Alignment.Center,
         label = "releaseActions",
-        modifier = modifier.onPlaced { rootCoords[0] = it },
+        modifier = modifier,
     ) { ready ->
         Box(
             modifier = Modifier
@@ -2106,13 +2056,7 @@ private fun ReleaseActions(
                         containerColor = palette.accent,
                         fillAlpha = RELEASE_PLAY_FILL_ALPHA,
                         lightContent = true,
-                        modifier = it
-                            .onGloballyPositioned { pill ->
-                                val root = rootCoords[0]?.takeIf { r -> r.isAttached } ?: return@onGloballyPositioned
-                                val at = root.localPositionOf(pill, Offset.Zero)
-                                onSearchPlaced(at.y.roundToInt(), pill.size.height, at.x.roundToInt(), pill.size.width)
-                            }
-                            .then(folding),
+                        modifier = it.then(folding),
                     )
                 },
                 save = if (saved != null) {
@@ -2317,125 +2261,7 @@ private fun GlassPill(
     }
 }
 
-/**
- * The filter box: the header's Search pill once it has been pressed, the same
- * size and glass, so the pill reads as having opened into it.
- *
- * Live rather than submit-on-enter, and for the same reason the Local Music
- * one is (see `LocalSearchField`): the list it narrows is already in memory, so
- * there is nothing for a submit action to wait for.
- *
- * Glass rather than a filled field — it is one of the header's controls that
- * happens to be typed into, and it sits close enough to the circles that a
- * Material text field beside them would read as a different app's furniture.
- */
-@Composable
-private fun DetailSearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    onClose: () -> Unit,
-    autoFocus: Boolean,
-    onFocused: () -> Unit,
-    palette: ArtworkPalette,
-    modifier: Modifier = Modifier,
-    onFocusChanged: (Boolean) -> Unit = {},
-    /** 0 as the Search circle, 1 opened out to the full width. */
-    open: () -> Float = { 1f },
-    /** The circle's left edge and width, in px, in the field's own frame. */
-    circleLeft: () -> Int = { 0 },
-    circleWidth: () -> Int = { 0 },
-) {
-    // Opened by a tap on a button, which is as clear a statement of intent as
-    // the keyboard is going to get — so it comes up with the field rather than
-    // making the tap land twice. Once only: see [autoFocus]'s owner.
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(autoFocus) {
-        if (autoFocus) {
-            focus.requestFocus()
-            onFocused()
-        }
-    }
-
-    // The field is the circle stretched: its edges run out from the circle's
-    // to the page's gutters, and what it holds fades in once there is room.
-    Row(
-        modifier = modifier
-            .layout { measurable, constraints ->
-                val e = open().coerceIn(0f, 1f)
-                val gutter = HEADER_GUTTER.roundToPx()
-                val full = (constraints.maxWidth - 2 * gutter).coerceAtLeast(0)
-                val fromWidth = circleWidth().takeIf { it > 0 } ?: full
-                val fromLeft = if (circleWidth() > 0) circleLeft() else gutter
-                val width = (fromWidth + (full - fromWidth) * e).roundToInt()
-                val left = (fromLeft + (gutter - fromLeft) * e).roundToInt()
-                val placeable = measurable.measure(Constraints.fixed(width, RELEASE_PILL_HEIGHT.roundToPx()))
-                layout(constraints.maxWidth, placeable.height) { placeable.place(left, 0) }
-            }
-            .graphicsLayer { alpha = (open() / SEARCH_FIELD_SHOWN).coerceIn(0f, 1f) }
-            .headerGlass(CircleShape)
-            .clip(CircleShape)
-            .padding(horizontal = 16.dp)
-            .graphicsLayer { alpha = ((open() - SEARCH_CONTENT_FROM) / (1f - SEARCH_CONTENT_FROM)).coerceIn(0f, 1f) },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = BitChordIcons.Search,
-            contentDescription = null,
-            tint = palette.onBackgroundVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.search_this_list),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.onBackgroundVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.onBackground),
-                cursorBrush = SolidColor(palette.accent),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focus)
-                    .onFocusChanged { onFocusChanged(it.isFocused) },
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                // Clearing and closing are the same gesture: an empty filter
-                // showing an unfiltered list is a row of furniture with nothing
-                // left to do.
-                .clickable { if (query.isEmpty()) onClose() else onQueryChange("") },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(
-                    if (query.isEmpty()) R.string.close_search else R.string.clear_search,
-                ),
-                tint = palette.onBackgroundVariant,
-                modifier = Modifier.size(17.dp),
-            )
-        }
-    }
-}
-
 private const val SEARCH_OPEN_MS = 220
-
-/** How far open the field is before it fully covers the circle it grows from. */
-private const val SEARCH_FIELD_SHOWN = 0.15f
-
-/** How far open the field is before its text and buttons start to show. */
-private const val SEARCH_CONTENT_FROM = 0.45f
 
 private fun List<Song>.sortedForDetail(sort: SongSort): List<Song> = when (sort) {
     SongSort.DEFAULT -> this
@@ -2652,6 +2478,12 @@ private fun PageBackground(
     canvas: CanvasArtwork?,
     artHeight: Dp,
     listState: LazyListState,
+    /**
+     * How much further down the page the picture runs before any scroll,
+     * zoomed in to fill it (see [zoomedArt]); the first of the scroll takes it
+     * back to [artHeight].
+     */
+    zoomRoom: Dp = 0.dp,
     heroUrl: String? = null,
     /**
      * The dial tile's picture, when the page grew out of one: drawn under the
@@ -2753,11 +2585,15 @@ private fun PageBackground(
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(artHeight)
+                .height(artHeight + zoomRoom)
                 .offset {
-                    IntOffset(0, listState.artTop(artHeight.toPx(), stopScroll()).roundToInt())
+                    IntOffset(0, listState.artTop(artHeight.toPx(), stopScroll(), zoomRoom.toPx()).roundToInt())
                 }
-                .graphicsLayer { alpha = listState.artAlpha(stopScroll()) }
+                .graphicsLayer { alpha = listState.artAlpha(stopScroll(), zoomRoom.toPx()) },
+        ) {
+        Box(
+            Modifier
+                .zoomedArt(artHeight, zoomRoom) { roomPx -> listState.artGrow(roomPx) }
                 // The blurred foot is an offscreen layer, and while the page is
                 // scaled open its bounds round outward: a row of it past the
                 // scrim showed as a thin bright line along the artwork's edge.
@@ -2873,6 +2709,7 @@ private fun PageBackground(
                     ),
             )
         }
+        }
 
         // The artwork's last rows can still show a bright hairline where the
         // box ends — the blurred foot's layer and a fractional box height
@@ -2884,8 +2721,8 @@ private fun PageBackground(
                 .fillMaxWidth()
                 .height(HEADER_SEAM_COVER)
                 .offset {
-                    val top = listState.artTop(artHeight.toPx(), stopScroll())
-                    val edge = top + artHeight.toPx() - HEADER_SEAM_COVER.toPx() / 2f
+                    val top = listState.artTop(artHeight.toPx(), stopScroll(), zoomRoom.toPx())
+                    val edge = top + artHeight.toPx() + listState.artGrow(zoomRoom.toPx()) - HEADER_SEAM_COVER.toPx() / 2f
                     IntOffset(0, edge.roundToInt())
                 }
                 .background(palette.wash),
@@ -2966,19 +2803,62 @@ private fun LazyListState.headerTop(artHeightPx: Float): Float =
  * stops with the header; past the header item it stays at that stop.
  * Elsewhere it follows the list, as [headerTop].
  */
-private fun LazyListState.artTop(artHeightPx: Float, stop: Float?): Float {
-    if (stop == null) return headerTop(artHeightPx)
+private fun LazyListState.artTop(artHeightPx: Float, stop: Float?, zoomRoomPx: Float = 0f): Float {
+    // The first [zoomRoomPx] of the scroll takes the picture's zoom back out
+    // (see [artGrow]); it rises only from there on.
+    if (stop == null) return minOf(headerTop(artHeightPx) + zoomRoomPx, 0f)
     val scrolled = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else stop
-    return -minOf(scrolled, stop) * HEADER_ART_PARALLAX
+    return -(minOf(scrolled, stop) - zoomRoomPx).coerceAtLeast(0f) * HEADER_ART_PARALLAX
 }
+
+/**
+ * How much taller than its own height the header picture is drawn, in px: all
+ * of [zoomRoomPx] before any scroll, and less by each pixel scrolled, so the
+ * picture's foot goes up with the title under it while its top stays put.
+ */
+private fun LazyListState.artGrow(zoomRoomPx: Float): Float {
+    if (zoomRoomPx <= 0f || firstVisibleItemIndex != 0) return 0f
+    return (zoomRoomPx - firstVisibleItemScrollOffset).coerceAtLeast(0f)
+}
+
+/**
+ * The header picture, zoomed: laid out [zoomRoom] taller than [artHeight] and
+ * as much wider in proportion (the same shape, the sides off the page), and
+ * scaled about the middle of its top edge so that it is drawn [grow] px
+ * taller than [artHeight] ([grow] is given [zoomRoom] in px). At no growth it is the picture at the page's own
+ * width. A scale of its layer alone: nothing in it is laid out or drawn again
+ * as the page scrolls.
+ */
+private fun Modifier.zoomedArt(artHeight: Dp, zoomRoom: Dp, grow: (roomPx: Float) -> Float): Modifier =
+    layout { measurable, constraints ->
+        val zoom = (artHeight + zoomRoom) / artHeight
+        val wide = (constraints.maxWidth * zoom).roundToInt()
+        val placeable = measurable.measure(Constraints.fixed(wide, constraints.maxHeight))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place((constraints.maxWidth - wide) / 2, 0)
+        }
+    }.graphicsLayer {
+        val art = artHeight.toPx()
+        val room = zoomRoom.toPx()
+        val scale = (art + grow(room)) / (art + room)
+        scaleX = scale
+        scaleY = scale
+        transformOrigin = TransformOrigin(0.5f, 0f)
+    }
+
+/** How far down the page the zoomed picture may run, as a share of the page's height. */
+private const val HEADER_ZOOM_REACH = 0.72f
+
+/** How much taller than itself the zoomed picture is at most, as a share of its height. */
+private const val HEADER_ZOOM_MAX = 0.25f
 
 /**
  * How much of the picture is under the top bar: where the header holds it
  * stays there, fading as [artAlpha]; elsewhere it is there until the list has
  * carried most of it off the top.
  */
-private fun LazyListState.artUnderTopBar(artHeightPx: Float, stop: Float?): Float {
-    if (stop != null) return artAlpha(stop)
+private fun LazyListState.artUnderTopBar(artHeightPx: Float, stop: Float?, zoomRoomPx: Float = 0f): Float {
+    if (stop != null) return artAlpha(stop, zoomRoomPx)
     return if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset < artHeightPx * ART_UNDER_BAR) 1f else 0f
 }
 
@@ -2986,10 +2866,11 @@ private fun LazyListState.artUnderTopBar(artHeightPx: Float, stop: Float?): Floa
 private const val ART_UNDER_BAR = 0.6f
 
 /** How much of the picture shows: fading toward [HEADER_ART_HELD_ALPHA] as the header nears its stop. */
-private fun LazyListState.artAlpha(stop: Float?): Float {
+private fun LazyListState.artAlpha(stop: Float?, zoomRoomPx: Float = 0f): Float {
     if (stop == null) return 1f
     val scrolled = if (firstVisibleItemIndex == 0) firstVisibleItemScrollOffset.toFloat() else stop
-    val progress = (scrolled / stop).coerceIn(0f, 1f)
+    // Not while the first of the scroll takes the zoom back out.
+    val progress = ((scrolled - zoomRoomPx) / (stop - zoomRoomPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
     return 1f - (1f - HEADER_ART_HELD_ALPHA) * progress
 }
 
@@ -4065,6 +3946,8 @@ private fun DockedTitle(
     dock: TitleDock,
     slotWidthPx: Float,
     headerTop: () -> Float,
+    /** 0 to 1: faded out while the bar's pill is the search field. */
+    shown: () -> Float = { 1f },
 ) {
     Text(
         text = title,
@@ -4093,7 +3976,7 @@ private fun DockedTitle(
                     val s = dock.scale(q)
                     scaleX = s
                     scaleY = s
-                    alpha = dock.handOver(q)
+                    alpha = dock.handOver(q) * shown()
                 }
             }
         },
