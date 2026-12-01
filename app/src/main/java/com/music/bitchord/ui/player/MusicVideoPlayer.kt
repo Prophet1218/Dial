@@ -418,9 +418,14 @@ object MusicVideoEngine {
             // An episode set to audio only has no picture to decode.
             // The player's Video chip turns it off for a video upload too.
             if (song.isEpisode && !EpisodeVideo.on.value) return null
-            return (song.videoId to null).takeIf {
-                song.videoId !in noPicture && song.videoId !in AudioOnlyVideos && song.videoId !in stillVideos
+            if (song.videoId !in noPicture && song.videoId !in AudioOnlyVideos && song.videoId !in stillVideos) {
+                return song.videoId to null
             }
+            // Its own picture is not shown (set to audio only, or a still):
+            // the player then treats it as a song, and shows the video the
+            // listener picked for it by hand. Without this the player asked
+            // for that video and nothing played it, so the cover stayed.
+            if (CanvasAudioFixes.pairedVideo(song.videoId) == null) return null
         }
         val paired = CanvasAudioFixes.pairedVideo(song.videoId)
         val picture = paired ?: VideoCanvases.pictureFor(song.videoId) ?: return null
