@@ -130,6 +130,27 @@ object OutputLatency {
         }
     }
 
+    /** How much of the playing track's sound has reached the output, by its own counter. */
+    class Heard(val track: Int, val ms: Long)
+
+    /**
+     * The playing track's frames presented so far, in ms, read off its
+     * timestamp and moved on to now: a clock that keeps going when the
+     * player's position stops. Null with no track playing or no timestamp.
+     * See [HeardClock].
+     */
+    fun heardMs(): Heard? {
+        val track = playingTrack() ?: return null
+        return runCatching {
+            val rate = track.sampleRate.takeIf { it > 0 } ?: return null
+            val stamp = AudioTimestamp()
+            if (!track.getTimestamp(stamp) || stamp.nanoTime <= 0L) return null
+            val nowNs = System.nanoTime()
+            val frames = stamp.framePosition + (nowNs - stamp.nanoTime) * rate / 1_000_000_000L
+            Heard(System.identityHashCode(track), frames * 1000L / rate)
+        }.getOrNull()
+    }
+
     /** Forgets the reading: the output changed and the old one says nothing about the new. */
     @Synchronized
     fun reset() {

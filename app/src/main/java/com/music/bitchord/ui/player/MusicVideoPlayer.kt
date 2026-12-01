@@ -219,6 +219,7 @@ object MusicVideoEngine {
         ) {
             // A seek on the audio: follow it at once rather than on the next tick.
             lastSeekAt = 0L
+            com.music.bitchord.playback.audio.HeardClock.reset()
             sync()
         }
     }
@@ -611,6 +612,7 @@ object MusicVideoEngine {
     }
 
     private fun unload() {
+        com.music.bitchord.playback.audio.HeardClock.reset()
         loadJob?.cancel()
         loadJob = null
         probeJob?.cancel()
@@ -652,7 +654,14 @@ object MusicVideoEngine {
         val exo = player ?: return
         if (loadedId == null || exo.playbackState == Player.STATE_IDLE || exo.playbackState == Player.STATE_ENDED) return
         val speed = audio.playbackParameters.speed
-        val audioPos = pictureTime(audio.currentPosition)
+        // Where the sound is: the position, and what it has fallen behind
+        // the sound by when the player's clock stops (see [HeardClock]).
+        if (audio.isPlaying) {
+            com.music.bitchord.playback.audio.HeardClock.update(audio.currentPosition, speed, android.os.SystemClock.elapsedRealtime())
+        } else {
+            com.music.bitchord.playback.audio.HeardClock.reset()
+        }
+        val audioPos = pictureTime(audio.currentPosition + com.music.bitchord.playback.audio.HeardClock.lagMs.value)
         val now = System.currentTimeMillis()
         if (!audio.isPlaying) {
             exo.playWhenReady = false

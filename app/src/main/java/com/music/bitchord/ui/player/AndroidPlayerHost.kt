@@ -265,8 +265,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             bluetooth,
             com.music.bitchord.playback.audio.OutputLatency.reading,
             com.music.bitchord.data.settings.AppSettings.bluetoothDelayMs,
-        ) { onBluetooth, reading, manual ->
-            com.music.bitchord.playback.audio.OutputLatency.heldBackMs(onBluetooth, reading, manual)
+            // The clock fallen behind the sound: the lyrics come that much sooner.
+            com.music.bitchord.playback.audio.HeardClock.lagMs,
+        ) { onBluetooth, reading, manual, lag ->
+            com.music.bitchord.playback.audio.OutputLatency.heldBackMs(onBluetooth, reading, manual) - lag
         }.stateIn(scope, SharingStarted.Eagerly, 0L)
     }
 
