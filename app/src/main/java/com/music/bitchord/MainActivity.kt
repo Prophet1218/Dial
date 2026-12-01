@@ -361,7 +361,7 @@ import com.music.bitchord.download.MediaTagger
 import com.music.bitchord.download.DownloadTarget
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.components.BrowseActionsSheet
-import com.music.bitchord.ui.components.ListSelectionSheetHost
+import com.music.bitchord.ui.components.ListSelectionMenuHost
 import com.music.bitchord.ui.components.BrowseTarget
 import com.music.bitchord.ui.components.ConfirmationAlert
 import com.music.bitchord.ui.components.DownloadManagerSheet
@@ -8104,7 +8104,7 @@ private fun BitChordApp(
         // ---- Bulk actions on a multi-selection ----
         // What the ⋯ opens while rows are ticked on a release page or a
         // library folder — see [ListSelection].
-        ListSelectionSheetHost(
+        ListSelectionMenuHost(
             backdrop = appBackdrop.takeIf { glassSamplesBackdrop },
             hazeState = hazeState,
             onPlay = { songs -> play(songs, 0) },
