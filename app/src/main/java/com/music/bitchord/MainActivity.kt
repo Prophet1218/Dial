@@ -6436,7 +6436,6 @@ private fun BitChordApp(
                             // left of the ⋯ that takes the account photo's
                             // place (below) — see [ArtistChrome].
                             if (detail != null && detail.type == BrowseType.ARTIST && detailActiveShelf == null && !showStats) {
-                                com.music.bitchord.ui.components.ArtistFavoriteButton(detail.browseId)
                                 com.music.bitchord.ui.components.ArtistRadioButton(detail.browseId)
                             }
                             // Left of the account photo, on Home itself: the

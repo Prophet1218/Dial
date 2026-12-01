@@ -252,6 +252,10 @@ import com.music.bitchord.ui.components.PublishReleaseChrome
 import com.music.bitchord.ui.components.PublishPageSearch
 import com.music.bitchord.ui.components.ReleaseChrome
 import com.music.bitchord.ui.components.PublishArtistChrome
+import com.music.bitchord.ui.components.ArtistChrome
+import com.music.bitchord.ui.components.LikeHeart
+import com.music.bitchord.ui.components.FavoriteYellow
+import com.music.bitchord.ui.components.FavoriteYellowBright
 import com.music.bitchord.ui.components.rememberLikeAnimation
 import com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.bitchord.ui.components.backdrop.backdrops.layerBackdrop
@@ -1055,6 +1059,7 @@ fun DetailScreen(
                 songs = songs,
                 onPlay = { if (artistSongs.isNotEmpty()) onSongClick(artistSongs, 0) },
                 onShuffle = { if (artistSongs.isNotEmpty()) onShuffle(artistSongs) },
+                starPageId = page.browseId,
                 searching = searching,
                 playRowShown = !playRowFolded,
             )
@@ -1992,8 +1997,11 @@ private fun ReleaseActions(
     savePageId: String? = null,
     /** A playlist of the user's own: with nothing to save, the circle stands greyed out. */
     ownedByUser: Boolean = false,
+    /** The artist page whose favourite star stands right of Play, where a release's save does. */
+    starPageId: String? = null,
 ) {
     val context = LocalContext.current
+    val starred = if (ArtistChrome.owns(starPageId)) ArtistChrome.subscribed else null
     val saved = if (ReleaseChrome.owns(savePageId)) ReleaseChrome.saved else null
     // While the page loads, whether it is saved is not known yet: the save
     // circle's place is held wherever the page may offer saving, so the circle
@@ -2032,7 +2040,7 @@ private fun ReleaseActions(
                 ReleaseActionsRow(
                     shuffle = { ShimmerBox(it, CircleShape) },
                     play = { ShimmerBox(it, CircleShape) },
-                    save = if (saveMayCome) {
+                    save = if (saveMayCome || starred != null) {
                         { ShimmerBox(it, CircleShape) }
                     } else {
                         null
@@ -2103,6 +2111,15 @@ private fun ReleaseActions(
                             onToggle = {
                                 Toast.makeText(context, R.string.playlist_belongs_to_you, Toast.LENGTH_SHORT).show()
                             },
+                            enabled = !searching,
+                            modifier = it.then(folding),
+                        )
+                    }
+                } else if (starred != null) {
+                    {
+                        StarCircle(
+                            starred = starred,
+                            onToggle = ArtistChrome::toggleFavorite,
                             enabled = !searching,
                             modifier = it.then(folding),
                         )
@@ -2204,6 +2221,39 @@ private fun SaveCircle(
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (greyed) SAVE_GREYED_ALPHA else 1f),
             size = 22.dp,
             contentDescription = description,
+        )
+    }
+}
+
+/** The round favourite star right of an artist's Play: the star the top bar's pill had, with its burst. */
+@Composable
+private fun StarCircle(starred: Boolean, onToggle: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
+    val burst = rememberLikeAnimation()
+    val dent = rememberPressDent()
+    Box(
+        modifier = modifier
+            .pressSink(dent)
+            .headerGlass(CircleShape)
+            .clip(CircleShape)
+            .pressShade(dent)
+            .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled) {
+                haptics.play(if (starred) Haptic.ToggleOff else Haptic.ToggleOn)
+                burst.onToggle(wasLiked = starred)
+                onToggle()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        LikeHeart(
+            liked = starred,
+            animation = burst,
+            tint = MaterialTheme.colorScheme.onSurface,
+            size = 22.dp,
+            contentDescription = stringResource(if (starred) R.string.unsubscribe else R.string.subscribe),
+            filledIcon = Icons.Rounded.Star,
+            outlineIcon = Icons.Rounded.StarBorder,
+            flash = FavoriteYellow,
+            flashBright = FavoriteYellowBright,
         )
     }
 }
