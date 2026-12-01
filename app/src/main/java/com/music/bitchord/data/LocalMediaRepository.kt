@@ -141,7 +141,8 @@ object LocalMediaRepository {
                     DownloadStore.FOLDER,
                 )
                 if (folder.exists() && folder.isDirectory) {
-                    folder.listFiles()?.forEach { file ->
+                    // Artist/Album/Title folders under it, and the files from before them.
+                    folder.walkTopDown().forEach { file ->
                         if (file.isFile && isAudioFileName(file.name)) {
                             val uriStr = Uri.fromFile(file).toString()
                             if (uriStr !in knownUris) {

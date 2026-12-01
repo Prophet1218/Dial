@@ -61,6 +61,26 @@ object DownloadStore {
     private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
 
     /**
+     * The folders a track is filed in under [FOLDER]: its artist, its album,
+     * and a folder of its own, as `Artist/Album/Title`. The song's own folder
+     * holds its audio file, which carries its cover and lyrics inside it.
+     * The first credited artist, as a library groups by: "A, B & C" is
+     * filed with A. A track with no album is filed as its own release.
+     */
+    fun foldersFor(song: Song): String {
+        val artist = sanitise(song.artists.firstOrNull()?.name ?: song.artist.split(", ", " & ").first())
+            .ifEmpty { UNKNOWN_ARTIST }
+        val title = sanitise(song.title).ifEmpty { song.videoId }
+        val album = sanitise(song.albumName.orEmpty()).ifEmpty { title }
+        return listOf(artist, album, title).joinToString("/") { it.take(MAX_FOLDER_CHARS).trimEnd().trimEnd('.') }
+    }
+
+    private const val UNKNOWN_ARTIST = "Unknown artist"
+
+    /** A folder name, kept well short of the 255-byte ceiling with room for the path. */
+    private const val MAX_FOLDER_CHARS = 80
+
+    /**
      * Whether saving needs `WRITE_EXTERNAL_STORAGE` asked for at runtime.
      *
      * Only below API 29. From there on the app writes through the media store,
@@ -148,14 +168,18 @@ object DownloadStore {
      * taps download twice gets two copies rather than being told they already
      * have one.
      */
-    fun existing(context: Context, name: String): Uri? =
-        if (!AppSettings.exportDownloads.value) {
-            privateFile(context, name).takeIf { it.exists() }?.let(Uri::fromFile)
+    fun existing(context: Context, name: String, song: Song? = null): Uri? {
+        // In the song's own folder, or where everything went before the
+        // folders (all in one).
+        val folders = listOfNotNull(song?.let(::foldersFor), null)
+        return if (!AppSettings.exportDownloads.value) {
+            folders.firstNotNullOfOrNull { sub -> privateFile(context, name, sub).takeIf { it.exists() } }?.let(Uri::fromFile)
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             mediaStoreEntry(context, name)
         } else {
-            legacyFile(name).takeIf { it.exists() }?.let(Uri::fromFile)
+            folders.firstNotNullOfOrNull { sub -> legacyFile(name, sub).takeIf { it.exists() } }?.let(Uri::fromFile)
         }
+    }
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun mediaStoreEntry(context: Context, name: String): Uri? = runCatching {
@@ -194,12 +218,24 @@ object DownloadStore {
                 val file = File(path)
                 if (file.name == "playlist.m3u8" && file.parentFile?.parentFile?.name == "offline-hls") {
                     file.parentFile?.deleteRecursively() == true
-                } else file.delete()
+                } else {
+                    file.delete().also { if (it) removeEmptyFolders(file.parentFile) }
+                }
             } == true
         } else {
             context.contentResolver.delete(uri, null, null) > 0
         }
     }.onFailure { Log.w(TAG, "could not delete $uri: ${it.message}") }.getOrDefault(false)
+
+    /** The song, album and artist folders a deleted file leaves empty, up to [FOLDER] or `downloads`. */
+    private fun removeEmptyFolders(start: File?) {
+        var dir = start
+        while (dir != null && dir.name != FOLDER && dir.name != "downloads" && dir.list()?.isEmpty() == true) {
+            val parent = dir.parentFile
+            if (!dir.delete()) break
+            dir = parent
+        }
+    }
 
     // ---- Writing ------------------------------------------------------------
 
@@ -263,9 +299,11 @@ object DownloadStore {
      *   made — a failure worth surfacing, since every one of them means the
      *   download cannot start rather than that it might not finish.
      */
-    fun begin(context: Context, name: String, mimeType: String): Pending {
+    fun begin(context: Context, name: String, mimeType: String, song: Song? = null): Pending {
+        // Dial/Artist/Album/Title: see [foldersFor].
+        val sub = song?.let(::foldersFor)
         if (!AppSettings.exportDownloads.value) {
-            val target = privateFile(context, name)
+            val target = privateFile(context, name, sub)
             val folder = target.parentFile ?: error("No download folder")
             if (!folder.exists() && !folder.mkdirs()) error("Could not create ${folder.path}")
             val part = File(folder, ".$name.part")
@@ -276,7 +314,7 @@ object DownloadStore {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, name)
                 put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, if (sub == null) relativePath else "$relativePath/$sub")
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             // A MIME type the audio collection doesn't recognise is not a null
@@ -295,7 +333,7 @@ object DownloadStore {
             return Pending(context, uri, name, part = null, target = null)
         }
 
-        val target = legacyFile(name)
+        val target = legacyFile(name, sub)
         val folder = target.parentFile ?: error("No Music folder on this device")
         if (!folder.exists() && !folder.mkdirs()) error("Could not create ${folder.path}")
         val part = File(folder, "$name.part")
@@ -304,11 +342,13 @@ object DownloadStore {
     }
 
     @Suppress("DEPRECATION")
-    private fun legacyFile(name: String) = File(
-        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER),
-        name,
-    )
+    private fun legacyFile(name: String, sub: String? = null): File {
+        val root = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER)
+        return File(if (sub == null) root else File(root, sub), name)
+    }
 
-    private fun privateFile(context: Context, name: String) =
-        File(File(context.filesDir, "downloads"), name)
+    private fun privateFile(context: Context, name: String, sub: String? = null): File {
+        val root = File(context.filesDir, "downloads")
+        return File(if (sub == null) root else File(root, sub), name)
+    }
 }
