@@ -1039,6 +1039,7 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            followRenditionShift()
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
@@ -2242,6 +2243,15 @@ class PlaybackService : MediaLibraryService() {
      * using a smooth equal-power crossfade across the two ExoPlayers so there is zero
      * audible stutter, gap, pause or loading hiccup.
      */
+    /** Points [com.music.bitchord.data.RenditionShift] at the item playing now. */
+    private fun followRenditionShift() {
+        val item = player?.currentMediaItem
+        com.music.bitchord.data.RenditionShift.follow(
+            item?.mediaId,
+            item?.mediaMetadata?.extras?.getBoolean(EXTRA_QUALITY_UPGRADED) == true,
+        )
+    }
+
     private fun smoothSwapCurrentTrackVersion(
         targetMediaItem: MediaItem,
         onSwapCommitted: (() -> Unit)? = null,
@@ -5942,6 +5952,11 @@ class PlaybackService : MediaLibraryService() {
             adoptPlayerForVersionSwap(outgoing = activePlayer, incoming = standbyPlayer, asNewTrack = false)
             legs.replayInto(formatListener)
             committed = true
+            // The new copy reads the same sound [offsetMs] on: the video and
+            // the lyrics take it off — see [RenditionShift].
+            com.music.bitchord.data.RenditionShift.record(mediaId, Math.round(offsetMs))
+            println("RenditionShift: $mediaId upgraded copy is ${Math.round(offsetMs)}ms on")
+            followRenditionShift()
             TrackLog.d(
                 "BitChord",
                 "swap seam: none — blended over ${UPGRADE_BLEND_MS}ms; stand-by ready in ${readyIn}ms, " +

@@ -462,8 +462,15 @@ object MusicVideoEngine {
      * the ears. Never before the picture's start: a paused song in its
      * first moments would otherwise ask for a seek on every tick.
      */
-    private fun pictureTime(audioPos: Long): Long =
-        ((if (loadedFor == null) audioPos else audioPos - pictureOffsetMs) - outputDelayMs).coerceAtLeast(0L)
+    private fun pictureTime(audioPos: Long): Long {
+        // An upgraded copy blended in reads the same sound further on: see [RenditionShift].
+        val item = controller?.currentMediaItem
+        val shift = com.music.bitchord.data.RenditionShift.forTrack(
+            item?.mediaId,
+            item?.mediaMetadata?.extras?.getBoolean(com.music.bitchord.playback.EXTRA_QUALITY_UPGRADED) == true,
+        )
+        return ((if (loadedFor == null) audioPos else audioPos - pictureOffsetMs) - outputDelayMs - shift).coerceAtLeast(0L)
+    }
 
     /**
      * Lines a stand-in picture up with the song it stands in for: the

@@ -722,7 +722,11 @@ internal fun rememberLyricPlayhead(position: PlaybackPosition): LyricPlayhead {
 internal fun rememberLyricsShiftMs(): State<Int> {
     val offset = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val outputDelay = PlayerPlatform.host.audioOutputDelayMs.collectAsStateWithLifecycle()
-    return remember { androidx.compose.runtime.derivedStateOf { offset.value + outputDelay.value.toInt() } }
+    // An upgraded copy blended in reads the same sound further on: see [RenditionShift].
+    val rendition = com.music.bitchord.data.RenditionShift.currentMs.collectAsStateWithLifecycle()
+    return remember {
+        androidx.compose.runtime.derivedStateOf { offset.value + outputDelay.value.toInt() + rendition.value.toInt() }
+    }
 }
 
 private fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0
