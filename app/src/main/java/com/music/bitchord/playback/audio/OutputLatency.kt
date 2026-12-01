@@ -34,10 +34,8 @@ import kotlin.math.abs
  * Where the timestamps leave the Bluetooth delay out, the player's position
  * runs ahead of the sound by the difference, and so does anything held to it.
  * [extraMs] is that difference: the part of the delay the clock does not know.
- * The music video is held back by it on Bluetooth — see [videoDelayMs] and
- * [com.music.bitchord.ui.player.MusicVideoEngine]. There is no setting: until
- * the output is measured, the video is held back by
- * [FALLBACK_BLUETOOTH_DELAY_MS].
+ * The music video and the lyrics are held back by it on Bluetooth — see
+ * [videoDelayMs] and [com.music.bitchord.ui.player.MusicVideoEngine].
  */
 @OptIn(UnstableApi::class)
 object OutputLatency {
@@ -195,25 +193,19 @@ object OutputLatency {
     }
 
     /**
-     * How far the music video is held back behind the audio position.
+     * How far the music video and the lyrics are held back behind the audio
+     * position: on Bluetooth, the part of the output's delay the player's
+     * clock leaves out ([Reading.extraMs]), and nothing else. Zero off
+     * Bluetooth and before the output is measured.
      *
-     *  - Not Bluetooth: zero. Wired and phone outputs give timestamps that
-     *    already hold their delay.
-     *  - Bluetooth, not measured yet (first seconds on a new output), or the
-     *    output delay cannot be read while there are timestamps:
-     *    [FALLBACK_BLUETOOTH_DELAY_MS], a delay near most headsets.
-     *  - Bluetooth, measured: [Reading.extraMs], but never less than
-     *    [FALLBACK_BLUETOOTH_DELAY_MS]. Phones that say their timestamps
-     *    hold the headset delay read zero here, and on them (a OnePlus 15 on
-     *    LDAC, for one) the picture and the lyrics still came before the
-     *    sound: what the phone reports leaves part of the headset out.
+     * A headset tells the phone its own delay (150 to 500 ms on the ones
+     * seen), and the phone's timestamps hold it, so the clock already allows
+     * for each headset's own. A fixed 150 ms was once added on top for every
+     * Bluetooth output: on a OnePlus 15 it put the lyrics and the picture
+     * after the sound.
      */
-    fun videoDelayMs(bluetooth: Boolean, reading: Reading?): Long = when {
-        !bluetooth -> 0L
-        reading == null -> FALLBACK_BLUETOOTH_DELAY_MS
-        reading.timestampMs != null && reading.outputMs == null -> FALLBACK_BLUETOOTH_DELAY_MS
-        else -> reading.extraMs.coerceAtLeast(FALLBACK_BLUETOOTH_DELAY_MS)
-    }
+    fun videoDelayMs(bluetooth: Boolean, reading: Reading?): Long =
+        if (bluetooth && reading != null) reading.extraMs else 0L
 
     /**
      * [videoDelayMs], or on Bluetooth the delay set by hand ([manualMs] above
@@ -245,6 +237,4 @@ object OutputLatency {
     internal const val MIN_EXTRA_MS = 30L
     internal const val MAX_DELAY_MS = 1_000L
 
-    /** The Bluetooth delay used until the output is measured, and the least used after (the old fixed value). */
-    const val FALLBACK_BLUETOOTH_DELAY_MS = 150L
 }
