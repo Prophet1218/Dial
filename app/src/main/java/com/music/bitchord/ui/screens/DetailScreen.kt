@@ -1953,7 +1953,11 @@ private fun ReleaseHeader(
                             val top = header.localPositionOf(row, Offset.Zero).y.roundToInt()
                             onControlsPlaced(top, row.size.height, (top - titleTop[0]).coerceAtLeast(0))
                         }
-                        .graphicsLayer { alpha = if (controlsPinned()) 0f else 1f },
+                        .graphicsLayer { alpha = if (controlsPinned()) 0f else 1f }
+                        // Not drawn at all while the held copy stands in: at no
+                        // alpha alone, the row still showed above the held one on
+                        // a page whose save circle is greyed (a layer of its own).
+                        .drawWithContent { if (!controlsPinned()) drawContent() },
                 )
             }
         }
@@ -2178,7 +2182,6 @@ private fun SaveCircle(
     val dent = rememberPressDent()
     Box(
         modifier = modifier
-            .graphicsLayer { alpha = if (greyed) SAVE_GREYED_ALPHA else 1f }
             .pressSink(dent)
             .headerGlass(CircleShape)
             .clip(CircleShape)
@@ -2197,15 +2200,16 @@ private fun SaveCircle(
         LibraryCheck(
             saved = saved,
             animation = burst,
-            tint = MaterialTheme.colorScheme.onSurface,
+            // Greyed in its glyph, not as a layer over the glass.
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (greyed) SAVE_GREYED_ALPHA else 1f),
             size = 22.dp,
             contentDescription = description,
         )
     }
 }
 
-/** How much of the save circle shows where there is nothing to save. */
-private const val SAVE_GREYED_ALPHA = 0.45f
+/** How much of the save circle's glyph shows where there is nothing to save. */
+private const val SAVE_GREYED_ALPHA = 0.4f
 
 /**
  * Whether the playlist [browseId] is the user's own, with nothing to save it
