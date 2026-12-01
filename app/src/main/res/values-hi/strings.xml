@@ -1603,4 +1603,5 @@
     <string name="bluetooth_delay">ब्लूटूथ देरी</string>
     <string name="bluetooth_delay_subtitle">ब्लूटूथ हेडफ़ोन पर वीडियो और बोल आवाज़ का कितना इंतज़ार करें। अगर आवाज़ तस्वीर के बाद आती है, तो इसे बढ़ाएँ।</string>
     <string name="bluetooth_delay_auto">अपने आप</string>
+    <string name="playlist_belongs_to_you">यह प्लेलिस्ट आपकी है!</string>
 </resources>

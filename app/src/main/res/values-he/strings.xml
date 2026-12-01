@@ -1608,4 +1608,5 @@
     <string name="bluetooth_delay">השהיית Bluetooth</string>
     <string name="bluetooth_delay_subtitle">כמה זמן הווידאו והמילים מחכים לצליל באוזניות Bluetooth. הגדילו אם הצליל מגיע אחרי התמונה.</string>
     <string name="bluetooth_delay_auto">אוטומטי</string>
+    <string name="playlist_belongs_to_you">הפלייליסט הזה שלך!</string>
 </resources>

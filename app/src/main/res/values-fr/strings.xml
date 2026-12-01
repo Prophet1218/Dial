@@ -1604,4 +1604,5 @@
     <string name="bluetooth_delay">Délai Bluetooth</string>
     <string name="bluetooth_delay_subtitle">Durée pendant laquelle la vidéo et les paroles attendent le son avec un casque Bluetooth. Augmentez-la si le son arrive après l\'image.</string>
     <string name="bluetooth_delay_auto">Auto</string>
+    <string name="playlist_belongs_to_you">Cette playlist est à vous !</string>
 </resources>

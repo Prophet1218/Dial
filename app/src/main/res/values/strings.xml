@@ -1449,4 +1449,5 @@
     <string name="bluetooth_delay">Bluetooth delay</string>
     <string name="bluetooth_delay_subtitle">How long the video and lyrics wait for the sound on Bluetooth headphones. Make it longer if the sound comes after the picture.</string>
     <string name="bluetooth_delay_auto">Auto</string>
+    <string name="playlist_belongs_to_you">This playlist belongs to you!</string>
 </resources>

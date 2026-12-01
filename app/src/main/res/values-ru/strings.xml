@@ -1635,4 +1635,5 @@
     <string name="bluetooth_delay">Задержка Bluetooth</string>
     <string name="bluetooth_delay_subtitle">Сколько видео и текст ждут звук в Bluetooth-наушниках. Увеличьте, если звук идёт после картинки.</string>
     <string name="bluetooth_delay_auto">Авто</string>
+    <string name="playlist_belongs_to_you">Это ваш плейлист!</string>
 </resources>

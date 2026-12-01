@@ -1586,4 +1586,5 @@
     <string name="bluetooth_delay">ความหน่วงบลูทูธ</string>
     <string name="bluetooth_delay_subtitle">ระยะเวลาที่วิดีโอและเนื้อเพลงรอเสียงเมื่อใช้หูฟังบลูทูธ เพิ่มค่าหากเสียงมาหลังภาพ</string>
     <string name="bluetooth_delay_auto">อัตโนมัติ</string>
+    <string name="playlist_belongs_to_you">เพลย์ลิสต์นี้เป็นของคุณ!</string>
 </resources>

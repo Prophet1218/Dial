@@ -1517,4 +1517,5 @@
     <string name="bluetooth_delay">Độ trễ Bluetooth</string>
     <string name="bluetooth_delay_subtitle">Thời gian video và lời bài hát chờ âm thanh trên tai nghe Bluetooth. Tăng lên nếu âm thanh đến sau hình.</string>
     <string name="bluetooth_delay_auto">Tự động</string>
+    <string name="playlist_belongs_to_you">Danh sách phát này là của bạn!</string>
 </resources>

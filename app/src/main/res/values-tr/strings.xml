@@ -1560,4 +1560,5 @@
     <string name="bluetooth_delay">Bluetooth gecikmesi</string>
     <string name="bluetooth_delay_subtitle">Bluetooth kulaklıkta videonun ve şarkı sözlerinin sesi ne kadar beklediği. Ses görüntüden sonra geliyorsa artırın.</string>
     <string name="bluetooth_delay_auto">Otomatik</string>
+    <string name="playlist_belongs_to_you">Bu çalma listesi senin!</string>
 </resources>

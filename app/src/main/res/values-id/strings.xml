@@ -1580,4 +1580,5 @@
     <string name="bluetooth_delay">Jeda Bluetooth</string>
     <string name="bluetooth_delay_subtitle">Berapa lama video dan lirik menunggu suara di headphone Bluetooth. Perpanjang jika suara datang setelah gambar.</string>
     <string name="bluetooth_delay_auto">Otomatis</string>
+    <string name="playlist_belongs_to_you">Playlist ini milik Anda!</string>
 </resources>

@@ -1542,4 +1542,5 @@
     <string name="bluetooth_delay">Ritardo Bluetooth</string>
     <string name="bluetooth_delay_subtitle">Quanto video e testi attendono il suono con le cuffie Bluetooth. Aumentalo se il suono arriva dopo l\'immagine.</string>
     <string name="bluetooth_delay_auto">Automatico</string>
+    <string name="playlist_belongs_to_you">Questa playlist è tua!</string>
 </resources>

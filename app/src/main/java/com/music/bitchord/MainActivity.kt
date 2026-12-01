@@ -5271,8 +5271,11 @@ private fun BitChordApp(
                             onRefresh = { viewModel.refreshDetail(page.browseId) },
                             state = pagePull,
                         ) {
+                        val playlistOwnership by viewModel.playlistOwned.collectAsStateWithLifecycle()
                         DetailScreen(
                             page = page.withCustomCover(customCovers).withChosenAlbumArt(albumArtChoices, albumSongArt),
+                            ownedByUser = page.type == BrowseType.PLAYLIST &&
+                                com.music.bitchord.ui.screens.isOwnPlaylist(page.browseId, playlistOwnership[page.browseId]),
                             currentSong = player.song,
                             isPlaying = player.isPlaying,
                             listState = pageDetailListState,

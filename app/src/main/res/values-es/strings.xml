@@ -1575,4 +1575,5 @@
     <string name="bluetooth_delay">Retraso de Bluetooth</string>
     <string name="bluetooth_delay_subtitle">Cuánto esperan el video y la letra al sonido con auriculares Bluetooth. Auméntalo si el sonido llega después de la imagen.</string>
     <string name="bluetooth_delay_auto">Automático</string>
+    <string name="playlist_belongs_to_you">¡Esta lista de reproducción es tuya!</string>
 </resources>

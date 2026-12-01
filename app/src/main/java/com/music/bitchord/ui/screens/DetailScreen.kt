@@ -1,5 +1,10 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.OfflinePlaylists
+import com.music.bitchord.data.MixPaging
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.draw.drawBehind
@@ -542,6 +547,11 @@ fun DetailScreen(
      * wouldn't just be refused.
      */
     onToggleLibrary: (() -> Unit)? = null,
+    /**
+     * A playlist of the user's own (see [isOwnPlaylist]), which there is
+     * nothing to save: its save circle is greyed out, and says so when tapped.
+     */
+    ownedByUser: Boolean = false,
     /**
      * Subscribes to this artist's channel, or unsubscribes —
      * [DetailPage.subscription] says which way round. The artist page's answer
@@ -1324,6 +1334,7 @@ fun DetailScreen(
                         onPlay = { onSongClick(songs, 0) },
                         onShuffle = { onShuffle(songs) },
                         episodeFilter = filterControl,
+                        ownedByUser = ownedByUser,
                         searching = searching,
                         playRowShown = !playRowFolded,
                         onArtistClick = onArtistClick,
@@ -1746,6 +1757,7 @@ fun DetailScreen(
                                 onPlay = { onSongClick(songs, 0) },
                                 onShuffle = { onShuffle(songs) },
                                 episodeFilter = filterControl,
+                                ownedByUser = ownedByUser,
                                 searching = searching,
                                 playRowShown = !playRowFolded,
                                 onArtistClick = onArtistClick,
@@ -1827,6 +1839,8 @@ private fun ReleaseHeader(
     controlsPinned: () -> Boolean = { false },
     /** The name on its way into the top bar; null where it stays put. */
     dock: TitleDock? = null,
+    /** See [DetailScreen]'s own. */
+    ownedByUser: Boolean = false,
 ) {
     val (credit, meta) = page.headerLines(trackCount, songs.playtime())
     // The title, credit and meta line fade away with Play and Shuffle while
@@ -1932,6 +1946,7 @@ private fun ReleaseHeader(
                     searching = searching,
                     playRowShown = playRowShown,
                     savePageId = page.browseId,
+                    ownedByUser = ownedByUser,
                     modifier = Modifier
                         .onGloballyPositioned { row ->
                             val header = headerCoords[0]?.takeIf { it.isAttached } ?: return@onGloballyPositioned
@@ -1971,12 +1986,15 @@ private fun ReleaseActions(
     playRowShown: Boolean = true,
     /** The page whose save "+" stands right of Play; null where there is none (an artist). */
     savePageId: String? = null,
+    /** A playlist of the user's own: with nothing to save, the circle stands greyed out. */
+    ownedByUser: Boolean = false,
 ) {
+    val context = LocalContext.current
     val saved = if (ReleaseChrome.owns(savePageId)) ReleaseChrome.saved else null
     // While the page loads, whether it is saved is not known yet: the save
     // circle's place is held wherever the page may offer saving, so the circle
     // has a placeholder as Shuffle and Play have. Not a page of this device.
-    val saveMayCome = saved != null ||
+    val saveMayCome = saved != null || ownedByUser ||
         (ReleaseChrome.owns(savePageId) && ReleaseChrome.canSave && savePageId?.startsWith("local:") != true)
     // Shuffle and Play shrink away while the search is open, and pop back
     // as it closes; the row keeps its height, the field takes it over.
@@ -2073,6 +2091,18 @@ private fun ReleaseActions(
                             modifier = it.then(folding),
                         )
                     }
+                } else if (ownedByUser) {
+                    {
+                        SaveCircle(
+                            saved = false,
+                            greyed = true,
+                            onToggle = {
+                                Toast.makeText(context, R.string.playlist_belongs_to_you, Toast.LENGTH_SHORT).show()
+                            },
+                            enabled = !searching,
+                            modifier = it.then(folding),
+                        )
+                    }
                 } else {
                     null
                 },
@@ -2125,23 +2155,41 @@ private fun ReleaseActionsRow(
 
 /**
  * The round save "+" right of Play: a plus that folds into a tick once the
- * release is in the library, with the like heart's burst.
+ * release is in the library, with the like heart's burst. [greyed] out where
+ * there is nothing to save, it still takes the tap, for [onToggle] to say why.
  */
 @Composable
-private fun SaveCircle(saved: Boolean, onToggle: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+private fun SaveCircle(
+    saved: Boolean,
+    onToggle: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    greyed: Boolean = false,
+) {
     val haptics = rememberHaptics()
     val burst = rememberLikeAnimation()
-    val description = stringResource(if (saved) R.string.remove_from_library else R.string.add_to_library)
+    val description = stringResource(
+        when {
+            greyed -> R.string.playlist_belongs_to_you
+            saved -> R.string.remove_from_library
+            else -> R.string.add_to_library
+        },
+    )
     val dent = rememberPressDent()
     Box(
         modifier = modifier
+            .graphicsLayer { alpha = if (greyed) SAVE_GREYED_ALPHA else 1f }
             .pressSink(dent)
             .headerGlass(CircleShape)
             .clip(CircleShape)
             .pressShade(dent)
             .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled) {
-                haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
-                burst.onToggle(wasLiked = saved)
+                if (greyed) {
+                    haptics.play(Haptic.Tap)
+                } else {
+                    haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
+                    burst.onToggle(wasLiked = saved)
+                }
                 onToggle()
             },
         contentAlignment = Alignment.Center,
@@ -2155,6 +2203,20 @@ private fun SaveCircle(saved: Boolean, onToggle: () -> Unit, enabled: Boolean, m
         )
     }
 }
+
+/** How much of the save circle shows where there is nothing to save. */
+private const val SAVE_GREYED_ALPHA = 0.45f
+
+/**
+ * Whether the playlist [browseId] is the user's own, with nothing to save it
+ * into: one the account made ([owned], as its page told), its liked songs, or
+ * one kept on this device. Not one of YouTube's endless mixes, whose page has
+ * no save button either and so reads as owned.
+ */
+internal fun isOwnPlaylist(browseId: String, owned: Boolean?): Boolean =
+    browseId == YtMusicRepository.LIKED_MUSIC || browseId == "LM" ||
+        browseId.startsWith(OfflinePlaylists.PREFIX) || browseId.startsWith("local:playlist:") ||
+        (owned == true && !MixPaging.isEndlessMix(browseId))
 
 /** The release header's buttons: Play, and the Shuffle and save circles beside it. */
 private val RELEASE_PILL_HEIGHT = 50.dp

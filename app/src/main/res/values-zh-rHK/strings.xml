@@ -1582,4 +1582,5 @@
     <string name="bluetooth_delay">藍牙延遲</string>
     <string name="bluetooth_delay_subtitle">使用藍牙耳機時，影片和歌詞等待聲音的時間。若聲音比畫面遲，請調長。</string>
     <string name="bluetooth_delay_auto">自動</string>
+    <string name="playlist_belongs_to_you">呢個播放清單係你嘅！</string>
 </resources>
