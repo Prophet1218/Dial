@@ -62,6 +62,7 @@ import com.music.bitchord.download.DownloadSession
 import com.music.bitchord.download.Downloads
 import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
+import dev.chrisbanes.haze.HazeState
 
 /**
  * The download indicator in the top bar, beside the account photo.
@@ -185,30 +186,46 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * user cannot tell from a name whether the right thing is being fetched: the
  * track that fails is one of forty and the only way to recognise it is to see it.
  *
- * @param onDismiss closes the sheet. Called by the header's own control rather
- *   than left to the drag, so there is something obvious to press once the list
- *   is read — and the host marks the batch seen on the way out, which is what
- *   takes the indicator down.
+ * It opens out of the indicator's pill, as the ⋯ menus do — see [PopupLayer].
+ *
+ * @param onDismiss closes it. The host marks the batch seen on the way out,
+ *   which is what takes the indicator down.
  */
 @Composable
-fun DownloadManagerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun DownloadManagerMenu(visible: Boolean, hazeState: HazeState, onDismiss: () -> Unit) {
+    val shape = MaterialTheme.shapes.extraLarge
+    PopupLayer(
+        visible = visible,
+        onDismiss = onDismiss,
+        shape = shape,
+        contentColor = popupContentColor(),
+        surface = { Modifier.popupSurface(shape, hazeState) },
+    ) {
+        DownloadList(onDismiss)
+    }
+}
+
+@Composable
+private fun DownloadList(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val session by DownloadSession.state.collectAsStateWithLifecycle()
     // Newest ask last, the order the queue will actually reach them in.
     val items = remember(session.items) { session.items.sortedBy { it.sequence } }
 
-    Column(modifier.fillMaxWidth()) {
+    // A width of its own: the card takes what its content needs, and a list
+    // can't be asked what that is.
+    Column(Modifier.width(MENU_WIDTH)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
+                .padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.downloads),
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = session.summary(),
@@ -277,7 +294,7 @@ fun DownloadManagerSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
                 )
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -341,7 +358,7 @@ private fun DownloadManagerRow(
             ExplicitSongTitle(
                 song = item.song,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 // The release is worth naming where there is one: in a list of
@@ -470,6 +487,9 @@ private val GLYPH_SIZE = 22.dp
 
 /** A row's cover: under a track row's 52dp, since this is a status list. */
 private val ART_SIZE = 44.dp
+
+/** The card's width: the same on a phone and a tablet, less where the screen is narrower. */
+private val MENU_WIDTH = 340.dp
 
 /** How much of the screen the list may take before it scrolls instead. */
 private val LIST_MAX_HEIGHT = 380.dp

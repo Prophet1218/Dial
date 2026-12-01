@@ -365,7 +365,6 @@ import com.music.bitchord.ui.components.BrowseActionsSheet
 import com.music.bitchord.ui.components.ListSelectionMenuHost
 import com.music.bitchord.ui.components.BrowseTarget
 import com.music.bitchord.ui.components.ConfirmationAlert
-import com.music.bitchord.ui.components.DownloadManagerSheet
 import com.music.bitchord.ui.components.PlaylistPickerSheet
 import com.music.bitchord.ui.components.ReorderPlaylistSheet
 import com.music.bitchord.ui.components.LongPressOrigin
@@ -7909,31 +7908,6 @@ private fun BitChordApp(
             }
         }
 
-        // ---- Download manager ----
-        // The batch view of what the top-bar indicator is counting. Dismissing
-        // it is what marks the batch seen, and marking it on the way *out*
-        // rather than on the way in is deliberate: it is the outcome the user is
-        // signing off on, and while the sheet is up there may not be one yet.
-        if (showDownloadManager) {
-            val closeDownloadManager = {
-                showDownloadManager = false
-                DownloadSession.markSeen()
-            }
-            BackHandler(onBack = closeDownloadManager)
-            SlideDownBottomSheet(
-                onDismissRequest = closeDownloadManager,
-                containerColor = MaterialTheme.colorScheme.background,
-                // Glass samples the pages, which the player covers while it is up.
-                // Over the player, the player's style on its recording, as
-                // Save to playlist has it: a solid fill of the page was black.
-                glass = !showNowPlaying || playerSheetBackdrop != null,
-                backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
-                style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
-            ) {
-                DownloadManagerSheet(onDismiss = closeDownloadManager)
-            }
-        }
-
         // ---- Add to playlist / new playlist ----
         // One sheet for both, because they are one decision: the list of
         // playlists with a way to make another. `creatingPlaylist` opens it
@@ -8956,6 +8930,21 @@ private fun BitChordApp(
                 onDismiss = { artistMenuOpen = false },
             )
         }
+
+        // ---- Download manager ----
+        // The batch view of what the top-bar indicator is counting, opened out
+        // of its pill. Dismissing it is what marks the batch seen, and marking
+        // it on the way *out* rather than on the way in is deliberate: it is
+        // the outcome the user is signing off on, and while the card is up
+        // there may not be one yet.
+        com.music.bitchord.ui.components.DownloadManagerMenu(
+            visible = showDownloadManager,
+            hazeState = hazeState,
+            onDismiss = {
+                showDownloadManager = false
+                DownloadSession.markSeen()
+            },
+        )
 
         // Always composed so it can animate both ways; draws nothing while shut.
         run {
