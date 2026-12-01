@@ -1648,4 +1648,5 @@
     <string name="unblock_artist">Odblokuj wykonawcę</string>
     <string name="artist_blocked">%1$s jest zablokowany: bez propozycji i autoodtwarzania</string>
     <string name="artist_unblocked">%1$s jest odblokowany</string>
+    <string name="download_canvases_subtitle">Dial potrzebuje pełnego dostępu do plików, aby zapisywać filmy w folderze Muzyka.</string>
 </resources>

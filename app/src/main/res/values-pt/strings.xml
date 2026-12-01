@@ -1613,4 +1613,5 @@
     <string name="unblock_artist">Desbloquear artista</string>
     <string name="artist_blocked">%1$s está bloqueado: não aparece mais em sugestões nem na reprodução automática</string>
     <string name="artist_unblocked">%1$s está desbloqueado</string>
+    <string name="download_canvases_subtitle">Requer dar ao Dial acesso total aos arquivos para salvar vídeos na pasta Música.</string>
 </resources>

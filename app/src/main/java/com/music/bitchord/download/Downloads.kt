@@ -1175,6 +1175,15 @@ object Downloads {
                 val savedUri = destination.commit()
                 pending = null
                 remember(song, track, savedUri, route.downloadFormat, artworkUri)
+                // With full file access ("Download canvases"), the cover and
+                // the lyrics go in the song's folder as files of their own too.
+                if (AppSettings.downloadCanvases.value && com.music.bitchord.data.canvas.SongFolderExtras.allowed()) {
+                    com.music.bitchord.data.canvas.SongFolderExtras.folderOf(context, savedUri.toString())?.let { folder ->
+                        com.music.bitchord.data.canvas.SongFolderExtras.writeCoverAndLyrics(
+                            context, folder, track, cover?.bytes, words?.enhanced ?: words?.plain,
+                        )
+                    }
+                }
                 DownloadSession.done(id)
                 clear(id)
                 Log.d(TAG, "saved $name")

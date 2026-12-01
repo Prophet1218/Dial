@@ -1373,4 +1373,5 @@
     <string name="unblock_artist">아티스트 차단 해제</string>
     <string name="artist_blocked">%1$s 차단됨: 추천과 자동재생에 더 이상 나오지 않아요</string>
     <string name="artist_unblocked">%1$s 차단 해제됨</string>
+    <string name="download_canvases_subtitle">음악 폴더에 동영상 파일을 저장하려면 Dial에 전체 파일 액세스 권한을 허용해야 해요.</string>
 </resources>

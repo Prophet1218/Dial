@@ -1522,4 +1522,5 @@
     <string name="unblock_artist">Bỏ chặn nghệ sĩ</string>
     <string name="artist_blocked">Đã chặn %1$s: không còn trong gợi ý hay tự động phát</string>
     <string name="artist_unblocked">Đã bỏ chặn %1$s</string>
+    <string name="download_canvases_subtitle">Cần cấp cho Dial quyền truy cập toàn bộ tệp để lưu tệp video vào thư mục Nhạc.</string>
 </resources>

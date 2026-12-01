@@ -1608,4 +1608,5 @@
     <string name="unblock_artist">कलाकार अनब्लॉक करें</string>
     <string name="artist_blocked">%1$s ब्लॉक है: अब सुझावों या ऑटोप्ले में नहीं</string>
     <string name="artist_unblocked">%1$s अनब्लॉक है</string>
+    <string name="download_canvases_subtitle">Music फ़ोल्डर में वीडियो फ़ाइलें रखने के लिए Dial को पूरी फ़ाइल ऐक्सेस देनी होगी।</string>
 </resources>

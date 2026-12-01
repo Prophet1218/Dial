@@ -116,8 +116,11 @@ object CanvasDownloads {
     private val triedThisSession = ConcurrentHashMap.newKeySet<String>()
 
     /** Opened once per process, beside [CanvasCache.init]. */
+    private var appContext: Context? = null
+
     fun init(context: Context) {
         val app = context.applicationContext
+        appContext = app
         val store = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = store
         _index.value = runCatching {
@@ -230,6 +233,13 @@ object CanvasDownloads {
             persist()
             stored.musicVideoId?.let { video -> ids.forEach { VideoCanvases.restore(it, video) } }
             TrackLog.d(TAG, "saved the Canvas for '${song.title}' (${stored.keys.size} parts)", id)
+            // And beside the song's audio file in Music, as a video file of its own.
+            val context = appContext
+            if (context != null && SongFolderExtras.allowed()) {
+                val folder = SongFolderExtras.folderOf(context, com.music.bitchord.download.Downloads.saved.value[id])
+                val read = writeFactory(OkHttpDataSource.Factory(Http.client))
+                if (folder != null && read != null) SongFolderExtras.writeCanvas(context, folder, stored, read)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

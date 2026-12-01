@@ -1613,4 +1613,5 @@
     <string name="unblock_artist">ביטול חסימת אמן</string>
     <string name="artist_blocked">%1$s חסום: לא יופיע בהצעות או בהפעלה אוטומטית</string>
     <string name="artist_unblocked">החסימה של %1$s בוטלה</string>
+    <string name="download_canvases_subtitle">נדרשת הרשאת גישה מלאה לקבצים ל-Dial כדי לשמור קובצי וידאו בתיקיית המוזיקה.</string>
 </resources>

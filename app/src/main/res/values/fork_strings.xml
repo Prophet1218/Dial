@@ -219,7 +219,7 @@
     <string name="log_saved">Log saved</string>
     <string name="log_save_failed">Couldn\'t save the log</string>
     <string name="download_canvases">Download Canvases</string>
-    <string name="download_canvases_subtitle">Saves each downloaded song\'s Canvas, or the music video used as one, so it plays offline too</string>
+    <string name="download_canvases_subtitle">Requires granting Dial full file access in order to place video files in the Music folder.</string>
     <string name="storage_usage">Storage Used</string>
     <string name="storage_audio">Audio</string>
     <string name="storage_artwork">Artwork &amp; images</string>

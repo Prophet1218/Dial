@@ -1586,4 +1586,5 @@
     <string name="unblock_artist">アーティストのブロックを解除</string>
     <string name="artist_blocked">%1$s をブロックしました：おすすめや自動再生に出なくなります</string>
     <string name="artist_unblocked">%1$s のブロックを解除しました</string>
+    <string name="download_canvases_subtitle">音楽フォルダに動画ファイルを保存するには、Dial にすべてのファイルへのアクセスを許可する必要があります。</string>
 </resources>

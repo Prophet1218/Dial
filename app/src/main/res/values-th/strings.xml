@@ -1591,4 +1591,5 @@
     <string name="unblock_artist">เลิกบล็อกศิลปิน</string>
     <string name="artist_blocked">บล็อก %1$s แล้ว: จะไม่ปรากฏในคำแนะนำหรือเล่นอัตโนมัติ</string>
     <string name="artist_unblocked">เลิกบล็อก %1$s แล้ว</string>
+    <string name="download_canvases_subtitle">ต้องให้ Dial เข้าถึงไฟล์ทั้งหมดเพื่อบันทึกไฟล์วิดีโอในโฟลเดอร์เพลง</string>
 </resources>
