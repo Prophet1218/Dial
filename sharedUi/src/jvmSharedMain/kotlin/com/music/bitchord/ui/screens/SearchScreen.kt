@@ -809,7 +809,7 @@ private fun TopResultCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = subtitle,
+                    text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1246,7 +1246,7 @@ private fun RecentSearchEntityRow(
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = entity.subtitle.ifBlank { entity.entityType.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
+                    text = com.music.bitchord.ui.components.OwnerMask.hide(entity.subtitle).ifBlank { entity.entityType.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1308,7 +1308,7 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = item.subtitle.ifBlank { item.type.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
+                text = com.music.bitchord.ui.components.OwnerMask.hide(item.subtitle).ifBlank { item.type.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

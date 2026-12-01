@@ -503,7 +503,7 @@ private fun BrowseSheetHeader(target: BrowseTarget) {
                 // thing it is beats a blank line under the title. A card of
                 // unknown kind has neither, and gets the track count instead —
                 // which by then is the one thing actually known about it.
-                text = target.subtitle.ifBlank {
+                text = com.music.bitchord.ui.components.OwnerMask.hide(target.subtitle).ifBlank {
                     target.type.localizedNoun().replaceFirstChar { it.uppercase(Locale.getDefault()) }.ifBlank {
                         target.songs.size.takeIf { it > 0 }
                             ?.let { pluralStringResource(R.plurals.song_count_plural, it, it) }

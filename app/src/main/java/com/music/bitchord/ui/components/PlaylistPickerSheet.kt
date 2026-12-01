@@ -240,7 +240,7 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, onClick: () -
             )
             if (playlist.subtitle.isNotBlank()) {
                 Text(
-                    text = playlist.subtitle,
+                    text = com.music.bitchord.ui.components.OwnerMask.hide(playlist.subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

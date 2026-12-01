@@ -1901,7 +1901,7 @@ private fun ReleaseHeader(
             if (credit.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = credit,
+                    text = com.music.bitchord.ui.components.OwnerMask.hide(credit),
                     style = MaterialTheme.typography.titleMedium,
                     color = palette.accent,
                     textAlign = TextAlign.Center,
@@ -3800,7 +3800,7 @@ private fun TopReleaseCard(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = item.subtitle,
+                text = com.music.bitchord.ui.components.OwnerMask.hide(item.subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 maxLines = 1,
@@ -3900,7 +3900,7 @@ private fun SectionCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = item.subtitle,
+            text = com.music.bitchord.ui.components.OwnerMask.hide(item.subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = palette.onBackgroundVariant,
             maxLines = 1,

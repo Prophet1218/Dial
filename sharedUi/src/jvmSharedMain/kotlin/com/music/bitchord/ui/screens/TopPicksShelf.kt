@@ -411,7 +411,7 @@ private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier)
         )
         if (text.subtitle.isNotBlank()) {
             Text(
-                text = text.subtitle,
+                text = com.music.bitchord.ui.components.OwnerMask.hide(text.subtitle),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
                 color = Color.White.copy(alpha = 0.86f),
                 maxLines = 2,

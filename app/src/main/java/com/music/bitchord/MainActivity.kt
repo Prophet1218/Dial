@@ -1422,6 +1422,18 @@ private fun BitChordApp(
     val selectedChannelName = if (hideUserInfo) realChannelName?.let { HIDDEN_USER_NAME } else realChannelName
     val realGoogleAccounts by viewModel.googleAccounts.collectAsStateWithLifecycle()
     val googleAccounts = if (hideUserInfo) realGoogleAccounts.masked() else realGoogleAccounts
+    // The same names on playlists, as their owner: see [OwnerMask].
+    val ownNames = if (!hideUserInfo) {
+        emptyList()
+    } else {
+        listOfNotNull(realAccount?.name, realChannelName) +
+            realGoogleAccounts.flatMap { session ->
+                listOf(session.name) + session.profiles.flatMap { listOf(it.name, it.handle) }
+            }
+    }
+    androidx.compose.runtime.SideEffect {
+        com.music.bitchord.ui.components.OwnerMask.set(ownNames, com.music.bitchord.ui.components.HIDDEN_USER_NAME)
+    }
     val activeAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
     val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
     val historyState by viewModel.history.collectAsStateWithLifecycle()

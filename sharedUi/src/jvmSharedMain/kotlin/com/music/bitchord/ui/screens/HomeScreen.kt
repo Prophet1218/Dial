@@ -986,7 +986,7 @@ private fun RecentSectionHeader(
             )
             if (subtitle.isNotBlank()) {
                 Text(
-                    text = subtitle,
+                    text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1091,7 +1091,7 @@ fun CompactTrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = subtitle,
+                text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -1295,7 +1295,7 @@ internal fun localizeShelfSubtitle(subtitle: String): String {
 internal fun localizeCardSubtitle(subtitle: String): String {
     if (subtitle.isBlank()) return subtitle
     val delimiter = " • "
-    val parts = subtitle.split(delimiter)
+    val parts = com.music.bitchord.ui.components.OwnerMask.hide(subtitle).split(delimiter)
     val songLabel = stringResource(Res.string.shelf_song_item)
     val singleLabel = stringResource(Res.string.shelf_single)
     val chartLabel = stringResource(Res.string.shelf_chart)
@@ -1546,7 +1546,7 @@ internal fun NewShelfCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = subtitle,
+            text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

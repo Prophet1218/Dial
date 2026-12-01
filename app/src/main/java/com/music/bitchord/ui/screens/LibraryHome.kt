@@ -393,7 +393,7 @@ private fun SuggestionCard(
         )
         if (!centered && suggestion.item.subtitle.isNotBlank()) {
             Text(
-                text = suggestion.item.subtitle,
+                text = com.music.bitchord.ui.components.OwnerMask.hide(suggestion.item.subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
