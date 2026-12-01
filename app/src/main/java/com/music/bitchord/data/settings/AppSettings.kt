@@ -575,6 +575,18 @@ object AppSettings {
      */
     val hideAiMusic = MutableStateFlow(false)
 
+    /** Artists blocked from their artist page, by channel id to name: see AiMusicFilter.setBlocked. */
+    val blockedArtists = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Blocks the artist [channelId] ([name]), or unblocks it when [blocked] is false. */
+    fun setArtistBlocked(channelId: String, name: String, blocked: Boolean) {
+        val next = if (blocked) blockedArtists.value + (channelId to name) else blockedArtists.value - channelId
+        blockedArtists.value = next
+        com.music.bitchord.data.aimusic.AiMusicFilter.setBlocked(next)
+        val json = org.json.JSONObject().apply { next.forEach { (id, n) -> put(id, n) } }
+        prefs.edit().putString(KEY_BLOCKED_ARTISTS, json.toString()).apply()
+    }
+
     /** Preferred UI refresh rate while [highPerformanceMode] is enabled. */
     val performanceRefreshRate = MutableStateFlow(DEFAULT_PERFORMANCE_REFRESH_RATE)
 
@@ -1236,6 +1248,13 @@ object AppSettings {
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         disableHaptics.value = prefs.getBoolean(KEY_DISABLE_HAPTICS, false)
+        blockedArtists.value = prefs.getString(KEY_BLOCKED_ARTISTS, null)?.let { stored ->
+            runCatching {
+                val json = org.json.JSONObject(stored)
+                json.keys().asSequence().associateWith { json.optString(it) }
+            }.getOrNull()
+        }.orEmpty()
+        com.music.bitchord.data.aimusic.AiMusicFilter.setBlocked(blockedArtists.value)
         val hideAi = prefs.getBoolean(KEY_HIDE_AI_MUSIC, false)
         // An import that changes it: put the filter in step. At launch init does that.
         if (hideAi != hideAiMusic.value) {
@@ -2777,6 +2796,7 @@ object AppSettings {
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_DISABLE_HAPTICS = "disable_haptics"
     private const val KEY_HIDE_AI_MUSIC = "hide_ai_music"
+    private const val KEY_BLOCKED_ARTISTS = "blocked_artists"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_PERFORMANCE_MODE = "performance_mode"
     private const val KEY_PERFORMANCE_MODE_SAVED = "performance_mode_saved"

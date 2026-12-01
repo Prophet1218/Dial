@@ -1644,4 +1644,8 @@
     <string name="bluetooth_delay_subtitle">Jak długo wideo i tekst czekają na dźwięk w słuchawkach Bluetooth. Wydłuż, jeśli dźwięk przychodzi po obrazie.</string>
     <string name="bluetooth_delay_auto">Automatycznie</string>
     <string name="playlist_belongs_to_you">Ta playlista należy do Ciebie!</string>
+    <string name="block_artist">Zablokuj wykonawcę</string>
+    <string name="unblock_artist">Odblokuj wykonawcę</string>
+    <string name="artist_blocked">%1$s jest zablokowany: bez propozycji i autoodtwarzania</string>
+    <string name="artist_unblocked">%1$s jest odblokowany</string>
 </resources>

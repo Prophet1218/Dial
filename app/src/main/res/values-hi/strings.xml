@@ -1604,4 +1604,8 @@
     <string name="bluetooth_delay_subtitle">ब्लूटूथ हेडफ़ोन पर वीडियो और बोल आवाज़ का कितना इंतज़ार करें। अगर आवाज़ तस्वीर के बाद आती है, तो इसे बढ़ाएँ।</string>
     <string name="bluetooth_delay_auto">अपने आप</string>
     <string name="playlist_belongs_to_you">यह प्लेलिस्ट आपकी है!</string>
+    <string name="block_artist">कलाकार ब्लॉक करें</string>
+    <string name="unblock_artist">कलाकार अनब्लॉक करें</string>
+    <string name="artist_blocked">%1$s ब्लॉक है: अब सुझावों या ऑटोप्ले में नहीं</string>
+    <string name="artist_unblocked">%1$s अनब्लॉक है</string>
 </resources>

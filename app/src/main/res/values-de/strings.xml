@@ -1604,4 +1604,8 @@
     <string name="bluetooth_delay_subtitle">Wie lange Video und Songtext bei Bluetooth-Kopfhörern auf den Ton warten. Verlängern, wenn der Ton nach dem Bild kommt.</string>
     <string name="bluetooth_delay_auto">Automatisch</string>
     <string name="playlist_belongs_to_you">Diese Playlist gehört dir!</string>
+    <string name="block_artist">Künstler blockieren</string>
+    <string name="unblock_artist">Blockierung aufheben</string>
+    <string name="artist_blocked">%1$s ist blockiert: keine Vorschläge und kein AutoPlay mehr</string>
+    <string name="artist_unblocked">%1$s ist nicht mehr blockiert</string>
 </resources>

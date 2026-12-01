@@ -1609,4 +1609,8 @@
     <string name="bluetooth_delay_subtitle">כמה זמן הווידאו והמילים מחכים לצליל באוזניות Bluetooth. הגדילו אם הצליל מגיע אחרי התמונה.</string>
     <string name="bluetooth_delay_auto">אוטומטי</string>
     <string name="playlist_belongs_to_you">הפלייליסט הזה שלך!</string>
+    <string name="block_artist">חסימת אמן</string>
+    <string name="unblock_artist">ביטול חסימת אמן</string>
+    <string name="artist_blocked">%1$s חסום: לא יופיע בהצעות או בהפעלה אוטומטית</string>
+    <string name="artist_unblocked">החסימה של %1$s בוטלה</string>
 </resources>

@@ -1605,4 +1605,8 @@
     <string name="bluetooth_delay_subtitle">Durée pendant laquelle la vidéo et les paroles attendent le son avec un casque Bluetooth. Augmentez-la si le son arrive après l\'image.</string>
     <string name="bluetooth_delay_auto">Auto</string>
     <string name="playlist_belongs_to_you">Cette playlist est à vous !</string>
+    <string name="block_artist">Bloquer l\'artiste</string>
+    <string name="unblock_artist">Débloquer l\'artiste</string>
+    <string name="artist_blocked">%1$s est bloqué : plus de suggestions ni de lecture automatique</string>
+    <string name="artist_unblocked">%1$s est débloqué</string>
 </resources>

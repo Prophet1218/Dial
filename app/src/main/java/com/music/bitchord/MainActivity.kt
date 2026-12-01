@@ -1,5 +1,6 @@
 package com.music.bitchord
 
+import androidx.compose.material.icons.rounded.Block
 import com.music.bitchord.data.AudioOnlyVideos
 import com.music.bitchord.data.CanvasAudioFixes
 import com.music.bitchord.data.VideoCanvases
@@ -8905,6 +8906,7 @@ private fun BitChordApp(
             }
             val localOnly = com.music.bitchord.ui.components.ArtistChrome
                 .takeIf { artistPage != null && it.owns(artistPage.browseId) }?.localOnly
+            val blockedArtists by AppSettings.blockedArtists.collectAsStateWithLifecycle()
             FrostedArtistMenu(
                 visible = artistMenuOpen && artistPage != null,
                 localOnly = localOnly,
@@ -8938,6 +8940,17 @@ private fun BitChordApp(
                             putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/channel/${page.browseId}")
                         }
                         context.startActivity(Intent.createChooser(sendIntent, page.title))
+                    }
+                },
+                artistBlocked = artist?.browseId?.let { it in blockedArtists } == true,
+                onToggleBlock = artist?.let { page ->
+                    {
+                        artistMenuOpen = false
+                        val block = page.browseId !in blockedArtists
+                        AppSettings.setArtistBlocked(page.browseId, page.title, block)
+                        showQueueNotice(
+                            context.getString(if (block) R.string.artist_blocked else R.string.artist_unblocked, page.title),
+                        )
                     }
                 },
                 onDismiss = { artistMenuOpen = false },
@@ -9532,6 +9545,9 @@ private fun FrostedArtistMenu(
     /** Whether the page shows only what is on this device; null leaves the row off. */
     localOnly: Boolean? = null,
     onToggleLocal: (() -> Unit)? = null,
+    /** Whether the artist is kept out of suggestions and AutoPlay; [onToggleBlock] null leaves the row off. */
+    artistBlocked: Boolean = false,
+    onToggleBlock: (() -> Unit)? = null,
 ) {
     val shape = MaterialTheme.shapes.extraLarge
     PopupLayer(
@@ -9563,6 +9579,13 @@ private fun FrostedArtistMenu(
                         Icons.Rounded.PhoneAndroid,
                         stringResource(if (localOnly) R.string.artist_show_all_files else R.string.artist_local_files_only),
                         onToggleLocal,
+                    )
+                }
+                onToggleBlock?.let {
+                    ArtistMenuRow(
+                        Icons.Rounded.Block,
+                        stringResource(if (artistBlocked) R.string.unblock_artist else R.string.block_artist),
+                        it,
                     )
                 }
             }

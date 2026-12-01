@@ -1581,4 +1581,8 @@
     <string name="bluetooth_delay_subtitle">使用蓝牙耳机时，视频和歌词等待声音的时间。如果声音比画面晚，请调长。</string>
     <string name="bluetooth_delay_auto">自动</string>
     <string name="playlist_belongs_to_you">这个播放列表是你的！</string>
+    <string name="block_artist">屏蔽艺人</string>
+    <string name="unblock_artist">取消屏蔽艺人</string>
+    <string name="artist_blocked">已屏蔽 %1$s：不会再出现在推荐和自动播放中</string>
+    <string name="artist_unblocked">已取消屏蔽 %1$s</string>
 </resources>

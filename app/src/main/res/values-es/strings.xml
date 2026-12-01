@@ -1576,4 +1576,8 @@
     <string name="bluetooth_delay_subtitle">Cuánto esperan el video y la letra al sonido con auriculares Bluetooth. Auméntalo si el sonido llega después de la imagen.</string>
     <string name="bluetooth_delay_auto">Automático</string>
     <string name="playlist_belongs_to_you">¡Esta lista de reproducción es tuya!</string>
+    <string name="block_artist">Bloquear artista</string>
+    <string name="unblock_artist">Desbloquear artista</string>
+    <string name="artist_blocked">%1$s está bloqueado: ya no saldrá en sugerencias ni en reproducción automática</string>
+    <string name="artist_unblocked">%1$s está desbloqueado</string>
 </resources>

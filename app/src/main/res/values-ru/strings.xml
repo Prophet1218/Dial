@@ -1636,4 +1636,8 @@
     <string name="bluetooth_delay_subtitle">Сколько видео и текст ждут звук в Bluetooth-наушниках. Увеличьте, если звук идёт после картинки.</string>
     <string name="bluetooth_delay_auto">Авто</string>
     <string name="playlist_belongs_to_you">Это ваш плейлист!</string>
+    <string name="block_artist">Заблокировать исполнителя</string>
+    <string name="unblock_artist">Разблокировать исполнителя</string>
+    <string name="artist_blocked">%1$s заблокирован: больше не будет в рекомендациях и автовоспроизведении</string>
+    <string name="artist_unblocked">%1$s разблокирован</string>
 </resources>

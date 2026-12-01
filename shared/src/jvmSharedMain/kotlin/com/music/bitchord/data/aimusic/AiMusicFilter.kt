@@ -56,11 +56,45 @@ object AiMusicFilter {
         _changes.update { it + 1 }
     }
 
+    /**
+     * Artists the listener blocked from their artist page, by channel id
+     * (`UC…`) to name. Taken out of everything this filter covers but search,
+     * whether "Hide AI music" is on or not: what is suggested, mixes, radio
+     * and AutoPlay. The name catches a row that carries no channel id.
+     */
+    @Volatile
+    private var blocked: Map<String, String> = emptyMap()
+
+    @Volatile
+    private var blockedNames: Set<String> = emptySet()
+
+    fun setBlocked(artists: Map<String, String>) {
+        if (artists == blocked) return
+        blocked = artists
+        blockedNames = artists.values.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        _changes.update { it + 1 }
+    }
+
+    fun isBlockedChannel(channelId: String?): Boolean = channelId != null && channelId in blocked
+
+    private fun isBlocked(song: Song): Boolean {
+        if (blocked.isEmpty() || song.localUri != null) return false
+        return isBlockedChannel(song.artistId) || song.artists.any { isBlockedChannel(it.browseId) } ||
+            song.artist.trim().lowercase() in blockedNames ||
+            song.artists.any { it.name.trim().lowercase() in blockedNames }
+    }
+
+    private fun isBlocked(item: ShelfItem): Boolean =
+        blocked.isNotEmpty() && (isBlockedChannel(item.browseId) || item.artistIds.any(::isBlockedChannel))
+
     /** How many YouTube Music channels and Spotify artists the lists in use hold. */
     val listSizes: Pair<Int, Int> get() = youtubeChannels.size to spotifyArtists.size
 
     /** On, and with a list to test against. */
     val active: Boolean get() = enabled && (youtubeChannels.isNotEmpty() || spotifyArtists.isNotEmpty())
+
+    /** Anything to take out: AI music, or an artist the listener blocked. */
+    private val filtering: Boolean get() = active || blocked.isNotEmpty()
 
     /** Whether [channelId] is the YouTube Music channel of a listed AI act. */
     fun isAiChannel(channelId: String?): Boolean =
@@ -92,8 +126,8 @@ object AiMusicFilter {
      * what was tapped.
      */
     fun songs(songs: List<Song>, keepVideoId: String? = null): List<Song> {
-        if (!active) return songs
-        return songs.filter { it.videoId == keepVideoId || !isAi(it) }
+        if (!filtering) return songs
+        return songs.filter { it.videoId == keepVideoId || (!isAi(it) && !isBlocked(it)) }
     }
 
     /**
@@ -101,10 +135,10 @@ object AiMusicFilter {
      * that came with no cards stays as it was.
      */
     fun shelves(shelves: List<HomeShelf>): List<HomeShelf> {
-        if (!active) return shelves
+        if (!filtering) return shelves
         return shelves.mapNotNull { shelf ->
             if (shelf.items.isEmpty()) return@mapNotNull shelf
-            val kept = shelf.items.filterNot(::isAi)
+            val kept = shelf.items.filterNot { isAi(it) || isBlocked(it) }
             when {
                 kept.isEmpty() -> null
                 kept.size == shelf.items.size -> shelf
@@ -114,7 +148,8 @@ object AiMusicFilter {
     }
 
     /** [items] without AI cards. */
-    fun items(items: List<ShelfItem>): List<ShelfItem> = if (active) items.filterNot(::isAi) else items
+    fun items(items: List<ShelfItem>): List<ShelfItem> =
+        if (filtering) items.filterNot { isAi(it) || isBlocked(it) } else items
 
     /** Search rows without AI songs and AI artists. */
     fun searchRows(rows: List<SearchResult>): List<SearchResult> {

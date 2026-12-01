@@ -1561,4 +1561,8 @@
     <string name="bluetooth_delay_subtitle">Bluetooth kulaklıkta videonun ve şarkı sözlerinin sesi ne kadar beklediği. Ses görüntüden sonra geliyorsa artırın.</string>
     <string name="bluetooth_delay_auto">Otomatik</string>
     <string name="playlist_belongs_to_you">Bu çalma listesi senin!</string>
+    <string name="block_artist">Sanatçıyı engelle</string>
+    <string name="unblock_artist">Sanatçının engelini kaldır</string>
+    <string name="artist_blocked">%1$s engellendi: önerilerde ve otomatik oynatmada artık yok</string>
+    <string name="artist_unblocked">%1$s engeli kaldırıldı</string>
 </resources>

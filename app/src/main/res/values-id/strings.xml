@@ -1581,4 +1581,8 @@
     <string name="bluetooth_delay_subtitle">Berapa lama video dan lirik menunggu suara di headphone Bluetooth. Perpanjang jika suara datang setelah gambar.</string>
     <string name="bluetooth_delay_auto">Otomatis</string>
     <string name="playlist_belongs_to_you">Playlist ini milik Anda!</string>
+    <string name="block_artist">Blokir artis</string>
+    <string name="unblock_artist">Buka blokir artis</string>
+    <string name="artist_blocked">%1$s diblokir: tidak muncul lagi di saran atau putar otomatis</string>
+    <string name="artist_unblocked">Blokir %1$s dibuka</string>
 </resources>

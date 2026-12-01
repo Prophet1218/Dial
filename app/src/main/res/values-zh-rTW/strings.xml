@@ -1583,4 +1583,8 @@
     <string name="bluetooth_delay_subtitle">使用藍牙耳機時，影片和歌詞等待聲音的時間。若聲音比畫面晚，請調長。</string>
     <string name="bluetooth_delay_auto">自動</string>
     <string name="playlist_belongs_to_you">這個播放清單是你的！</string>
+    <string name="block_artist">封鎖藝人</string>
+    <string name="unblock_artist">解除封鎖藝人</string>
+    <string name="artist_blocked">已封鎖 %1$s：不會再出現在推薦或自動播放中</string>
+    <string name="artist_unblocked">已解除封鎖 %1$s</string>
 </resources>

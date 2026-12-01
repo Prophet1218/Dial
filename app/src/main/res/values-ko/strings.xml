@@ -1369,4 +1369,8 @@
     <string name="bluetooth_delay_subtitle">블루투스 헤드폰에서 동영상과 가사가 소리를 기다리는 시간입니다. 소리가 화면보다 늦으면 늘리세요.</string>
     <string name="bluetooth_delay_auto">자동</string>
     <string name="playlist_belongs_to_you">내가 만든 재생목록이에요!</string>
+    <string name="block_artist">아티스트 차단</string>
+    <string name="unblock_artist">아티스트 차단 해제</string>
+    <string name="artist_blocked">%1$s 차단됨: 추천과 자동재생에 더 이상 나오지 않아요</string>
+    <string name="artist_unblocked">%1$s 차단 해제됨</string>
 </resources>

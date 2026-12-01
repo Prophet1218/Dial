@@ -1450,4 +1450,8 @@
     <string name="bluetooth_delay_subtitle">How long the video and lyrics wait for the sound on Bluetooth headphones. Make it longer if the sound comes after the picture.</string>
     <string name="bluetooth_delay_auto">Auto</string>
     <string name="playlist_belongs_to_you">This playlist belongs to you!</string>
+    <string name="block_artist">Block artist</string>
+    <string name="unblock_artist">Unblock artist</string>
+    <string name="artist_blocked">%1$s is blocked: no more suggestions or AutoPlay</string>
+    <string name="artist_unblocked">%1$s is unblocked</string>
 </resources>

@@ -1587,4 +1587,8 @@
     <string name="bluetooth_delay_subtitle">ระยะเวลาที่วิดีโอและเนื้อเพลงรอเสียงเมื่อใช้หูฟังบลูทูธ เพิ่มค่าหากเสียงมาหลังภาพ</string>
     <string name="bluetooth_delay_auto">อัตโนมัติ</string>
     <string name="playlist_belongs_to_you">เพลย์ลิสต์นี้เป็นของคุณ!</string>
+    <string name="block_artist">บล็อกศิลปิน</string>
+    <string name="unblock_artist">เลิกบล็อกศิลปิน</string>
+    <string name="artist_blocked">บล็อก %1$s แล้ว: จะไม่ปรากฏในคำแนะนำหรือเล่นอัตโนมัติ</string>
+    <string name="artist_unblocked">เลิกบล็อก %1$s แล้ว</string>
 </resources>

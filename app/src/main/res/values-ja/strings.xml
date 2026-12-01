@@ -1582,4 +1582,8 @@
     <string name="bluetooth_delay_subtitle">Bluetoothヘッドホンで動画と歌詞が音を待つ時間。音が映像より遅れるときは長くします。</string>
     <string name="bluetooth_delay_auto">自動</string>
     <string name="playlist_belongs_to_you">これはあなたのプレイリストです！</string>
+    <string name="block_artist">アーティストをブロック</string>
+    <string name="unblock_artist">アーティストのブロックを解除</string>
+    <string name="artist_blocked">%1$s をブロックしました：おすすめや自動再生に出なくなります</string>
+    <string name="artist_unblocked">%1$s のブロックを解除しました</string>
 </resources>

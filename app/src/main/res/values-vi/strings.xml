@@ -1518,4 +1518,8 @@
     <string name="bluetooth_delay_subtitle">Thời gian video và lời bài hát chờ âm thanh trên tai nghe Bluetooth. Tăng lên nếu âm thanh đến sau hình.</string>
     <string name="bluetooth_delay_auto">Tự động</string>
     <string name="playlist_belongs_to_you">Danh sách phát này là của bạn!</string>
+    <string name="block_artist">Chặn nghệ sĩ</string>
+    <string name="unblock_artist">Bỏ chặn nghệ sĩ</string>
+    <string name="artist_blocked">Đã chặn %1$s: không còn trong gợi ý hay tự động phát</string>
+    <string name="artist_unblocked">Đã bỏ chặn %1$s</string>
 </resources>

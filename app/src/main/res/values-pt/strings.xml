@@ -1609,4 +1609,8 @@
     <string name="bluetooth_delay_subtitle">Quanto o vídeo e a letra esperam pelo som em fones Bluetooth. Aumente se o som vier depois da imagem.</string>
     <string name="bluetooth_delay_auto">Automático</string>
     <string name="playlist_belongs_to_you">Esta playlist é sua!</string>
+    <string name="block_artist">Bloquear artista</string>
+    <string name="unblock_artist">Desbloquear artista</string>
+    <string name="artist_blocked">%1$s está bloqueado: não aparece mais em sugestões nem na reprodução automática</string>
+    <string name="artist_unblocked">%1$s está desbloqueado</string>
 </resources>
