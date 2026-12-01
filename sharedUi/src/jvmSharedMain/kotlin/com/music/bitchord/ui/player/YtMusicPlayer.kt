@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -107,6 +108,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -2428,6 +2430,37 @@ private fun ytSurfaceIsPlain(): Boolean {
         (LocalYtHaze.current == null || reduceDynamicBlur || !renderEffectBlurSupported)
 }
 
+/**
+ * How far a chip is pushed in by [press], 1 at rest. A quick tap is pressed
+ * and let go within a frame or two (the row scrolls, so the press is reported
+ * late): the push always runs all the way in before it springs back with a
+ * small bounce, or a tap showed nothing at all.
+ */
+@Composable
+private fun rememberYtPush(press: MutableInteractionSource, enabled: Boolean = true): State<Float> {
+    val push = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(press, enabled) {
+        if (!enabled) return@LaunchedEffect
+        var down: kotlinx.coroutines.Job? = null
+        press.interactions.collect { interaction ->
+            when (interaction) {
+                is androidx.compose.foundation.interaction.PressInteraction.Press -> {
+                    down = launch { push.animateTo(YT_CHIP_PRESSED_SCALE, tween(YT_CHIP_PUSH_MS)) }
+                }
+                is androidx.compose.foundation.interaction.PressInteraction.Release,
+                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
+                    val inward = down
+                    launch {
+                        inward?.join()
+                        push.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = 480f))
+                    }
+                }
+            }
+        }
+    }
+    return push.asState()
+}
+
 /** One chip: a glyph and a word. A selected chip is filled with the ink. */
 @Composable
 private fun YtChip(
@@ -2499,18 +2532,12 @@ private fun YtChip(
     } else {
         null
     }
-    // Pushed in under the finger, and back out with a small bounce.
+    // Pushed in under the finger, and back out with a small bounce. A quick
+    // tap is pressed and let go within a frame or two (the row scrolls, so
+    // the press is reported late): the push always runs all the way in before
+    // it springs back, or a tap showed nothing at all.
     val press = remember { MutableInteractionSource() }
-    val pressed by press.collectIsPressedAsState()
-    val pushed by animateFloatAsState(
-        targetValue = if (pressed && enabled) YT_CHIP_PRESSED_SCALE else 1f,
-        animationSpec = if (pressed) {
-            tween(90)
-        } else {
-            androidx.compose.animation.core.spring(dampingRatio = 0.42f, stiffness = 520f)
-        },
-        label = "ytChipPress",
-    )
+    val pushed by rememberYtPush(press, enabled)
     val outline = remember { androidx.compose.ui.graphics.Path() }
     val trail = remember { androidx.compose.ui.graphics.Path() }
     val measure = remember { androidx.compose.ui.graphics.PathMeasure() }
@@ -2644,7 +2671,10 @@ private const val YT_CHIP_PROGRESS_FILL = 0.32f
 private const val YT_CHIP_PROGRESS_FADE_MS = 450
 
 /** How far in a chip goes under the finger. */
-private const val YT_CHIP_PRESSED_SCALE = 0.94f
+private const val YT_CHIP_PRESSED_SCALE = 0.9f
+
+/** How long a chip takes to push in under the finger. */
+private const val YT_CHIP_PUSH_MS = 90
 
 /** One word or number giving way to another: the old one out, the new one in, the room following. */
 private fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.ytTextSwap():
@@ -2693,14 +2723,26 @@ private fun YtRatingChip(
     val ink = PlayerInk
     // The same burst as the like button of the Apple Music layout.
     val likeAnimation = com.music.bitchord.ui.components.rememberLikeAnimation()
+    // Pushed in by a tap on either half, as one.
+    val likePress = remember { MutableInteractionSource() }
+    val dislikePress = remember { MutableInteractionSource() }
+    val likePushed by rememberYtPush(likePress)
+    val dislikePushed by rememberYtPush(dislikePress)
     Row(
-        modifier = modifier.height(36.dp).ytSurface(YtChipShape),
+        modifier = modifier
+            .graphicsLayer {
+                val pushed = minOf(likePushed, dislikePushed)
+                scaleX = pushed
+                scaleY = pushed
+            }
+            .height(36.dp)
+            .ytSurface(YtChipShape),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
                 .height(36.dp)
-                .ytClick {
+                .ytClick(interactionSource = likePress) {
                     haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
                     likeAnimation.onToggle(wasLiked = liked)
                     onToggleLike()
@@ -2739,7 +2781,7 @@ private fun YtRatingChip(
             Box(
                 modifier = Modifier
                     .height(36.dp)
-                    .ytClick {
+                    .ytClick(interactionSource = dislikePress) {
                         haptics.play(if (disliked) Haptic.ToggleOff else Haptic.ToggleOn)
                         onToggleDislike()
                     }
@@ -2868,6 +2910,10 @@ private fun YtOptionChips(
                 icon = if (downloaded) Icons.Rounded.DownloadDone else BitChordIcons.Download,
                 onClick = { quickActions?.onDownload?.invoke() },
                 progress = quickActions?.downloadProgress,
+                // The light round the edge while it is under way, as Radio
+                // has while its songs come: the tap shows at once, before
+                // the file has a length to fill by.
+                loading = quickActions?.downloadProgress != null,
                 // Held: the file manager, where the download is saved.
                 onLongClick = quickActions?.onRevealDownload,
                 modifier = gap,
