@@ -121,6 +121,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -1038,10 +1039,11 @@ internal fun YtMusicPlayer(
             // the label are. It comes in as the sheet is pulled up.
             // No card at the half rest, as YouTube Music has it: the list
             // stands on the player. It comes in on the way to full.
+            val cardShown = { ((sheet.value - YT_SHEET_HALF) / (YT_SHEET_FULL - YT_SHEET_HALF)).coerceIn(0f, 1f) }
             YtSheetSurface(
                 haze = haze,
                 accent = accent,
-                shown = { ((sheet.value - YT_SHEET_HALF) / (YT_SHEET_FULL - YT_SHEET_HALF)).coerceIn(0f, 1f) },
+                shown = cardShown,
             )
             Column(
                 modifier = Modifier
@@ -1086,7 +1088,7 @@ internal fun YtMusicPlayer(
                     // Light on the dark card; at the half rest, with no card,
                     // the player's own ink over the player.
                     val cardUp by remember { derivedStateOf { sheet.value > (YT_SHEET_HALF + YT_SHEET_FULL) / 2f } }
-                    YtDarkSurfaceInk(accent, onCard = cardUp) {
+                    YtDarkSurfaceInk(accent, onCard = cardUp, cardShown = cardShown) {
                     Crossfade(
                         targetState = lyricsOpen,
                         animationSpec = tween(240),
@@ -1791,6 +1793,19 @@ private fun Modifier.ytDarkFrost(haze: HazeState, accent: Color): Modifier {
 }
 
 /**
+ * The wash of the dark card under a chip, and how much of the card is there.
+ * A chip's glass or frost samples the player's recording of the cover, which
+ * does not hold the card drawn over it, so on the card it came out far
+ * brighter than the dimmed ground round it: the wash is laid under it too.
+ */
+private class YtCardWash(val wash: Color, val shown: () -> Float)
+
+private val LocalYtCardWash = androidx.compose.runtime.staticCompositionLocalOf<YtCardWash?> { null }
+
+/** How much of its wash the card lays over what is behind it: see [ytDarkFrost]. */
+private const val YT_CARD_WASH_ALPHA = 0.72f
+
+/**
  * The player's light ink, with its faint cast of [accent], for what stands on
  * [ytDarkWash]: the queue is dark over every cover, so its text is light even
  * where the player's own is dark over a bright one.
@@ -1798,6 +1813,13 @@ private fun Modifier.ytDarkFrost(haze: HazeState, accent: Color): Modifier {
 @Composable
 private fun YtDarkSurfaceInk(
     accent: Color,
+    /**
+     * How much of the dark card is under it, 0 to 1, where the card fades in
+     * rather than being there or not (the queue coming up): the glass of a
+     * chip on it is laid on the card's wash by that much. By default all of it
+     * with [onCard], none without.
+     */
+    cardShown: (() -> Float)? = null,
     /**
      * Whether the dark card is under it now. Off (the queue at its half rest,
      * with no card), the player's own ink, light or dark as the cover asks;
@@ -1815,7 +1837,10 @@ private fun YtDarkSurfaceInk(
     // One shape whether or not the card is under it: [content] is never put
     // somewhere else in the tree. Moved, it was made again, and the queue in
     // it lost its place and flickered as the sheet came up.
+    val shownNow by androidx.compose.runtime.rememberUpdatedState(cardShown ?: { if (onCard) 1f else 0f })
+    val wash = remember(accent) { YtCardWash(ytDarkWash(accent)) { shownNow() } }
     CompositionLocalProvider(
+        LocalYtCardWash provides wash,
         LocalPlayerInk provides ink,
         LocalPlayerInkDark provides (if (onCard) false else LocalPlayerInkDark.current),
         LocalPlayerInkLift provides (if (onCard) 0f else LocalPlayerInkLift.current),
@@ -2336,11 +2361,15 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     val opacity by YtChipTuning.opacity.getValue(style).flow.collectAsStateWithLifecycle()
     val lightness by YtChipTuning.lightness.getValue(style).flow.collectAsStateWithLifecycle()
     val fill = YtChipTuning.fill(style, accent, darkInk, opacity, lightness, accentShare)
+    // On the queue's dark card, the card's wash under the chip as well.
+    val card = LocalYtCardWash.current
+    val cardShare = card?.shown?.invoke() ?: 0f
+    val cardWash = card?.takeIf { cardShare > 0f }?.wash?.copy(alpha = YT_CARD_WASH_ALPHA * cardShare)
     return when (style) {
         YtChipTuning.Style.GLASS -> glass!!.surface(
             this,
             shape,
-            underlay = fill,
+            underlay = if (cardWash != null) fill.compositeOver(cardWash) else fill,
             darkGround = !LocalPlayerInkDark.current,
             button = true,
         ).clip(shape)
@@ -2356,7 +2385,7 @@ private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
                     state = haze!!,
                     style = HazeStyle(
                         backgroundColor = fill.copy(alpha = 1f),
-                        tints = listOf(HazeTint(fill)),
+                        tints = listOfNotNull(cardWash?.let { HazeTint(it) }, HazeTint(fill)),
                         blurRadius = 24.dp,
                         noiseFactor = 0f,
                         fallbackTint = HazeTint(fill.copy(alpha = 0.9f)),
