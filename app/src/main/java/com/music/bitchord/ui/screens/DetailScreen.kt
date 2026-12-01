@@ -2626,6 +2626,11 @@ private fun PageBackground(
         label = "heroIn",
     )
 
+    // A release's zoomed picture keeps its detail further down, and meets
+    // the page colour about where its title sits; an artist's photo fades
+    // where it always has.
+    val zoomed = zoomRoom > 0.dp
+    val softMask = if (zoomed) ZOOMED_SOFT_FOOT_MASK else SOFT_FOOT_MASK
     // The page colour is part of what is recorded for the glass, not only
     // painted under it: below the picture the recording was otherwise empty,
     // and glass over nothing drew flat.
@@ -2672,6 +2677,7 @@ private fun PageBackground(
                     art = null,
                     painter = placeholderArt,
                     softenFoot = softenFoot,
+                    softMask = softMask,
                     modifier = Modifier.matchParentSize().background(palette.elevated),
                 )
             } else if (placeholderUrl != null) {
@@ -2680,6 +2686,7 @@ private fun PageBackground(
                 HeaderArt(
                     art = remember(placeholderUrl, context) { speedDialArtRequest(context, placeholderUrl) },
                     softenFoot = softenFoot,
+                    softMask = softMask,
                     modifier = Modifier.matchParentSize().background(palette.elevated),
                 )
             }
@@ -2699,6 +2706,7 @@ private fun PageBackground(
                 HeaderArt(
                     art = baseArt,
                     softenFoot = softenFoot,
+                    softMask = softMask,
                     onLoaded = { baseLoaded = true },
                     modifier = Modifier.matchParentSize().then(
                         if (!placeheld) {
@@ -2736,6 +2744,7 @@ private fun PageBackground(
                 HeaderArt(
                     art = heroArt,
                     softenFoot = softenFoot,
+                    softMask = softMask,
                     onLoaded = { heroLoaded = true },
                     modifier = Modifier.matchParentSize().graphicsLayer { alpha = heroIn },
                 )
@@ -2766,13 +2775,25 @@ private fun PageBackground(
                 Modifier
                     .matchParentSize()
                     .background(
-                        Brush.verticalGradient(
-                            0.45f to Color.Transparent,
-                            0.65f to palette.wash.copy(alpha = 0.30f),
-                            0.82f to palette.wash.copy(alpha = 0.72f),
-                            0.94f to palette.wash.copy(alpha = 0.95f),
-                            1.00f to palette.wash,
-                        ),
+                        if (zoomed) {
+                            Brush.verticalGradient(
+                                0.62f to Color.Transparent,
+                                0.70f to palette.wash.copy(alpha = 0.12f),
+                                0.78f to palette.wash.copy(alpha = 0.40f),
+                                0.84f to palette.wash.copy(alpha = 0.66f),
+                                0.90f to palette.wash.copy(alpha = 0.87f),
+                                0.95f to palette.wash.copy(alpha = 0.97f),
+                                1.00f to palette.wash,
+                            )
+                        } else {
+                            Brush.verticalGradient(
+                                0.45f to Color.Transparent,
+                                0.65f to palette.wash.copy(alpha = 0.30f),
+                                0.82f to palette.wash.copy(alpha = 0.72f),
+                                0.94f to palette.wash.copy(alpha = 0.95f),
+                                1.00f to palette.wash,
+                            )
+                        },
                     ),
             )
         }
@@ -2957,6 +2978,8 @@ private fun HeaderArt(
     /** A picture already loaded, drawn as it is in place of [art]. */
     painter: Painter? = null,
     onLoaded: () -> Unit = {},
+    /** Where the blurred copy comes in, down the picture. */
+    softMask: Brush = SOFT_FOOT_MASK,
 ) {
     Box(modifier) {
         if (painter != null) {
@@ -2986,7 +3009,7 @@ private fun HeaderArt(
                     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                     .drawWithContent {
                         drawContent()
-                        drawRect(SOFT_FOOT_MASK, blendMode = BlendMode.DstIn)
+                        drawRect(softMask, blendMode = BlendMode.DstIn)
                     }
                     // Rectangle keeps the edges clamped to the picture's own
                     // colour rather than fading to transparent at the foot.
@@ -3021,6 +3044,12 @@ private const val CLIP_WAIT_MS = 3000L
 private val SOFT_FOOT_MASK = Brush.verticalGradient(
     0.35f to Color.Transparent,
     0.75f to Color.Black,
+)
+
+/** [SOFT_FOOT_MASK] for a release's zoomed picture, which fades lower. */
+private val ZOOMED_SOFT_FOOT_MASK = Brush.verticalGradient(
+    0.60f to Color.Transparent,
+    0.90f to Color.Black,
 )
 
 /**
