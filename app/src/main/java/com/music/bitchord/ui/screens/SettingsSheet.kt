@@ -4361,6 +4361,9 @@ private fun VideoQualityChoice(
 /** This app's own repository, linked from the foot of the page. */
 private const val REPO_URL = "https://github.com/steeben/Dial"
 
+/** The app's community on Reddit, linked beside the repository. */
+private const val COMMUNITY_URL = "https://www.reddit.com/r/DialMusic/"
+
 /** The least time the logo spins for, so a quick check still reads as one: a lap. */
 private const val MIN_CHECK_SPIN_MS = 1_100L
 
@@ -4433,6 +4436,20 @@ private fun SettingsColophon(version: String, onShowUpdate: () -> Unit) {
                     ),
                 ) {
                     append("GitHub")
+                }
+                append("  ·  ")
+                withLink(
+                    LinkAnnotation.Url(
+                        COMMUNITY_URL,
+                        TextLinkStyles(
+                            style = SpanStyle(
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                            ),
+                        ),
+                    ),
+                ) {
+                    append("Reddit")
                 }
             },
             style = MaterialTheme.typography.labelMedium,
