@@ -167,7 +167,6 @@ fun rememberSongFixChoices(song: Song, onClose: () -> Unit): List<SongMenuChoice
             SongMenuChoice(
                 icon = Icons.Rounded.VideoLibrary,
                 label = context.getString(R.string.song_fix_find_video),
-                description = context.getString(R.string.song_fix_find_video_detail),
             ) {
                 close()
                 SongFixRequests.open(SongFixRequests.Kind.VIDEO, song)
@@ -184,24 +183,11 @@ fun rememberSongFixChoices(song: Song, onClose: () -> Unit): List<SongMenuChoice
                 },
             )
         }
-        if (youTubeTrack && otherSources && !song.isVideo) {
-            add(
-                SongMenuChoice(
-                    icon = Icons.Rounded.SwapHoriz,
-                    label = context.getString(R.string.song_fix_pick_source),
-                    description = context.getString(R.string.song_fix_pick_source_detail),
-                ) {
-                    close()
-                    SongFixRequests.open(SongFixRequests.Kind.SOURCE, song)
-                },
-            )
-        }
         if (ownSong) {
             add(
                 SongMenuChoice(
                     icon = Icons.Rounded.EditNote,
                     label = context.getString(R.string.song_fix_find_details),
-                    description = context.getString(R.string.song_fix_find_details_detail),
                 ) {
                     close()
                     SongFixRequests.open(SongFixRequests.Kind.DETAILS, song)
@@ -225,7 +211,6 @@ fun rememberSongFixChoices(song: Song, onClose: () -> Unit): List<SongMenuChoice
                 SongMenuChoice(
                     icon = Icons.Rounded.AutoAwesome,
                     label = context.getString(R.string.song_fix_album_art),
-                    description = context.getString(R.string.song_fix_album_art_detail),
                 ) {
                     close()
                     CanvasAudioFixes.useAlbumArt(song.videoId)
