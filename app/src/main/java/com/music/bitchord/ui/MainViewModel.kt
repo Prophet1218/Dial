@@ -3988,7 +3988,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Opened recently: shown straight from memory, without asking again.
         if (cachedDetailFresh(browseId)) {
-            detailPageCache[browseId]?.let { cached ->
+            synchronized(detailPageCache) { detailPageCache[browseId] }?.let { cached ->
                 // A mix's cover is the one its tile shows, which may have been
                 // refreshed since this page was put by.
                 _detailStack.value += if (thumbnailUrl != null && CustomizationSettings.isDynamicMix(browseId)) {
@@ -4016,7 +4016,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // How many rows to hold a place for while it loads: what the last
         // visit listed, else what its download record lists.
-        val expectedSongs = (detailPageCache[browseId]?.songs as? UiState.Success)?.data?.size?.takeIf { it > 0 }
+        val expectedSongs = (synchronized(detailPageCache) { detailPageCache[browseId] }?.songs as? UiState.Success)
+            ?.data?.size?.takeIf { it > 0 }
             ?: Downloads.collections.value.entries
                 .firstOrNull { it.key.removePrefix("VL") == bare }
                 ?.value?.videoIds?.size?.takeIf { it > 0 }
@@ -5371,6 +5372,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // changes, so likes, removals and the rest of a long list being filled in
     // are all in the copy.
 
+    // Access-ordered, so a read changes it too: every use is under its own lock.
     private val detailPageCache = object : LinkedHashMap<String, DetailPage>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DetailPage>?): Boolean =
             size > DETAIL_CACHE_SIZE
@@ -5416,7 +5418,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun cachedDetailFresh(browseId: String): Boolean {
         val at = detailLoadedAt[browseId] ?: return false
-        return System.currentTimeMillis() - at < DETAIL_CACHE_TTL_MS && detailPageCache.containsKey(browseId)
+        return System.currentTimeMillis() - at < DETAIL_CACHE_TTL_MS &&
+            synchronized(detailPageCache) { detailPageCache.containsKey(browseId) }
     }
 
     init {
