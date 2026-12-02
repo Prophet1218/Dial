@@ -1926,17 +1926,24 @@ private fun LyricsSkeleton(modifier: Modifier = Modifier) {
                                 .drawWithCache {
                                     val full = column.toPx()
                                     val band = full * 0.45f
-                                    val startX = -band + sweep.value * (full + band * 2)
+                                    // Made once and moved at each frame: with
+                                    // the sweep read up here, every frame made
+                                    // the gradient again.
                                     val brush = Brush.horizontalGradient(
                                         colors = listOf(
                                             Color.White.copy(alpha = 0.10f),
                                             Color.White.copy(alpha = 0.26f),
                                             Color.White.copy(alpha = 0.10f),
                                         ),
-                                        startX = startX,
-                                        endX = startX + band,
+                                        startX = 0f,
+                                        endX = band,
                                     )
-                                    onDrawBehind { drawRect(brush) }
+                                    onDrawBehind {
+                                        val startX = -band + sweep.value * (full + band * 2)
+                                        translate(left = startX) {
+                                            drawRect(brush, topLeft = Offset(-startX, 0f), size = size)
+                                        }
+                                    }
                                 },
                         )
                     }
