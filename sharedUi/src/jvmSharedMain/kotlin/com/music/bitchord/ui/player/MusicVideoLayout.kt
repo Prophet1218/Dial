@@ -38,7 +38,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,7 +56,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.ui.theme.HideSystemBars
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** How long the controls stay over a playing video untouched. */
 private const val VIDEO_CONTROLS_IDLE_MS = 3_500L
@@ -92,11 +92,13 @@ internal fun FullscreenVideoPlayer(
 ) {
     HideSystemBars(true)
     var controlsShown by remember { mutableStateOf(true) }
-    // Bumped by every touch on the controls, so the idle timer starts over.
-    var touches by remember { mutableIntStateOf(0) }
-    LaunchedEffect(controlsShown, isPlaying, touches) {
+    // Told of every touch on the controls, so the idle timer starts over.
+    // A channel, not a counter read here: a counter recomposed the whole
+    // screen at every sample of a drag.
+    val touches = remember { Channel<Unit>(Channel.CONFLATED) }
+    LaunchedEffect(controlsShown, isPlaying) {
         if (controlsShown && isPlaying) {
-            delay(VIDEO_CONTROLS_IDLE_MS)
+            touches.awaitQuiet(VIDEO_CONTROLS_IDLE_MS)
             controlsShown = false
         }
     }
@@ -156,7 +158,7 @@ internal fun FullscreenVideoPlayer(
                         awaitPointerEventScope {
                             while (true) {
                                 awaitPointerEvent(PointerEventPass.Initial)
-                                touches++
+                                touches.trySend(Unit)
                             }
                         }
                     }
@@ -322,6 +324,17 @@ private fun VideoQualityBox() {
                 }
             }
         }
+    }
+}
+
+/**
+ * Returns once nothing has been sent for [idleMs]: each touch sent starts the
+ * wait again. What a `delay` in an effect keyed on a touch counter did, without
+ * a recomposition for each touch.
+ */
+internal suspend fun Channel<Unit>.awaitQuiet(idleMs: Long) {
+    while (withTimeoutOrNull(idleMs) { receive() } != null) {
+        // Touched: wait again from here.
     }
 }
 

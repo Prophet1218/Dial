@@ -1860,10 +1860,12 @@ fun NowPlayingScreen(
     // alone, with the cover, the song and the artist small in the corner; a
     // tap brings the player back. Only a music video: a Canvas keeps the player.
     val landscapeVideoCorner = landscapeControlsBeside && landscapeVideoBehind
-    var landscapeTouches by remember { mutableIntStateOf(0) }
-    LaunchedEffect(landscapeVideoCorner, landscapeVideoFullscreenAsked, isPlaying, lyricsOpen, landscapeTouches, spotifyCanvasAutoHide) {
+    // A channel, not a counter read here: a counter recomposed this whole
+    // screen at every sample of a drag.
+    val landscapeTouches = remember { Channel<Unit>(Channel.CONFLATED) }
+    LaunchedEffect(landscapeVideoCorner, landscapeVideoFullscreenAsked, isPlaying, lyricsOpen, spotifyCanvasAutoHide) {
         if (!landscapeVideoCorner || landscapeVideoFullscreenAsked || !isPlaying || lyricsOpen || !spotifyCanvasAutoHide) return@LaunchedEffect
-        delay(VIDEO_CORNER_IDLE_MS)
+        landscapeTouches.awaitQuiet(VIDEO_CORNER_IDLE_MS)
         landscapeVideoFullscreenAsked = true
     }
     // The lyrics beside the video rather than over it: any song whose music
@@ -3473,7 +3475,7 @@ fun NowPlayingScreen(
                     awaitPointerEventScope {
                         while (true) {
                             awaitPointerEvent(PointerEventPass.Initial)
-                            landscapeTouches++
+                            landscapeTouches.trySend(Unit)
                         }
                     }
                 },
@@ -3956,18 +3958,18 @@ fun NowPlayingScreen(
         }
         // Each touch on the player starts the wait again: scrolling the row
         // of chips, holding a button. Only a player left alone stands down.
-        var ytTouched by remember { mutableIntStateOf(0) }
+        val ytTouched = remember { Channel<Unit>(Channel.CONFLATED) }
         // The queue at its half rest stands down with the controls, left alone
         // as on a tap: it stood over the clip with nothing else of the player.
         var ytQueueHalf by remember { mutableStateOf(false) }
         LaunchedEffect(
             ytClipUp, ytControlsOpen, spotifyCanvasAutoHide, isPlaying,
-            scrub.scrubbing, lyricsOpen, queueOpen, mixing, ytTouched, ytQueueHalf,
+            scrub.scrubbing, lyricsOpen, queueOpen, mixing, ytQueueHalf,
         ) {
             if (!ytClipUp || !ytControlsOpen || !spotifyCanvasAutoHide || !isPlaying ||
                 scrub.scrubbing || lyricsOpen || (queueOpen && !ytQueueHalf) || mixing
             ) return@LaunchedEffect
-            delay(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
+            ytTouched.awaitQuiet(SPOTIFY_CANVAS_CONTROLS_IDLE_MS)
             ytControlsOpen = false
         }
         LaunchedEffect(lyricsOpen, queueOpen, mixing) {
@@ -4027,7 +4029,7 @@ fun NowPlayingScreen(
                     awaitPointerEventScope {
                         while (true) {
                             awaitPointerEvent(PointerEventPass.Initial)
-                            ytTouched++
+                            ytTouched.trySend(Unit)
                         }
                     }
                 },

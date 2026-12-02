@@ -30,6 +30,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberUpdatedState
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.gestures.draggable
@@ -1269,11 +1270,13 @@ private fun YtMusicLandscape(
     var bare by remember(song.videoId) { mutableStateOf(false) }
     LaunchedEffect(clipShown) { if (!clipShown) bare = false }
     // Over a music video on a tablet, the player stands down by itself once
-    // it is left alone. Each touch starts the wait again.
-    var touches by remember { mutableIntStateOf(0) }
-    LaunchedEffect(cornerVideo, clipShown, bare, isPlaying, lyricsOpen, touches) {
+    // it is left alone. Each touch starts the wait again. One channel for the
+    // two waits below: the first needs a clip and the second needs none, so
+    // only one of them is ever listening.
+    val touches = remember { Channel<Unit>(Channel.CONFLATED) }
+    LaunchedEffect(cornerVideo, clipShown, bare, isPlaying, lyricsOpen) {
         if (!cornerVideo || !clipShown || bare || !isPlaying || lyricsOpen) return@LaunchedEffect
-        delay(VIDEO_CORNER_IDLE_MS)
+        touches.awaitQuiet(VIDEO_CORNER_IDLE_MS)
         bare = true
     }
     val chrome by animateFloatAsState(
@@ -1289,9 +1292,9 @@ private fun YtMusicLandscape(
     var videoAway by remember(song.videoId) { mutableStateOf(false) }
     LaunchedEffect(videoCanStandDown) { if (!videoCanStandDown) videoAway = false }
     val autoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
-    LaunchedEffect(videoCanStandDown, videoAway, autoHide, isPlaying, lyricsOpen, touches) {
+    LaunchedEffect(videoCanStandDown, videoAway, autoHide, isPlaying, lyricsOpen) {
         if (!videoCanStandDown || videoAway || !autoHide || !isPlaying || lyricsOpen) return@LaunchedEffect
-        delay(VIDEO_CORNER_IDLE_MS)
+        touches.awaitQuiet(VIDEO_CORNER_IDLE_MS)
         videoAway = true
     }
     val away = animateFloatAsState(
@@ -1321,7 +1324,7 @@ private fun YtMusicLandscape(
                 awaitPointerEventScope {
                     while (true) {
                         awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
-                        touches++
+                        touches.trySend(Unit)
                     }
                 }
             },
