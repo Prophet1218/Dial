@@ -4,6 +4,7 @@ import com.music.bitchord.data.MonotonicClock
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.NerdStats
+import com.music.bitchord.data.lruMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -352,7 +353,7 @@ object StreamResolver {
      * the storm cannot re-form, short enough that a listener who fixes the
      * cause does not have to restart the app.
      */
-    private val unplayable = ConcurrentHashMap<String, Verdict>()
+    private val unplayable = lruMap<String, Verdict>(MAX_REMEMBERED)
 
     private class Verdict(val reason: String, val at: Long)
 
@@ -364,7 +365,6 @@ object StreamResolver {
     }
 
     private fun rememberUnplayable(videoId: String, reason: String) {
-        if (unplayable.size > MAX_REMEMBERED) unplayable.clear()
         unplayable[videoId] = Verdict(reason, MonotonicClock.nowMs())
     }
 
@@ -1042,7 +1042,7 @@ object StreamResolver {
         val videoId = InnerTubeXResolver.onRefused(url)
             // The map is a latency cache of a few dozen entries, so finding the
             // way back from a URL costs nothing worth measuring.
-            ?: recent.entries.firstOrNull { it.value.url == url }?.key
+            ?: synchronized(recent) { recent.entries.firstOrNull { it.value.url == url }?.key }
             ?: return
         recent.remove(videoId)
     }
@@ -1319,7 +1319,7 @@ object StreamResolver {
      * enough to fail a play. Twenty minutes covers a track and the seeking
      * around it while staying well inside the window where the URL is good.
      */
-    private val recent = ConcurrentHashMap<String, Resolved>()
+    private val recent = lruMap<String, Resolved>(MAX_REMEMBERED)
 
     private const val URL_TTL_MS = 20 * 60 * 1000L
 
@@ -1327,11 +1327,8 @@ object StreamResolver {
     private const val MAX_REMEMBERED = 32
 
     private fun remember(videoId: String, url: String, kbps: Int = 0) {
-        if (recent.size >= MAX_REMEMBERED) {
-            val cutoff = MonotonicClock.nowMs() - URL_TTL_MS
-            recent.entries.removeAll { it.value.at < cutoff }
-            if (recent.size >= MAX_REMEMBERED) recent.clear()
-        }
+        // When the map is full the URL used longest ago makes room. The map used
+        // to be emptied whole, the URL of the track that is playing included.
         recent[videoId] = Resolved(url, MonotonicClock.nowMs(), kbps)
     }
 }
