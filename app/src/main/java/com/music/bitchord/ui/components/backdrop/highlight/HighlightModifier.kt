@@ -91,8 +91,6 @@ internal class HighlightNode(
 
     private val runtimeShaderCache = RuntimeShaderCacheImpl()
 
-    private var prevStyle: HighlightStyle? = null
-
     /**
      * What the layer was last recorded for. The rim is recorded again only
      * when one of these changes: recorded on every draw, its blurred stroke
@@ -172,7 +170,6 @@ internal class HighlightNode(
         clipPath = null
         recordedFor = null
         runtimeShaderCache.clear()
-        prevStyle = null
     }
 
     private fun DrawScope.configurePaint(highlight: Highlight) {
