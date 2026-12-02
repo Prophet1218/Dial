@@ -60,10 +60,25 @@ internal fun LyricsOffsetSheet(
         titleGap = 0.dp,
         handlesBack = true,
     ) {
+        LyricsOffsetBody(Color.White)
+    }
+}
+
+
+/**
+ * The lyrics offset's description, value, slider and reset: the body of the
+ * player drawer, and the song menu's page of the same name. [contentColor] is
+ * the ink they are drawn in.
+ */
+@Composable
+fun LyricsOffsetBody(contentColor: Color) {
+    val offsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
+    val haptics = rememberHaptics()
+    Column(Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(Res.string.lyrics_offset_description),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = contentColor.copy(alpha = 0.55f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 4.dp, top = 3.dp, bottom = 14.dp),
@@ -73,7 +88,7 @@ internal fun LyricsOffsetSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(ControlShape)
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(contentColor.copy(alpha = 0.05f))
                         .padding(horizontal = 12.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -82,7 +97,7 @@ internal fun LyricsOffsetSheet(
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),
-                        color = Color.White,
+                        color = contentColor,
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -91,6 +106,7 @@ internal fun LyricsOffsetSheet(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OffsetButton(
+                            contentColor = contentColor,
                             label = "−",
                             contentDescription = stringResource(Res.string.decrease_lyrics_offset),
                             enabled = offsetMs > MIN_LYRICS_OFFSET_MS,
@@ -106,6 +122,7 @@ internal fun LyricsOffsetSheet(
                             modifier = Modifier.weight(1f),
                         )
                         OffsetButton(
+                            contentColor = contentColor,
                             label = "+",
                             contentDescription = stringResource(Res.string.increase_lyrics_offset),
                             enabled = offsetMs < MAX_LYRICS_OFFSET_MS,
@@ -119,7 +136,7 @@ internal fun LyricsOffsetSheet(
                 Text(
                     text = stringResource(Res.string.lyrics_offset_reset),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = if (offsetMs == 0) 0.35f else 0.8f),
+                    color = contentColor.copy(alpha = if (offsetMs == 0) 0.35f else 0.8f),
                     modifier = Modifier
                         .padding(top = 12.dp)
                         .clip(CircleShape)
@@ -134,6 +151,7 @@ internal fun LyricsOffsetSheet(
 
 @Composable
 private fun OffsetButton(
+    contentColor: Color,
     label: String,
     contentDescription: String,
     enabled: Boolean,
@@ -147,7 +165,7 @@ private fun OffsetButton(
         Text(
             text = label,
             style = MaterialTheme.typography.titleLarge,
-            color = Color.White.copy(alpha = if (enabled) 0.85f else 0.25f),
+            color = contentColor.copy(alpha = if (enabled) 0.85f else 0.25f),
         )
     }
 }

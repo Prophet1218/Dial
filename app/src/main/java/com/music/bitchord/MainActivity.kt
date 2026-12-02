@@ -7411,6 +7411,41 @@ private fun BitChordApp(
                         playlistTarget = listOf(known)
                     }
                 },
+                // The ⋯ menu turns into the picker in place, for a song that is the
+                // account's to add; a file on this device goes to the device's own
+                // playlists, as before.
+                playlistPage = if (known.localUri == null) {
+                    {
+                        androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPlaylists() }
+                        PlaylistPickerSheet(
+                            playlists = playlists,
+                            loading = playlistsLoading,
+                            songs = emptyList(),
+                            onAdd = { picked ->
+                                songActions = null
+                                viewModel.addToPlaylists(picked, listOf(known)) { added, alreadyThere, failed ->
+                                    showQueueNotice(
+                                        when {
+                                            added > 1 -> context.resources.getQuantityString(
+                                                R.plurals.added_to_playlists_notice, added, added,
+                                            )
+                                            added == 1 -> context.getString(R.string.song_added_to_playlist)
+                                            alreadyThere > 0 && failed == 0 ->
+                                                context.getString(R.string.song_already_in_playlist)
+                                            else -> context.getString(R.string.failed)
+                                        },
+                                    )
+                                }
+                            },
+                            onCreate = { title, privacy ->
+                                songActions = null
+                                viewModel.createPlaylist(title, privacy, listOf(known))
+                            },
+                        )
+                    }
+                } else {
+                    null
+                },
                 onRemoveFromPlaylist = editable?.let {
                     {
                         songActions = null

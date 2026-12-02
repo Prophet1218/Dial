@@ -225,6 +225,11 @@ fun SongActionsSheet(
      */
     onUpgradeQuality: (() -> Unit)? = null,
     /**
+     * The playlist picker, drawn as a page of the ⋯ menu: Add to playlist
+     * swaps the menu's rows for it in place. Null: the row does [onAddToPlaylist].
+     */
+    playlistPage: (@Composable () -> Unit)? = null,
+    /**
      * What picking a source in the menu's own list does, with the source's config id.
      * The row (Choose audio source) swaps the menu's rows for that list in place.
      */
@@ -303,9 +308,14 @@ fun SongActionsSheet(
     var showingCanvasAudioFixes by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingSource by remember { mutableStateOf(false) }
+    var pickingLyricsOffset by remember { mutableStateOf(false) }
+    var pickingPlaylist by remember { mutableStateOf(false) }
     val menu = presentation == SongActionsPresentation.Menu
-    // The held-row menu has no pages to swap, so there Song Info opens as a dialog.
-    if (menu && showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
+    // The ⋯ menu's panel turns into the page of whichever row is chosen. The
+    // held-row menu has no panel to resize, so there Song Info opens as a dialog.
+    val panelRequest = LocalMenuPanelRequest.current
+    val inPanel = menu && panelRequest != null
+    if (menu && !inPanel && showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Read from the thumbnail the row that opened this sheet was already
     // showing, not a larger copy of it: the tint is a blur and a handful of
     // swatches, neither of which a bigger image improves, and going back for
@@ -484,7 +494,7 @@ fun SongActionsSheet(
                 icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                 label = stringResource(R.string.add_to_playlist),
                 accent = palette.accent,
-                onClick = onAddToPlaylist,
+                onClick = if (inPanel && playlistPage != null) ({ pickingPlaylist = true }) else onAddToPlaylist,
             )
             onRemoveFromPlaylist?.let {
                 ActionRow(
@@ -516,7 +526,7 @@ fun SongActionsSheet(
                 icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                 label = stringResource(R.string.add_to_playlist),
                 accent = palette.accent,
-                onClick = onAddToPlaylist,
+                onClick = if (inPanel && playlistPage != null) ({ pickingPlaylist = true }) else onAddToPlaylist,
             )
             onRemoveFromPlaylist?.let {
                 ActionRow(
@@ -672,7 +682,7 @@ fun SongActionsSheet(
                 icon = Icons.Rounded.Tune,
                 label = stringResource(R.string.lyrics_offset),
                 accent = palette.accent,
-                onClick = it,
+                onClick = if (inPanel) ({ pickingLyricsOffset = true }) else it,
             )
         }
         onChangeAlbumArt?.let {
@@ -722,22 +732,31 @@ fun SongActionsSheet(
             Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 // The player's menu has the sleep timer, and swaps its rows
                 // for the picker in place.
-                // The source list clears the status bar and the camera and is as
-                // wide as its title needs; the panel follows as it changes.
-                val request = LocalMenuPanelRequest.current
+                // The pages clear the status bar and the camera, and the ones with
+                // a long title or list are wider; the panel follows as it changes.
                 val onSourcePage = pickingSource && onPickSource != null
-                DisposableEffect(request, onSourcePage) {
-                    request?.belowBars = onSourcePage
-                    request?.wide = onSourcePage
+                val onPlaylistPage = pickingPlaylist && playlistPage != null
+                val subPage = when {
+                    pickingSleepTimer -> 1
+                    onSourcePage -> 2
+                    showingSongInfo && inPanel -> 3
+                    pickingLyricsOffset -> 4
+                    onPlaylistPage -> 5
+                    else -> 0
+                }
+                val widePage = onSourcePage || onPlaylistPage
+                DisposableEffect(panelRequest, subPage, fixing, widePage) {
+                    panelRequest?.belowBars = subPage != 0 || fixing
+                    panelRequest?.wide = widePage
                     onDispose {
-                        request?.belowBars = false
-                        request?.wide = false
+                        panelRequest?.belowBars = false
+                        panelRequest?.wide = false
                     }
                 }
                 // The rows give way to the page and the panel resizes to it, rather than the
                 // one replacing the other at once.
                 AnimatedContent(
-                    targetState = if (pickingSleepTimer) 1 else if (onSourcePage) 2 else 0,
+                    targetState = subPage,
                     transitionSpec = {
                         (fadeIn(tween(260, delayMillis = 90)) togetherWith fadeOut(tween(160)))
                             .using(
@@ -754,6 +773,21 @@ fun SongActionsSheet(
                         2 -> if (onPickSource != null) {
                             SourcePickPage(song, palette, onBack = { pickingSource = false }, onPick = onPickSource)
                         }
+                        3 -> SongInfoPage(song = song, palette = palette, onBack = { showingSongInfo = false })
+                        4 -> MenuSubPage(
+                            title = stringResource(R.string.lyrics_offset),
+                            palette = palette,
+                            onBack = { pickingLyricsOffset = false },
+                        ) {
+                            Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 16.dp)) {
+                                com.music.bitchord.ui.player.LyricsOffsetBody(MaterialTheme.colorScheme.onBackground)
+                            }
+                        }
+                        5 -> MenuSubPage(
+                            title = stringResource(R.string.add_to_playlist),
+                            palette = palette,
+                            onBack = { pickingPlaylist = false },
+                        ) { playlistPage?.invoke() }
                         else -> SlideUpPage(showing = fixing, page = fixPage) { Column(Modifier.fillMaxWidth(), content = rows) }
                     }
                 }
@@ -783,6 +817,17 @@ fun SongActionsSheet(
         Column(modifier.fillMaxWidth(), content = page)
     } else {
         TintedSheet(palette = palette, imageUrl = song.thumbnailUrl, modifier = modifier, content = page)
+    }
+}
+
+/** A page of the ⋯ menu: a back arrow and a title over a hairline, then [content]. */
+@Composable
+private fun MenuSubPage(title: String, palette: ArtworkPalette, onBack: () -> Unit, content: @Composable () -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxWidth()) {
+        SleepTimerHeader(title = title, subtitle = "", onBack = onBack, singleLineTitle = true)
+        HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+        content()
     }
 }
 

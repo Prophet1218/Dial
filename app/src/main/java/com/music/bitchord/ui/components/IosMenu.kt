@@ -449,12 +449,12 @@ fun <T : Any> IosMenuPopover(
     val cameraCutout = WindowInsets.displayCutout
     val request = remember { MenuPanelRequest() }
     val belowBars by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (request.belowBars) 1f else 0f,
+        targetValue = if (open && request.belowBars) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
         label = "menuBelowBars",
     )
     val wideness by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (request.wide) 1f else 0f,
+        targetValue = if (open && request.wide) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
         label = "menuWide",
     )
