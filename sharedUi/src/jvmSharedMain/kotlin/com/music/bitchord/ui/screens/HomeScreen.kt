@@ -52,6 +52,7 @@ import androidx.compose.animation.core.tween
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1061,9 +1062,22 @@ fun CompactTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            // The wash under a finger (and the lift of a held row) is a little
+            // wider than the row on each side and rounded, so it has the same
+            // margin all round the cover and the dots, not edge to edge. The
+            // row itself keeps its width and its place.
+            .layout { measurable, constraints ->
+                val bleed = COMPACT_ROW_BLEED.roundToPx()
+                val width = constraints.maxWidth
+                val placeable = measurable.measure(
+                    constraints.copy(minWidth = width + 2 * bleed, maxWidth = width + 2 * bleed),
+                )
+                layout(width, placeable.height) { placeable.place(-bleed, 0) }
+            }
+            .clip(RoundedCornerShape(COMPACT_ROW_CORNER))
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = COMPACT_ROW_BLEED, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val artWidth = if (isVideo) 48.dp * VIDEO_ASPECT else 48.dp
@@ -1103,6 +1117,12 @@ fun CompactTrackRow(
         }
     }
 }
+
+/** How far a compact row's press wash runs past the row on each side. */
+private val COMPACT_ROW_BLEED = 8.dp
+
+/** The corners of a compact row's press wash. */
+private val COMPACT_ROW_CORNER = 14.dp
 
 /** How long a shelf takes to fade in when it arrives. */
 internal const val SHELF_FADE_MS = 300
