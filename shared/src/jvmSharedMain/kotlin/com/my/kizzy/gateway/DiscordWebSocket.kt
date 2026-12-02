@@ -480,6 +480,9 @@ open class DiscordWebSocket(
         )
         if (op == IDENTIFY) {
             logger.info("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
+        } else if (op == RESUME) {
+            // It carries the account token, as IDENTIFY does.
+            logger.info("Gateway sending payload: [REDACTED RESUME PAYLOAD]")
         } else {
             logger.info("Gateway sending payload: $payload")
         }
