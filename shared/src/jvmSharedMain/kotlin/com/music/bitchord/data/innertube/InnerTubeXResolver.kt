@@ -20,6 +20,7 @@ import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeLocale
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.lruMap
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -200,7 +201,7 @@ object InnerTubeXResolver {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** What each minted URL was, so its fetch can be dressed and its refusal attributed. */
-    private val minted = ConcurrentHashMap<String, Extracted>()
+    private val minted = lruMap<String, Extracted>(MAX_REMEMBERED)
 
     /** Clients refused a track mid-playback, by videoId, and until when. */
     private val excluded = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
@@ -276,7 +277,8 @@ object InnerTubeXResolver {
             profileId = stream.profileId,
             headers = stream.headers,
         )
-        if (minted.size >= MAX_REMEMBERED) minted.clear()
+        // The oldest one makes room: emptying the whole map took the headers of
+        // the URL that is playing with it.
         minted[extracted.url] = extracted
         return extracted
     }
