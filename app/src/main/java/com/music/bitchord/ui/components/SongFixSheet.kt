@@ -577,7 +577,7 @@ internal fun SourcePicker(song: Song, showHeader: Boolean = true, onPick: (Strin
                 SourceRowIn(list.size) {
                 SourceRow(
                     name = stringResource(R.string.song_fix_source_youtube),
-                    detail = stringResource(R.string.song_fix_source_youtube_detail),
+                    detail = "",
                     enabled = true,
                     current = chosen == SOURCE_YOUTUBE,
                     accent = accent,
@@ -638,7 +638,7 @@ private fun SourceRow(
                     else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 },
             )
-            Text(
+            if (detail.isNotBlank()) Text(
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.6f),

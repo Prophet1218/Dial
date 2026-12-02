@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -123,6 +125,22 @@ val IosMenuShape = RoundedCornerShape(IOS_MENU_RADIUS)
 
 /** Wide enough for "Remove from listening history" on one line or two. */
 val IosMenuWidth = 256.dp
+
+/**
+ * What a menu's own content asks of the panel it is in: kept clear of the
+ * status bar and the camera cutout (even with the bar hidden), and wide
+ * enough for a page with a long title. The panel follows both smoothly.
+ */
+class MenuPanelRequest {
+    var belowBars by mutableStateOf(false)
+    var wide by mutableStateOf(false)
+}
+
+/** Set by [IosMenuPopover] around its content; null where a menu has no panel to ask. */
+val LocalMenuPanelRequest = androidx.compose.runtime.staticCompositionLocalOf<MenuPanelRequest?> { null }
+
+/** How wide the panel gets for a page that asks for [MenuPanelRequest.wide]. */
+private val IosMenuWidePageWidth = 336.dp
 
 /**
  * The menu's material, without its contents.
@@ -384,6 +402,7 @@ fun IosMenuRow(
  * panel can play its way out after the caller has already let go of it, the
  * same arrangement [HeldContextMenu] uses.
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun <T : Any> IosMenuPopover(
     item: T?,
@@ -426,6 +445,19 @@ fun <T : Any> IosMenuPopover(
     // Darker behind the menu in the dark theme, paler in the light one.
     val scrim = menuScrimColor()
     val insets = WindowInsets.safeDrawing
+    val fullStatusBar = WindowInsets.statusBarsIgnoringVisibility
+    val cameraCutout = WindowInsets.displayCutout
+    val request = remember { MenuPanelRequest() }
+    val belowBars by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (request.belowBars) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+        label = "menuBelowBars",
+    )
+    val wideness by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (request.wide) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+        label = "menuWide",
+    )
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
 
     Layout(
@@ -462,7 +494,9 @@ fun <T : Any> IosMenuPopover(
                         .menuMorphContent({ progress.value }, reduceMotion)
                         .padding(vertical = 8.dp),
                 ) {
-                    content(menuItem)
+                    androidx.compose.runtime.CompositionLocalProvider(LocalMenuPanelRequest provides request) {
+                        content(menuItem)
+                    }
                 }
             }
         },
@@ -479,16 +513,25 @@ fun <T : Any> IosMenuPopover(
         }
         val top = insetTop + 8.dp.roundToPx()
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
+        // For a page that asks to clear the bars: below the status bar's full
+        // height and the camera, whether or not the bar is showing.
+        val barsTop = maxOf(
+            insets.getTop(this),
+            fullStatusBar.getTop(this),
+            cameraCutout.getTop(this),
+        ) + 8.dp.roundToPx()
+        val clearTop = lerp(top, maxOf(top, barsTop), belowBars)
 
         val scrimPlaceable = measurables[0].measure(Constraints.fixed(width, height))
-        val panelWidth = IosMenuWidth.roundToPx().coerceAtMost(width - margin * 2)
+        val panelWidth = lerp(IosMenuWidth.roundToPx(), maxOf(IosMenuWidth, IosMenuWidePageWidth).roundToPx(), wideness)
+            .coerceAtMost(width - margin * 2)
         val panel = measurables[1].measure(
-            Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - top).coerceAtLeast(0)),
+            Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - clearTop).coerceAtLeast(0)),
         )
         val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
         val panelX = (right - panel.width)
             .coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
-        val panelY = hungMenuTop(
+        val panelY0 = hungMenuTop(
             anchorTop = anchorBounds?.top?.roundToInt(),
             anchorBottom = anchorBounds?.bottom?.roundToInt(),
             panelHeight = panel.height,
@@ -497,6 +540,7 @@ fun <T : Any> IosMenuPopover(
             bottom = bottom,
             screenHeight = height,
         )
+        val panelY = lerp(panelY0, maxOf(panelY0, clearTop), belowBars)
         // With no button to grow from, a button-sized nub at its bottom end.
         val nub = 44.dp.toPx()
         geometry.source = anchorBounds?.translate(-panelX.toFloat(), -panelY.toFloat())

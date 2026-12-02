@@ -722,12 +722,40 @@ fun SongActionsSheet(
             Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 // The player's menu has the sleep timer, and swaps its rows
                 // for the picker in place.
-                if (pickingSleepTimer) {
-                    SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
-                } else if (pickingSource && onPickSource != null) {
-                    SourcePickPage(song, palette, onBack = { pickingSource = false }, onPick = onPickSource)
-                } else {
-                    SlideUpPage(showing = fixing, page = fixPage) { Column(Modifier.fillMaxWidth(), content = rows) }
+                // The source list clears the status bar and the camera and is as
+                // wide as its title needs; the panel follows as it changes.
+                val request = LocalMenuPanelRequest.current
+                val onSourcePage = pickingSource && onPickSource != null
+                DisposableEffect(request, onSourcePage) {
+                    request?.belowBars = onSourcePage
+                    request?.wide = onSourcePage
+                    onDispose {
+                        request?.belowBars = false
+                        request?.wide = false
+                    }
+                }
+                // The rows give way to the page and the panel resizes to it, rather than the
+                // one replacing the other at once.
+                AnimatedContent(
+                    targetState = if (pickingSleepTimer) 1 else if (onSourcePage) 2 else 0,
+                    transitionSpec = {
+                        (fadeIn(tween(260, delayMillis = 90)) togetherWith fadeOut(tween(160)))
+                            .using(
+                                SizeTransform(clip = true) { _, _ ->
+                                    spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
+                                },
+                            )
+                    },
+                    contentAlignment = Alignment.TopStart,
+                    label = "menuPage",
+                ) { target ->
+                    when (target) {
+                        1 -> SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+                        2 -> if (onPickSource != null) {
+                            SourcePickPage(song, palette, onBack = { pickingSource = false }, onPick = onPickSource)
+                        }
+                        else -> SlideUpPage(showing = fixing, page = fixPage) { Column(Modifier.fillMaxWidth(), content = rows) }
+                    }
                 }
             }
         }
@@ -765,8 +793,9 @@ private fun SourcePickPage(song: Song, palette: ArtworkPalette, onBack: () -> Un
     Column(Modifier.fillMaxWidth()) {
         SleepTimerHeader(
             title = stringResource(R.string.song_fix_pick_source),
-            subtitle = stringResource(R.string.song_fix_pick_source_about),
+            subtitle = "",
             onBack = onBack,
+            singleLineTitle = true,
         )
         HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
         SourcePicker(song = song, showHeader = false, onPick = onPick)
@@ -1201,7 +1230,7 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
 
 /** Back arrow, title and a line under it — the top of both sleep timer pages. */
 @Composable
-private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit) {
+private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit, singleLineTitle: Boolean = false) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1220,8 +1249,9 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
+                maxLines = if (singleLineTitle) 1 else Int.MAX_VALUE,
             )
-            Text(
+            if (subtitle.isNotBlank()) Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
