@@ -699,7 +699,7 @@ object YtMusicRepository {
      * the player, which shows the song's credits either way.
      */
     private fun cachedVideoSource(videoId: String): Song? {
-        val audio = audioVersionCache.entries.firstOrNull { it.key == videoId }?.value ?: return null
+        val audio = audioVersionCache[videoId] ?: return null
         return audio.copy(videoId = videoId, isVideo = true, isVideoOrigin = true)
     }
 
