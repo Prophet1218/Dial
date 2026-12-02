@@ -19,7 +19,7 @@
     <string name="app_icon_color_red">Red</string>
     <string name="app_icon_color_yellow">Yellow</string>
     <string name="automix_same_album">Mix Within the Same Album</string>
-    <string name="automix_same_album_subtitle">[DELETE]</string>
+    <string name="automix_same_album_subtitle"></string>
     <string name="default_library">Default library</string>
     <string name="default_library_none">Library page</string>
     <string name="default_library_page">Default page</string>
@@ -76,7 +76,7 @@
     <string name="spotify_like_sync_subtitle">Liking or un-liking a song here also saves or removes it from your Spotify Liked Songs, using the sp_dc cookie below</string>
     <string name="spotify_canvas_compact_controls_subtitle">Instead of hiding, the controls shrink to the bottom of the screen, keeping the song, live lyrics and play controls</string>
     <string name="start_screen">Start Screen</string>
-    <string name="start_screen_subtitle">[DELETE]</string>
+    <string name="start_screen_subtitle"></string>
     <string name="youtube_music">YouTube Music</string>
     <string name="youtube_music_library_subtitle">Everything in your YouTube Music library</string>
     <string name="speed_dial_grid">Speed Dial Grid</string>

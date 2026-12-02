@@ -242,13 +242,13 @@
     <string name="lyrics_sources">Источники текстов</string>
     <string name="song_cache_limit">Лимит кэша</string>
     <string name="clear_song_cache">Очистить кэш песен</string>
-    <string name="clear_song_cache_subtitle">Освобождает место, занятое загруженным аудио</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Очистить кэш изображений</string>
-    <string name="clear_image_cache_subtitle">Освобождает место, занятое обложками альбомов</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Играть следующим при свайпе</string>
     <string name="dont_repeat_songs">Не повторять песни в текущей сессии</string>
     <string name="stop_music_on_close">Останавливать музыку при закрытии из недавних</string>
-    <string name="stop_music_on_close_subtitle">Останавливает воспроизведение при удалении приложения из недавних</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Скрыть полосу громкости</string>
     <string name="hide_volume_bar_subtitle">Убирает ползунок громкости с главного плеера</string>
     <string name="hide_song_status">Скрыть статус песни</string>
@@ -275,7 +275,7 @@
     <string name="video_quality_mobile_off_note">В мобильной сети Canvas и видео не воспроизводятся. Плеер показывает обложку, музыка играет как обычно. Canvas, сохранённый вместе со скачанной песней, по-прежнему воспроизводится.</string>
     <string name="video_quality_max">Максимальное качество</string>
     <string name="high_performance_mode">Режим высокой производительности</string>
-    <string name="high_performance_subtitle">Запрашивает более высокую частоту обновления экрана</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Запрошена частота %1$d Гц. Android может снизить её при необходимости.</string>
     <string name="beta">Бета</string>
     <string name="refresh_rate">Частота обновления</string>
@@ -286,7 +286,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Убирает песни известных ИИ-исполнителей из поиска, главной, миксов и радио. Этот фильтр не на 100% эффективен.</string>
     <string name="hide_ai_music_sources">Списки: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial обновляет списки раз в день.</string>
     <string name="static_background">Статичные цвета фона</string>
-    <string name="static_background_subtitle">Останавливает движение цветов за страницами приложения</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Включить</string>
     <string name="activity">Активность</string>
     <string name="activity_competing">Соревнуется</string>
@@ -448,7 +448,7 @@
     <string name="listening_history">История прослушивания</string>
     <string name="lyrics_sources_order">Источники пробуются в этом порядке. Перетащите, чтобы изменить порядок. Побеждает первый источник с текстом, если только не приоритизирован текст по слогам.</string>
     <string name="max_delay">Максимальная задержка</string>
-    <string name="max_delay_subtitle">Максимальная задержка скробблинга в секундах</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Минимальная длительность песни</string>
     <string name="min_song_duration_subtitle">Более короткие песни не будут скробблиться</string>
     <string name="monthly_listeners">%1$s слушателей в месяц</string>
@@ -651,7 +651,7 @@
     <string name="sort_newest_first">Сначала новые</string>
     <string name="sort_oldest_first">Сначала старые</string>
     <string name="use_all_audio_folders">Использовать все папки с аудио</string>
-    <string name="use_all_audio_folders_subtitle">Снять ограничение по папкам и сканировать музыку по всему устройству</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">альбом</string>
     <string name="artist">исполнитель</string>
     <string name="webdav">WebDAV</string>
@@ -922,9 +922,9 @@
     <string name="player_theme_simple">Простая</string>
 
     <string name="player_layout">Макет плеера</string>
-    <string name="player_layout_subtitle">Расположение элементов на экране плеера</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">Стиль плеера</string>
-    <string name="player_style_subtitle">Из чего сделаны кнопки и панели плеера</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">Как в приложении</string>
     <string name="match_files">Сопоставить файлы с YT Music</string>
     <string name="match_files_subtitle">Найти для каждого файла трек в YT Music: лайки, комментарии и плейлисты</string>
@@ -1572,7 +1572,7 @@
     <string name="account_plan_free">Бесплатный</string>
     <string name="youtube_premium_audio_needs_premium">Только с YouTube Music Premium</string>
     <string name="home_sections">Разделы главной</string>
-    <string name="home_sections_subtitle">Показать или скрыть части вкладки «Главная». У дисков есть свои переключатели выше.</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">Чипы категорий</string>
     <string name="home_section_recents">Недавние</string>
     <string name="home_section_top_picks">Лучшее для вас</string>

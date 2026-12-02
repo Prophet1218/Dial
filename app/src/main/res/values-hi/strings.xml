@@ -232,13 +232,13 @@
     <string name="lyrics_sources">लिरिक्स के स्रोत</string>
     <string name="song_cache_limit">कैश सीमा</string>
     <string name="clear_song_cache">गाना कैश साफ़ करें</string>
-    <string name="clear_song_cache_subtitle">डाउनलोड किए गए ऑडियो द्वारा इस्तेमाल की गई जगह खाली करता है</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">इमेज कैश साफ़ करें</string>
-    <string name="clear_image_cache_subtitle">एल्बम आर्ट द्वारा इस्तेमाल की गई जगह खाली करता है</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">स्वाइप करने पर आगे चलाएं</string>
     <string name="dont_repeat_songs">मौजूदा सेशन में गाने न दोहराएं</string>
     <string name="stop_music_on_close">हाल के ऐप्स से बंद करने पर संगीत रोकें</string>
-    <string name="stop_music_on_close_subtitle">ऐप को हाल के ऐप्स से हटाने पर प्लेबैक रोक देता है</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">वॉल्यूम बार छिपाएं</string>
     <string name="hide_volume_bar_subtitle">मुख्य प्लेयर से वॉल्यूम स्लाइडर हटा देता है</string>
     <string name="hide_song_status">गाने का स्टेटस छिपाएँ</string>
@@ -265,7 +265,7 @@
     <string name="video_quality_mobile_off_note">मोबाइल डेटा पर कोई Canvas या वीडियो नहीं चलता। प्लेयर कवर आर्ट दिखाता है और संगीत सामान्य रूप से चलता है। डाउनलोड किए गए गाने के साथ सहेजा गया Canvas फिर भी चलता है।</string>
     <string name="video_quality_max">अधिकतम क्वालिटी</string>
     <string name="high_performance_mode">हाई परफ़ॉर्मेंस मोड</string>
-    <string name="high_performance_subtitle">डिस्प्ले का ज़्यादा रिफ़्रेश रेट मांगता है</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz का अनुरोध किया गया। ज़रूरत पड़ने पर Android इसे कम कर सकता है।</string>
     <string name="beta">बीटा</string>
     <string name="refresh_rate">रिफ़्रेश रेट</string>
@@ -276,7 +276,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">जाने-माने AI कलाकारों के गाने खोज, होम, मिक्स और रेडियो से हटाता है। यह फ़िल्टर 100% प्रभावी नहीं है।</string>
     <string name="hide_ai_music_sources">सूचियाँ: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial दिन में एक बार सूचियाँ अपडेट करता है।</string>
     <string name="static_background">स्थिर बैकग्राउंड रंग</string>
-    <string name="static_background_subtitle">ऐप के पेजों के पीछे के रंगों की हलचल रोकता है</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">चालू करें</string>
     <string name="activity">एक्टिविटी</string>
     <string name="activity_competing">प्रतिस्पर्धा</string>
@@ -429,7 +429,7 @@
     <string name="listening_history">सुनने का इतिहास</string>
     <string name="lyrics_sources_order">स्रोत इसी क्रम में आज़माए जाते हैं। क्रम बदलने के लिए खींचें। जब तक सिलेबल लिरिक्स को प्राथमिकता न दी जाए, लिरिक्स वाला पहला स्रोत इस्तेमाल होता है।</string>
     <string name="max_delay">अधिकतम देरी</string>
-    <string name="max_delay_subtitle">सेकंड में अधिकतम स्क्रॉबल देरी</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">गाने की न्यूनतम अवधि</string>
     <string name="min_song_duration_subtitle">इससे छोटे गाने स्क्रॉबल नहीं होंगे</string>
     <string name="monthly_listeners">%1$s मासिक श्रोता</string>
@@ -626,7 +626,7 @@
     <string name="sort_newest_first">नए सबसे पहले</string>
     <string name="sort_oldest_first">पुराने सबसे पहले</string>
     <string name="use_all_audio_folders">सभी ऑडियो फ़ोल्डर इस्तेमाल करें</string>
-    <string name="use_all_audio_folders_subtitle">फ़ोल्डर की सीमा हटाएं और पूरे डिवाइस में संगीत स्कैन करें</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">एल्बम</string>
     <string name="artist">कलाकार</string>
     <string name="webdav">WebDAV</string>
@@ -894,9 +894,9 @@
     <string name="player_theme_simple">सरल</string>
 
     <string name="player_layout">प्लेयर लेआउट</string>
-    <string name="player_layout_subtitle">प्लेयर स्क्रीन की व्यवस्था</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">प्लेयर शैली</string>
-    <string name="player_style_subtitle">प्लेयर के बटन और पैनल किस चीज़ से बने हैं</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">ऐप</string>
     <string name="match_files">फ़ाइलों को YT Music से मिलाएँ</string>
     <string name="match_files_subtitle">हर फ़ाइल का YT Music गाना खोजें, उसके लाइक, टिप्पणियों और प्लेलिस्ट के लिए</string>
@@ -1540,7 +1540,7 @@
     <string name="account_plan_free">मुफ़्त</string>
     <string name="youtube_premium_audio_needs_premium">केवल YouTube Music Premium के साथ</string>
     <string name="home_sections">होम के सेक्शन</string>
-    <string name="home_sections_subtitle">होम टैब के हिस्से दिखाएँ या छिपाएँ। डायल के अपने स्विच ऊपर हैं।</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">श्रेणी चिप्स</string>
     <string name="home_section_recents">हाल ही के</string>
     <string name="home_section_top_picks">आपके लिए टॉप पिक्स</string>

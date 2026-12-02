@@ -227,13 +227,13 @@
     <string name="lyrics_sources">Sumber lirik</string>
     <string name="song_cache_limit">Batas cache</string>
     <string name="clear_song_cache">Bersihkan cache lagu</string>
-    <string name="clear_song_cache_subtitle">Membebaskan ruang yang digunakan oleh audio yang diunduh</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Bersihkan cache gambar</string>
-    <string name="clear_image_cache_subtitle">Membebaskan ruang yang digunakan oleh sampul album</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Putar berikutnya saat digeser</string>
     <string name="dont_repeat_songs">Jangan ulangi lagu dalam sesi ini</string>
     <string name="stop_music_on_close">Hentikan musik saat ditutup dari aplikasi terbaru</string>
-    <string name="stop_music_on_close_subtitle">Menghentikan pemutaran saat aplikasi digeser keluar dari aplikasi terbaru</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Sembunyikan bilah volume</string>
     <string name="hide_volume_bar_subtitle">Menghapus penggeser volume dari pemutar utama</string>
     <string name="hide_song_status">Sembunyikan status lagu</string>
@@ -260,7 +260,7 @@
     <string name="video_quality_mobile_off_note">Dengan data seluler, tidak ada Canvas atau video yang diputar. Pemutar menampilkan sampul dan musik diputar seperti biasa. Canvas yang disimpan bersama lagu yang diunduh tetap diputar.</string>
     <string name="video_quality_max">Kualitas maksimum</string>
     <string name="high_performance_mode">Mode performa tinggi</string>
-    <string name="high_performance_subtitle">Meminta refresh rate layar yang lebih tinggi</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz diminta. Android dapat menurunkannya saat diperlukan.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Refresh rate</string>
@@ -271,7 +271,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Menghapus lagu dari artis AI yang dikenal dari pencarian, Beranda, mix, dan radio. Filter ini tidak 100% efektif.</string>
     <string name="hide_ai_music_sources">Daftar: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial memperbarui daftar sekali sehari.</string>
     <string name="static_background">Warna latar belakang statis</string>
-    <string name="static_background_subtitle">Menghentikan gerakan warna di belakang halaman aplikasi</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Aktifkan</string>
     <string name="activity">Aktivitas</string>
     <string name="activity_competing">Berkompetisi</string>
@@ -415,7 +415,7 @@
     <string name="listening_history">Riwayat mendengarkan</string>
     <string name="lyrics_sources_order">Sumber dicoba dalam urutan ini. Seret untuk mengatur ulang urutannya. Sumber pertama yang memiliki lirik akan digunakan, kecuali lirik per suku kata diprioritaskan.</string>
     <string name="max_delay">Penundaan maksimum</string>
-    <string name="max_delay_subtitle">Penundaan scrobble maksimum dalam detik</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Durasi lagu minimum</string>
     <string name="min_song_duration_subtitle">Lagu yang lebih pendek tidak akan di-scrobble</string>
     <string name="monthly_listeners">%1$s pendengar bulanan</string>
@@ -607,7 +607,7 @@
     <string name="sort_newest_first">Terbaru dahulu</string>
     <string name="sort_oldest_first">Terlama dahulu</string>
     <string name="use_all_audio_folders">Gunakan semua folder audio</string>
-    <string name="use_all_audio_folders_subtitle">Menghapus batas folder dan memindai musik di seluruh perangkat</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">album</string>
     <string name="artist">artis</string>
     <string name="webdav">WebDAV</string>
@@ -873,9 +873,9 @@
     <string name="player_theme_simple">Sederhana</string>
 
     <string name="player_layout">Tata letak pemutar</string>
-    <string name="player_layout_subtitle">Susunan layar pemutar</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">Gaya pemutar</string>
-    <string name="player_style_subtitle">Bahan tombol dan panel pemutar</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">Aplikasi</string>
     <string name="match_files">Cocokkan file dengan YT Music</string>
     <string name="match_files_subtitle">Cari lagu YT Music untuk tiap file, untuk suka, komentar, dan playlistnya</string>
@@ -1517,7 +1517,7 @@
     <string name="account_plan_free">Gratis</string>
     <string name="youtube_premium_audio_needs_premium">Hanya untuk YouTube Music Premium</string>
     <string name="home_sections">Bagian Beranda</string>
-    <string name="home_sections_subtitle">Tampilkan atau sembunyikan bagian tab Beranda. Dial punya tombolnya sendiri di atas.</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">Chip kategori</string>
     <string name="home_section_recents">Terbaru</string>
     <string name="home_section_top_picks">Pilihan Teratas untuk Anda</string>

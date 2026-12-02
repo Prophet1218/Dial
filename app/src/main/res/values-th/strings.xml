@@ -265,13 +265,13 @@
     <string name="lyrics_sources">แหล่งเนื้อเพลง</string>
     <string name="song_cache_limit">ขีดจำกัดแคช</string>
     <string name="clear_song_cache">ล้างแคชเพลง</string>
-    <string name="clear_song_cache_subtitle">คืนพื้นที่ที่ใช้โดยเสียงที่ดาวน์โหลดไว้</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">ล้างแคชรูปภาพ</string>
-    <string name="clear_image_cache_subtitle">คืนพื้นที่ที่ใช้โดยปกอัลบั้ม</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">ปัดเพื่อเล่นต่อไป</string>
     <string name="dont_repeat_songs">ไม่เล่นเพลงซ้ำในเซสชันปัจจุบัน</string>
     <string name="stop_music_on_close">หยุดเพลงเมื่อปิดจากหน้าแอปล่าสุด</string>
-    <string name="stop_music_on_close_subtitle">หยุดการเล่นเมื่อปัดแอปออกจากหน้าแอปล่าสุด</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">ซ่อนแถบระดับเสียง</string>
     <string name="hide_volume_bar_subtitle">เอาแถบเลื่อนระดับเสียงออกจากเครื่องเล่นหลัก</string>
     <string name="hide_song_status">ซ่อนสถานะเพลง</string>
@@ -298,7 +298,7 @@
     <string name="video_quality_mobile_off_note">เมื่อใช้ข้อมูลมือถือ จะไม่เล่น Canvas หรือวิดีโอ เครื่องเล่นจะแสดงภาพปกและเล่นเพลงตามปกติ Canvas ที่บันทึกไว้กับเพลงที่ดาวน์โหลดยังคงเล่นได้</string>
     <string name="video_quality_max">คุณภาพสูงสุด</string>
     <string name="high_performance_mode">โหมดประสิทธิภาพสูง</string>
-    <string name="high_performance_subtitle">ขออัตรารีเฟรชหน้าจอที่สูงขึ้น</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">ขออัตรารีเฟรช %1$d Hz ระบบ Android อาจลดลงเมื่อจำเป็น</string>
     <string name="beta">เบต้า</string>
     <string name="refresh_rate">อัตรารีเฟรช</string>
@@ -309,7 +309,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">นำเพลงของศิลปิน AI ที่รู้จักออกจากการค้นหา หน้าแรก มิกซ์ และวิทยุ ตัวกรองนี้ไม่ได้มีประสิทธิภาพ 100%</string>
     <string name="hide_ai_music_sources">รายการ: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist Dial อัปเดตรายการวันละครั้ง</string>
     <string name="static_background">สีพื้นหลังแบบนิ่ง</string>
-    <string name="static_background_subtitle">หยุดการเคลื่อนไหวของสีด้านหลังหน้าต่าง ๆ ของแอป</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">เปิดใช้งาน</string>
     <string name="activity">กิจกรรม</string>
     <string name="activity_competing">กำลังแข่งขัน</string>
@@ -457,7 +457,7 @@
     <string name="listening_history">ประวัติการฟัง</string>
     <string name="lyrics_sources_order">แหล่งข้อมูลจะถูกลองตามลำดับนี้ ลากเพื่อจัดลำดับใหม่ แหล่งข้อมูลแรกที่มีเนื้อเพลงจะถูกใช้ เว้นแต่ตั้งค่าให้เนื้อเพลงแบบพยางค์มาก่อน</string>
     <string name="max_delay">ความล่าช้าสูงสุด</string>
-    <string name="max_delay_subtitle">ความล่าช้าสูงสุดในการสโครบเบิล หน่วยเป็นวินาที</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">ความยาวเพลงขั้นต่ำ</string>
     <string name="min_song_duration_subtitle">เพลงที่สั้นกว่านี้จะไม่ถูกสโครบเบิล</string>
     <string name="monthly_listeners">ผู้ฟังรายเดือน %1$s คน</string>
@@ -649,7 +649,7 @@
     <string name="sort_newest_first">ใหม่สุดก่อน</string>
     <string name="sort_oldest_first">เก่าสุดก่อน</string>
     <string name="use_all_audio_folders">ใช้โฟลเดอร์เสียงทั้งหมด</string>
-    <string name="use_all_audio_folders_subtitle">ยกเลิกขีดจำกัดโฟลเดอร์และสแกนเพลงทั่วทั้งอุปกรณ์</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">อัลบั้ม</string>
     <string name="artist">ศิลปิน</string>
     <string name="webdav">WebDAV</string>
@@ -999,9 +999,9 @@
     <string name="player_theme_simple">เรียบง่าย</string>
 
     <string name="player_layout">เค้าโครงโปรแกรมเล่น</string>
-    <string name="player_layout_subtitle">การจัดวางหน้าจอโปรแกรมเล่น</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">สไตล์โปรแกรมเล่น</string>
-    <string name="player_style_subtitle">วัสดุของปุ่มและแผงในโปรแกรมเล่น</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">แอป</string>
     <string name="match_files">จับคู่ไฟล์กับ YT Music</string>
     <string name="match_files_subtitle">ค้นหาเพลงใน YT Music ของแต่ละไฟล์ เพื่อใช้ยอดถูกใจ ความคิดเห็น และเพลย์ลิสต์</string>
@@ -1523,7 +1523,7 @@
     <string name="account_plan_free">ฟรี</string>
     <string name="youtube_premium_audio_needs_premium">สำหรับ YouTube Music Premium เท่านั้น</string>
     <string name="home_sections">ส่วนของหน้าแรก</string>
-    <string name="home_sections_subtitle">แสดงหรือซ่อนส่วนต่างๆ ของแท็บหน้าแรก แป้นหมุนมีสวิตช์ของตัวเองด้านบน</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">ชิปหมวดหมู่</string>
     <string name="home_section_recents">ล่าสุด</string>
     <string name="home_section_top_picks">เลือกมาเพื่อคุณ</string>

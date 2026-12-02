@@ -227,13 +227,13 @@
     <string name="lyrics_sources">歌词来源</string>
     <string name="song_cache_limit">缓存上限</string>
     <string name="clear_song_cache">清除歌曲缓存</string>
-    <string name="clear_song_cache_subtitle">释放已下载音频占用的空间</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">清除图片缓存</string>
-    <string name="clear_image_cache_subtitle">释放专辑封面占用的空间</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">滑动时下一首播放</string>
     <string name="dont_repeat_songs">本次会话中不重复播放歌曲</string>
     <string name="stop_music_on_close">从最近任务中关闭时停止音乐</string>
-    <string name="stop_music_on_close_subtitle">从最近任务中划走应用时停止播放</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">隐藏音量条</string>
     <string name="hide_volume_bar_subtitle">从主播放器中移除音量滑块</string>
     <string name="hide_song_status">隐藏歌曲状态</string>
@@ -260,7 +260,7 @@
     <string name="video_quality_mobile_off_note">使用移动数据时不播放 Canvas 或视频。播放器显示封面，音乐照常播放。随已下载歌曲保存的 Canvas 仍会播放。</string>
     <string name="video_quality_max">最高画质</string>
     <string name="high_performance_mode">高性能模式</string>
-    <string name="high_performance_subtitle">请求更高的屏幕刷新率</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">已请求 %1$d Hz。Android 可能会在需要时降低此数值。</string>
     <string name="beta">测试版</string>
     <string name="refresh_rate">刷新率</string>
@@ -271,7 +271,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">从搜索、首页、合辑和电台中移除已知 AI 艺人的歌曲。此过滤器并非 100% 有效。</string>
     <string name="hide_ai_music_sources">列表：Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist。Dial 每天更新一次列表。</string>
     <string name="static_background">静态背景颜色</string>
-    <string name="static_background_subtitle">停止应用页面背后颜色的移动</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">启用</string>
     <string name="activity">活动</string>
     <string name="activity_competing">竞赛</string>
@@ -415,7 +415,7 @@
     <string name="listening_history">收听记录</string>
     <string name="lyrics_sources_order">系统会按此顺序尝试各个来源。拖动即可调整顺序。除非优先使用逐字歌词，否则会采用第一个找到歌词的来源。</string>
     <string name="max_delay">最大延迟</string>
-    <string name="max_delay_subtitle">Scrobble 的最大延迟（秒）</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">最短歌曲时长</string>
     <string name="min_song_duration_subtitle">短于此时长的歌曲不会被 Scrobble</string>
     <string name="monthly_listeners">%1$s 位月度听众</string>
@@ -607,7 +607,7 @@
     <string name="sort_newest_first">最新优先</string>
     <string name="sort_oldest_first">最旧优先</string>
     <string name="use_all_audio_folders">使用所有音频文件夹</string>
-    <string name="use_all_audio_folders_subtitle">取消文件夹限制，扫描整个设备上的音乐</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">专辑</string>
     <string name="artist">艺人</string>
     <string name="webdav">WebDAV</string>
@@ -873,9 +873,9 @@
     <string name="player_theme_simple">简洁</string>
 
     <string name="player_layout">播放器布局</string>
-    <string name="player_layout_subtitle">播放器界面的排列方式</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">播放器样式</string>
-    <string name="player_style_subtitle">播放器按钮和面板的材质</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">跟随应用</string>
     <string name="match_files">将文件匹配到 YT Music</string>
     <string name="match_files_subtitle">为每个文件查找 YT Music 上的歌曲，以显示点赞数、评论和播放列表</string>
@@ -1517,7 +1517,7 @@
     <string name="account_plan_free">免费</string>
     <string name="youtube_premium_audio_needs_premium">仅限 YouTube Music Premium</string>
     <string name="home_sections">首页版块</string>
-    <string name="home_sections_subtitle">显示或隐藏首页标签的部分内容。拨盘在上方有自己的开关。</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">类别标签</string>
     <string name="home_section_recents">最近</string>
     <string name="home_section_top_picks">为你精选</string>

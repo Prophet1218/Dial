@@ -276,9 +276,9 @@
     <string name="player_theme_legacy">Cổ điển</string>
     <string name="player_theme_simple">Đơn giản</string>
     <string name="player_layout">Bố cục trình phát</string>
-    <string name="player_layout_subtitle">Cách sắp xếp màn hình trình phát</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">Kiểu trình phát</string>
-    <string name="player_style_subtitle">Chất liệu của nút và bảng trong trình phát</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">Ứng dụng</string>
     <string name="match_files">Khớp tệp với YT Music</string>
     <string name="match_files_subtitle">Tìm bài hát YT Music cho từng tệp, để có lượt thích, bình luận và danh sách phát</string>
@@ -304,13 +304,13 @@
     <string name="lyrics_sources">Nguồn lời bài hát</string>
     <string name="song_cache_limit">Giới hạn bộ nhớ đệm</string>
     <string name="clear_song_cache">Xóa bộ nhớ đệm bài hát</string>
-    <string name="clear_song_cache_subtitle">Giải phóng dung lượng do âm thanh đã tải sử dụng</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Xóa bộ nhớ đệm hình ảnh</string>
-    <string name="clear_image_cache_subtitle">Giải phóng dung lượng do ảnh bìa album sử dụng</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Phát tiếp khi vuốt</string>
     <string name="dont_repeat_songs">Không lặp lại bài hát trong phiên hiện tại</string>
     <string name="stop_music_on_close">Dừng nhạc khi đóng khỏi ứng dụng gần đây</string>
-    <string name="stop_music_on_close_subtitle">Dừng phát nhạc khi vuốt đóng khỏi danh sách ứng dụng gần đây</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Ẩn thanh âm lượng</string>
     <string name="hide_volume_bar_subtitle">Bỏ thanh trượt âm lượng khỏi trình phát chính</string>
     <string name="hide_song_status">Ẩn trạng thái bài hát</string>
@@ -338,7 +338,7 @@
     <string name="video_quality_mobile_off_note">Khi dùng dữ liệu di động, không phát Canvas hay video. Trình phát hiển thị ảnh bìa và nhạc vẫn phát như bình thường. Canvas được lưu cùng bài hát đã tải xuống vẫn phát.</string>
     <string name="video_quality_max">Chất lượng tối đa</string>
     <string name="high_performance_mode">Chế độ hiệu năng cao</string>
-    <string name="high_performance_subtitle">Yêu cầu tần số quét màn hình cao hơn</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Đã yêu cầu %1$d Hz. Android có thể giảm tần số khi cần.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Tần số quét</string>
@@ -349,7 +349,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Xóa bài hát của các nghệ sĩ AI đã biết khỏi tìm kiếm, Trang chủ, mix và radio. Bộ lọc này không hiệu quả 100%.</string>
     <string name="hide_ai_music_sources">Danh sách: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial cập nhật danh sách mỗi ngày một lần.</string>
     <string name="static_background">Màu nền tĩnh</string>
-    <string name="static_background_subtitle">Dừng chuyển động của các màu phía sau các trang của ứng dụng</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Bật</string>
     <string name="activity">Hoạt động</string>
     <string name="activity_competing">Đang thi đấu</string>
@@ -499,7 +499,7 @@
     <string name="listening_history">Lịch sử nghe</string>
     <string name="lyrics_sources_order">Các nguồn được thử theo thứ tự này. Kéo để sắp xếp lại. Nguồn đầu tiên có lời sẽ được sử dụng, trừ khi ưu tiên lời đồng bộ từng từ.</string>
     <string name="max_delay">Độ trễ tối đa</string>
-    <string name="max_delay_subtitle">Độ trễ scrobble tối đa tính bằng giây</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Thời lượng bài hát tối thiểu</string>
     <string name="min_song_duration_subtitle">Các bài hát ngắn hơn sẽ không được scrobble</string>
     <string name="monthly_listeners">%1$s người nghe hàng tháng</string>
@@ -688,7 +688,7 @@
     <string name="sort_library">Sắp xếp</string>
     <string name="sort_songs">Sắp xếp bài hát</string>
     <string name="use_all_audio_folders">Dùng tất cả thư mục âm thanh</string>
-    <string name="use_all_audio_folders_subtitle">Bỏ giới hạn thư mục và quét nhạc trên toàn bộ thiết bị</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">album</string>
     <string name="artist">nghệ sĩ</string>
     <string name="webdav">WebDAV</string>
@@ -1454,7 +1454,7 @@
     <string name="account_plan_free">Miễn phí</string>
     <string name="youtube_premium_audio_needs_premium">Chỉ dành cho YouTube Music Premium</string>
     <string name="home_sections">Các phần của Trang chủ</string>
-    <string name="home_sections_subtitle">Hiện hoặc ẩn các phần của thẻ Trang chủ. Các vòng quay có công tắc riêng ở trên.</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">Thẻ danh mục</string>
     <string name="home_section_recents">Gần đây</string>
     <string name="home_section_top_picks">Lựa chọn hàng đầu cho bạn</string>

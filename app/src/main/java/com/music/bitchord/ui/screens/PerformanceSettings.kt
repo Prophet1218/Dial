@@ -118,12 +118,9 @@ internal fun HighPerformanceRow(title: String, requestedHz: Int) {
         icon = BitChordIcons.Performance,
         title = title,
         subtitleContent = {
-            Text(
-                text = if (on) {
-                    stringResource(R.string.high_performance_active, requestedHz)
-                } else {
-                    stringResource(R.string.high_performance_subtitle)
-                },
+            // Said only while it is on: off, there is nothing to add to the title.
+            if (on) Text(
+                text = stringResource(R.string.high_performance_active, requestedHz),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 5,

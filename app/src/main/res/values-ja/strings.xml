@@ -227,13 +227,13 @@
     <string name="lyrics_sources">歌詞のソース</string>
     <string name="song_cache_limit">キャッシュの上限</string>
     <string name="clear_song_cache">曲のキャッシュを削除</string>
-    <string name="clear_song_cache_subtitle">ダウンロードした音声が使用している容量を解放します</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">画像のキャッシュを削除</string>
-    <string name="clear_image_cache_subtitle">アルバムアートが使用している容量を解放します</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">スワイプで次に再生</string>
     <string name="dont_repeat_songs">今回のセッションでは曲を繰り返さない</string>
     <string name="stop_music_on_close">最近のアプリから終了したら音楽を停止</string>
-    <string name="stop_music_on_close_subtitle">アプリを最近のアプリから消すと再生を停止します</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">音量バーを隠す</string>
     <string name="hide_volume_bar_subtitle">メインプレイヤーから音量スライダーを削除します</string>
     <string name="hide_song_status">曲のステータスを隠す</string>
@@ -260,7 +260,7 @@
     <string name="video_quality_mobile_off_note">モバイルデータでは Canvas と動画を再生しません。プレーヤーにはカバーアートが表示され、音楽は通常どおり再生されます。ダウンロードした曲と一緒に保存した Canvas は再生されます。</string>
     <string name="video_quality_max">最高画質</string>
     <string name="high_performance_mode">高パフォーマンスモード</string>
-    <string name="high_performance_subtitle">より高いディスプレイリフレッシュレートをリクエストします</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hzをリクエスト中です。必要に応じてAndroidが下げることがあります。</string>
     <string name="beta">ベータ</string>
     <string name="refresh_rate">リフレッシュレート</string>
@@ -271,7 +271,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">既知のAIアーティストの曲を検索、ホーム、ミックス、ラジオから除外します。このフィルターは100%有効ではありません。</string>
     <string name="hide_ai_music_sources">リスト: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist。Dialは1日1回リストを更新します。</string>
     <string name="static_background">背景色を静止</string>
-    <string name="static_background_subtitle">アプリのページの背景にある色の動きを止めます</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">有効にする</string>
     <string name="activity">アクティビティ</string>
     <string name="activity_competing">参加中</string>
@@ -415,7 +415,7 @@
     <string name="listening_history">再生履歴</string>
     <string name="lyrics_sources_order">ソースはこの順番で試されます。ドラッグして並べ替えられます。音節単位の歌詞が優先されていない限り、歌詞が見つかった最初のソースが採用されます。</string>
     <string name="max_delay">最大遅延</string>
-    <string name="max_delay_subtitle">スクロブルまでの最大遅延（秒）</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">最小の曲の長さ</string>
     <string name="min_song_duration_subtitle">これより短い曲はスクロブルされません</string>
     <string name="monthly_listeners">月間リスナー数 %1$s人</string>
@@ -607,7 +607,7 @@
     <string name="sort_newest_first">新しい順</string>
     <string name="sort_oldest_first">古い順</string>
     <string name="use_all_audio_folders">すべてのオーディオフォルダを使用</string>
-    <string name="use_all_audio_folders_subtitle">フォルダの制限を解除し、デバイス全体の音楽をスキャンします</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">アルバム</string>
     <string name="artist">アーティスト</string>
     <string name="webdav">WebDAV</string>
@@ -989,9 +989,9 @@
     <string name="player_theme_simple">シンプル</string>
 
     <string name="player_layout">プレーヤーのレイアウト</string>
-    <string name="player_layout_subtitle">プレーヤー画面の配置</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">プレーヤーのスタイル</string>
-    <string name="player_style_subtitle">プレーヤーのボタンとパネルの素材</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">アプリ</string>
     <string name="match_files">ファイルを YT Music と照合</string>
     <string name="match_files_subtitle">各ファイルの YT Music の曲を探し、高評価数、コメント、プレイリストを使えるようにします</string>
@@ -1518,7 +1518,7 @@
     <string name="account_plan_free">無料</string>
     <string name="youtube_premium_audio_needs_premium">YouTube Music Premium専用</string>
     <string name="home_sections">ホームのセクション</string>
-    <string name="home_sections_subtitle">ホームタブの各部分を表示または非表示にします。ダイヤルには上に専用のスイッチがあります。</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">カテゴリチップ</string>
     <string name="home_section_recents">最近</string>
     <string name="home_section_top_picks">あなたへのおすすめ</string>

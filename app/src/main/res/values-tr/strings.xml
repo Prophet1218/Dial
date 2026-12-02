@@ -271,13 +271,13 @@
     <string name="lyrics_sources">Söz kaynakları</string>
     <string name="song_cache_limit">Önbellek sınırı</string>
     <string name="clear_song_cache">Şarkı önbelleğini temizle</string>
-    <string name="clear_song_cache_subtitle">İndirilen sesin kullandığı alanı boşaltır</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Resim önbelleğini temizle</string>
-    <string name="clear_image_cache_subtitle">Albüm kapaklarının kullandığı alanı boşaltır</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Kaydırmada sonra çal</string>
     <string name="dont_repeat_songs">Mevcut oturumda şarkıları tekrar etme</string>
     <string name="stop_music_on_close">Son kullanılanlardan kapatınca müziği durdur</string>
-    <string name="stop_music_on_close_subtitle">Uygulama son kullanılanlardan kaydırılarak kapatıldığında çalmayı durdurur</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Ses çubuğunu gizle</string>
     <string name="hide_volume_bar_subtitle">Ses kaydırıcısını ana oynatıcıdan kaldırır</string>
     <string name="hide_song_status">Şarkı durumunu gizle</string>
@@ -304,7 +304,7 @@
     <string name="video_quality_mobile_off_note">Mobil veride Canvas veya video oynatılmaz. Oynatıcı kapak görselini gösterir ve müzik her zamanki gibi çalar. İndirilen bir şarkıyla kaydedilen Canvas yine de oynatılır.</string>
     <string name="video_quality_max">En yüksek kalite</string>
     <string name="high_performance_mode">Yüksek performans modu</string>
-    <string name="high_performance_subtitle">Daha yüksek bir ekran yenileme hızı ister</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz istendi. Android gerektiğinde bunu düşürebilir.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Yenileme hızı</string>
@@ -315,7 +315,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Bilinen yapay zekâ sanatçılarının şarkılarını arama, Ana Sayfa, mix ve radyodan kaldırır. Bu filtre yüzde 100 etkili değildir.</string>
     <string name="hide_ai_music_sources">Listeler: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial listeleri günde bir kez günceller.</string>
     <string name="static_background">Sabit arka plan renkleri</string>
-    <string name="static_background_subtitle">Uygulama sayfalarının arkasındaki renklerin hareketini durdurur</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Etkinleştir</string>
     <string name="activity">Etkinlik</string>
     <string name="activity_competing">Yarışıyor</string>
@@ -472,7 +472,7 @@
     <string name="listening_history">Dinleme geçmişi</string>
     <string name="lyrics_sources_order">Kaynaklar bu sırayla denenir. Yeniden sıralamak için sürükleyin. Heceli sözler önceliklendirilmedikçe sözleri olan ilk kaynak kazanır.</string>
     <string name="max_delay">Maksimum gecikme</string>
-    <string name="max_delay_subtitle">Saniye cinsinden maksimum scrobble gecikmesi</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Minimum şarkı süresi</string>
     <string name="min_song_duration_subtitle">Daha kısa şarkılar scrobble edilmez</string>
     <string name="monthly_listeners">%1$s aylık dinleyici</string>
@@ -669,7 +669,7 @@
     <string name="sort_newest_first">Önce en yeni</string>
     <string name="sort_oldest_first">Önce en eski</string>
     <string name="use_all_audio_folders">Tüm ses klasörlerini kullan</string>
-    <string name="use_all_audio_folders_subtitle">Klasör sınırını kaldırır ve tüm cihazda müzik tarar</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">albüm</string>
     <string name="artist">sanatçı</string>
     <string name="webdav">WebDAV</string>
@@ -904,9 +904,9 @@
     <string name="player_theme_simple">Sade</string>
 
     <string name="player_layout">Oynatıcı düzeni</string>
-    <string name="player_layout_subtitle">Oynatıcı ekranının düzeni</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">Oynatıcı stili</string>
-    <string name="player_style_subtitle">Oynatıcının düğme ve panellerinin görünümü</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">Uygulama</string>
     <string name="match_files">Dosyaları YT Music ile eşleştir</string>
     <string name="match_files_subtitle">Her dosya için YT Music şarkısını bulur: beğeniler, yorumlar ve oynatma listeleri için</string>
@@ -1497,7 +1497,7 @@
     <string name="account_plan_free">Ücretsiz</string>
     <string name="youtube_premium_audio_needs_premium">Yalnızca YouTube Music Premium ile</string>
     <string name="home_sections">Ana sayfa bölümleri</string>
-    <string name="home_sections_subtitle">Ana sayfa sekmesinin bölümlerini göster veya gizle. Kadranların yukarıda kendi anahtarları var.</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">Kategori çipleri</string>
     <string name="home_section_recents">Son çalınanlar</string>
     <string name="home_section_top_picks">Sana özel en iyiler</string>

@@ -233,13 +233,13 @@
     <string name="lyrics_sources">מקורות מילות שיר</string>
     <string name="song_cache_limit">מגבלת מטמון</string>
     <string name="clear_song_cache">ניקוי מטמון שירים</string>
-    <string name="clear_song_cache_subtitle">משחרר שטח שתפוס על ידי אודיו שהורד</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">ניקוי מטמון תמונות</string>
-    <string name="clear_image_cache_subtitle">משחרר שטח שתפוס על ידי עטיפות אלבומים</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">נגן הבא בהחלקה</string>
     <string name="dont_repeat_songs">מניעת חזרה על שירים באותה הפעלה</string>
     <string name="stop_music_on_close">עצירת מוזיקה בסגירה מהאפליקציות האחרונות</string>
-    <string name="stop_music_on_close_subtitle">עוצר את ההשמעה כשמחליקים את האפליקציה החוצה ממסך האפליקציות האחרונות</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">הסתרת סרגל עוצמת הקול</string>
     <string name="hide_volume_bar_subtitle">מסיר את מחוון עוצמת הקול מהנגן הראשי</string>
     <string name="hide_song_status">הסתרת סטטוס השיר</string>
@@ -266,7 +266,7 @@
     <string name="video_quality_mobile_off_note">בנתונים סלולריים לא מתנגן Canvas או וידאו. הנגן מציג את תמונת העטיפה והמוזיקה מתנגנת כרגיל. Canvas שנשמר עם שיר שהורד עדיין מתנגן.</string>
     <string name="video_quality_max">איכות מרבית</string>
     <string name="high_performance_mode">מצב ביצועים גבוהים</string>
-    <string name="high_performance_subtitle">מבקש קצב רענון מסך גבוה יותר</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d הרץ התבקש. מערכת אנדרואיד עשויה להפחית זאת במידת הצורך.</string>
     <string name="beta">בטא</string>
     <string name="refresh_rate">קצב רענון</string>
@@ -277,7 +277,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">מסיר שירים של אמני AI ידועים מהחיפוש, מדף הבית, מהמיקסים ומהרדיו. המסנן הזה לא יעיל ב-100%.</string>
     <string name="hide_ai_music_sources">רשימות: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial מעדכן את הרשימות פעם ביום.</string>
     <string name="static_background">צבעי רקע סטטיים</string>
-    <string name="static_background_subtitle">עוצר את תנועת הצבעים שמאחורי דפי האפליקציה</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">הפעל</string>
     <string name="activity">פעילות</string>
     <string name="activity_competing">מתחרה</string>
@@ -394,7 +394,7 @@
     <string name="listening_history">היסטוריית האזנה</string>
     <string name="lyrics_sources_order">המקורות נבדקים בסדר זה. גרור כדי לשנות סדר. המקור הראשון עם מילים מנצח, אלא אם ניתנת עדיפות למילים לפי הברות.</string>
     <string name="max_delay">השהיה מקסימלית</string>
-    <string name="max_delay_subtitle">עיכוב scrobble מקסימלי בשניות</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">משך שיר מינימלי</string>
     <string name="min_song_duration_subtitle">שירים קצרים יותר לא יתועדו</string>
     <string name="monthly_listeners">%1$s מאזינים חודשיים</string>
@@ -578,7 +578,7 @@
     <string name="sort_newest_first">מהחדש לישן</string>
     <string name="sort_oldest_first">מהישן לחדש</string>
     <string name="use_all_audio_folders">השתמש בכל תיקיות השמע</string>
-    <string name="use_all_audio_folders_subtitle">מבטל את מגבלת התיקייה וסורק מוזיקה בכל המכשיר</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">אלבום</string>
     <string name="artist">אמן</string>
     <string name="webdav">WebDAV</string>
@@ -899,9 +899,9 @@
     <string name="player_theme_simple">פשוט</string>
 
     <string name="player_layout">פריסת הנגן</string>
-    <string name="player_layout_subtitle">סידור מסך הנגן</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">סגנון הנגן</string>
-    <string name="player_style_subtitle">ממה עשויים הכפתורים והחלוניות של הנגן</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">אפליקציה</string>
     <string name="match_files">התאמת קבצים ל-YT Music</string>
     <string name="match_files_subtitle">מציאת השיר ב-YT Music לכל קובץ, עבור לייקים, תגובות ופלייליסטים</string>
@@ -1545,7 +1545,7 @@
     <string name="account_plan_free">חינם</string>
     <string name="youtube_premium_audio_needs_premium">רק עם YouTube Music Premium</string>
     <string name="home_sections">מקטעי דף הבית</string>
-    <string name="home_sections_subtitle">הצגה או הסתרה של חלקים בכרטיסיית הבית. לחוגות יש מתגים משלהן למעלה.</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">שבבי קטגוריות</string>
     <string name="home_section_recents">אחרונים</string>
     <string name="home_section_top_picks">הבחירות המובילות בשבילך</string>

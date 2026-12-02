@@ -4197,7 +4197,7 @@ internal fun SettingsRow(
             }
             if (subtitleContent != null) {
                 subtitleContent()
-            } else if (subtitle != null) {
+            } else if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
@@ -4260,7 +4260,7 @@ internal fun SettingsSubRow(
                     Badge(badge)
                 }
             }
-            if (subtitle != null) {
+            if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
@@ -4334,7 +4334,7 @@ internal fun SliderRow(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                if (subtitle != null) {
+                if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,

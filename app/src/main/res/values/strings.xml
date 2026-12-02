@@ -410,9 +410,9 @@
     <string name="player_theme_legacy">Legacy</string>
     <string name="player_theme_simple">Simple</string>
     <string name="player_layout">Player Layout</string>
-    <string name="player_layout_subtitle">[DELETE]</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">Player Style</string>
-    <string name="player_style_subtitle">[DELETE]</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">Match App</string>
     <string name="match_files">Match Files to YouTube Music</string>
     <string name="match_files_subtitle">Matches each local file to a YouTube Music song so you can use likes, comments, and playlists</string>
@@ -440,13 +440,13 @@
     <string name="lyrics_sources">Lyrics Sources</string>
     <string name="song_cache_limit">Cache Limit</string>
     <string name="clear_song_cache">Clear Song Cache</string>
-    <string name="clear_song_cache_subtitle">[DELETE]</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Clear Image Cache</string>
-    <string name="clear_image_cache_subtitle">[DELETE]</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Play next on swipe</string>
     <string name="dont_repeat_songs">Do Not Repeat Songs in Current Session</string>
     <string name="stop_music_on_close">Stop Music When Swiped from Recents</string>
-    <string name="stop_music_on_close_subtitle">[DELETE]</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Hide volume bar</string>
     <string name="hide_volume_bar_subtitle">Removes the volume slider from the main player</string>
     <string name="hide_song_status">Hide Song Status</string>
@@ -478,7 +478,7 @@
     <string name="video_quality_1080" translatable="false">1080p</string>
     <string name="video_quality_max">Maximum quality</string>
     <string name="high_performance_mode">High Refresh Rate</string>
-    <string name="high_performance_subtitle">[DELETE]</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz requested. Android can lower it when necessary.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Refresh Rate</string>
@@ -489,7 +489,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Tries to hide songs by known AI artists in search, Home, mixes, and radio</string>
     <string name="hide_ai_music_sources">Lists: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial gets new lists one time each day.</string>
     <string name="static_background">Static Background Colors</string>
-    <string name="static_background_subtitle">[DELETE]</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Enable</string>
     <string name="activity">Activity</string>
     <string name="activity_competing">Competing</string>
@@ -716,7 +716,7 @@
     <string name="listening_history">Listening history</string>
     <string name="lyrics_sources_order">Sources are tried in this order. Drag to reorder them. The first source with lyrics wins unless syllable lyrics are prioritized.</string>
     <string name="max_delay">Maximum Scrobble Delay</string>
-    <string name="max_delay_subtitle">[DELETE]</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Minimum Song Duration</string>
     <string name="min_song_duration_subtitle">Songs shorter than this duration do not scrobble</string>
     <string name="monthly_listeners">%1$s monthly listeners</string>
@@ -918,7 +918,7 @@
     <string name="sort_library">Sort</string>
     <string name="sort_songs">Sort songs</string>
     <string name="use_all_audio_folders">Use All Audio Folders</string>
-    <string name="use_all_audio_folders_subtitle">[DELETE]</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">album</string>
     <string name="artist">artist</string>
     <string name="webdav">WebDAV</string>
@@ -1385,7 +1385,7 @@
     <string name="account_plan_free">Free</string>
     <string name="youtube_premium_audio_needs_premium">Only for YouTube Music Premium</string>
     <string name="home_sections">Home Sections</string>
-    <string name="home_sections_subtitle">[DELETE]</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">Category chips</string>
     <string name="home_section_recents">Recents</string>
     <string name="home_section_top_picks">Top Picks for You</string>

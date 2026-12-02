@@ -230,13 +230,13 @@
     <string name="lyrics_sources">Źródła tekstów</string>
     <string name="song_cache_limit">Limit pamięci podręcznej</string>
     <string name="clear_song_cache">Wyczyść pamięć podręczną utworów</string>
-    <string name="clear_song_cache_subtitle">Zwalnia miejsce zajmowane przez pobrane pliki audio</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Wyczyść pamięć podręczną obrazów</string>
-    <string name="clear_image_cache_subtitle">Zwalnia miejsce zajmowane przez okładki albumów</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Graj następny po przesunięciu</string>
     <string name="dont_repeat_songs">Nie powtarzaj utworów w bieżącej sesji</string>
     <string name="stop_music_on_close">Zatrzymaj muzykę po wyjściu z ostatnich</string>
-    <string name="stop_music_on_close_subtitle">Zatrzymuje odtwarzanie po usunięciu z listy ostatnich aplikacji</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Ukryj pasek głośności</string>
     <string name="hide_volume_bar_subtitle">Usuwa suwak głośności z głównego odtwarzacza</string>
     <string name="hide_song_status">Ukryj status utworu</string>
@@ -263,7 +263,7 @@
     <string name="video_quality_mobile_off_note">Na danych komórkowych nie jest odtwarzany żaden Canvas ani film. Odtwarzacz pokazuje okładkę, a muzyka gra jak zwykle. Canvas zapisany z pobranym utworem nadal jest odtwarzany.</string>
     <string name="video_quality_max">Maksymalna jakość</string>
     <string name="high_performance_mode">Tryb wysokiej wydajności</string>
-    <string name="high_performance_subtitle">Żąda wyższej częstotliwości odświeżania ekranu</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Zażądano %1$d Hz. Android może ją obniżyć, jeśli to konieczne.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Częstotliwość odświeżania</string>
@@ -274,7 +274,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Usuwa utwory znanych artystów AI z wyszukiwania, strony głównej, miksów i radia. Ten filtr nie jest w 100% skuteczny.</string>
     <string name="hide_ai_music_sources">Listy: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial aktualizuje listy raz dziennie.</string>
     <string name="static_background">Statyczne kolory tła</string>
-    <string name="static_background_subtitle">Zatrzymuje ruch kolorów za stronami aplikacji</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Włącz</string>
     <string name="activity">Aktywność</string>
     <string name="activity_competing">Rywalizuje</string>
@@ -391,7 +391,7 @@
     <string name="listening_history">Historia odtwarzania</string>
     <string name="lyrics_sources_order">Źródła są sprawdzane w tej kolejności. Przeciągnij, aby zmienić ich kolejność. Pierwsze źródło z tekstami wygrywa, chyba że preferowane są teksty zsynchronizowane do sylab.</string>
     <string name="max_delay">Maksymalne opóźnienie</string>
-    <string name="max_delay_subtitle">Maksymalne opóźnienie scrobble w sekundach</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Minimalny czas trwania piosenki</string>
     <string name="min_song_duration_subtitle">Krótsze utwory nie będą scrobblowane</string>
     <string name="monthly_listeners">%1$s słuchaczy miesięcznie</string>
@@ -577,7 +577,7 @@
     <string name="sort_newest_first">Od najnowszych</string>
     <string name="sort_oldest_first">Od najstarszych</string>
     <string name="use_all_audio_folders">Użyj wszystkich folderów audio</string>
-    <string name="use_all_audio_folders_subtitle">Usunięcie limitu folderów i skanowanie muzyki na całym urządzeniu</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">album</string>
     <string name="artist">artysta</string>
     <string name="webdav">WebDAV</string>
@@ -932,9 +932,9 @@
     <string name="player_theme_simple">Prosty</string>
 
     <string name="player_layout">Układ odtwarzacza</string>
-    <string name="player_layout_subtitle">Układ ekranu odtwarzacza</string>
+    <string name="player_layout_subtitle"></string>
     <string name="player_style">Styl odtwarzacza</string>
-    <string name="player_style_subtitle">Z czego są zrobione przyciski i panele odtwarzacza</string>
+    <string name="player_style_subtitle"></string>
     <string name="player_style_follow">Aplikacja</string>
     <string name="match_files">Dopasuj pliki do YT Music</string>
     <string name="match_files_subtitle">Znajdź utwór z YT Music dla każdego pliku, aby mieć polubienia, komentarze i playlisty</string>
@@ -1580,7 +1580,7 @@
     <string name="account_plan_free">Darmowy</string>
     <string name="youtube_premium_audio_needs_premium">Tylko z YouTube Music Premium</string>
     <string name="home_sections">Sekcje strony głównej</string>
-    <string name="home_sections_subtitle">Pokaż lub ukryj części karty Główna. Tarcze mają własne przełączniki powyżej.</string>
+    <string name="home_sections_subtitle"></string>
     <string name="home_section_categories">Kafelki kategorii</string>
     <string name="home_section_recents">Ostatnie</string>
     <string name="home_section_top_picks">Najlepsze dla Ciebie</string>
