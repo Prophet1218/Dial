@@ -599,6 +599,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         // For the widgets: the app has a window now.
         com.music.bitchord.widget.MediaWidgetSnapshot.markUi(this, true)
+        com.music.bitchord.widget.AppWindowService.start(this)
         com.music.bitchord.widget.MediaWidget.refresh(this)
         // The widgets' text is in the app's typeface: a change of it redraws them.
         lifecycleScope.launch {
@@ -952,6 +953,13 @@ class MainActivity : AppCompatActivity() {
      * running a second tap on the widget does not rebuild anything — it arrives
      * here, and [onCreate] never runs again.
      */
+    override fun onStart() {
+        super.onStart()
+        // Started again at each return to the screen: the system lets an idle
+        // background service go, and this one has to be there when the task is swiped away.
+        com.music.bitchord.widget.AppWindowService.start(this)
+    }
+
     override fun onDestroy() {
         // The window is gone for good (not a rotation): a widget set to show the
         // app's icon while the app is closed can now do so.

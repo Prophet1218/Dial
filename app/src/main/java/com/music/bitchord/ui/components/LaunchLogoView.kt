@@ -30,6 +30,9 @@ class LaunchLogoView(context: Context, private val dark: Boolean) : View(context
     private val logo: Drawable? =
         context.getDrawable(if (dark) R.drawable.splash_logo else R.drawable.splash_logo_light)?.mutate()
     private var attachedAt = 0L
+
+    /** When the dim logo began to fade in, and when the squares began to build. */
+    private var shownAt = 0L
     private var startedAt = 0L
     private var leaving = false
 
@@ -46,15 +49,25 @@ class LaunchLogoView(context: Context, private val dark: Boolean) : View(context
      * started at the first draw would be half over by the time anyone saw it.
      */
     fun begin() {
-        if (startedAt != 0L) return
-        startedAt = SystemClock.uptimeMillis()
-        (logo as? Animatable)?.start()
+        if (shownAt != 0L) return
+        shownAt = SystemClock.uptimeMillis()
+        logo?.alpha = 0
         invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(if (dark) Color.BLACK else Color.WHITE)
-        if (startedAt == 0L) return
+        if (shownAt == 0L) return
+        // The dim logo fades in first, then the squares build themselves.
+        val now = SystemClock.uptimeMillis()
+        val fade = ((now - shownAt) / FADE_IN_MS.toFloat()).coerceIn(0f, 1f)
+        logo?.alpha = (255 * fade).toInt()
+        if (fade < 1f) {
+            postInvalidateOnAnimation()
+        } else if (startedAt == 0L) {
+            startedAt = now
+            (logo as? Animatable)?.start()
+        }
         val half = (LOGO_DP * resources.displayMetrics.density / 2f).toInt()
         val cx = width / 2
         val cy = height / 2
@@ -68,8 +81,8 @@ class LaunchLogoView(context: Context, private val dark: Boolean) : View(context
         if (leaving || !isAttachedToWindow) return
         // The system's splash should have let go long since: do not wait on it forever.
         if (startedAt == 0L) {
-            if (SystemClock.uptimeMillis() - attachedAt > SPLASH_WAIT_MS) begin()
-            else postOnAnimation(::checkReady)
+            if (shownAt == 0L && SystemClock.uptimeMillis() - attachedAt > SPLASH_WAIT_MS) begin()
+            postOnAnimation(::checkReady)
             return
         }
         val shown = SystemClock.uptimeMillis() - startedAt
@@ -87,6 +100,9 @@ class LaunchLogoView(context: Context, private val dark: Boolean) : View(context
     private companion object {
         /** The splash icon's box when it has no icon background. */
         const val LOGO_DP = 288f
+
+        /** How long the dim logo takes to fade in before the squares start to build. */
+        const val FADE_IN_MS = 400L
 
         /** The longest to wait for the system's splash to let go before the logo starts anyway. */
         const val SPLASH_WAIT_MS = 3_000L
