@@ -66,12 +66,13 @@ object InnertubeParser {
         // for the top result, then one shelf per category). Its promoted top
         // result lives on the card itself, not in a responsive row, so read it
         // first before walking the ordinary result rows.
-        val topResults: List<SearchResult> = if (includeVideos) emptyList() else {
-            collectRenderers(response, "musicCardShelfRenderer")
-                .mapNotNull { card ->
-                    parseCardShelfSong(card)?.let(SearchResult::TopTrack)
-                        ?: parseCardShelfBrowse(card)?.let(SearchResult::Browse)
-                }
+        // Found once for the two readings of them below: each search for a
+        // renderer is a walk of the whole response.
+        val cards: List<JsonObject> =
+            if (includeVideos) emptyList() else collectRenderers(response, "musicCardShelfRenderer")
+        val topResults: List<SearchResult> = cards.mapNotNull { card ->
+            parseCardShelfSong(card)?.let(SearchResult::TopTrack)
+                ?: parseCardShelfBrowse(card)?.let(SearchResult::Browse)
         }
         val rows = collectRenderers(response, "musicResponsiveListItemRenderer")
 
@@ -79,11 +80,9 @@ object InnertubeParser {
         // credit that card bills them to — see [cardShelfCredit]. Matched by
         // identity below, because these are the same renderer objects the walk
         // above already found; a card row is just a row that also sits here.
-        val cardCredits: List<Pair<JsonObject, Credits>> = if (includeVideos) emptyList() else {
-            collectRenderers(response, "musicCardShelfRenderer").flatMap { card ->
-                val credit = cardShelfCredit(card) ?: return@flatMap emptyList()
-                collectRenderers(card, "musicResponsiveListItemRenderer").map { it to credit }
-            }
+        val cardCredits: List<Pair<JsonObject, Credits>> = cards.flatMap { card ->
+            val credit = cardShelfCredit(card) ?: return@flatMap emptyList()
+            collectRenderers(card, "musicResponsiveListItemRenderer").map { it to credit }
         }
 
         val seen = HashSet<String>()
