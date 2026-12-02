@@ -1122,12 +1122,15 @@ object Downloads {
                     return@coroutineScope
                 }
 
+                val steps = ProgressSteps()
                 val manifest = route.offlineHls
                 if (manifest != null) {
                     val onSegment: (Long, Long) -> Unit = { written, total ->
                         val fraction = written.toFloat() / total
-                        _active.update { it + (id to DownloadState.Running(fraction)) }
-                        DownloadSession.running(id, fraction)
+                        if (steps.due(fraction)) {
+                            _active.update { it + (id to DownloadState.Running(fraction)) }
+                            DownloadSession.running(id, fraction)
+                        }
                     }
                     val savedUri = if (manifest.dash) {
                         OfflineDash.save(
@@ -1162,8 +1165,10 @@ object Downloads {
                 destination.openStream().use { sink ->
                     route.write(sink) { written, total ->
                         val fraction = written.toFloat() / total
-                        _active.update { it + (id to DownloadState.Running(fraction)) }
-                        DownloadSession.running(id, fraction)
+                        if (steps.due(fraction)) {
+                            _active.update { it + (id to DownloadState.Running(fraction)) }
+                            DownloadSession.running(id, fraction)
+                        }
                     }
                 }
                 val words = lyrics?.await()
@@ -1594,6 +1599,32 @@ data class DownloadTarget(
     /** Playlists and albums are grouped alike but not billed alike. */
     val playlist: Boolean = false,
 )
+
+/**
+ * Which of a download's progress readings are worth telling: one that has
+ * moved a whole percent since the last one told, or that comes a tenth of a
+ * second after it. A reading arrives for every 64 KB written, which for a
+ * lossless file is about a thousand of them, and each one copied the map of
+ * running downloads and the manager's list for a ring that moves a fraction
+ * of a pixel.
+ */
+internal class ProgressSteps {
+    private var told = Float.NEGATIVE_INFINITY
+    private var toldAtMs = 0L
+
+    @Synchronized
+    fun due(fraction: Float, nowMs: Long = System.nanoTime() / 1_000_000): Boolean {
+        if (kotlin.math.abs(fraction - told) < STEP && nowMs - toldAtMs < STEP_MS && fraction < 1f) return false
+        told = fraction
+        toldAtMs = nowMs
+        return true
+    }
+
+    private companion object {
+        const val STEP = 0.01f
+        const val STEP_MS = 100L
+    }
+}
 
 /**
  * A release the record says was downloaded whole, as it is written down.
