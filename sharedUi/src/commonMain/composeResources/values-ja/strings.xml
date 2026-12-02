@@ -23,7 +23,6 @@
     <string name="channel_count">%1$dch</string>
     <string name="choose_lyrics_provider">歌詞の提供元を選択</string>
     <string name="clear">消去</string>
-    <string name="close_player">プレーヤーを閉じる</string>
     <string name="download">ダウンロード</string>
     <string name="save_to_playlist">保存</string>
     <string name="start_radio">ラジオ</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">モノラル</string>
     <string name="more">その他</string>
-    <string name="next_from">次の再生元: %1$s</string>
     <string name="next_in_queue">キューの次の曲</string>
     <string name="no_lyrics_for_track">この曲の歌詞はありません</string>
     <string name="no_lyrics_found">歌詞が見つかりません</string>

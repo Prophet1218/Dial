@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d ערוצים</string>
     <string name="choose_lyrics_provider">בחירת ספק מילים</string>
     <string name="clear">ניקוי</string>
-    <string name="close_player">סגירת הנגן</string>
     <string name="download">הורדה</string>
     <string name="save_to_playlist">שמירה</string>
     <string name="start_radio">רדיו</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">מונו</string>
     <string name="more">עוד</string>
-    <string name="next_from">הבא מתוך: %1$s</string>
     <string name="next_in_queue">הבא בתור</string>
     <string name="no_lyrics_for_track">אין מילים לרצועה זו</string>
     <string name="no_lyrics_found">לא נמצאו מילים</string>

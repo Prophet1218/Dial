@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d 聲道</string>
     <string name="choose_lyrics_provider">選擇歌詞來源</string>
     <string name="clear">清除</string>
-    <string name="close_player">關閉播放器</string>
     <string name="download">下載</string>
     <string name="save_to_playlist">儲存</string>
     <string name="start_radio">電臺</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">單聲道</string>
     <string name="more">更多</string>
-    <string name="next_from">接下來來自：%1$s</string>
     <string name="next_in_queue">佇列中的下一首</string>
     <string name="no_lyrics_for_track">此曲目沒有歌詞</string>
     <string name="no_lyrics_found">未找到歌詞</string>

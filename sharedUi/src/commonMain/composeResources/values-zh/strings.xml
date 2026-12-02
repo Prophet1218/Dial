@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d 声道</string>
     <string name="choose_lyrics_provider">选择歌词来源</string>
     <string name="clear">清除</string>
-    <string name="close_player">关闭播放器</string>
     <string name="download">下载</string>
     <string name="save_to_playlist">保存</string>
     <string name="start_radio">电台</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">单声道</string>
     <string name="more">更多</string>
-    <string name="next_from">接下来来自：%1$s</string>
     <string name="next_in_queue">队列中的下一首</string>
     <string name="no_lyrics_for_track">此曲目没有歌词</string>
     <string name="no_lyrics_found">未找到歌词</string>

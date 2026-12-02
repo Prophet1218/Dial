@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d ช่อง</string>
     <string name="choose_lyrics_provider">เลือกผู้ให้บริการเนื้อเพลง</string>
     <string name="clear">ล้าง</string>
-    <string name="close_player">ปิดโปรแกรมเล่น</string>
     <string name="download">ดาวน์โหลด</string>
     <string name="save_to_playlist">บันทึก</string>
     <string name="start_radio">วิทยุ</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">โมโน</string>
     <string name="more">เพิ่มเติม</string>
-    <string name="next_from">ถัดไปจาก: %1$s</string>
     <string name="next_in_queue">ถัดไปในคิว</string>
     <string name="no_lyrics_for_track">ไม่มีเนื้อเพลงสำหรับแทร็กนี้</string>
     <string name="no_lyrics_found">ไม่พบเนื้อเพลง</string>

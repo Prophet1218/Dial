@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d кан.</string>
     <string name="choose_lyrics_provider">Выбрать источник текстов</string>
     <string name="clear">Очистить</string>
-    <string name="close_player">Закрыть плеер</string>
     <string name="download">Загрузить</string>
     <string name="save_to_playlist">Сохранить</string>
     <string name="start_radio">Радио</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">Моно</string>
     <string name="more">Ещё</string>
-    <string name="next_from">Далее из: %1$s</string>
     <string name="next_in_queue">Следующая в очереди</string>
     <string name="no_lyrics_for_track">Для этого трека нет текста</string>
     <string name="no_lyrics_found">Текст не найден</string>

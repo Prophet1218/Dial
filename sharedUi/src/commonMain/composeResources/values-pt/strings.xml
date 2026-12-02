@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d canais</string>
     <string name="choose_lyrics_provider">Escolher provedor de letras</string>
     <string name="clear">Limpar</string>
-    <string name="close_player">Fechar o player</string>
     <string name="download">Baixar</string>
     <string name="save_to_playlist">Salvar</string>
     <string name="start_radio">Rádio</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">Mono</string>
     <string name="more">Mais</string>
-    <string name="next_from">A seguir de: %1$s</string>
     <string name="next_in_queue">Próxima na fila</string>
     <string name="no_lyrics_for_track">Sem letras para esta faixa</string>
     <string name="no_lyrics_found">Nenhuma letra encontrada</string>

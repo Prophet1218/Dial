@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d ch</string>
     <string name="choose_lyrics_provider">लिरिक्स प्रदाता चुनें</string>
     <string name="clear">साफ़ करें</string>
-    <string name="close_player">प्लेयर बंद करें</string>
     <string name="download">डाउनलोड करें</string>
     <string name="save_to_playlist">सेव करें</string>
     <string name="start_radio">रेडियो</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">मोनो</string>
     <string name="more">और</string>
-    <string name="next_from">अगला यहाँ से: %1$s</string>
     <string name="next_in_queue">कतार में अगला</string>
     <string name="no_lyrics_for_track">इस ट्रैक के लिए कोई लिरिक्स नहीं हैं</string>
     <string name="no_lyrics_found">कोई लिरिक्स नहीं मिले</string>

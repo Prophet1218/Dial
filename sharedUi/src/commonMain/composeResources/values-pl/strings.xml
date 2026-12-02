@@ -23,7 +23,6 @@
     <string name="channel_count">%1$d kan</string>
     <string name="choose_lyrics_provider">Wybierz źródło tekstów</string>
     <string name="clear">Wyczyść</string>
-    <string name="close_player">Zamknij odtwarzacz</string>
     <string name="download">Pobierz</string>
     <string name="save_to_playlist">Zapisz</string>
     <string name="start_radio">Radio</string>
@@ -93,7 +92,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">Mono</string>
     <string name="more">Więcej</string>
-    <string name="next_from">Następne z: %1$s</string>
     <string name="next_in_queue">Następny w kolejce</string>
     <string name="no_lyrics_for_track">Brak tekstów do tego utworu</string>
     <string name="no_lyrics_found">Nie znaleziono tekstu</string>
