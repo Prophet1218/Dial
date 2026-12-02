@@ -2288,41 +2288,6 @@ fun SettingsScreen(
             row(hideAiMusicTitle, "ai", "artificial", "generated", "suno", "udio", "slop", "filter", "block", "hide") {
                 HideAiMusicRow(title = hideAiMusicTitle)
             }
-            val checkUpdatesTitle = stringResource(R.string.check_for_updates)
-            row(checkUpdatesTitle, "update", "version", "release", "upgrade", "new version") {
-                val update by com.music.bitchord.data.AppUpdateChecker.available.collectAsStateWithLifecycle()
-                var checking by remember { mutableStateOf(false) }
-                var lastResult by remember { mutableStateOf<com.music.bitchord.data.AppUpdateChecker.CheckResult?>(null) }
-                val updateScope = rememberCoroutineScope()
-                SettingsRow(
-                    icon = Icons.Rounded.SystemUpdate,
-                    title = checkUpdatesTitle,
-                    subtitle = when {
-                        checking -> stringResource(R.string.checking_for_updates)
-                        update != null -> stringResource(R.string.update_ready, update?.version.orEmpty())
-                        lastResult == com.music.bitchord.data.AppUpdateChecker.CheckResult.UP_TO_DATE ->
-                            stringResource(R.string.up_to_date, com.music.bitchord.BuildConfig.VERSION_NAME)
-                        lastResult == com.music.bitchord.data.AppUpdateChecker.CheckResult.NO_RELEASES ->
-                            stringResource(R.string.no_releases_yet)
-                        lastResult == com.music.bitchord.data.AppUpdateChecker.CheckResult.FAILED ->
-                            stringResource(R.string.update_check_failed)
-                        else -> stringResource(R.string.current_version, com.music.bitchord.BuildConfig.VERSION_NAME)
-                    },
-                    onClick = {
-                        if (update != null) {
-                            onShowUpdate()
-                        } else if (!checking) {
-                            checking = true
-                            updateScope.launch {
-                                val result = com.music.bitchord.data.AppUpdateChecker.check()
-                                checking = false
-                                lastResult = result
-                                if (result == com.music.bitchord.data.AppUpdateChecker.CheckResult.UPDATE) onShowUpdate()
-                            }
-                        }
-                    },
-                )
-            }
             val dontRepeatSongsTitle = stringResource(R.string.dont_repeat_songs)
             row(dontRepeatSongsTitle, "radio", "suggestions") {
                 SettingsRow(
