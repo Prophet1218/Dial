@@ -468,38 +468,6 @@ object BitChordIcons {
         ).build()
     }
 
-    /** Speech bubble with two lines of words. */
-    val Lyrics: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "bc_lyrics",
-            defaultWidth = 24.dp, defaultHeight = 24.dp,
-            viewportWidth = 24f, viewportHeight = 24f,
-        ).apply {
-            path(
-                stroke = stroke,
-                strokeLineWidth = STROKE,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(6.2f, 4.6f)
-                lineTo(17.8f, 4.6f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.8f, 2.8f)
-                lineTo(20.6f, 13.6f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2.8f, 2.8f)
-                lineTo(10.6f, 16.4f)
-                lineTo(6.8f, 19.6f)
-                lineTo(6.8f, 16.4f)
-                lineTo(6.2f, 16.4f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2.8f, -2.8f)
-                lineTo(3.4f, 7.4f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.8f, -2.8f)
-                close()
-                moveTo(7.6f, 9f); lineTo(16.4f, 9f)
-                moveTo(7.6f, 12.1f); lineTo(13.2f, 12.1f)
-            }
-        }.build()
-    }
-
     /** Plain chevron — a disclosure hint, not a directional arrow. */
     /**
      * Back, as iOS draws it: a tall chevron rather than an arrow. Mirrored in a

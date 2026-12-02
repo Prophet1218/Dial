@@ -225,9 +225,6 @@ fun SquareLogo(
 /** The mark's height at rest, in the list's first row. */
 val HOME_LOGO_LARGE = 60.dp
 
-/** And pinned, once the list has been scrolled. */
-val HOME_LOGO_SMALL = 34.dp
-
 /** The mark's width at rest: [HOME_LOGO_LARGE] high, in the logo's 3:4 grid. */
 val HOME_LOGO_WIDTH = HOME_LOGO_LARGE * SQUARE_LOGO_ASPECT
 
