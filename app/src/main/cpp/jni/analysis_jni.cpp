@@ -42,14 +42,16 @@
 
 namespace {
 
-// The analyzer's strings are its own literals -- key names like "C# minor"
-// and candidate types like "main_drop" -- so they are known ASCII with
-// nothing to escape. Anything unexpected is dropped rather than emitted
-// unescaped.
+// The analyzer's strings are its own literals -- key names like "C♯ minor"
+// and candidate types like "main_drop" -- so there is nothing to escape. The
+// sharp and flat signs are UTF-8 (bytes of 0x80 and above) and must pass, or
+// "C♯ minor" reads as "C minor", a semitone off. Control characters, quotes
+// and backslashes are dropped rather than emitted unescaped.
 void AppendString(std::string& out, const std::string& value) {
   out += '"';
   for (const char character : value) {
-    if (character >= 32 && character < 127 && character != '"' && character != '\\') {
+    const unsigned char byte = static_cast<unsigned char>(character);
+    if (byte >= 32 && byte != 127 && byte != '"' && byte != '\\') {
       out += character;
     }
   }
