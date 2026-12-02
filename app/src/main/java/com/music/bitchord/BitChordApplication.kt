@@ -124,7 +124,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         if (restoredSession != null && authStore.activeAccountId == null) {
             authStore.select(restoredSession.accountId, restoredSession.activeProfileId)
         }
-        authStore.cookie = restoredSession?.cookie
+        // Written only when it is not already there: each write encrypts the
+        // cookie again and puts the whole store back on disk.
+        if (authStore.cookie != restoredSession?.cookie) authStore.cookie = restoredSession?.cookie
         // The developer options' placeholder account, left in use last time:
         // start as it would, with no session at all.
         com.music.bitchord.data.settings.DeveloperOptions.init(this)
