@@ -1092,7 +1092,7 @@
 
     <string name="unsubscribe">בטל מנוי</string>
 
-    <string name="upgrade_quality">שדרג איכות</string>
+    <string name="upgrade_quality">בחירת מקור אודיו</string>
 
     <string name="use_this_channel">השתמש בערוץ זה</string>
 
@@ -1615,4 +1615,18 @@
     <string name="artist_unblocked">החסימה של %1$s בוטלה</string>
     <string name="download_canvases_subtitle">נדרשת הרשאת גישה מלאה לקבצים ל-Dial כדי לשמור קובצי וידאו בתיקיית המוזיקה.</string>
     <string name="app_icon_color_glass">זכוכית</string>
+    <string name="app_font">גופן</string>
+    <string name="app_font_classic">קלאסי</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">התאמת הגופן</string>
+    <string name="font_weight">עובי</string>
+    <string name="font_roundness">עיגול</string>
+    <string name="font_optical_size">גודל אופטי</string>
+    <string name="font_defaults">ברירת מחדל</string>
+    <string name="font_revert">ביטול שינויים</string>
+    <string name="font_hide_sliders">הסתרת המחוונים</string>
+    <string name="font_show_sliders">הצגת המחוונים</string>
+    <string name="font_sample_song">שם השיר</string>
+    <string name="font_sample_artist">אמן</string>
+    <string name="font_sample_album">שם האלבום</string>
 </resources>

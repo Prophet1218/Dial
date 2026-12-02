@@ -1115,7 +1115,7 @@
 
     <string name="unsubscribe">Отписаться</string>
 
-    <string name="upgrade_quality">Улучшить качество</string>
+    <string name="upgrade_quality">Выбрать источник звука</string>
 
     <string name="use_this_channel">Использовать этот канал</string>
 
@@ -1642,4 +1642,18 @@
     <string name="artist_unblocked">%1$s разблокирован</string>
     <string name="download_canvases_subtitle">Нужно дать Dial полный доступ к файлам, чтобы сохранять видео в папку «Музыка».</string>
     <string name="app_icon_color_glass">Стекло</string>
+    <string name="app_font">Шрифт</string>
+    <string name="app_font_classic">Классический</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Настроить шрифт</string>
+    <string name="font_weight">Насыщенность</string>
+    <string name="font_roundness">Скругление</string>
+    <string name="font_optical_size">Оптический размер</string>
+    <string name="font_defaults">По умолчанию</string>
+    <string name="font_revert">Отменить</string>
+    <string name="font_hide_sliders">Скрыть ползунки</string>
+    <string name="font_show_sliders">Показать ползунки</string>
+    <string name="font_sample_song">Название песни</string>
+    <string name="font_sample_artist">Исполнитель</string>
+    <string name="font_sample_album">Название альбома</string>
 </resources>

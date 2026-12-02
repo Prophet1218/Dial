@@ -1064,7 +1064,7 @@
 
     <string name="unsubscribe">Annulla iscrizione</string>
 
-    <string name="upgrade_quality">Migliora qualità</string>
+    <string name="upgrade_quality">Scegli la sorgente audio</string>
 
 
     <string name="lyrics_offset">Lyrics offset</string>
@@ -1549,4 +1549,18 @@
     <string name="artist_unblocked">%1$s è sbloccato</string>
     <string name="download_canvases_subtitle">Dial deve avere l\'accesso completo ai file per salvare video nella cartella Musica.</string>
     <string name="app_icon_color_glass">Vetro</string>
+    <string name="app_font">Carattere</string>
+    <string name="app_font_classic">Classico</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Personalizza carattere</string>
+    <string name="font_weight">Spessore</string>
+    <string name="font_roundness">Arrotondamento</string>
+    <string name="font_optical_size">Dimensione ottica</string>
+    <string name="font_defaults">Predefiniti</string>
+    <string name="font_revert">Ripristina</string>
+    <string name="font_hide_sliders">Nascondi i cursori</string>
+    <string name="font_show_sliders">Mostra i cursori</string>
+    <string name="font_sample_song">Titolo del brano</string>
+    <string name="font_sample_artist">Artista</string>
+    <string name="font_sample_album">Titolo dell\'album</string>
 </resources>

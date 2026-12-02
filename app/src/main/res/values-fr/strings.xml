@@ -1088,7 +1088,7 @@
 
     <string name="unsubscribe">Se désabonner</string>
 
-    <string name="upgrade_quality">Améliorer la qualité</string>
+    <string name="upgrade_quality">Choisir la source audio</string>
 
     <string name="use_this_channel">Utiliser cette chaîne</string>
 
@@ -1611,4 +1611,18 @@
     <string name="artist_unblocked">%1$s est débloqué</string>
     <string name="download_canvases_subtitle">Dial doit avoir un accès complet aux fichiers pour placer des vidéos dans le dossier Musique.</string>
     <string name="app_icon_color_glass">Verre</string>
+    <string name="app_font">Police</string>
+    <string name="app_font_classic">Classique</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Personnaliser la police</string>
+    <string name="font_weight">Graisse</string>
+    <string name="font_roundness">Arrondi</string>
+    <string name="font_optical_size">Taille optique</string>
+    <string name="font_defaults">Par défaut</string>
+    <string name="font_revert">Annuler</string>
+    <string name="font_hide_sliders">Masquer les curseurs</string>
+    <string name="font_show_sliders">Afficher les curseurs</string>
+    <string name="font_sample_song">Titre du morceau</string>
+    <string name="font_sample_artist">Artiste</string>
+    <string name="font_sample_album">Titre de l\'album</string>
 </resources>

@@ -1066,7 +1066,7 @@
 
     <string name="unsubscribe">取消订阅</string>
 
-    <string name="upgrade_quality">提升音质</string>
+    <string name="upgrade_quality">选择音频来源</string>
 
     <string name="use_this_channel">使用此频道</string>
 
@@ -1587,4 +1587,18 @@
     <string name="artist_unblocked">已取消屏蔽 %1$s</string>
     <string name="download_canvases_subtitle">需要授予 Dial 完整文件访问权限，才能将视频文件放入“音乐”文件夹。</string>
     <string name="app_icon_color_glass">玻璃</string>
+    <string name="app_font">字体</string>
+    <string name="app_font_classic">经典</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">自定义字体</string>
+    <string name="font_weight">字重</string>
+    <string name="font_roundness">圆润度</string>
+    <string name="font_optical_size">光学尺寸</string>
+    <string name="font_defaults">默认值</string>
+    <string name="font_revert">还原</string>
+    <string name="font_hide_sliders">隐藏滑块</string>
+    <string name="font_show_sliders">显示滑块</string>
+    <string name="font_sample_song">歌曲名称</string>
+    <string name="font_sample_artist">艺术家</string>
+    <string name="font_sample_album">专辑名称</string>
 </resources>

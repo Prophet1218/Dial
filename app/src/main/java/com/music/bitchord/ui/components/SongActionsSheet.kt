@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
@@ -402,7 +403,8 @@ fun SongActionsSheet(
                     icon = if (onRollbackToOriginal != null) {
                         Icons.AutoMirrored.Rounded.Undo
                     } else {
-                        Icons.Rounded.HighQuality
+                        // The same glyph as Pick source in the song fix menu: it opens that list.
+                        Icons.Rounded.SwapHoriz
                     },
                     label = stringResource(
                         if (onRollbackToOriginal != null) {

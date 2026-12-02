@@ -1087,7 +1087,7 @@
 
     <string name="unsubscribe">सदस्यता छोड़ें</string>
 
-    <string name="upgrade_quality">गुणवत्ता सुधारें</string>
+    <string name="upgrade_quality">ऑडियो स्रोत चुनें</string>
 
     <string name="use_this_channel">इस चैनल का उपयोग करें</string>
 
@@ -1610,4 +1610,18 @@
     <string name="artist_unblocked">%1$s अनब्लॉक है</string>
     <string name="download_canvases_subtitle">Music फ़ोल्डर में वीडियो फ़ाइलें रखने के लिए Dial को पूरी फ़ाइल ऐक्सेस देनी होगी।</string>
     <string name="app_icon_color_glass">ग्लास</string>
+    <string name="app_font">फ़ॉन्ट</string>
+    <string name="app_font_classic">क्लासिक</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">फ़ॉन्ट कस्टमाइज़ करें</string>
+    <string name="font_weight">वज़न</string>
+    <string name="font_roundness">गोलाई</string>
+    <string name="font_optical_size">ऑप्टिकल साइज़</string>
+    <string name="font_defaults">डिफ़ॉल्ट</string>
+    <string name="font_revert">वापस लाएँ</string>
+    <string name="font_hide_sliders">स्लाइडर छिपाएँ</string>
+    <string name="font_show_sliders">स्लाइडर दिखाएँ</string>
+    <string name="font_sample_song">गाने का नाम</string>
+    <string name="font_sample_artist">कलाकार</string>
+    <string name="font_sample_album">एल्बम का नाम</string>
 </resources>

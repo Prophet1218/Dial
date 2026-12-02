@@ -106,6 +106,7 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -208,6 +209,7 @@ import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.PlayerLayout
 import com.music.bitchord.data.settings.PlayerTheme
+import com.music.bitchord.data.settings.AppFont
 import com.music.bitchord.data.settings.CustomizationSettings
 import com.music.bitchord.data.settings.SpeedDialSource
 import com.music.bitchord.ui.components.frostedSurfaceColor
@@ -267,6 +269,8 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     /** Opens Liquid Glass's options, in a glass drawer over the page so they show as they change. */
     onLiquidGlassOptions: () -> Unit = {},
+    /** Opens the page where Allo's weight, roundness and optical size are set. */
+    onCustomizeFont: () -> Unit = {},
     modifier: Modifier = Modifier,
     /** Opens the update dialog, once a check has found one. */
     onShowUpdate: () -> Unit = {},
@@ -1466,6 +1470,31 @@ fun SettingsScreen(
                             }
                         }
                     }
+                }
+            }
+            // Classic is SF Pro; Allo is a variable face, whose own page opens
+            // from a row that slides out below the choice once it is picked.
+            val fontTitle = stringResource(R.string.app_font)
+            row(fontTitle, "typeface", "allo", "classic", "weight", "roundness", "optical size", "text") {
+                val appFont by CustomizationSettings.appFont.collectAsStateWithLifecycle()
+                SettingsRow(icon = Icons.Rounded.TextFields, title = fontTitle)
+                SegmentedControl(
+                    options = listOf(stringResource(R.string.app_font_classic), stringResource(R.string.app_font_allo)),
+                    selectedIndex = AppFont.entries.indexOf(appFont),
+                    onSelect = { CustomizationSettings.setAppFont(AppFont.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = appFont == AppFont.ALLO,
+                    enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+                ) {
+                    SettingsRow(
+                        icon = Icons.Rounded.Tune,
+                        title = stringResource(R.string.customize_font),
+                        trailing = { Chevron() },
+                        onClick = onCustomizeFont,
+                    )
                 }
             }
             // One choice for what the app's bars, menus and cards are made of,

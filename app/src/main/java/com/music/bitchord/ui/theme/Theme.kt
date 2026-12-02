@@ -21,6 +21,11 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import com.music.bitchord.data.settings.AlloFontSettings
+import com.music.bitchord.data.settings.AppFont
+import com.music.bitchord.data.settings.CustomizationSettings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.music.bitchord.R
@@ -151,6 +156,31 @@ private val BitChordTypography = Typography(
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
 ).withFamily(SFProDisplay)
 
+/**
+ * Allo as [settings] set it. One entry for each weight the scale can ask for;
+ * each is the one variable file with its own weight (shifted by the listener's
+ * setting), roundness and optical size. Only the weights in use are loaded.
+ */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+fun alloFamily(settings: AlloFontSettings): FontFamily = FontFamily(
+    (1..9).map { step ->
+        val asked = step * 100
+        Font(
+            R.font.allo_variable,
+            weight = FontWeight(asked),
+            variationSettings = FontVariation.Settings(
+                FontVariation.weight((asked + settings.weight).coerceIn(100, 900)),
+                FontVariation.Setting("ROND", settings.roundness.toFloat()),
+                FontVariation.Setting("opsz", settings.opticalSize.toFloat()),
+            ),
+        )
+    },
+)
+
+/** The app's type scale in [font]; [allo] says how Allo is drawn, where it is the one. */
+fun appTypography(font: AppFont, allo: AlloFontSettings): Typography =
+    if (font == AppFont.ALLO) BitChordTypography.withFamily(alloFamily(allo)) else BitChordTypography
+
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
     displayLarge = displayLarge.copy(fontFamily = family),
@@ -183,7 +213,11 @@ fun BitChordTheme(
             darkTheme -> DarkColors
             else -> LightColors
         },
-        typography = BitChordTypography,
+        typography = run {
+            val font by CustomizationSettings.appFont.collectAsStateWithLifecycle()
+            val allo by CustomizationSettings.alloFont.collectAsStateWithLifecycle()
+            androidx.compose.runtime.remember(font, allo) { appTypography(font, allo) }
+        },
     ) {
         // A plain wash under the finger in place of Android's ripple, which
         // from Android 12 sparkles: a scatter of grain across the row tapped.

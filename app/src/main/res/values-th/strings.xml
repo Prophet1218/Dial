@@ -899,7 +899,7 @@
 
     <string name="source_skipped_by_quality">Not used on %1$s · quality is set to %2$s</string>
 
-    <string name="upgrade_quality">Upgrade quality</string>
+    <string name="upgrade_quality">เลือกแหล่งเสียง</string>
 
     <string name="dolby_atmos">Dolby Atmos</string>
 
@@ -1593,4 +1593,18 @@
     <string name="artist_unblocked">เลิกบล็อก %1$s แล้ว</string>
     <string name="download_canvases_subtitle">ต้องให้ Dial เข้าถึงไฟล์ทั้งหมดเพื่อบันทึกไฟล์วิดีโอในโฟลเดอร์เพลง</string>
     <string name="app_icon_color_glass">กระจก</string>
+    <string name="app_font">แบบอักษร</string>
+    <string name="app_font_classic">คลาสสิก</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">ปรับแต่งแบบอักษร</string>
+    <string name="font_weight">ความหนา</string>
+    <string name="font_roundness">ความมน</string>
+    <string name="font_optical_size">ขนาดออปติคัล</string>
+    <string name="font_defaults">ค่าเริ่มต้น</string>
+    <string name="font_revert">ย้อนกลับ</string>
+    <string name="font_hide_sliders">ซ่อนแถบเลื่อน</string>
+    <string name="font_show_sliders">แสดงแถบเลื่อน</string>
+    <string name="font_sample_song">ชื่อเพลง</string>
+    <string name="font_sample_artist">ศิลปิน</string>
+    <string name="font_sample_album">ชื่ออัลบั้ม</string>
 </resources>

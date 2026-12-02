@@ -167,7 +167,7 @@
     <string name="convert_to_video">Chuyển đổi thành video</string>
     <string name="converting_to_audio">Đang chuyển đổi thành âm thanh…</string>
     <string name="revert_to_original">Khôi phục về bản gốc</string>
-    <string name="upgrade_quality">Nâng cấp chất lượng</string>
+    <string name="upgrade_quality">Chọn nguồn âm thanh</string>
     <string name="dolby_atmos">Dolby Atmos</string>
     <string name="dolby_atmos_subtitle">Phát phiên bản âm thanh vòm sống động hơn khi có sẵn.</string>
     <string name="dolby_atmos_unavailable">Thiết bị này không hỗ trợ Atmos, các bài hát sẽ phát ở phiên bản thông thường</string>
@@ -1524,4 +1524,18 @@
     <string name="artist_unblocked">Đã bỏ chặn %1$s</string>
     <string name="download_canvases_subtitle">Cần cấp cho Dial quyền truy cập toàn bộ tệp để lưu tệp video vào thư mục Nhạc.</string>
     <string name="app_icon_color_glass">Kính</string>
+    <string name="app_font">Phông chữ</string>
+    <string name="app_font_classic">Cổ điển</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Tùy chỉnh phông chữ</string>
+    <string name="font_weight">Độ đậm</string>
+    <string name="font_roundness">Độ bo tròn</string>
+    <string name="font_optical_size">Kích thước quang học</string>
+    <string name="font_defaults">Mặc định</string>
+    <string name="font_revert">Hoàn tác</string>
+    <string name="font_hide_sliders">Ẩn thanh trượt</string>
+    <string name="font_show_sliders">Hiện thanh trượt</string>
+    <string name="font_sample_song">Tên bài hát</string>
+    <string name="font_sample_artist">Nghệ sĩ</string>
+    <string name="font_sample_album">Tên album</string>
 </resources>

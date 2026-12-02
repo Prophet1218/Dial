@@ -1069,7 +1069,7 @@
 
     <string name="unsubscribe">チャンネル登録を解除</string>
 
-    <string name="upgrade_quality">音質をアップグレード</string>
+    <string name="upgrade_quality">オーディオソースを選択</string>
 
     <string name="use_this_channel">このチャンネルを使用</string>
 
@@ -1588,4 +1588,18 @@
     <string name="artist_unblocked">%1$s のブロックを解除しました</string>
     <string name="download_canvases_subtitle">音楽フォルダに動画ファイルを保存するには、Dial にすべてのファイルへのアクセスを許可する必要があります。</string>
     <string name="app_icon_color_glass">ガラス</string>
+    <string name="app_font">フォント</string>
+    <string name="app_font_classic">クラシック</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">フォントをカスタマイズ</string>
+    <string name="font_weight">太さ</string>
+    <string name="font_roundness">丸み</string>
+    <string name="font_optical_size">オプティカルサイズ</string>
+    <string name="font_defaults">初期設定</string>
+    <string name="font_revert">元に戻す</string>
+    <string name="font_hide_sliders">スライダーを隠す</string>
+    <string name="font_show_sliders">スライダーを表示</string>
+    <string name="font_sample_song">曲名</string>
+    <string name="font_sample_artist">アーティスト</string>
+    <string name="font_sample_album">アルバム名</string>
 </resources>

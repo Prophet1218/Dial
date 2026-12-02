@@ -120,6 +120,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.music.bitchord.ui.haptics.Haptic
 import androidx.compose.ui.composed
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -203,6 +205,15 @@ internal fun PlaybackOriginCaption(
 }
 
 /**
+ * What a long press on the line under the seek bar (the times and the quality
+ * badge between them) does. Set by the host that has somewhere to go from
+ * there; null leaves the line as it was.
+ */
+object QualityLongPress {
+    var handler by mutableStateOf<(() -> Unit)?>(null)
+}
+
+/**
  * The seek bar, with elapsed and remaining either side under it and
  * [centerLabel] — the quality badge — between them.
  */
@@ -272,12 +283,27 @@ internal fun PlayerScrubber(
             inactiveColor = unplayedAlpha?.let { PlayerInk.copy(alpha = it) } ?: playerInk(alpha = 0.26f),
             markerColor = playerInk(alpha = 0.5f),
         )
+        val onLongPress = QualityLongPress.handler
+        val haptics = rememberHaptics()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 // The slider's touch target extends well past the drawn bar,
                 // so pull the labels back up under it.
-                .offset(y = (-9).dp),
+                .offset(y = (-9).dp)
+                // Held on the times or the badge: where the sound comes from.
+                .then(
+                    if (onLongPress == null) {
+                        Modifier
+                    } else {
+                        Modifier.pointerInput(onLongPress) {
+                            detectTapGestures(onLongPress = {
+                                haptics.play(Haptic.Expand)
+                                onLongPress()
+                            })
+                        }
+                    },
+                ),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

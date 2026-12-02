@@ -1125,7 +1125,7 @@
 
     <string name="unsubscribe">Anuluj subskrypcję</string>
 
-    <string name="upgrade_quality">Ulepsz jakość</string>
+    <string name="upgrade_quality">Wybierz źródło dźwięku</string>
 
     <string name="use_this_channel">Użyj tego kanału</string>
 
@@ -1650,4 +1650,18 @@
     <string name="artist_unblocked">%1$s jest odblokowany</string>
     <string name="download_canvases_subtitle">Dial potrzebuje pełnego dostępu do plików, aby zapisywać filmy w folderze Muzyka.</string>
     <string name="app_icon_color_glass">Szkło</string>
+    <string name="app_font">Czcionka</string>
+    <string name="app_font_classic">Klasyczna</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Dostosuj czcionkę</string>
+    <string name="font_weight">Grubość</string>
+    <string name="font_roundness">Zaokrąglenie</string>
+    <string name="font_optical_size">Rozmiar optyczny</string>
+    <string name="font_defaults">Domyślne</string>
+    <string name="font_revert">Cofnij zmiany</string>
+    <string name="font_hide_sliders">Ukryj suwaki</string>
+    <string name="font_show_sliders">Pokaż suwaki</string>
+    <string name="font_sample_song">Tytuł utworu</string>
+    <string name="font_sample_artist">Wykonawca</string>
+    <string name="font_sample_album">Tytuł albumu</string>
 </resources>

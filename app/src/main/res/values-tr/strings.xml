@@ -1046,7 +1046,7 @@
 
     <string name="unsubscribe">Abonelikten çık</string>
 
-    <string name="upgrade_quality">Kaliteyi yükselt</string>
+    <string name="upgrade_quality">Ses kaynağını seç</string>
 
 
     <string name="lyrics_offset">Söz zamanlama ayarı</string>
@@ -1567,4 +1567,18 @@
     <string name="artist_unblocked">%1$s engeli kaldırıldı</string>
     <string name="download_canvases_subtitle">Videoları Müzik klasörüne koymak için Dial\'a tam dosya erişimi vermek gerekir.</string>
     <string name="app_icon_color_glass">Cam</string>
+    <string name="app_font">Yazı tipi</string>
+    <string name="app_font_classic">Klasik</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Yazı tipini özelleştir</string>
+    <string name="font_weight">Kalınlık</string>
+    <string name="font_roundness">Yuvarlaklık</string>
+    <string name="font_optical_size">Optik boyut</string>
+    <string name="font_defaults">Varsayılanlar</string>
+    <string name="font_revert">Geri al</string>
+    <string name="font_hide_sliders">Kaydırıcıları gizle</string>
+    <string name="font_show_sliders">Kaydırıcıları göster</string>
+    <string name="font_sample_song">Şarkı adı</string>
+    <string name="font_sample_artist">Sanatçı</string>
+    <string name="font_sample_album">Albüm adı</string>
 </resources>

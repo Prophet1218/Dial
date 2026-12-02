@@ -252,7 +252,7 @@
     <string name="convert_to_video">Convert to video</string>
     <string name="converting_to_audio">Converting to audio…</string>
     <string name="revert_to_original">Revert to original</string>
-    <string name="upgrade_quality">Upgrade quality</string>
+    <string name="upgrade_quality">Choose audio source</string>
     <string name="dolby_atmos">Dolby Atmos</string>
     <string name="dolby_atmos_subtitle">Play the more immersive, surround version of a song when there is one.</string>
     <string name="dolby_atmos_unavailable">This device can\'t play Atmos, so these songs play in their usual version</string>
@@ -1454,4 +1454,18 @@
     <string name="unblock_artist">Unblock artist</string>
     <string name="artist_blocked">%1$s is blocked: no more suggestions or AutoPlay</string>
     <string name="artist_unblocked">%1$s is unblocked</string>
+    <string name="app_font">Font</string>
+    <string name="app_font_classic">Classic</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Customize font</string>
+    <string name="font_weight">Weight</string>
+    <string name="font_roundness">Roundness</string>
+    <string name="font_optical_size">Optical size</string>
+    <string name="font_defaults">Defaults</string>
+    <string name="font_revert">Revert</string>
+    <string name="font_hide_sliders">Hide sliders</string>
+    <string name="font_show_sliders">Show sliders</string>
+    <string name="font_sample_song">Song title</string>
+    <string name="font_sample_artist">Artist</string>
+    <string name="font_sample_album">Album title</string>
 </resources>

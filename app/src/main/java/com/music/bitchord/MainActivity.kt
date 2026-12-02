@@ -1130,6 +1130,7 @@ private fun BitChordApp(
     var showLyricsSources by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
     var showGlassOptions by remember { mutableStateOf(false) }
+    var showFontCustomizer by rememberSaveable { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
     var showAccountSelector by remember { mutableStateOf(false) }
     var showListenBrainzLogin by remember { mutableStateOf(false) }
@@ -3487,6 +3488,31 @@ private fun BitChordApp(
         } else {
             null
         }
+        // Held on the badge under the seek bar: the sources that have the song,
+        // as "Choose audio source" in the player's menu opens them.
+        run {
+            val playing = song
+            val canChoose = playing.localUri == null &&
+                com.music.bitchord.data.sources.SourceRegistry.parseTrackKey(playing.videoId) == null &&
+                !playing.isVideo &&
+                com.music.bitchord.data.sources.SourceRegistry.activeForPlayback()
+                    .any { it.kind != com.music.bitchord.data.sources.SourceKind.YOUTUBE }
+            androidx.compose.runtime.SideEffect {
+                com.music.bitchord.ui.player.QualityLongPress.handler = if (canChoose) {
+                    {
+                        com.music.bitchord.ui.components.SongFixRequests.open(
+                            com.music.bitchord.ui.components.SongFixRequests.Kind.SOURCE,
+                            playing,
+                        )
+                    }
+                } else {
+                    null
+                }
+            }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                onDispose { com.music.bitchord.ui.player.QualityLongPress.handler = null }
+            }
+        }
         NowPlayingScreen(
             song = displayedSong,
             playedBy = playedBy,
@@ -5033,6 +5059,7 @@ private fun BitChordApp(
                             onEditSignatureApi = { editingSignatureApi = true },
                             onAppLanguage = { showAppLanguage = true },
                             onLiquidGlassOptions = { showGlassOptions = true },
+                            onCustomizeFont = { showFontCustomizer = true },
                             contentPadding = listPadding,
                             onShowUpdate = { showUpdateDialog = true },
                             onLibraryDuplicates = { settingsSubScreen = LIBRARY_DUPLICATES_SCREEN },
@@ -8755,6 +8782,15 @@ private fun BitChordApp(
             backdrop = playerSheetBackdrop.takeIf { showNowPlaying },
             style = com.music.bitchord.ui.components.playerStyle().takeIf { showNowPlaying },
         )
+
+        // Allo's weight, roundness and optical size, over sample pages of the app.
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showFontCustomizer,
+            enter = fadeIn(tween(220)),
+            exit = fadeOut(tween(180)),
+        ) {
+            com.music.bitchord.ui.screens.FontCustomizerScreen(onClose = { showFontCustomizer = false })
+        }
 
         if (showLyricsSources) {
             BackHandler { showLyricsSources = false }

@@ -1066,7 +1066,7 @@
 
     <string name="unsubscribe">Berhenti berlangganan</string>
 
-    <string name="upgrade_quality">Tingkatkan kualitas</string>
+    <string name="upgrade_quality">Pilih sumber audio</string>
 
     <string name="use_this_channel">Gunakan channel ini</string>
 
@@ -1587,4 +1587,18 @@
     <string name="artist_unblocked">Blokir %1$s dibuka</string>
     <string name="download_canvases_subtitle">Dial memerlukan akses file penuh untuk menyimpan file video di folder Musik.</string>
     <string name="app_icon_color_glass">Kaca</string>
+    <string name="app_font">Font</string>
+    <string name="app_font_classic">Klasik</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Sesuaikan font</string>
+    <string name="font_weight">Ketebalan</string>
+    <string name="font_roundness">Kebulatan</string>
+    <string name="font_optical_size">Ukuran optik</string>
+    <string name="font_defaults">Default</string>
+    <string name="font_revert">Kembalikan</string>
+    <string name="font_hide_sliders">Sembunyikan penggeser</string>
+    <string name="font_show_sliders">Tampilkan penggeser</string>
+    <string name="font_sample_song">Judul lagu</string>
+    <string name="font_sample_artist">Artis</string>
+    <string name="font_sample_album">Judul album</string>
 </resources>

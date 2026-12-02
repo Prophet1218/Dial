@@ -39,6 +39,31 @@ enum class NavPage(val id: Int) {
 
 enum class MiniPlayerShape { CIRCULAR, SQUARED }
 
+/** The typeface the app is set in: SF Pro (Classic) or Allo, a variable face with settings of its own. */
+enum class AppFont { CLASSIC, ALLO }
+
+/**
+ * Allo's three axes, as the listener has set them.
+ *
+ * [weight] is a shift, in steps of 100, added to the weight each style asks
+ * for (a title stays heavier than its body); [roundness] is Allo's ROND axis,
+ * 0 sharp to 100 round; [opticalSize] is its opsz axis, 9 small to 32 display.
+ */
+data class AlloFontSettings(
+    val weight: Int = DEFAULT_WEIGHT,
+    val roundness: Int = DEFAULT_ROUNDNESS,
+    val opticalSize: Int = DEFAULT_OPTICAL_SIZE,
+) {
+    companion object {
+        const val DEFAULT_WEIGHT = 0
+        const val DEFAULT_ROUNDNESS = 50
+        const val DEFAULT_OPTICAL_SIZE = 14
+        const val MIN_WEIGHT = -300
+        const val MAX_WEIGHT = 300
+        val DEFAULT = AlloFontSettings()
+    }
+}
+
 /**
  * Which library the Library tab shows: the YouTube Music account's, the
  * device's (local files and downloads together), or both at once.
@@ -98,6 +123,10 @@ object CustomizationSettings {
     val speedDialRows get() = DialSettings.speedDialRows
 
     val miniPlayerShape = MutableStateFlow(MiniPlayerShape.SQUARED)
+
+    /** Which typeface the app is set in; [alloFont] says how Allo is drawn. */
+    val appFont = MutableStateFlow(AppFont.CLASSIC)
+    val alloFont = MutableStateFlow(AlloFontSettings.DEFAULT)
 
     /**
      * Over a Spotify Canvas, shrink the controls to the foot of the screen
@@ -309,6 +338,13 @@ object CustomizationSettings {
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
+        appFont.value = AppFont.entries.firstOrNull { it.name == p.getString(KEY_APP_FONT, null) } ?: AppFont.CLASSIC
+        alloFont.value = AlloFontSettings(
+            weight = p.getInt(KEY_ALLO_WEIGHT, AlloFontSettings.DEFAULT_WEIGHT)
+                .coerceIn(AlloFontSettings.MIN_WEIGHT, AlloFontSettings.MAX_WEIGHT),
+            roundness = p.getInt(KEY_ALLO_ROUNDNESS, AlloFontSettings.DEFAULT_ROUNDNESS).coerceIn(0, 100),
+            opticalSize = p.getInt(KEY_ALLO_OPTICAL_SIZE, AlloFontSettings.DEFAULT_OPTICAL_SIZE).coerceIn(9, 32),
+        )
         compactCanvasControls.value = p.getBoolean(KEY_COMPACT_CANVAS_CONTROLS, true)
         // Before the picker there were two switches. Only a deliberate "both off" carries over
         // (as Plain); everyone else moves to the new default, Glow.
@@ -785,6 +821,20 @@ object CustomizationSettings {
         prefs?.edit()?.putBoolean(KEY_COMPACT_CANVAS_CONTROLS, value)?.apply()
     }
 
+    fun setAppFont(value: AppFont) {
+        appFont.value = value
+        prefs?.edit()?.putString(KEY_APP_FONT, value.name)?.apply()
+    }
+
+    fun setAlloFont(value: AlloFontSettings) {
+        alloFont.value = value
+        prefs?.edit()
+            ?.putInt(KEY_ALLO_WEIGHT, value.weight)
+            ?.putInt(KEY_ALLO_ROUNDNESS, value.roundness)
+            ?.putInt(KEY_ALLO_OPTICAL_SIZE, value.opticalSize)
+            ?.apply()
+    }
+
     fun setMiniPlayerShape(value: MiniPlayerShape) {
         miniPlayerShape.value = value
         prefs?.edit()?.putString(KEY_MINI_PLAYER_SHAPE, value.name)?.apply()
@@ -938,6 +988,10 @@ object CustomizationSettings {
     private const val KEY_START_PAGE = "custom_start_page"
     private const val KEY_KEEP_NAV_EXPANDED = "custom_keep_nav_expanded"
     private const val KEY_MINI_PLAYER_SHAPE = "custom_mini_player_shape"
+    private const val KEY_APP_FONT = "custom_app_font"
+    private const val KEY_ALLO_WEIGHT = "custom_allo_weight"
+    private const val KEY_ALLO_ROUNDNESS = "custom_allo_roundness"
+    private const val KEY_ALLO_OPTICAL_SIZE = "custom_allo_optical_size"
     private const val KEY_LAST_DIAL_NEW_RELEASES = "custom_last_dial_new_releases"
 }
 
