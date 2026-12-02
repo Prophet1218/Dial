@@ -121,6 +121,23 @@ object VibrantColors {
 }
 
 /**
+ * The Vibrant theme's page colour, moving with the accent; null with the theme
+ * off. Asked for at the root of the app, so with the theme off the accent is
+ * not read and nothing is animated there: each song's new accent used to
+ * recompose the root for the 900 ms of a fade nobody saw.
+ */
+@Composable
+fun rememberVibrantFill(vibrantOn: Boolean, fallback: Color): Color? {
+    if (!vibrantOn) return null
+    val fill by androidx.compose.animation.animateColorAsState(
+        targetValue = vibrantBackground(VibrantColors.accent ?: fallback),
+        animationSpec = tween(900),
+        label = "vibrantBackground",
+    )
+    return fill
+}
+
+/**
  * SF Pro Display, the face Apple Music itself is set in. Only the weights the
  * type scale actually asks for are bundled; Compose synthesises nothing, so a
  * missing weight would silently fall back to the nearest one shipped.

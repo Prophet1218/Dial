@@ -739,15 +739,10 @@ class MainActivity : AppCompatActivity() {
             // The Vibrant theme: the page is the accent, a little darker,
             // and changes with it as one song gives way to the next.
             val vibrantOn = theme == ThemeMode.VIBRANT
-            val vibrantTarget = com.music.bitchord.ui.theme.vibrantBackground(
-                com.music.bitchord.ui.theme.VibrantColors.accent ?: AmbientAppColor,
-            )
-            val vibrantFill by androidx.compose.animation.animateColorAsState(
-                targetValue = vibrantTarget,
-                animationSpec = tween(900),
-                label = "vibrantBackground",
-            )
-            BitChordTheme(darkTheme = darkTheme, vibrant = vibrantFill.takeIf { vibrantOn }) {
+            BitChordTheme(
+                darkTheme = darkTheme,
+                vibrant = com.music.bitchord.ui.theme.rememberVibrantFill(vibrantOn, AmbientAppColor),
+            ) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for BitChord, is a page that
                 // paints no background of its own. Everywhere a page is not
