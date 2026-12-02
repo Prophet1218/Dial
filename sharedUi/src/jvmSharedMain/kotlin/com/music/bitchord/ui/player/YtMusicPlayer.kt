@@ -2576,7 +2576,8 @@ private fun YtChip(
     /**
      * Picked, and its songs still on their way: the chip is part-filled, and
      * a light runs round its edge with a tail behind it, until they are in.
-     * Both fade in as it starts and out as it ends.
+     * Both fade in as it starts and out as it ends. With a [progress] the
+     * chip is not part-filled: see [ytChipLitWhole].
      */
     loading: Boolean = false,
     /** A long press, where the chip has one: see [YtOptionChips]. */
@@ -2625,6 +2626,12 @@ private fun YtChip(
         animationSpec = tween(YT_CHIP_LOADING_FADE_MS),
         label = "ytChipLoading",
     )
+    // The part-fill of the whole chip, which a download does not have.
+    val loadingFill by animateFloatAsState(
+        targetValue = if (ytChipLitWhole(loading, progress)) 1f else 0f,
+        animationSpec = tween(YT_CHIP_LOADING_FADE_MS),
+        label = "ytChipLoadingFill",
+    )
     val running by remember { derivedStateOf { loadingShown > 0f } }
     // Where the light is on its way round the edge, 0 to 1. Only while it shows.
     val lap = if (running) {
@@ -2657,7 +2664,7 @@ private fun YtChip(
             .height(36.dp)
             .ytSurface(shape)
             .drawBehind {
-                val alpha = maxOf(0.92f * fill, YT_CHIP_LOADING_FILL * loadingShown)
+                val alpha = maxOf(0.92f * fill, YT_CHIP_LOADING_FILL * loadingFill)
                 if (alpha > 0f) drawRect(ink.copy(alpha = alpha))
                 // The download's progress, from the start of the chip.
                 val shownNow = progressShown.value
@@ -2766,6 +2773,14 @@ private fun YtChip(
         }
     }
 }
+
+/**
+ * Whether a loading chip is lit whole, under the light that runs round its edge. Radio is,
+ * while its songs come: there is nothing else to show for the wait. A download is not: it
+ * has its [progress], and the only fill in its chip is the part of the file that is in.
+ * Lit whole, the chip looked done from the tap, and the fill growing in it could not be read.
+ */
+internal fun ytChipLitWhole(loading: Boolean, progress: Float?): Boolean = loading && progress == null
 
 /** A loading chip's fill, the light round its edge, and how they come and go. See [YtChip]. */
 private const val YT_CHIP_LOADING_FILL = 0.32f
@@ -3022,7 +3037,8 @@ private fun YtOptionChips(
                 progress = quickActions?.downloadProgress,
                 // The light round the edge while it is under way, as Radio
                 // has while its songs come: the tap shows at once, before
-                // the file has a length to fill by.
+                // the file has a length to fill by. Only the light: the chip
+                // is filled by the download's progress and nothing else.
                 loading = quickActions?.downloadProgress != null,
                 // Held: the file manager, where the download is saved.
                 onLongClick = quickActions?.onRevealDownload,
