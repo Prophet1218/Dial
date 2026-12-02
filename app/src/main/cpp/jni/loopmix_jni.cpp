@@ -94,7 +94,10 @@ Java_com_music_bitchord_playback_loopmix_LoopMixRenderer_nativeFirstFrame(JNIEnv
 JNIEXPORT void JNICALL
 Java_com_music_bitchord_playback_loopmix_LoopMixRenderer_nativeRender(
     JNIEnv* env, jclass, jlong handle, jlong frame, jfloatArray interleaved, jint offsetFrames, jint frames) {
-  if (handle == 0 || frames <= 0) return;
+  if (handle == 0 || frames <= 0 || offsetFrames < 0) return;
+  // The block must lie inside the array: render() writes 2 * frames floats.
+  const jlong needed = 2 * (static_cast<jlong>(offsetFrames) + frames);
+  if (interleaved == nullptr || needed > env->GetArrayLength(interleaved)) return;
   // Critical access: no copy of the block, and render() itself never calls back into Java.
   auto* samples = static_cast<jfloat*>(env->GetPrimitiveArrayCritical(interleaved, nullptr));
   if (samples == nullptr) return;
