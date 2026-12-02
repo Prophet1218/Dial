@@ -297,8 +297,19 @@ private fun splitQueue(queue: List<Song>, currentIndex: Int, showHistory: Boolea
     val user = ArrayList<QueueTrack>()
     val context = ArrayList<QueueTrack>()
     val autoplay = ArrayList<QueueTrack>()
+    // By place, so the list reads in the order it plays: "Next in queue" is the
+    // hand-queued rows directly under the playing one, and AutoPlay is all from
+    // its first row down. A hand-queued row further down (one the playhead had
+    // passed, ahead again after a step back) is listed where it stands.
+    var section = QueueTier.USER_QUEUE
     for (index in currentIndex + 1 until queue.size) {
-        when (queue[index].queueTier) {
+        val tier = queue[index].queueTier
+        section = when {
+            section == QueueTier.AUTOPLAY || tier == QueueTier.AUTOPLAY -> QueueTier.AUTOPLAY
+            section == QueueTier.USER_QUEUE && tier == QueueTier.USER_QUEUE -> QueueTier.USER_QUEUE
+            else -> QueueTier.CONTEXT
+        }
+        when (section) {
             QueueTier.USER_QUEUE -> user += track(index, "user")
             QueueTier.CONTEXT -> context += track(index, "context")
             QueueTier.AUTOPLAY -> autoplay += track(index, "autoplay")

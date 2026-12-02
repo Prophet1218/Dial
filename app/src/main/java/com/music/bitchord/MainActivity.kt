@@ -3696,7 +3696,7 @@ private fun BitChordApp(
             },
             onJumpTo = { index ->
                 controller?.let { c ->
-                    QueueCoordinator.jumpToQueueItem(c, index, player.queue)
+                    QueueCoordinator.jumpToQueueItem(c, index)
                 }
             },
             onRemoveFromQueue = { controller?.removeMediaItem(it) },

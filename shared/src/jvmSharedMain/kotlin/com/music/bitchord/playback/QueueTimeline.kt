@@ -24,16 +24,6 @@ data class ContextQueueResult(
 )
 
 /**
- * Plan for executing a queue jump, indicating whether the operation is a pure seek,
- * the index permutation of original timeline items to keep/reorder, and the new target index.
- */
-data class JumpOrderPlan(
-    val isPureSeek: Boolean,
-    val newOrderIndices: List<Int>,
-    val newTargetIndex: Int,
-)
-
-/**
  * The three-tier queue's rules, as plain list edits.
  *
  * Shared because the phone and the desktop used to run two queues that only
@@ -154,121 +144,29 @@ object QueueTimeline {
     }
 
     /**
-     * Computes the jump plan and index permutation for tapping a track at [targetIndex].
+     * How many rows are "Next in queue": the hand-queued rows that stand directly under the
+     * playing one.
      *
-     * Invariants:
-     * 1. Backward or same track ([targetIndex] <= [currentIndex]): pure seek.
-     * 2. [QueueTier.CONTEXT]:
-     *    - If no [QueueTier.USER_QUEUE] items were crossed: pure seek preserving timeline and all following items.
-     *    - If [QueueTier.USER_QUEUE] items were crossed (Option B): all unplayed [QueueTier.USER_QUEUE] items
-     *      are pinned contiguously immediately after target; preceding context items remain in history.
-     * 3. [QueueTier.USER_QUEUE]: Bypassed manual queue items are pruned; subsequent user queue and context follow.
-     * 4. [QueueTier.AUTOPLAY]: as for [QueueTier.CONTEXT]. The target is played where it stands and stays an
-     *    [QueueTier.AUTOPLAY] row: a pure seek if no [QueueTier.USER_QUEUE] items were crossed; otherwise all
-     *    unplayed [QueueTier.USER_QUEUE] items are pinned immediately after the target and every other row
-     *    keeps its place.
+     * A tap on a queue row plays that row where it stands. No row moves and none is removed,
+     * whatever the tier of the target or of the rows between, so there is no jump plan here and
+     * the callers only seek. A hand-queued row that the playhead has passed stays above it as any
+     * played row does; if the listener then steps back above it, it is ahead again, in its place
+     * among the other rows, and is no longer part of this section.
      */
-    fun computeJumpOrder(
-        tiers: List<QueueTier>,
-        currentIndex: Int,
-        targetIndex: Int,
-    ): JumpOrderPlan? {
-        if (currentIndex !in tiers.indices || targetIndex !in tiers.indices) return null
-        if (targetIndex <= currentIndex) {
-            return JumpOrderPlan(
-                isPureSeek = true,
-                newOrderIndices = tiers.indices.toList(),
-                newTargetIndex = targetIndex,
-            )
+    fun nextInQueueCount(tiers: List<QueueTier>, currentIndex: Int): Int {
+        var count = 0
+        var at = (currentIndex + 1).coerceAtLeast(0)
+        while (at < tiers.size && tiers[at] == QueueTier.USER_QUEUE) {
+            count++
+            at++
         }
-
-        val targetTier = tiers[targetIndex]
-        return when (targetTier) {
-            QueueTier.CONTEXT -> {
-                val crossedUserQueue = (currentIndex + 1 until targetIndex).filter { tiers[it] == QueueTier.USER_QUEUE }
-                if (crossedUserQueue.isEmpty()) {
-                    JumpOrderPlan(
-                        isPureSeek = true,
-                        newOrderIndices = tiers.indices.toList(),
-                        newTargetIndex = targetIndex,
-                    )
-                } else {
-                    val precedingHistory = (0..currentIndex).toList()
-                    val bypassedContext = (currentIndex + 1 until targetIndex).filter { tiers[it] == QueueTier.CONTEXT }
-                    val target = listOf(targetIndex)
-                    val followingUserQueue = (targetIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.USER_QUEUE }
-                    val allUpcomingUserQueue = crossedUserQueue + followingUserQueue
-                    val followingContext = (targetIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.CONTEXT }
-                    val followingAutoplay = (targetIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.AUTOPLAY }
-
-                    val order = precedingHistory + bypassedContext + target + allUpcomingUserQueue + followingContext + followingAutoplay
-                    val newTarget = precedingHistory.size + bypassedContext.size
-                    JumpOrderPlan(isPureSeek = false, newOrderIndices = order, newTargetIndex = newTarget)
-                }
-            }
-            QueueTier.USER_QUEUE -> {
-                val history = (0..currentIndex).toList()
-                val target = listOf(targetIndex)
-                val subsequentUserQueue = (targetIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.USER_QUEUE }
-                val upcomingContext = (currentIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.CONTEXT }
-                val upcomingAutoplay = (currentIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.AUTOPLAY }
-
-                val order = history + target + subsequentUserQueue + upcomingContext + upcomingAutoplay
-                JumpOrderPlan(isPureSeek = false, newOrderIndices = order, newTargetIndex = history.size)
-            }
-            QueueTier.AUTOPLAY -> {
-                // The row is played where it stands, and stays an AutoPlay row: it used to be
-                // lifted to sit under the playing song, as a new context, and what was between
-                // the two was dropped, so a tap below the AutoPlay badge reordered the queue.
-                val crossedUserQueue = (currentIndex + 1 until targetIndex).filter { tiers[it] == QueueTier.USER_QUEUE }
-                if (crossedUserQueue.isEmpty()) {
-                    JumpOrderPlan(
-                        isPureSeek = true,
-                        newOrderIndices = tiers.indices.toList(),
-                        newTargetIndex = targetIndex,
-                    )
-                } else {
-                    val history = (0..currentIndex).toList()
-                    val bypassed = (currentIndex + 1 until targetIndex).filter { tiers[it] != QueueTier.USER_QUEUE }
-                    val target = listOf(targetIndex)
-                    val followingUserQueue = (targetIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.USER_QUEUE }
-                    val followingRest = (targetIndex + 1 until tiers.size).filter { tiers[it] != QueueTier.USER_QUEUE }
-
-                    val order = history + bypassed + target + crossedUserQueue + followingUserQueue + followingRest
-                    JumpOrderPlan(isPureSeek = false, newOrderIndices = order, newTargetIndex = history.size + bypassed.size)
-                }
-            }
-        }
+        return count
     }
 
-    /**
-     * Reconstructs the upcoming queue when a listener taps an item in the queue.
-     * Delegates to [computeJumpOrder] to maintain a single authoritative definition of jump ordering.
-     */
-    fun buildJumpQueue(
-        currentTimeline: List<Song>,
-        currentIndex: Int,
-        targetIndex: Int,
-    ): List<Song>? {
-        val tiers = currentTimeline.map { it.queueTier }
-        val plan = computeJumpOrder(tiers, currentIndex, targetIndex) ?: return null
-        if (plan.isPureSeek && targetIndex <= currentIndex) return null
-
-        return plan.newOrderIndices.drop(plan.newTargetIndex).map { idx -> currentTimeline[idx] }
-    }
-
-    /** Indices of the upcoming USER_QUEUE rows — what "Clear" removes. Context and AutoPlay stay. */
-    fun upcomingUserQueueIndices(tiers: List<QueueTier>, currentIndex: Int): List<Int> =
-        ((currentIndex + 1).coerceAtLeast(0) until tiers.size).filter { tiers[it] == QueueTier.USER_QUEUE }
-
-    /**
-     * Indices of played USER_QUEUE rows to prune once playback has moved into CONTEXT, so repeat-all
-     * only cycles the context. Empty while a hand-queued track (or AutoPlay) is the one playing.
-     */
-    fun playedUserQueueIndices(tiers: List<QueueTier>, currentIndex: Int): List<Int> {
-        if (currentIndex !in tiers.indices || currentIndex == 0) return emptyList()
-        if (tiers[currentIndex] != QueueTier.CONTEXT) return emptyList()
-        return (0 until currentIndex).filter { tiers[it] == QueueTier.USER_QUEUE }
+    /** Indices of the "Next in queue" rows — what "Clear" removes. Every other row stays. */
+    fun upcomingUserQueueIndices(tiers: List<QueueTier>, currentIndex: Int): List<Int> {
+        val from = (currentIndex + 1).coerceAtLeast(0)
+        return (from until from + nextInQueueCount(tiers, currentIndex)).toList()
     }
 
     /**

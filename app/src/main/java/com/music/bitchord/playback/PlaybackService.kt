@@ -1071,10 +1071,6 @@ class PlaybackService : MediaLibraryService() {
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT,
                 reason = reason,
             )
-            // Prune consumed USER_QUEUE entries when playback enters CONTEXT,
-            // keeping the timeline clean and ensuring REPEAT_MODE_ALL loops only CONTEXT items.
-            QueueCoordinator.consumePlayedUserQueue(exoPlayer)
-
             // The queue moving on by itself. Nobody pressed anything, but it
             // is still this device deciding what the party plays next, and no
             // other path reports it: an automatic advance never passes through
@@ -9330,24 +9326,12 @@ class PlaybackService : MediaLibraryService() {
                 cast.seekTo(positionMs)
                 return
             }
-            if (mediaItemIndex <= wrappedPlayer.currentMediaItemIndex) {
-                wrappedPlayer.seekTo(mediaItemIndex, positionMs)
-                return
-            }
-            // A direct choice of a later queue row bypasses items between
-            // current and target (an AutoPlay row is played where it stands,
-            // as a context row is). The in-app queue tap lands here too (as a
-            // controller seek), so the notification, Auto, Wear and the app
-            // all follow the one plan in [QueueTimeline.computeJumpOrder] —
-            // in particular, bypassed USER_QUEUE rows are re-pinned after the
-            // target rather than left behind the playhead, where
-            // [QueueCoordinator.consumePlayedUserQueue] would delete them.
-            QueueCoordinator.jumpToQueueItem(
-                wrappedPlayer,
-                mediaItemIndex,
-                positionMs = positionMs,
-                play = false,
-            )
+            // A direct choice of a queue row only moves the playhead to it: no
+            // row moves and none is removed, whatever stands between the two,
+            // a song added by hand included. The in-app queue tap lands here
+            // too (as a controller seek), so the notification, Auto, Wear and
+            // the app all do the same.
+            wrappedPlayer.seekTo(mediaItemIndex, positionMs)
         }
 
         override fun seekToPreviousMediaItem() {

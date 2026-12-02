@@ -27,15 +27,12 @@ internal data class DesktopQueue(
     val upcoming: List<Song> get() = if (index >= songs.lastIndex) emptyList() else songs.drop(index + 1)
 
     /**
-     * Moves to [target]. Backwards is a plain seek through history; forwards is the phone's queue
-     * jump, which keeps everything the listener queued by hand and drops only what was skipped.
+     * Moves to [target], as the phone does: the row is played where it stands, and no row moves or
+     * is removed, whichever way the jump goes and whatever was queued by hand in between.
      */
     fun jumpTo(target: Int): DesktopQueue {
         if (target !in songs.indices) return this
-        if (target <= index) return copy(index = target).afterTransition()
-        val rebuilt = QueueTimeline.buildJumpQueue(songs, index, target)
-            ?: return copy(index = target).afterTransition()
-        return copy(songs = songs.take(index + 1) + rebuilt, index = index + 1).afterTransition()
+        return copy(index = target).afterTransition()
     }
 
     fun next(): DesktopQueue = if (hasNext) copy(index = index + 1).afterTransition() else this
@@ -150,17 +147,9 @@ internal data class DesktopQueue(
     }
 
     /**
-     * Drops played hand-queued rows once playback is back in the album — the phone's
-     * `consumePlayedUserQueue`, so repeat-all only cycles the album — and trims old history.
+     * Trims old history. A hand-queued row that has played stays in it as any other row does.
      */
-    fun afterTransition(): DesktopQueue {
-        val played = QueueTimeline.playedUserQueueIndices(songs.map(Song::queueTier), index)
-        val pruned = if (played.isEmpty()) this else {
-            val drop = played.toHashSet()
-            copy(songs = songs.filterIndexed { i, _ -> i !in drop }, index = index - played.size)
-        }
-        return pruned.trimmed()
-    }
+    fun afterTransition(): DesktopQueue = trimmed()
 
     /**
      * Drops completed entries older than the history window, keeping [index] pointing at the same
