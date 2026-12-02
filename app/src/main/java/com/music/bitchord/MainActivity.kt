@@ -6617,7 +6617,7 @@ private fun BitChordApp(
                                             ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
                                     ),
                                     color = MaterialTheme.colorScheme.onBackground,
-                                    fontFamily = Metropolis,
+                                    fontFamily = com.music.bitchord.ui.theme.titleFontFamily(),
                                     fontWeight = FontWeight.W800,
                                     fontSize = 30.sp,
                                     maxLines = 1,

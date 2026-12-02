@@ -177,6 +177,16 @@ fun alloFamily(settings: AlloFontSettings): FontFamily = FontFamily(
     },
 )
 
+/** The face of the large page titles ("For You", "Podcasts"): Metropolis, or Allo where that is chosen. */
+@Composable
+fun titleFontFamily(): FontFamily {
+    val font by CustomizationSettings.appFont.collectAsStateWithLifecycle()
+    val allo by CustomizationSettings.alloFont.collectAsStateWithLifecycle()
+    return androidx.compose.runtime.remember(font, allo) {
+        if (font == AppFont.ALLO) alloFamily(allo) else Metropolis
+    }
+}
+
 /** The app's type scale in [font]; [allo] says how Allo is drawn, where it is the one. */
 fun appTypography(font: AppFont, allo: AlloFontSettings): Typography =
     if (font == AppFont.ALLO) BitChordTypography.withFamily(alloFamily(allo)) else BitChordTypography

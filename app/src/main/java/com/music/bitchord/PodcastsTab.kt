@@ -373,7 +373,7 @@ internal fun BoxScope.PodcastsMarkLayer(
                     Text(
                         text = stringResource(R.string.podcasts),
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontFamily = Metropolis,
+                        fontFamily = com.music.bitchord.ui.theme.titleFontFamily(),
                         fontWeight = FontWeight.W800,
                         fontSize = 30.sp,
                         maxLines = 1,
