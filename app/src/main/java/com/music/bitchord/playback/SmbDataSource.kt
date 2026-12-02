@@ -35,6 +35,8 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
         val path = displayPath(uri.toString()) ?: throw IOException("Not an SMB track: $uri")
         try {
             val handle = SmbClient.openFile(path)
+            // Kept before the next call can throw, so close() releases it after a failed open.
+            file = handle
             val length = handle.length
             position = dataSpec.position.coerceAtLeast(0)
             endPosition = if (dataSpec.length != -1L) {
@@ -42,7 +44,6 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
             } else {
                 length
             }.coerceAtLeast(position)
-            file = handle
             openedUri = uri
         } catch (e: IOException) {
             throw e
