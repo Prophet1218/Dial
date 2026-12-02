@@ -200,6 +200,9 @@ fun DiscordLoginScreen(
                     ): Boolean {
                         result.confirm()
                         if (captured) return true
+                        // Only Discord's own page is read: an alert of any other
+                        // page is not the token.
+                        if (!url.startsWith("https://discord.com/")) return true
 
                         val token = message.takeUnless {
                             it.isBlank() || it == "null" || it == "undefined"
