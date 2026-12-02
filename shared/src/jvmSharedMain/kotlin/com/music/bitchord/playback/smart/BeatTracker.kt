@@ -74,12 +74,38 @@ class BeatTracker(
     @Volatile private var sessionThreads = 0
     private val lock = Any()
 
+    /**
+     * Runs in progress on [session], and whether [release] came during one.
+     * Closing a session under a run crashes in native code, so the close waits
+     * for the run instead. Both are guarded by [lock].
+     */
+    private var runs = 0
+    private var closeWhenIdle = false
+
+    private fun acquire(): OrtSession? = synchronized(lock) { session()?.also { runs++ } }
+
+    private fun finished() {
+        synchronized(lock) {
+            runs--
+            if (runs == 0 && closeWhenIdle) closeSession()
+        }
+    }
+
+    private fun closeSession() {
+        runCatching { session?.close() }
+        session = null
+        sessionThreads = 0
+        closeWhenIdle = false
+    }
+
     /** Parsing the graph is far too expensive to repeat per track, so one session is kept. */
     private fun session(): OrtSession? {
         val threads = inferenceThreads()
         session?.takeIf { sessionThreads == threads }?.let { return it }
         synchronized(lock) {
             session?.takeIf { sessionThreads == threads }?.let { return it }
+            // Another thread is running the session with the old thread count: keep it.
+            if (runs > 0) session?.let { return it }
             runCatching { session?.close() }
             session = null
             return runCatching {
@@ -95,7 +121,8 @@ class BeatTracker(
                     setCPUArenaAllocator(false)
                     setMemoryPatternOptimization(false)
                 }
-                OrtEnvironment.getEnvironment().createSession(file.absolutePath, options)
+                // The session keeps nothing of the options, and they hold native memory until closed.
+                options.use { OrtEnvironment.getEnvironment().createSession(file.absolutePath, it) }
                     .also {
                         session = it
                         sessionThreads = threads
@@ -115,12 +142,17 @@ class BeatTracker(
         val melStarted = System.currentTimeMillis()
         val spectrogram = MelSpectrogram.compute(pcm) ?: return null
         val melMs = System.currentTimeMillis() - melStarted
-        val active = session() ?: return null
+        val active = acquire() ?: return null
 
         val beatLogits = FloatArray(spectrogram.frames)
         val downbeatLogits = FloatArray(spectrogram.frames)
         val inferStarted = System.currentTimeMillis()
-        if (!infer(active, spectrogram, beatLogits, downbeatLogits)) return null
+        val inferred = try {
+            infer(active, spectrogram, beatLogits, downbeatLogits)
+        } finally {
+            finished()
+        }
+        if (!inferred) return null
         AnalysisLog.warn("mel ${melMs}ms (${spectrogram.frames} frames) " +
                 "infer ${System.currentTimeMillis() - inferStarted}ms",
         )
@@ -208,9 +240,7 @@ class BeatTracker(
 
     fun release() {
         synchronized(lock) {
-            runCatching { session?.close() }
-            session = null
-            sessionThreads = 0
+            if (runs > 0) closeWhenIdle = true else closeSession()
         }
     }
 
