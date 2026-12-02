@@ -105,13 +105,6 @@ object WebDavClient {
         }
     }
 
-    suspend fun listAudioFiles(
-        baseUrl: String,
-        username: String,
-        password: String,
-        maxFiles: Int = 10_000,
-    ): Result<List<Entry>> = listLibrary(baseUrl, username, password, maxFiles).map { it.audio }
-
     fun isImageFile(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
         return ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp"
@@ -276,7 +269,7 @@ object WebDavClient {
             return trimmed
         }
         val base = WebDavConfig.normalizeUrl(baseUrl)
-        val schemeHost = base.substringBefore('/', "").let {
+        val schemeHost = run {
             // Keep "https://host" (and port) only.
             val schemeEnd = base.indexOf("://")
             if (schemeEnd < 0) return trimmed
