@@ -2926,10 +2926,10 @@ private fun YtRatingChip(
 }
 
 /**
- * The row of options under the title, in YouTube Music's order: like and
- * dislike, lyrics, comments, save, share, download and radio. Dial's own two,
- * AutoPlay and Listen together, come after them. It scrolls sideways, edge
- * to edge.
+ * The row of options under the title, in YouTube Music's order but for
+ * download: like and dislike, lyrics, comments, save, share and radio, then
+ * Dial's own Listen together, and download at the end of the row. It scrolls
+ * sideways, edge to edge.
  */
 @Composable
 private fun YtOptionChips(
@@ -3028,23 +3028,6 @@ private fun YtOptionChips(
                 modifier = gap,
             )
         }
-        AnimatedVisibility(visible = quickActions?.onDownload != null, enter = YtChipEnter, exit = YtChipExit) {
-            val downloaded = quickActions?.downloaded == true
-            YtChip(
-                label = stringResource(if (downloaded) Res.string.downloaded else Res.string.download),
-                icon = if (downloaded) Icons.Rounded.DownloadDone else BitChordIcons.Download,
-                onClick = { quickActions?.onDownload?.invoke() },
-                progress = quickActions?.downloadProgress,
-                // The light round the edge while it is under way, as Radio
-                // has while its songs come: the tap shows at once, before
-                // the file has a length to fill by. Only the light: the chip
-                // is filled by the download's progress and nothing else.
-                loading = quickActions?.downloadProgress != null,
-                // Held: the file manager, where the download is saved.
-                onLongClick = quickActions?.onRevealDownload,
-                modifier = gap,
-            )
-        }
         // An episode has no radio to start; its video, or the sound alone, in its place.
         AnimatedVisibility(visible = episode, enter = YtChipEnter, exit = YtChipExit) {
             val videoOn by com.music.bitchord.data.EpisodeVideo.on.collectAsStateWithLifecycle()
@@ -3074,6 +3057,24 @@ private fun YtOptionChips(
                 selected = party.inParty,
                 // In a party, who is in it is worth a look before its settings.
                 onClick = if (party.inParty) onOpenListenTogetherMembers else onListenTogether,
+                modifier = gap,
+            )
+        }
+        // Download is the last chip of the row, after Radio and Dial's own.
+        AnimatedVisibility(visible = quickActions?.onDownload != null, enter = YtChipEnter, exit = YtChipExit) {
+            val downloaded = quickActions?.downloaded == true
+            YtChip(
+                label = stringResource(if (downloaded) Res.string.downloaded else Res.string.download),
+                icon = if (downloaded) Icons.Rounded.DownloadDone else BitChordIcons.Download,
+                onClick = { quickActions?.onDownload?.invoke() },
+                progress = quickActions?.downloadProgress,
+                // The light round the edge while it is under way, as Radio
+                // has while its songs come: the tap shows at once, before
+                // the file has a length to fill by. Only the light: the chip
+                // is filled by the download's progress and nothing else.
+                loading = quickActions?.downloadProgress != null,
+                // Held: the file manager, where the download is saved.
+                onLongClick = quickActions?.onRevealDownload,
                 modifier = gap,
             )
         }
