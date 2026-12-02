@@ -60,8 +60,10 @@ object YtMusicRepository {
     // answer makes the eventual player switch use the exact rendition whose
     // bytes were warmed, without repeating a 10–30 second catalogue search.
     private val audioVersionCache = ConcurrentHashMap<String, Song>()
-    // Cache for video version lookups from audio tracks (null means no video found).
-    private val videoVersionCache = ConcurrentHashMap<String, Song?>()
+    // Cache for video version lookups from audio tracks. Only matches are kept:
+    // a ConcurrentHashMap throws on a null value, and a miss can be a network
+    // failure, which the next lookup should be free to try again.
+    private val videoVersionCache = ConcurrentHashMap<String, Song>()
 
     fun cachedAudioVersion(videoId: String): Song? =
         CanvasAudioFixes.songPick(videoId) ?: audioVersionCache[videoId]
@@ -688,7 +690,6 @@ object YtMusicRepository {
             return match
         }
         Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
-        videoVersionCache[song.videoId] = null
         return null
     }
 
