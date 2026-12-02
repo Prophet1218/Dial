@@ -10,7 +10,6 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -278,10 +277,9 @@ object TrackLog {
      * which track they are about: a track served whole from the disk cache is
      * resolved by nobody and would otherwise have no start at all.
      */
-    private val startedAt = ConcurrentHashMap<String, Long>()
+    private val startedAt = lruMap<String, Long>(MAX_REMEMBERED)
 
     fun onTrackStarted(videoId: String) {
-        if (startedAt.size >= MAX_REMEMBERED) startedAt.clear()
         startedAt[videoId] = System.currentTimeMillis()
     }
 
