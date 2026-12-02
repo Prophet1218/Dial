@@ -2,6 +2,7 @@ package com.music.bitchord.ui.screens
 
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.pageAccent
+import com.music.bitchord.ui.components.rememberSmoothProgress
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -2305,7 +2306,7 @@ private fun RowDownloadButton(song: Song, onDownload: () -> Unit) {
         when (state) {
             is DownloadState.Running -> if (state.fraction > 0f) {
                 CircularProgressIndicator(
-                    progress = { state.fraction },
+                    progress = rememberSmoothProgress(state.fraction),
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
                     color = accent,

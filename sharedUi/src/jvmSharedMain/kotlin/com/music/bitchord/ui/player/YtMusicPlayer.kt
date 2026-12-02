@@ -2538,7 +2538,13 @@ private fun YtChip(
         if (progress != null && progressShown.value == 0f) {
             progressFraction.snapTo(target)
         } else {
-            progressFraction.animateTo(target, tween(250))
+            // At an even pace, so the steps the progress is told in are not seen;
+            // and never backwards (a retry starts again from where it is).
+            if (target < progressFraction.value) {
+                progressFraction.snapTo(target)
+            } else {
+                progressFraction.animateTo(target, tween(250, easing = androidx.compose.animation.core.LinearEasing))
+            }
         }
     }
     val ink = PlayerInk

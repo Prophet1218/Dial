@@ -6,7 +6,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,14 +84,10 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val session by DownloadSession.state.collectAsStateWithLifecycle()
 
     val haptics = rememberHaptics()
-    // Animated, because the fraction lands in steps — one track at a time, plus
+    // Followed, because the fraction lands in steps — one track at a time, plus
     // whatever the running one reports — and a ring that jumps in twenty-fifths
     // reads as a stutter rather than as progress.
-    val progress by animateFloatAsState(
-        targetValue = session.fraction,
-        animationSpec = tween(300),
-        label = "downloadRingProgress",
-    )
+    val progress = rememberSmoothProgress(session.fraction)
     val failed = session.failed > 0
     val tint by animateColorAsState(
         targetValue = when {
@@ -133,7 +128,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                     CircularProgressIndicator(
                         // Never quite zero: a ring pinned at nothing reads as
                         // stalled where the first sliver reads as starting.
-                        progress = { progress.coerceAtLeast(0.02f) },
+                        progress = { progress().coerceAtLeast(0.02f) },
                         modifier = Modifier.size(RING_SIZE),
                         color = tint,
                         trackColor = tint.copy(alpha = 0.22f),
@@ -266,7 +261,7 @@ private fun DownloadList(onDismiss: () -> Unit) {
         // longer", which is what someone opening this sheet mid-album wants.
         if (session.busy) {
             LinearProgressIndicator(
-                progress = { session.fraction },
+                progress = rememberSmoothProgress(session.fraction),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
@@ -380,7 +375,7 @@ private fun DownloadManagerRow(
                     LinearProgressIndicator(
                         // Indeterminate until the first response names a
                         // length — a bar frozen at nothing reads as broken.
-                        progress = { progress.fraction },
+                        progress = rememberSmoothProgress(progress.fraction),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(3.dp),
