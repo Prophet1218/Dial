@@ -462,15 +462,23 @@ internal fun averageRelativeLuminance(pixels: IntArray): Float {
     return pixels.sumOf { relativeLuminance(it).toDouble() }.div(pixels.size).toFloat()
 }
 
-internal fun relativeLuminance(argb: Int): Float {
-    fun linear(channel: Int): Float {
-        val srgb = channel / 255f
-        return if (srgb <= 0.04045f) srgb / 12.92f else ((srgb + 0.055f) / 1.055f).toDouble().pow(2.4).toFloat()
-    }
-    return 0.2126f * linear((argb shr 16) and 0xFF) +
-        0.7152f * linear((argb shr 8) and 0xFF) +
-        0.0722f * linear(argb and 0xFF)
+internal fun relativeLuminance(argb: Int): Float =
+    0.2126f * SRGB_TO_LINEAR[(argb shr 16) and 0xFF] +
+        0.7152f * SRGB_TO_LINEAR[(argb shr 8) and 0xFF] +
+        0.0722f * SRGB_TO_LINEAR[argb and 0xFF]
+
+/** One sRGB channel, 0 to 255, in linear light. */
+internal fun srgbToLinear(channel: Int): Float {
+    val srgb = channel / 255f
+    return if (srgb <= 0.04045f) srgb / 12.92f else ((srgb + 0.055f) / 1.055f).toDouble().pow(2.4).toFloat()
 }
+
+/**
+ * [srgbToLinear] of each of the 256 values a channel can have, worked out
+ * once. A cover is read pixel by pixel, three channels each, and a power for
+ * every one of them was most of the cost of its luminance.
+ */
+private val SRGB_TO_LINEAR = FloatArray(256) { srgbToLinear(it) }
 
 /**
  * Maps artwork luminance to top scrim opacity to keep white status bar
