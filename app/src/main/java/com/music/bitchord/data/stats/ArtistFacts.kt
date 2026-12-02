@@ -268,8 +268,8 @@ object ArtistFacts {
         val cleaned = tag.trim().lowercase(Locale.ROOT)
             .replace('-', ' ')
             .replace("&", "and")
-            .replace(Regex("[^a-z0-9 ]"), "")
-            .replace(Regex("\\s+"), " ")
+            .replace(NOT_TAG_CHARACTERS, "")
+            .replace(RUN_OF_SPACE, " ")
             .trim()
         if (cleaned.isEmpty()) return null
         return VOCABULARY[cleaned] ?: VOCABULARY[ALIASES[cleaned] ?: return null]
@@ -447,3 +447,7 @@ object ArtistFacts {
         "underground hip hop" to "hip hop",
     )
 }
+
+// Made once: [ArtistFacts] cleans every tag of every artist with these.
+private val NOT_TAG_CHARACTERS = Regex("[^a-z0-9 ]")
+private val RUN_OF_SPACE = Regex("\\s+")
