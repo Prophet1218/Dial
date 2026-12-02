@@ -38,7 +38,7 @@ target_include_directories(bitchord_analysis PRIVATE
 
 # -ffast-math is deliberately NOT enabled: the analyzer's log/mel-adjacent
 # arithmetic (see audio_analysis.cpp) is tuned against exact IEEE behaviour.
-target_compile_options(bitchord_analysis PRIVATE -O3 -fvisibility=hidden)
+target_compile_options(bitchord_analysis PRIVATE -O3 -fvisibility=hidden -fvisibility-inlines-hidden)
 
 find_library(log-lib log)
 target_link_libraries(bitchord_analysis ${log-lib})
@@ -46,7 +46,13 @@ target_link_libraries(bitchord_analysis ${log-lib})
 # 16KB page-size support (Android 15+ 16KB kernels, Play requirement): align
 # LOAD segments to 16KB. A superset of 4KB alignment, so 4KB devices are
 # unaffected. APK-side alignment of uncompressed .so files is handled by AGP.
-target_link_options(bitchord_analysis PRIVATE "-Wl,-z,max-page-size=16384")
+#
+# --exclude-libs,ALL (here and on the three libraries below): the C++ runtime
+# is linked in statically, and without this each library exported several
+# hundred of its symbols beside the JNI functions, which are all that anything
+# looks up. Nothing in the code changes; the symbol table is shorter and the
+# linker can drop what nothing reaches.
+target_link_options(bitchord_analysis PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--exclude-libs,ALL")
 
 # Automix's loop mix: two Signalsmith Stretch decks looping whole bars on a
 # ramping tempo, rendered inside the outgoing player's audio sink. Signalsmith
@@ -61,20 +67,21 @@ target_include_directories(bitchord_loopmix PRIVATE
     ${BITCHORD_NATIVE_DIR}
     ${BITCHORD_NATIVE_DIR}/third_party
 )
-target_compile_options(bitchord_loopmix PRIVATE -O3 -ffast-math -fvisibility=hidden -Wno-unused-parameter)
-target_link_options(bitchord_loopmix PRIVATE "-Wl,-z,max-page-size=16384")
+target_compile_options(bitchord_loopmix PRIVATE -O3 -ffast-math -fvisibility=hidden -fvisibility-inlines-hidden -Wno-unused-parameter)
+target_link_options(bitchord_loopmix PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--exclude-libs,ALL")
 
 # DSD playback (DSF/DFF). The decimator turns 1-bit DSD into float PCM for
 # DsdExtractor; DST is the lossless compression SACD rips use inside DFF.
 # DST is LGPL (see dsd/dst/NOTICE.md), so it is a library of its own that can
 # be rebuilt or swapped without touching the rest.
 add_library(bitchord_dsd SHARED dsd/dsd_decimator.cpp)
-target_compile_options(bitchord_dsd PRIVATE -O3 -fno-fast-math -ffp-contract=off -fvisibility=hidden)
-target_link_options(bitchord_dsd PRIVATE "-Wl,-z,max-page-size=16384")
+target_compile_options(bitchord_dsd PRIVATE -O3 -fno-fast-math -ffp-contract=off -fvisibility=hidden -fvisibility-inlines-hidden)
+target_link_options(bitchord_dsd PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--exclude-libs,ALL")
 
 add_library(bitchord_dst SHARED dsd/dst/decoder.c dsd/dst/jni.cpp)
-target_compile_options(bitchord_dst PRIVATE -O3 -fno-strict-aliasing -fvisibility=hidden)
-target_link_options(bitchord_dst PRIVATE "-Wl,-z,max-page-size=16384")
+target_compile_options(bitchord_dst PRIVATE -O3 -fno-strict-aliasing -fvisibility=hidden
+    $<$<COMPILE_LANGUAGE:CXX>:-fvisibility-inlines-hidden>)
+target_link_options(bitchord_dst PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--exclude-libs,ALL")
 
 # Bit-perfect output (see playback/audio/bitperfect). AAudio exclusive streams
 # through Oboe, built from a pinned release with its format/rate conversion
