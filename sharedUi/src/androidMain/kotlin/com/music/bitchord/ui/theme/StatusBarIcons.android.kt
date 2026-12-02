@@ -75,6 +75,32 @@ private fun BarsAway(hidden: Boolean, statusOnly: Boolean) {
     }
 }
 
+/**
+ * For a window of its own opened over the player (a sheet): the bars the player
+ * has away stay away there too. A new window starts with the bars showing, so
+ * the status bar came back for as long as the sheet was up. Nothing is counted:
+ * the player's own windows keep the count, this only follows it.
+ */
+@Composable
+fun FollowBarsAway() {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    val window = findWindow(view) ?: return
+    DisposableEffect(window) {
+        if (allBarsAway > 0 || statusBarAway > 0) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (allBarsAway > 0) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.navigationBars())
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+        onDispose {}
+    }
+}
+
 private fun applyBarsAway(controller: WindowInsetsControllerCompat) {
     if (allBarsAway > 0 || statusBarAway > 0) {
         if (behaviorBefore == null) behaviorBefore = controller.systemBarsBehavior

@@ -151,6 +151,9 @@ fun SlideDownBottomSheet(
         },
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) {
+        // Over the player with its status bar hidden, the sheet's own window
+        // would bring the bar back.
+        com.music.bitchord.ui.theme.FollowBarsAway()
         // With M3's back off, the dialog's dispatcher ends here.
         PredictiveBackHandler(enabled = sheetState.isVisible) { events ->
             // Only what is on screen: a half-open sheet is laid out at full
