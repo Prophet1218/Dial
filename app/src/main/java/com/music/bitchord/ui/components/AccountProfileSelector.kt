@@ -127,10 +127,16 @@ private val MENU_MAX_WIDTH = 360.dp
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.RadioButton, onClick = if (managing) onRemove else onClick)
         .semantics { contentDescription = description }
         .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // The profile in use wears a white ring.
-        val ring = if (selected) Modifier.border(2.dp, Color.White, CircleShape) else Modifier
-        if (profile.avatar != null) AsyncImage(profile.avatar, null, Modifier.size(38.dp).clip(CircleShape).then(ring), contentScale = com.music.bitchord.ui.components.thumbnailContentScale())
-        else Icon(Icons.Rounded.Person, null, Modifier.size(38.dp).then(ring), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        // The profile in use wears a white ring, a clear gap out from the photo.
+        androidx.compose.foundation.layout.Box(
+            Modifier
+                .size(44.dp)
+                .then(if (selected) Modifier.border(2.dp, Color.White, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (profile.avatar != null) AsyncImage(profile.avatar, null, Modifier.size(36.dp).clip(CircleShape), contentScale = com.music.bitchord.ui.components.thumbnailContentScale())
+            else Icon(Icons.Rounded.Person, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) {
             Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(profile.handle.ifBlank { stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal) },
