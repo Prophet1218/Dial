@@ -73,7 +73,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -859,9 +863,11 @@ val PlayingAccent: Color
 
 @Composable
 fun SearchPlayingBars(modifier: Modifier = Modifier) {
+    // One transition for the three, and each height read where it is drawn:
+    // read here, every frame of the animation recomposed and measured the bars.
+    val transition = rememberInfiniteTransition(label = "search playing bars")
     val heights = listOf(0.38f, 0.78f, 0.52f).mapIndexed { index, minimum ->
-        val transition = rememberInfiniteTransition(label = "search playing bar $index")
-        val height by transition.animateFloat(
+        transition.animateFloat(
             initialValue = minimum,
             targetValue = 1f - (index * 0.12f),
             animationSpec = infiniteRepeatable(
@@ -875,32 +881,37 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
             ),
             label = "search bar height $index",
         )
-        height
     }
     // The plate is a fixed square so only the bars move, never the box around them.
     Box(
         modifier = modifier
             .size(24.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = 0.52f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            modifier = Modifier.height(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            heights.forEach { height ->
-                Box(
-                    Modifier
-                        .width(3.dp)
-                        .height(14.dp * height)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White),
-                )
-            }
-        }
-    }
+            .background(Color.Black.copy(alpha = 0.52f))
+            // The bars where a centred row of three boxes put them: 3dp wide,
+            // 2dp apart, standing on the bottom of a 14dp row, every size and
+            // place a whole pixel as a layout makes it.
+            .drawBehind {
+                val barWidth = 3.dp.roundToPx()
+                val gap = 2.dp.roundToPx()
+                val rowHeight = 14.dp.roundToPx()
+                val left = ((size.width - (barWidth * 3 + gap * 2)) / 2f).roundToInt()
+                val top = ((size.height - rowHeight) / 2f).roundToInt()
+                heights.forEachIndexed { index, height ->
+                    val barHeight = (14.dp * height.value).roundToPx().coerceIn(0, rowHeight)
+                    val radius = minOf(2.dp.toPx(), minOf(barWidth, barHeight) / 2f)
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(
+                            (left + index * (barWidth + gap)).toFloat(),
+                            (top + rowHeight - barHeight).toFloat(),
+                        ),
+                        size = Size(barWidth.toFloat(), barHeight.toFloat()),
+                        cornerRadius = CornerRadius(radius),
+                    )
+                }
+            },
+    )
 }
 
 /**
