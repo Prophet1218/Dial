@@ -582,6 +582,9 @@ private const val PAGE_SLIDE_MS = 340
 
 /** Switching tabs: the old page fading out, then the new one fading and growing in. */
 private const val TAB_FADE_OUT_MS = 90
+
+/** How long Settings takes to fade out over the page it was opened from: half as fast as before (220). Opening is 9/11 of it. */
+private const val SETTINGS_FADE_MS = 440
 private const val TAB_FADE_IN_MS = 220
 private const val TAB_FADE_IN_SCALE = 0.96f
 
@@ -4788,7 +4791,11 @@ private fun BitChordApp(
                             // Settings closing over the tab it was opened from: it fades out and
                             // the tab is there under it, not faded in after.
                             initialState == "settings" && targetState.startsWith(TAB_KEY) && !reduceAnimationSetting ->
-                                (fadeIn(tween(220)) togetherWith fadeOut(tween(220))).apply { targetContentZIndex = -1f }
+                                (fadeIn(tween(SETTINGS_FADE_MS)) togetherWith fadeOut(tween(SETTINGS_FADE_MS)))
+                                    .apply { targetContentZIndex = -1f }
+                            // Settings opening: half as fast as the other pages' fade (180).
+                            targetState == "settings" && !settingsStep && !reduceAnimationSetting ->
+                                fadeIn(tween(SETTINGS_FADE_MS * 9 / 11)) togetherWith fadeOut(tween(SETTINGS_FADE_MS * 9 / 11))
                             settingsStep && !reduceAnimationSetting -> {
                                 val forward = targetState.startsWith(SETTINGS_SECTION_KEY_PREFIX) || targetState in SETTINGS_PAGE_KEYS
                                 val slide = tween<IntOffset>(PAGE_SLIDE_MS, easing = FastOutSlowInEasing)
