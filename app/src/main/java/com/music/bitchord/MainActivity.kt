@@ -931,7 +931,7 @@ class MainActivity : AppCompatActivity() {
         // app's icon while the app is closed can now do so.
         if (isFinishing) {
             com.music.bitchord.widget.MediaWidgetSnapshot.markUi(this, false)
-            com.music.bitchord.widget.MediaWidget.refresh(this)
+            com.music.bitchord.widget.MediaWidget.refreshNow(this)
         }
         super.onDestroy()
     }

@@ -147,6 +147,33 @@ abstract class MediaWidget : AppWidgetProvider() {
         }
 
         /**
+         * Redraws every widget now, on the calling thread, for the app's close.
+         *
+         * [refresh] hands off, and a process that is closed with its task can be
+         * killed before the hand-off has run, leaving the cover up. The icon is
+         * drawn without a fetch, so it is quick enough to wait for. Only for when
+         * [MediaWidgetSnapshot.markUi] has just said the app is closed.
+         */
+        fun refreshNow(context: Context) {
+            val app = context.applicationContext
+            MediaWidgetPill.refresh(app)
+            if (!WidgetSettings.read(app).iconWhenClosed) {
+                refresh(app)
+                return
+            }
+            val manager = runCatching { AppWidgetManager.getInstance(app) }.getOrNull() ?: return
+            kotlinx.coroutines.runBlocking {
+                for ((provider, fallbackWidthDp) in PROVIDERS) {
+                    val ids = runCatching {
+                        manager.getAppWidgetIds(ComponentName(app, provider))
+                    }.getOrNull()
+                    if (ids == null || ids.isEmpty()) continue
+                    render(app, ids, fallbackWidthDp, deadline = null)
+                }
+            }
+        }
+
+        /**
          * Redraws [ids], each within its own [RENDER_TIMEOUT_MS].
          *
          * Per widget rather than across all of them, because these renders are
@@ -191,10 +218,10 @@ abstract class MediaWidget : AppWidgetProvider() {
             val values = WidgetSettings.read(context)
             // The 2×2 shows the app's icon in place of the cover while the app is
             // closed, where the listener asked for that.
-            // Closed: no window of the app, and nothing playing in the background.
-            val appClosed = !MediaWidgetSnapshot.uiOpen(context) &&
-                !(MediaWidgetSnapshot.serviceRunning(context) && snapshot.isPlaying)
-            if (values.iconWhenClosed && appClosed) {
+            // Closed: the app has no window. Whether music is still playing in the
+            // background does not change that, so the widget does not change its
+            // face with it.
+            if (values.iconWhenClosed && !MediaWidgetSnapshot.uiOpen(context)) {
                 lastArt.remove(id)
                 manager.push(id, closedViews(context, size))
                 return
@@ -229,6 +256,14 @@ abstract class MediaWidget : AppWidgetProvider() {
                 topBandPx = bands.topPx,
             )
             lastArt[id] = art
+            // The cover may have taken a while to fetch, and the app may have
+            // been closed in that time: its close drew the icon, and this must
+            // not draw the cover over it.
+            if (values.iconWhenClosed && !MediaWidgetSnapshot.uiOpen(context)) {
+                lastArt.remove(id)
+                manager.push(id, closedViews(context, size))
+                return
+            }
             manager.push(id, views(context, snapshot, size, art, values, bands))
         }
 
