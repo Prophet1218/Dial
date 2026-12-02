@@ -316,7 +316,7 @@ object TrackLog {
         val since = held.filter { from == null || it.at >= from }
         val window = since.filter { it.track == null || it.track == song.videoId }
         header(song, stats, from, window.size, since.size - window.size) + "\n" +
-            window.joinToString("\n") { "${CLOCK.format(Date(it.at))} ${it.level} ${it.text}" } +
+            window.joinToString("\n") { "${clock(it.at)} ${it.level} ${it.text}" } +
             "\n"
     }
 
@@ -343,8 +343,8 @@ object TrackLog {
         appendLine("playing: ${stats.describe()}")
         sourcesLine()?.let(::appendLine)
         appendLine(
-            "window: ${from?.let { CLOCK.format(Date(it)) } ?: "everything held"} → " +
-                "${CLOCK.format(Date())} ($count lines" +
+            "window: ${from?.let { clock(it) } ?: "everything held"} → " +
+                "${clock(System.currentTimeMillis())} ($count lines" +
                 (if (elsewhere > 0) ", $elsewhere for other tracks left out)" else ")"),
         )
         headerLines().forEach(::appendLine)
@@ -370,6 +370,9 @@ object TrackLog {
     }
 
     private val CLOCK = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+
+    /** Under a lock: SimpleDateFormat is not thread-safe, and two logs can be built at once. */
+    private fun clock(at: Long): String = synchronized(CLOCK) { CLOCK.format(Date(at)) }
 
     private val SESSION_CLOCK = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
