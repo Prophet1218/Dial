@@ -739,7 +739,7 @@ internal fun rememberLyricsShiftMs(): State<Int> {
     }
 }
 
-private fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0
+internal fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0
 
 /**
  * The song position, ticking every frame.
@@ -815,7 +815,7 @@ private fun rememberLyricClock(
 }
 
 /** A frame time this close to [System.nanoTime] is on the same clock. */
-private const val SAME_CLOCK_NANOS = 250_000_000L
+internal const val SAME_CLOCK_NANOS = 250_000_000L
 
 /**
  * A lyric line with the sung part of it lit, the rest dimmed, and the boundary

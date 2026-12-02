@@ -121,8 +121,15 @@ fun ThinSlider(
     glow: WaveAccents? = null,
     /** The glow style's row lean, which this bar drives while dragging — see [GlowLean]. */
     glowLean: GlowLean? = null,
+    /**
+     * Where the fill is drawn to, where that moves more often than [value] is told: the
+     * player's seek bar, gliding between two readings of the playhead. Read in the draw
+     * phase, so its moving recomposes nothing. Null draws [value].
+     */
+    drawnValue: (() -> Float)? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
+    val drawn = drawnValue ?: { value }
     val waveStyle = rememberUpdatedState(waves != null)
     val glowStyle = glow != null
     val currentValue = rememberUpdatedState(value)
@@ -249,7 +256,7 @@ fun ThinSlider(
     ) {
         if (glow != null) {
             GlowTrack(
-                value = value,
+                value = drawn,
                 lineHeight = height,
                 dragging = dragging,
                 fillFactor = { fillFactor },
@@ -263,7 +270,7 @@ fun ThinSlider(
             )
         } else if (waves != null) {
             WaveTrack(
-                value = value,
+                value = drawn,
                 lineHeight = height,
                 dragging = dragging,
                 fillFactor = { fillFactor },
@@ -304,7 +311,7 @@ fun ThinSlider(
             // brightest on each beat, easing down between them over the unplayed
             // track colour. A drag in progress always shows the finger.
             val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
-            val base = value.coerceIn(0f, 1f)
+            val base = drawn().coerceIn(0f, 1f)
             val fraction = base + (1f - base) * cover
             // Scaled by [fillFactor]: retracted to nothing while the sheen
             // runs (two white signals on one bar would read as progress
@@ -358,7 +365,8 @@ private val WAVE_LINE_ACTIVE = 5.dp
  */
 @Composable
 private fun WaveTrack(
-    value: Float,
+    /** Read in the draw: see [ThinSlider]'s drawnValue. */
+    value: () -> Float,
     lineHeight: Dp,
     dragging: Boolean,
     fillFactor: () -> Float,
@@ -412,7 +420,7 @@ private fun WaveTrack(
         }
         val factor = fillFactor()
         val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
-        val base = value.coerceIn(0f, 1f)
+        val base = value().coerceIn(0f, 1f)
         val played = width * (base + (1f - base) * cover) * factor
         val alpha = if (dragging) 1f else mixPulse?.alpha(1f) ?: 1f
         // Waves, then the line over their feet, then the bead: the waves rise out of the line.

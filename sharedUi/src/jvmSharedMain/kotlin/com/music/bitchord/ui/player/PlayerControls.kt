@@ -221,9 +221,10 @@ object QualityLongPress {
 internal fun PlayerScrubber(
     /**
      * Where the handle is, read in here so the playhead's tick recomposes the
-     * bar and its two times rather than the player the bar sits in.
+     * bar and its two times rather than the player the bar sits in. The bar's
+     * own drawing follows it between the ticks: see [rememberPlayheadGlide].
      */
-    shown: () -> Float,
+    shown: ScrubberPlayhead,
     durationMs: Long,
     /** A version switch's wait, drawn along the bar — see [ThinSlider.loading]. */
     loading: Boolean,
@@ -246,6 +247,7 @@ internal fun PlayerScrubber(
     unplayedAlpha: Float? = null,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
+    val playhead = shown
     val shown = shown()
     // Held as a State and read only inside the bar's draw: the blend republishes
     // every fade tick, and collecting it by value here would recompose the
@@ -259,6 +261,10 @@ internal fun PlayerScrubber(
     val accented = waves || glow
     val accents = rememberWaveAccents(waveArtwork.takeIf { accented }).takeIf { accented }
     val glowLean = remember { GlowLean() }
+    // The bar is drawn where the song is now, not where the last reading left
+    // it: read in its draw, so the glide between two readings recomposes nothing.
+    val glide = rememberPlayheadGlide(playhead, enabled = !reduceAnimation)
+    val drawn = remember(playhead, glide) { { playhead.at(glide.longValue) } }
     Column(
         Modifier
             .fillMaxWidth()
@@ -267,6 +273,7 @@ internal fun PlayerScrubber(
     ) {
         ThinSlider(
             value = shown,
+            drawnValue = drawn,
             onValueChange = onScrub,
             onValueChangeFinished = onScrubFinished,
             loading = loading,

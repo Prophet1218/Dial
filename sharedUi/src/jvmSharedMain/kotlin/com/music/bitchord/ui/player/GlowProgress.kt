@@ -86,7 +86,8 @@ internal val GLOW_STRETCH_MAX = 14.dp
  */
 @Composable
 internal fun GlowTrack(
-    value: Float,
+    /** Read in the draw: see [ThinSlider]'s drawnValue. */
+    value: () -> Float,
     lineHeight: Dp,
     dragging: Boolean,
     fillFactor: () -> Float,
@@ -173,7 +174,7 @@ internal fun GlowTrack(
         }
         val factor = fillFactor()
         val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
-        val base = value.coerceIn(0f, 1f)
+        val base = value().coerceIn(0f, 1f)
         val played = (width * (base + (1f - base) * cover) * factor)
             .coerceAtLeast(line * factor)
             .coerceAtMost(width)

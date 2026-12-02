@@ -2131,7 +2131,10 @@ fun NowPlayingScreen(
     val sample = sampleWindows[song.videoId]?.takeIf { durationMs > 0L && it.lengthMs > 0L }
     val barStartMs = sample?.startMs ?: 0L
     val barDurationMs = sample?.lengthMs ?: durationMs
-    val shown: () -> Float = { scrub.shown(position.positionMs - barStartMs, barDurationMs) }
+    val shown = rememberScrubberPlayhead(
+        scrub, position, song.videoId, barStartMs, barDurationMs,
+        playing = isPlaying && position.advancing,
+    )
     // Back is never dimmed: a few seconds in it restarts the track, and at the
     // very start with nothing before it in the queue it restarts it as well
     // (Player.seekToPrevious falls back to seeking to 0), so it always does
