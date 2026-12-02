@@ -39,7 +39,11 @@ enum class NavPage(val id: Int) {
 
 enum class MiniPlayerShape { CIRCULAR, SQUARED }
 
-/** The typeface the app is set in: SF Pro (Classic) or Allo, a variable face with settings of its own. */
+/**
+ * The typeface the app is set in: SF Pro (Classic) or Allo, a variable face
+ * with settings of its own. Allo is the app's own, at the optical size
+ * [AlloFontSettings.DEFAULT_OPTICAL_SIZE].
+ */
 enum class AppFont { CLASSIC, ALLO }
 
 /**
@@ -57,7 +61,7 @@ data class AlloFontSettings(
     companion object {
         const val DEFAULT_WEIGHT = 0
         const val DEFAULT_ROUNDNESS = 50
-        const val DEFAULT_OPTICAL_SIZE = 14
+        const val DEFAULT_OPTICAL_SIZE = 25
         const val MIN_WEIGHT = -300
         const val MAX_WEIGHT = 300
         val DEFAULT = AlloFontSettings()
@@ -125,7 +129,7 @@ object CustomizationSettings {
     val miniPlayerShape = MutableStateFlow(MiniPlayerShape.SQUARED)
 
     /** Which typeface the app is set in; [alloFont] says how Allo is drawn. */
-    val appFont = MutableStateFlow(AppFont.CLASSIC)
+    val appFont = MutableStateFlow(AppFont.ALLO)
     val alloFont = MutableStateFlow(AlloFontSettings.DEFAULT)
 
     /**
@@ -338,7 +342,7 @@ object CustomizationSettings {
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
-        appFont.value = AppFont.entries.firstOrNull { it.name == p.getString(KEY_APP_FONT, null) } ?: AppFont.CLASSIC
+        appFont.value = AppFont.entries.firstOrNull { it.name == p.getString(KEY_APP_FONT, null) } ?: AppFont.ALLO
         alloFont.value = AlloFontSettings(
             weight = p.getInt(KEY_ALLO_WEIGHT, AlloFontSettings.DEFAULT_WEIGHT)
                 .coerceIn(AlloFontSettings.MIN_WEIGHT, AlloFontSettings.MAX_WEIGHT),

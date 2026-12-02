@@ -202,7 +202,12 @@ half4 main(float2 coord) {
     float2 hs = size * 0.5;
     float2 p = coord + offset - hs;
     float r = min(radiusAt(p, cornerRadii), min(hs.x, hs.y));
-    float rs = max(r, 1.0);
+    // The lens is as thick all the way round: from the largest corner, not the
+    // corner of the quadrant. A sheet or a drawer has round top corners and
+    // square bottom ones, and the bottom half was left with next to no lens
+    // (and no fold), so the glass changed half way down its sides.
+    float rBig = max(max(cornerRadii.x, cornerRadii.y), max(cornerRadii.z, cornerRadii.w));
+    float rs = max(min(rBig, min(hs.x, hs.y)), 1.0);
     float depth = max(-sdRoundedRect(p, hs, r), 0.0);
 
     // Refraction.
