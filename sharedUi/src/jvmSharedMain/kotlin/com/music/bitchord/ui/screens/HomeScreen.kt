@@ -168,8 +168,6 @@ fun HomeScreen(
     isPlaying: Boolean = false,
     /** Ids (video or browse) pinned to the speed dial, marked on its tiles. */
     speedDialPinned: Set<String> = emptySet(),
-    /** Holding the speed dial's heading, to rearrange its pins. */
-    onSpeedDialHeaderLongPress: (() -> Unit)? = null,
     /** Rows of three tiles per speed dial page. */
     speedDialRows: Int = 4,
     /** The pinned tiles in their new order, after one is dragged. */
@@ -469,7 +467,6 @@ fun HomeScreen(
                         isPlaying = isPlaying,
                         firstIsHero = leadHero && !recentlyPlayedLoading,
                         speedDialPinned = speedDialPinned,
-                        onSpeedDialHeaderLongPress = onSpeedDialHeaderLongPress,
                         speedDialRows = speedDialRows,
                         speedDialMaxHeight = dialMaxHeight,
                         speedDialPageHeight = dialPageHeight,
@@ -586,7 +583,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     isPlaying: Boolean,
     firstIsHero: Boolean = true,
     speedDialPinned: Set<String> = emptySet(),
-    onSpeedDialHeaderLongPress: (() -> Unit)? = null,
     speedDialRows: Int = 4,
     speedDialMaxHeight: Dp? = null,
     /** The dial's whole first screen, when it leads Home. */

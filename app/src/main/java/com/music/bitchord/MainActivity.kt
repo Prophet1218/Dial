@@ -238,11 +238,9 @@ import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.CustomizationSettings
 import com.music.bitchord.data.settings.PlayedCollections
 import com.music.bitchord.data.settings.DevicePlays
-import com.music.bitchord.data.settings.OrderedToggle
 import com.music.bitchord.data.settings.LibrarySource
 import com.music.bitchord.data.settings.speedDialId
 import com.music.bitchord.data.settings.SpeedDialSource
-import com.music.bitchord.ui.screens.ReorderDialog
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.AccountProfileSelector
@@ -1338,7 +1336,6 @@ private fun BitChordApp(
     val dialHiddenLabels by CustomizationSettings.dialHiddenLabels.collectAsStateWithLifecycle()
     val dialLabels by CustomizationSettings.dialLabels.collectAsStateWithLifecycle()
     val dialPinIcon by CustomizationSettings.dialPinIcon.collectAsStateWithLifecycle()
-    var editingSpeedDial by remember { mutableStateOf(false) }
     val speedDialRows by CustomizationSettings.speedDialRows.collectAsStateWithLifecycle()
     // Home's "…" menu, of the dial's settings, and whether it is up.
     var dialMenuOpen by remember { mutableStateOf(false) }
@@ -1356,24 +1353,6 @@ private fun BitChordApp(
     // and the search field is drawn in the top bar, not on the page.
     val folderTabs = remember { mutableStateMapOf<String, Int>() }
     val folderQueries = remember { mutableStateMapOf<String, String>() }
-    if (editingSpeedDial) {
-        // Edited as a draft and saved on the way out, so switching a pin off
-        // doesn't pull its row out from under the list mid-edit.
-        var draft by remember { mutableStateOf(speedDialPins.map { OrderedToggle(it, true) }) }
-        ReorderDialog(
-            title = stringResource(R.string.speed_dial_pins),
-            note = stringResource(
-                if (draft.isEmpty()) R.string.speed_dial_pins_empty else R.string.speed_dial_pins_note,
-            ),
-            items = draft,
-            label = { it.title },
-            onChange = { draft = it },
-            onDismiss = {
-                CustomizationSettings.setSpeedDialPins(draft.filter { it.enabled }.map { it.item })
-                editingSpeedDial = false
-            },
-        )
-    }
     // The feed as Home draws it — see [rememberHomeFeed].
     val homeFeed = rememberHomeFeed(viewModel, speedDialPins, hiddenFromDial)
     val holdSavedDial = homeFeed.holdSavedDial
@@ -4618,7 +4597,6 @@ private fun BitChordApp(
                             },
                             // Filtered to a category, the dial holds no pins.
                             speedDialPinned = if (homeFeed.filtered) emptySet() else speedDialPinnedIds,
-                            onSpeedDialHeaderLongPress = { editingSpeedDial = true },
                             speedDialRows = speedDialRows,
                             onSpeedDialReorder = { reordered ->
                                 CustomizationSettings.setSpeedDialPins(reordered)
