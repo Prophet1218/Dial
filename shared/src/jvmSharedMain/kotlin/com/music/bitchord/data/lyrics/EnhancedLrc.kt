@@ -16,6 +16,10 @@ object EnhancedLrc {
     private val LINE = Regex("""^\[(\d{1,3}):(\d{2})[.:](\d{2,3})](.*)$""")
     private val WORD = Regex("""<(\d{1,3}):(\d{2})[.:](\d{2,3})>([^<]*)""")
 
+    // Made once: [decodeEntities] is asked for every word that has an `&`.
+    private val HEX_ENTITY = Regex("&#x([0-9a-fA-F]+);")
+    private val DECIMAL_ENTITY = Regex("&#(\\d+);")
+
     /** Empty when [lrc] carries no word stamps — the caller can then fall back. */
     fun parse(lrc: String): List<LyricLine> {
         val rows = lrc.lineSequence()
@@ -80,8 +84,8 @@ object EnhancedLrc {
     fun decodeEntities(text: String): String {
         if ('&' !in text) return text
         return text
-            .replace(Regex("&#x([0-9a-fA-F]+);")) { it.groupValues[1].toInt(16).toChar().toString() }
-            .replace(Regex("&#(\\d+);")) { it.groupValues[1].toInt().toChar().toString() }
+            .replace(HEX_ENTITY) { it.groupValues[1].toInt(16).toChar().toString() }
+            .replace(DECIMAL_ENTITY) { it.groupValues[1].toInt().toChar().toString() }
             .replace("&apos;", "'")
             .replace("&quot;", "\"")
             .replace("&nbsp;", " ")
