@@ -1636,6 +1636,8 @@
     <string name="widget_position_top">En haut</string>
     <string name="widget_icon_when_closed">Afficher l\'icône de l\'app quand elle est fermée</string>
     <string name="widget_icon_when_closed_subtitle">À la place de la pochette, quand Dial est fermée</string>
+    <string name="widget_icon_when_paused">Afficher l’icône de l’app en pause</string>
+    <string name="widget_icon_when_paused_subtitle">À la place de la pochette, quand le titre est en pause</string>
     <string name="widget_text_alignment">Alignement du texte</string>
     <string name="widget_align_left">Gauche</string>
     <string name="widget_align_center">Centre</string>

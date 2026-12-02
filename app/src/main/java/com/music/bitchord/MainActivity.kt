@@ -591,6 +591,9 @@ private const val TAB_FADE_IN_SCALE = 0.96f
 
 
 class MainActivity : AppCompatActivity() {
+    /** The app's own splash logo, for a start the system gives no logo to (see LaunchLogoView). */
+    private var launchLogo: com.music.bitchord.ui.components.LaunchLogoView? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -620,10 +623,20 @@ class MainActivity : AppCompatActivity() {
         // The system splash sweeps off the app once it lets go, top left to
         // bottom right: see LaunchGate and LaunchWipeView. With "reduce
         // animation" on it fades, as it always did.
+        // Started from a widget, the system's splash has no logo (see
+        // LaunchLogoView), so the app draws it itself from the first frame.
+        val ownSplash = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            savedInstanceState == null &&
+            intent?.getBooleanExtra(com.music.bitchord.widget.EXTRA_FROM_WIDGET, false) == true &&
+            !AppSettings.reduceAnimation.value
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { view ->
                 val decor = window.decorView as? android.view.ViewGroup
-                if (decor == null || AppSettings.reduceAnimation.value) {
+                if (ownSplash) {
+                    // The app's own logo is under it: it starts as this goes.
+                    launchLogo?.begin()
+                    view.remove()
+                } else if (decor == null || AppSettings.reduceAnimation.value) {
                     view.animate()
                         .alpha(0f)
                         .setDuration(LaunchGate.EXIT_FADE_MS)
@@ -642,7 +655,20 @@ class MainActivity : AppCompatActivity() {
                 LaunchGate.open = false
                 LaunchGate.createdAt = android.os.SystemClock.uptimeMillis()
                 val content = findViewById<View>(android.R.id.content)
-                content.viewTreeObserver.addOnPreDrawListener(
+                if (ownSplash) {
+                    val logoView = com.music.bitchord.ui.components.LaunchLogoView(
+                        this,
+                        com.music.bitchord.ui.components.SplashTheme.isDark(this, AppSettings.themeMode.value),
+                    )
+                    launchLogo = logoView
+                    (window.decorView as android.view.ViewGroup).addView(
+                        logoView,
+                        android.view.ViewGroup.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        ),
+                    )
+                } else content.viewTreeObserver.addOnPreDrawListener(
                     object : android.view.ViewTreeObserver.OnPreDrawListener {
                         override fun onPreDraw(): Boolean {
                             val held = android.os.SystemClock.uptimeMillis() - LaunchGate.createdAt

@@ -2235,6 +2235,7 @@ fun SettingsScreen(
             val showArtist by com.music.bitchord.widget.WidgetSettings.showArtist.collectAsStateWithLifecycle()
             val textPosition by com.music.bitchord.widget.WidgetSettings.textPosition.collectAsStateWithLifecycle()
             val iconWhenClosed by com.music.bitchord.widget.WidgetSettings.iconWhenClosed.collectAsStateWithLifecycle()
+            val iconWhenPaused by com.music.bitchord.widget.WidgetSettings.iconWhenPaused.collectAsStateWithLifecycle()
             val widgetSwitch: @Composable (Int, androidx.compose.ui.graphics.vector.ImageVector, Boolean, (Boolean) -> Unit, Array<String>, Int?) -> Unit =
                 { titleRes, icon, on, onChange, keys, subtitleRes ->
                     val title = stringResource(titleRes)
@@ -2300,6 +2301,11 @@ fun SettingsScreen(
                 R.string.widget_icon_when_closed, Icons.Rounded.Apps, iconWhenClosed,
                 com.music.bitchord.widget.WidgetSettings::setIconWhenClosed,
                 arrayOf("icon", "closed", "2x2", "cover", "app"), R.string.widget_icon_when_closed_subtitle,
+            )
+            widgetSwitch(
+                R.string.widget_icon_when_paused, Icons.Rounded.Apps, iconWhenPaused,
+                com.music.bitchord.widget.WidgetSettings::setIconWhenPaused,
+                arrayOf("icon", "paused", "pause", "cover", "app"), R.string.widget_icon_when_paused_subtitle,
             )
         }
 

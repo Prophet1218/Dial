@@ -1549,6 +1549,8 @@
     <string name="widget_position_top">Trên</string>
     <string name="widget_icon_when_closed">Hiện biểu tượng ứng dụng khi đã đóng</string>
     <string name="widget_icon_when_closed_subtitle">Thay cho ảnh bìa, khi Dial đã đóng</string>
+    <string name="widget_icon_when_paused">Hiện biểu tượng ứng dụng khi tạm dừng</string>
+    <string name="widget_icon_when_paused_subtitle">Thay cho ảnh bìa, khi bài hát tạm dừng</string>
     <string name="widget_text_alignment">Căn lề văn bản</string>
     <string name="widget_align_left">Trái</string>
     <string name="widget_align_center">Giữa</string>

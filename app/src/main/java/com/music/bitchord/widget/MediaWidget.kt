@@ -218,10 +218,10 @@ abstract class MediaWidget : AppWidgetProvider() {
             val values = WidgetSettings.read(context)
             // The 2×2 shows the app's icon in place of the cover while the app is
             // closed, where the listener asked for that.
-            // Closed: the app has no window. Whether music is still playing in the
-            // background does not change that, so the widget does not change its
-            // face with it.
-            if (values.iconWhenClosed && !MediaWidgetSnapshot.uiOpen(context)) {
+            // The icon when the app has no window (whether music is still playing
+            // in the background does not change that), or, where the listener
+            // asked, whenever the song is paused.
+            if (values.showsIcon(context, snapshot)) {
                 lastArt.remove(id)
                 manager.push(id, closedViews(context, size))
                 return
@@ -259,7 +259,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             // The cover may have taken a while to fetch, and the app may have
             // been closed in that time: its close drew the icon, and this must
             // not draw the cover over it.
-            if (values.iconWhenClosed && !MediaWidgetSnapshot.uiOpen(context)) {
+            if (values.showsIcon(context, snapshot)) {
                 lastArt.remove(id)
                 manager.push(id, closedViews(context, size))
                 return
@@ -684,6 +684,8 @@ class MediaWidgetWide : MediaWidget() {
  * is a different activity to the system, which started a second one under a
  * fresh splash screen every time a widget was tapped.
  */
+internal const val EXTRA_FROM_WIDGET = "com.music.bitchord.FROM_WIDGET"
+
 internal fun launcherPendingIntent(context: Context, requestCode: Int): PendingIntent {
     val intent = Intent(Intent.ACTION_MAIN)
         .addCategory(Intent.CATEGORY_LAUNCHER)
@@ -691,6 +693,7 @@ internal fun launcherPendingIntent(context: Context, requestCode: Int): PendingI
             ComponentName(context.packageName, "com.music.bitchord.${com.music.bitchord.AppIcon.current(context).alias}"),
         )
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        .putExtra(EXTRA_FROM_WIDGET, true)
     return PendingIntent.getActivity(
         context,
         requestCode,
@@ -698,3 +701,7 @@ internal fun launcherPendingIntent(context: Context, requestCode: Int): PendingI
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 }
+
+/** Whether a widget shows the app's icon now, in place of the cover. */
+private fun WidgetSettings.Values.showsIcon(context: Context, snapshot: MediaWidgetSnapshot): Boolean =
+    (iconWhenClosed && !MediaWidgetSnapshot.uiOpen(context)) || (iconWhenPaused && !snapshot.isPlaying)

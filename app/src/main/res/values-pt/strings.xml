@@ -1640,6 +1640,8 @@
     <string name="widget_position_top">Em cima</string>
     <string name="widget_icon_when_closed">Mostrar o ícone do app quando fechado</string>
     <string name="widget_icon_when_closed_subtitle">No lugar da capa, enquanto o Dial está fechado</string>
+    <string name="widget_icon_when_paused">Mostrar o ícone do app em pausa</string>
+    <string name="widget_icon_when_paused_subtitle">No lugar da capa, enquanto a música está em pausa</string>
     <string name="widget_text_alignment">Alinhamento do texto</string>
     <string name="widget_align_left">Esquerda</string>
     <string name="widget_align_center">Centro</string>

@@ -1592,6 +1592,8 @@
     <string name="widget_position_top">Üst</string>
     <string name="widget_icon_when_closed">Uygulama kapalıyken uygulama simgesini göster</string>
     <string name="widget_icon_when_closed_subtitle">Dial kapalıyken kapağın yerine</string>
+    <string name="widget_icon_when_paused">Duraklatıldığında uygulama simgesini göster</string>
+    <string name="widget_icon_when_paused_subtitle">Şarkı duraklatıldığında kapağın yerine</string>
     <string name="widget_text_alignment">Metin hizalama</string>
     <string name="widget_align_left">Sol</string>
     <string name="widget_align_center">Ortala</string>

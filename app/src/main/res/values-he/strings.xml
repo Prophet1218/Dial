@@ -1640,6 +1640,8 @@
     <string name="widget_position_top">למעלה</string>
     <string name="widget_icon_when_closed">הצגת סמל האפליקציה כשהיא סגורה</string>
     <string name="widget_icon_when_closed_subtitle">במקום העטיפה, כשהאפליקציה סגורה</string>
+    <string name="widget_icon_when_paused">הצג את סמל האפליקציה בהשהיה</string>
+    <string name="widget_icon_when_paused_subtitle">במקום העטיפה, כשהשיר מושהה</string>
     <string name="widget_text_alignment">יישור טקסט</string>
     <string name="widget_align_left">שמאל</string>
     <string name="widget_align_center">מרכז</string>

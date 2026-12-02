@@ -1675,6 +1675,8 @@
     <string name="widget_position_top">U góry</string>
     <string name="widget_icon_when_closed">Pokaż ikonę aplikacji, gdy jest zamknięta</string>
     <string name="widget_icon_when_closed_subtitle">Zamiast okładki, gdy Dial jest zamknięty</string>
+    <string name="widget_icon_when_paused">Pokaż ikonę aplikacji po wstrzymaniu</string>
+    <string name="widget_icon_when_paused_subtitle">Zamiast okładki, gdy utwór jest wstrzymany</string>
     <string name="widget_text_alignment">Wyrównanie tekstu</string>
     <string name="widget_align_left">Do lewej</string>
     <string name="widget_align_center">Do środka</string>

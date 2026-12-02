@@ -25,6 +25,8 @@ object WidgetSettings {
         val textAlign: TextAlign = TextAlign.LEFT,
         /** The 2×2 widget shows the app's icon while the app is closed. */
         val iconWhenClosed: Boolean = false,
+        /** The widgets show the app's icon while the song is paused. */
+        val iconWhenPaused: Boolean = false,
     )
 
     val showControls = MutableStateFlow(true)
@@ -33,6 +35,7 @@ object WidgetSettings {
     val textPosition = MutableStateFlow(TextPosition.BOTTOM)
     val textAlign = MutableStateFlow(TextAlign.LEFT)
     val iconWhenClosed = MutableStateFlow(false)
+    val iconWhenPaused = MutableStateFlow(false)
 
     private var appContext: Context? = null
 
@@ -45,6 +48,7 @@ object WidgetSettings {
         textPosition.value = now.textPosition
         textAlign.value = now.textAlign
         iconWhenClosed.value = now.iconWhenClosed
+        iconWhenPaused.value = now.iconWhenPaused
     }
 
     fun read(context: Context): Values {
@@ -58,6 +62,7 @@ object WidgetSettings {
             textAlign = TextAlign.entries.firstOrNull { it.name == p.getString(KEY_ALIGN, null) }
                 ?: TextAlign.LEFT,
             iconWhenClosed = p.getBoolean(KEY_ICON, false),
+            iconWhenPaused = p.getBoolean(KEY_ICON_PAUSED, false),
         )
     }
 
@@ -67,6 +72,7 @@ object WidgetSettings {
     fun setTextPosition(value: TextPosition) = change { it.putString(KEY_POSITION, value.name) }.also { textPosition.value = value }
     fun setTextAlign(value: TextAlign) = change { it.putString(KEY_ALIGN, value.name) }.also { textAlign.value = value }
     fun setIconWhenClosed(value: Boolean) = change { it.putBoolean(KEY_ICON, value) }.also { iconWhenClosed.value = value }
+    fun setIconWhenPaused(value: Boolean) = change { it.putBoolean(KEY_ICON_PAUSED, value) }.also { iconWhenPaused.value = value }
 
     /** Writes, then redraws every placed widget so the change shows at once. */
     private fun change(edit: (android.content.SharedPreferences.Editor) -> Unit) {
@@ -84,4 +90,5 @@ object WidgetSettings {
     private const val KEY_POSITION = "setting_text_position"
     private const val KEY_ALIGN = "setting_text_align"
     private const val KEY_ICON = "setting_icon_when_closed"
+    private const val KEY_ICON_PAUSED = "setting_icon_when_paused"
 }

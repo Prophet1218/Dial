@@ -1574,6 +1574,8 @@
     <string name="widget_position_top">In alto</string>
     <string name="widget_icon_when_closed">Mostra l\'icona dell\'app quando è chiusa</string>
     <string name="widget_icon_when_closed_subtitle">Al posto della copertina, quando Dial è chiusa</string>
+    <string name="widget_icon_when_paused">Mostra l’icona dell’app in pausa</string>
+    <string name="widget_icon_when_paused_subtitle">Al posto della copertina, quando il brano è in pausa</string>
     <string name="widget_text_alignment">Allineamento del testo</string>
     <string name="widget_align_left">Sinistra</string>
     <string name="widget_align_center">Centro</string>

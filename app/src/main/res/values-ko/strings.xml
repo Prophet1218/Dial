@@ -1400,6 +1400,8 @@
     <string name="widget_position_top">위</string>
     <string name="widget_icon_when_closed">앱을 닫았을 때 앱 아이콘 표시</string>
     <string name="widget_icon_when_closed_subtitle">Dial이 닫혀 있는 동안 커버 대신 표시해요</string>
+    <string name="widget_icon_when_paused">일시중지 시 앱 아이콘 표시</string>
+    <string name="widget_icon_when_paused_subtitle">노래가 일시중지된 동안 커버 대신 표시해요</string>
     <string name="widget_text_alignment">텍스트 정렬</string>
     <string name="widget_align_left">왼쪽</string>
     <string name="widget_align_center">가운데</string>

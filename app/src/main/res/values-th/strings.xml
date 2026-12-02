@@ -1618,6 +1618,8 @@
     <string name="widget_position_top">ด้านบน</string>
     <string name="widget_icon_when_closed">แสดงไอคอนแอปเมื่อปิดแอป</string>
     <string name="widget_icon_when_closed_subtitle">แทนปกเพลง ขณะที่ Dial ปิดอยู่</string>
+    <string name="widget_icon_when_paused">แสดงไอคอนแอปเมื่อหยุดชั่วคราว</string>
+    <string name="widget_icon_when_paused_subtitle">แทนปกเพลง ขณะที่เพลงหยุดชั่วคราว</string>
     <string name="widget_text_alignment">การจัดข้อความ</string>
     <string name="widget_align_left">ซ้าย</string>
     <string name="widget_align_center">กึ่งกลาง</string>
