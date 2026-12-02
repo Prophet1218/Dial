@@ -1455,6 +1455,47 @@ private fun BitChordApp(
     val releaseLibrary by viewModel.releaseLibrary.collectAsStateWithLifecycle()
     val deviceArtists by viewModel.deviceArtists.collectAsStateWithLifecycle()
     val detail = detailStack.lastOrNull()
+    // A page opened from the player (Go to artist, Go to album, a long press on
+    // the title or the artist) goes back to the player: the mini player expands.
+    // [playerReturnDepth] is how many pages were open under the player, so only
+    // the one it opened counts, not whatever the player was over.
+    var playerReturnPending by remember { mutableStateOf(false) }
+    var playerReturnDepth by remember { mutableIntStateOf(0) }
+    var playerReturnSawPage by remember { mutableStateOf(false) }
+    val leavePlayerForPage: () -> Unit = {
+        if (showNowPlaying) {
+            playerReturnPending = true
+            playerReturnDepth = detailStack.size
+            playerReturnSawPage = false
+        }
+        dismissPlayer()
+    }
+    // Closes the top page, and brings the player back where it is the page the player opened.
+    val closeDetailPage: () -> Unit = {
+        val reopen = playerReturnPending && detailStack.size == playerReturnDepth + 1
+        viewModel.closeDetail()
+        if (reopen) {
+            playerReturnPending = false
+            playerReturnSawPage = false
+            if (reducePlayerMotion) showNowPlaying = true else playerSheetMotion.open()
+        }
+    }
+    // Forgotten when that page goes some other way (a tab tapped, say), or never came.
+    LaunchedEffect(detailStack.size, playerReturnPending) {
+        if (!playerReturnPending) return@LaunchedEffect
+        if (detailStack.size > playerReturnDepth) {
+            playerReturnSawPage = true
+        } else if (playerReturnSawPage) {
+            playerReturnPending = false
+            playerReturnSawPage = false
+        }
+    }
+    LaunchedEffect(playerReturnPending) {
+        if (playerReturnPending) {
+            kotlinx.coroutines.delay(4_000)
+            if (!playerReturnSawPage) playerReturnPending = false
+        }
+    }
     // Local Music has no artwork to wash the top inset in, so it renders with
     // the ordinary bounded status bar rather than the artwork gradient used by
     // album/artist/playlist pages. Downloads is the same page, and the tab row
@@ -3654,7 +3695,7 @@ private fun BitChordApp(
                 songActions = song
             },
             onOpenAlbum = { id ->
-                dismissPlayer()
+                leavePlayerForPage()
                 viewModel.openDetail(
                     id,
                     song.albumName ?: song.title,
@@ -3673,7 +3714,7 @@ private fun BitChordApp(
             // No artwork: this track's cover isn't the artist's
             // picture, and the page fills its own in once loaded.
             onOpenArtist = { id, name ->
-                dismissPlayer()
+                leavePlayerForPage()
                 // An episode's credit is its show: it opens the show's page,
                 // not an artist of that name.
                 if (song.isEpisode) {
@@ -3724,7 +3765,7 @@ private fun BitChordApp(
 
                 // A context link is navigation, not another page stacked over
                 // Now Playing. Clear the current route before restoring it.
-                dismissPlayer()
+                leavePlayerForPage()
                 viewModel.clearDetail()
                 showSettings = false
                 showAccountScrobbling = false
@@ -4006,7 +4047,7 @@ private fun BitChordApp(
         ) { events ->
             try {
                 events.collect { event -> detailBackProgress.snapTo(event.progress) }
-                viewModel.closeDetail()
+                closeDetailPage()
                 detailBackProgress.animateTo(0f, tween(220))
             } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
                 kotlinx.coroutines.withContext(NonCancellable) {
@@ -4047,11 +4088,8 @@ private fun BitChordApp(
             enabled = showSettings && !showSpotify && !showAccountScrobbling && !showSources && !showListenTogether && !showEqualizer && !showReplay,
             progress = detailBackProgress,
         ) {
+            // Back to the screen it was opened over, whichever tab that was.
             showSettings = false
-            // Only when Settings was the whole of what was on screen. Opened
-            // over Replay or over a release page, closing it reveals that again
-            // rather than throwing both away.
-            if (detail == null && !showReplay) selectedTab = startTab
         }
         // After Settings' own, so it is asked first: back leaves the page, not Settings.
         BackHandler(enabled = settingsSubScreen == LIBRARY_DUPLICATES_SCREEN) { settingsSubScreen = null }
@@ -4295,7 +4333,7 @@ private fun BitChordApp(
                         when {
                             detail != null && pageKey == detail.browseId ->
                                 pageKeyFor(top = detailStack.getOrNull(detailStack.size - 2)) to
-                                    { viewModel.closeDetail(); Unit }
+                                    { closeDetailPage(); Unit }
                             detail == null && pageKey.startsWith(MOOD_PAGE_KEY) ->
                                 pageKeyFor(mood = null) to { viewModel.closeMoodGenre(); Unit }
                             else -> null
@@ -4322,7 +4360,15 @@ private fun BitChordApp(
                 val listenTogetherBack = !reduceAnimationSetting && showSettings && !showReplay &&
                     pageKey == "listen_together" && settingsSubScreen == "listen_together" &&
                     settingsPageSection == null && !listenTogetherFromPlayer && !editingPartyServer
+                // Settings itself, opened over a tab with nothing else on it: the swipe
+                // fades it out (and blurs it) over the tab it was opened from, which
+                // is there under it, rather than only softening it over the colours.
+                val settingsRootBack = !reduceAnimationSetting && settingsRoot && detail == null && !showReplay &&
+                    !showStats && !showDiscord && !showHistory && !showSpotify && libraryShowAll == null &&
+                    selectedMoodGenre == null && !showAccountScrobbling && !showSources &&
+                    !showListenTogether && !showEqualizer
                 val libraryBack: Pair<String, () -> Unit>? = when {
+                    settingsRootBack -> "$TAB_KEY$selectedTab" to { showSettings = false }
                     settingsCategoryBack -> "settings" to { MenuNav.settingsSection = null }
                     sourcesBack -> "settings" to {
                         showSources = false
@@ -4342,7 +4388,7 @@ private fun BitChordApp(
                     pageKey == "spotify" -> pageKeyFor(spotify = false) to { showSpotify = false }
                     pageKey == "library_show_all" -> pageKeyFor(showAll = null) to { libraryShowAll = null }
                     detail != null -> pageKeyFor(top = detailStack.getOrNull(detailStack.size - 2)) to
-                        { viewModel.closeDetail(); Unit }
+                        { closeDetailPage(); Unit }
                     else -> null
                 }
                 // Seekable, so a back swipe can draw the page underneath sliding
@@ -4382,7 +4428,7 @@ private fun BitChordApp(
                 // A dial tile's page shrinks toward its tile the same way.
                 PredictiveBackHandler(
                     enabled = libraryBack != null && (
-                        settingsCategoryBack || sourcesBack || accountBack || listenTogetherBack ||
+                        settingsRootBack || settingsCategoryBack || sourcesBack || accountBack || listenTogetherBack ||
                             !showSettings && !showAccountScrobbling && !showSources &&
                             !showListenTogether && !showEqualizer && !showReplay && !showStats && !showDiscord
                         ),
@@ -4390,6 +4436,7 @@ private fun BitChordApp(
                     val back = currentLibraryBack
                     val dialing = dialBack
                     val leaving = pageKey
+                    val settingsGesture = settingsRootBack
                     try {
                         events.collect { event ->
                             if (back != null) {
@@ -4398,10 +4445,22 @@ private fun BitChordApp(
                                     if (dialing) DialLaunch.backFraction(progress) else progress,
                                     back.first,
                                 )
+                                // Settings blurs as it fades: the same softening the other pages get.
+                                if (settingsGesture) detailBackProgress.snapTo(progress)
                             }
                         }
                         back?.second?.invoke()
+                        if (settingsGesture) {
+                            // Seen through to the end here, not left to the page change
+                            // that follows: Settings went off while the tab under it was
+                            // still only part way in.
+                            back?.first?.let { pageTransitionState.animateTo(it) }
+                            detailBackProgress.animateTo(0f, tween(220))
+                        }
                     } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+                        if (settingsGesture) {
+                            withContext(NonCancellable) { detailBackProgress.animateTo(0f, tween(180)) }
+                        }
                         withContext(NonCancellable) {
                             val from = pageTransitionState.fraction
                             if (from > 0f) {
@@ -4683,6 +4742,10 @@ private fun BitChordApp(
                                         scaleIn(tween(DialLaunch.CLOSE_UNDER_MS, easing = FastOutSlowInEasing), initialScale = DIAL_HOME_SINK)
                                     ) togetherWith ExitTransition.None
                                 ).apply { targetContentZIndex = -1f }
+                            // Settings closing over the tab it was opened from: it fades out and
+                            // the tab is there under it, not faded in after.
+                            initialState == "settings" && targetState.startsWith(TAB_KEY) && !reduceAnimationSetting ->
+                                (fadeIn(tween(220)) togetherWith fadeOut(tween(220))).apply { targetContentZIndex = -1f }
                             settingsStep && !reduceAnimationSetting -> {
                                 val forward = targetState.startsWith(SETTINGS_SECTION_KEY_PREFIX) || targetState in SETTINGS_PAGE_KEYS
                                 val slide = tween<IntOffset>(PAGE_SLIDE_MS, easing = FastOutSlowInEasing)
@@ -6160,7 +6223,18 @@ private fun BitChordApp(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .onGloballyPositioned { settingsSearchDock.slotBounds = it.boundsInRoot() },
+                                    .onGloballyPositioned { settingsSearchDock.slotBounds = it.boundsInRoot() }
+                                    // Softened with the page under a back swipe: the same fade and blur.
+                                    .graphicsLayer {
+                                        val p = detailBackProgress.value
+                                        if (p > 0f) {
+                                            alpha = 1f - 0.65f * p
+                                            if (!AppSettings.reduceDynamicBlur.value) {
+                                                val radius = 28.dp.toPx() * p
+                                                renderEffect = BlurEffect(radius, radius, TileMode.Decal)
+                                            }
+                                        }
+                                    },
                             ) {
                                 com.music.bitchord.ui.screens.SettingsDockingSearchField(
                                     state = settingsSearchDock,
@@ -6284,7 +6358,7 @@ private fun BitChordApp(
                         showSettings -> ({ showSettings = false })
                         showReplay -> ({ showReplay = false })
                         detailActiveShelf != null -> ({ detailActiveShelf = null })
-                        detail != null -> ({ viewModel.closeDetail(); Unit })
+                        detail != null -> ({ closeDetailPage(); Unit })
                         selectedMoodGenre != null -> ({ viewModel.closeMoodGenre(); Unit })
                         else -> null
                     },
@@ -7027,7 +7101,7 @@ private fun BitChordApp(
             // artist's picture — that page loads its own.
             val openPage: (String, String, String, BrowseType) -> Unit = { id, title, sub, type ->
                 songActions = null
-                dismissPlayer()
+                leavePlayerForPage()
                 val art = song.thumbnailUrl.takeUnless { type == BrowseType.ARTIST }
                 viewModel.openDetail(id, title, sub, art, type)
             }
