@@ -315,6 +315,9 @@ abstract class MediaWidget : AppWidgetProvider() {
                 )
             }
             canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), size.cornerRadiusPx, size.cornerRadiusPx, paint)
+            // Drawn into the widget's bitmap by now, so the square one can go.
+            paint.shader = null
+            picture.recycle()
             views.setImageViewBitmap(R.id.widget_art, bitmap)
             views.setViewVisibility(R.id.widget_band, View.GONE)
             views.setViewVisibility(R.id.widget_band_top, View.GONE)
