@@ -235,7 +235,16 @@ object WebDavClient {
     fun parseMultistatus(xml: String, dirUrl: String): List<Entry> {
         if (xml.isBlank()) return emptyList()
         val doc = runCatching {
-            val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            val factory = DocumentBuilderFactory.newInstance().apply {
+                isNamespaceAware = true
+                // No DTD and no external entities: the XML comes from a server the
+                // user typed in. A parser that does not know a feature refuses it
+                // (Android's knows none of these and fetches no entity anyway).
+                runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+                runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+                runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+                runCatching { isExpandEntityReferences = false }
+            }
             factory.newDocumentBuilder().parse(xml.byteInputStream(Charsets.UTF_8))
         }.getOrNull() ?: return emptyList()
         val responses = doc.getElementsByTagNameNS("*", "response")
