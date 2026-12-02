@@ -1262,7 +1262,8 @@ object AudioCache {
     /** Set once the player exists; read-ahead resolves streams the same way. */
     private var upstreamFactory: DataSource.Factory? = null
 
-    fun setUpstream(factory: DataSource.Factory) {
+    /** Null when the service that made the factory goes: the factory holds it. */
+    fun setUpstream(factory: DataSource.Factory?) {
         upstreamFactory = factory
     }
 
