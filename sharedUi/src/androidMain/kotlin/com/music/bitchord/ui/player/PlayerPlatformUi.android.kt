@@ -64,8 +64,10 @@ internal actual fun PlayerBackHandler(enabled: Boolean, onBack: () -> Unit) {
     BackHandler(enabled = enabled, onBack = onBack)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val view = LocalView.current
+        // The newest onBack, not the one of the composition that registered.
+        val back = rememberUpdatedState(onBack)
         DisposableEffect(view, enabled) {
-            val callback = if (enabled) OverlayBack.register(view, onBack) else null
+            val callback = if (enabled) OverlayBack.register(view, { back.value() }) else null
             onDispose { OverlayBack.unregister(view, callback) }
         }
     }
