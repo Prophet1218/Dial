@@ -171,7 +171,8 @@ object DownloadStore {
     fun existing(context: Context, name: String, song: Song? = null): Uri? {
         // In the song's own folder, or where everything went before the
         // folders (all in one).
-        val folders = listOfNotNull(song?.let(::foldersFor), null)
+        // The null is the flat root folder; listOfNotNull would drop it.
+        val folders = listOf(song?.let(::foldersFor), null).distinct()
         return if (!AppSettings.exportDownloads.value) {
             folders.firstNotNullOfOrNull { sub -> privateFile(context, name, sub).takeIf { it.exists() } }?.let(Uri::fromFile)
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
