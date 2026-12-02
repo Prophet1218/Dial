@@ -40,13 +40,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The looping clip some releases publish alongside their cover, for [song], or
- * null — a miss is the normal answer.
- */
-@Composable
-internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? = rememberCanvasLookup(song).canvas
-
-/**
  * A track's Canvas as it is being looked up: the clip found so far, and
  * whether the search is over — so a stand-in (the song's own music video)
  * can take the slot once it is clear nothing else is coming, rather than

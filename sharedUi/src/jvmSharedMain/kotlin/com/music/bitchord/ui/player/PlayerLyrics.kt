@@ -3344,19 +3344,6 @@ private fun LyricsUnavailableLine(trackKey: Any, modifier: Modifier = Modifier) 
     )
 }
 
-/** Stands in for [CurrentLyricLine] while a lookup is still in flight. */
-@Composable
-private fun LyricsLoadingLine(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = PlayerInk.copy(alpha = 0.55f),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(vertical = 4.dp),
-    )
-}
-
 /**
  * Everything the player shows about a lyric translation or romanization, and
  * the two toggles that ask for one — see [rememberLyricsTranslation].

@@ -605,13 +605,6 @@ private val ART_BOX_TOP_PAD = 8.dp
 /** Between the foot of the artwork block, or of a panel, and the control deck. */
 private val PANEL_DECK_GAP = 18.dp
 /**
- * How far below the sleeve's top edge the video/audio pill floats.
- *
- * Far enough to clear the artwork's rounded corners, so the pill reads as
- * something laid on the cover rather than something clipped by it.
- */
-private val VERSION_PILL_ART_INSET = 12.dp
-/**
  * Share of the motion-artwork banner's height given over to its dissolve.
  *
  * Generous on purpose: the banner has no card edge to stop at, so anything

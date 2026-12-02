@@ -605,9 +605,6 @@ internal fun TransportRow(
     }
 }
 
-/** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
-internal val VOLUME_ROW_HEIGHT = 32.dp
-
 /** The volume bar between its two speaker glyphs. */
 @Composable
 internal fun VolumeRow(
@@ -1001,69 +998,6 @@ private fun PillDivider() {
 }
 
 /**
- * The queue's half of the bottom capsule: Repeat, Shuffle, Autoplay.
- *
- * Shuffle in the middle, where the output capsule has it, so it stays put as
- * the queue opens and closes. Always three-up, unlike the output/party set, so
- * it always takes the narrower spacing. See [PILL_SEGMENT_WIDTH_TRIPLE].
- */
-@Composable
-private fun QueueModeSegments(
-    repeatMode: Int,
-    shuffleEnabled: Boolean,
-    autoplayEnabled: Boolean,
-    onCycleRepeat: () -> Unit,
-    onToggleShuffle: () -> Unit,
-    onToggleAutoplay: () -> Unit,
-) {
-    PillSegment(
-        icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
-        label = if (repeatMode == RepeatModes.ONE) "1" else null,
-        contentDescription = when (repeatMode) {
-            RepeatModes.ONE -> stringResource(Res.string.repeat_one)
-            RepeatModes.ALL -> stringResource(Res.string.repeat_all)
-            else -> stringResource(Res.string.repeat_off)
-        },
-        onClick = onCycleRepeat,
-        highlighted = repeatMode != RepeatModes.OFF,
-        // Three states, so the buzz tracks the edges of the
-        // cycle: leaving off rises, returning to off falls,
-        // and the step between the two repeat modes is just
-        // a selection.
-        haptic = when (repeatMode) {
-            RepeatModes.OFF -> Haptic.ToggleOn
-            RepeatModes.ONE -> Haptic.ToggleOff
-            else -> Haptic.Select
-        },
-        width = PILL_SEGMENT_WIDTH_TRIPLE,
-    )
-    PillDivider()
-    PillSegment(
-        icon = BitChordIcons.Shuffle,
-        contentDescription = stringResource(
-            if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-        ),
-        onClick = onToggleShuffle,
-        highlighted = shuffleEnabled,
-        haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-        tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-        width = PILL_SEGMENT_WIDTH_TRIPLE,
-    )
-    PillDivider()
-    PillSegment(
-        icon = BitChordIcons.Infinity,
-        contentDescription = stringResource(
-            if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-        ),
-        onClick = onToggleAutoplay,
-        highlighted = autoplayEnabled,
-        haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-        tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
-        width = PILL_SEGMENT_WIDTH_TRIPLE,
-    )
-}
-
-/**
  * The bottom capsule's three slots, in both of its states: the output, shuffle
  * and Listen Together normally (AutoPlay in Listen Together's place where that
  * button is turned off), and repeat, shuffle and AutoPlay while the queue is
@@ -1176,85 +1110,6 @@ private enum class PillThird { AUTOPLAY, PARTY }
 
 /** How long a slot of the bottom capsule takes to fade into its replacement. */
 private const val PILL_SWAP_MS = 240
-
-/**
- * The two ends of "where is this playing": the output capsule.
- *
- * Both halves answer the same question and so belong to one control rather than
- * two glyphs that happen to sit side by side — headphones for which speaker the
- * sound leaves by, the party for which *people* it reaches.
- *
- * Shuffle sits in the middle: Audio Output, Shuffle, Listen Together, at the
- * three-up spacing the queue-mode capsule uses.
- */
-@Composable
-private fun OutputPartySegments(
-    onOutput: () -> Unit,
-    shuffleEnabled: Boolean,
-    onToggleShuffle: () -> Unit,
-    onParty: () -> Unit,
-    /** Who's in it, before the settings page — see [ListenTogetherMembersSheet]. */
-    onOpenMembers: () -> Unit,
-) {
-    val badge = rememberPartyBadge()
-    val shown by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
-    // Listen Together is hidden only outside a party: once in one, this is the
-    // way to who's in it. Output and shuffle stay either way, as a two-up
-    // capsule at the original spacing when the party half is gone.
-    val showParty = shown || badge.inParty
-    val segmentWidth = if (showParty) PILL_SEGMENT_WIDTH_TRIPLE else PILL_SEGMENT_WIDTH
-    // Long-pressed, a menu of icons to give whatever is playing now, kept
-    // for that device by its name (see [outputIconKey]).
-    var iconMenuOpen by remember { mutableStateOf(false) }
-    Box {
-        PillSegment(
-            // Earbuds, headphones, a speaker or the phone: whatever the sound
-            // is actually leaving by, kept current as the route changes.
-            icon = rememberAudioOutputIcon(),
-            iconSize = PILL_HEADPHONES_SIZE,
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            width = segmentWidth,
-            onLongClick = { iconMenuOpen = true },
-        )
-        OutputIconMenu(expanded = iconMenuOpen, onDismiss = { iconMenuOpen = false })
-    }
-    PillDivider()
-    // Shuffle sits between the two "where" halves so it is a tap away
-    // without opening the queue; the queue capsule keeps its own copy.
-    PillSegment(
-        icon = BitChordIcons.Shuffle,
-        contentDescription = stringResource(
-            if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-        ),
-        onClick = onToggleShuffle,
-        highlighted = shuffleEnabled,
-        haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-        tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-        width = segmentWidth,
-    )
-    if (showParty) {
-        PillDivider()
-        PillSegment(
-            // Person rather than Groups: the three-person glyph is drawn
-            // half the height of Headphones and wider than the segment.
-            icon = Icons.Rounded.Person,
-            iconSize = PILL_PARTY_SIZE,
-            // The count is spoken here; drawn, it trails the glyph.
-            contentDescription = if (badge.inParty) {
-                stringResource(Res.string.listen_together_open_count, badge.members)
-            } else {
-                stringResource(Res.string.listen_together_open)
-            },
-            // Already in a party, this opens who's in it rather than the
-            // settings page directly; [onParty] only ever fires beforehand.
-            onClick = if (badge.inParty) onOpenMembers else onParty,
-            highlighted = badge.inParty,
-            trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
-            width = segmentWidth,
-        )
-    }
-}
 
 /**
  * The icons the output that is playing can wear, from a long press on the output button.
