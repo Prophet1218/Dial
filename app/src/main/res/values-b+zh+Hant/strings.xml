@@ -1613,7 +1613,7 @@
     <string name="widget_position_bottom">底部</string>
     <string name="widget_position_top">頂部</string>
     <string name="widget_icon_when_closed">應用程式關閉時顯示應用程式圖示</string>
-    <string name="widget_icon_when_closed_subtitle">在 2×2 小工具上，Dial 關閉時取代封面顯示</string>
+    <string name="widget_icon_when_closed_subtitle">Dial 關閉時取代封面顯示</string>
     <string name="widget_text_alignment">文字對齊</string>
     <string name="widget_align_left">左</string>
     <string name="widget_align_center">置中</string>

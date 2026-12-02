@@ -1611,7 +1611,7 @@
     <string name="widget_position_bottom">底部</string>
     <string name="widget_position_top">顶部</string>
     <string name="widget_icon_when_closed">应用关闭时显示应用图标</string>
-    <string name="widget_icon_when_closed_subtitle">在 2×2 小组件上，Dial 关闭时代替封面显示</string>
+    <string name="widget_icon_when_closed_subtitle">Dial 关闭时代替封面显示</string>
     <string name="widget_text_alignment">文字对齐</string>
     <string name="widget_align_left">左</string>
     <string name="widget_align_center">居中</string>

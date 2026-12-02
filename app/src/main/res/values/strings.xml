@@ -1478,7 +1478,7 @@
     <string name="widget_position_bottom">Bottom</string>
     <string name="widget_position_top">Top</string>
     <string name="widget_icon_when_closed">Show app icon when closed</string>
-    <string name="widget_icon_when_closed_subtitle">On the 2×2 widget, in place of the cover, while Dial is closed</string>
+    <string name="widget_icon_when_closed_subtitle">Instead of the cover, while Dial is closed</string>
     <string name="widget_text_alignment">Text alignment</string>
     <string name="widget_align_left">Left</string>
     <string name="widget_align_center">Center</string>

@@ -1634,7 +1634,7 @@
     <string name="widget_position_bottom">नीचे</string>
     <string name="widget_position_top">ऊपर</string>
     <string name="widget_icon_when_closed">बंद होने पर ऐप आइकन दिखाएँ</string>
-    <string name="widget_icon_when_closed_subtitle">2×2 विजेट पर, Dial बंद होने पर कवर की जगह</string>
+    <string name="widget_icon_when_closed_subtitle">Dial बंद होने पर कवर की जगह</string>
     <string name="widget_text_alignment">टेक्स्ट संरेखण</string>
     <string name="widget_align_left">बाएँ</string>
     <string name="widget_align_center">बीच में</string>

@@ -1606,7 +1606,7 @@
     <string name="widget_position_bottom">Abajo</string>
     <string name="widget_position_top">Arriba</string>
     <string name="widget_icon_when_closed">Mostrar el icono de la app al cerrarla</string>
-    <string name="widget_icon_when_closed_subtitle">En el widget 2×2, en lugar de la portada, mientras Dial está cerrada</string>
+    <string name="widget_icon_when_closed_subtitle">En lugar de la portada, mientras Dial está cerrada</string>
     <string name="widget_text_alignment">Alineación del texto</string>
     <string name="widget_align_left">Izquierda</string>
     <string name="widget_align_center">Centro</string>

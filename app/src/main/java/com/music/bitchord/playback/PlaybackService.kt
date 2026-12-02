@@ -8653,6 +8653,9 @@ class PlaybackService : MediaLibraryService() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        // The app's window went with its task: for the widgets, the app is closed.
+        MediaWidgetSnapshot.markUi(this, false)
+        MediaWidget.refresh(this)
         if (AppSettings.stopOnTaskRemoved.value) {
             // A receiver left playing with nothing on the phone to drive it
             // would run out its few queued tracks and stop on its own anyway;

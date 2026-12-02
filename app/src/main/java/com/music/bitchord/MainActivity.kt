@@ -593,6 +593,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // For the widgets: the app has a window now.
+        com.music.bitchord.widget.MediaWidgetSnapshot.markUi(this, true)
+        com.music.bitchord.widget.MediaWidget.refresh(this)
         // A fresh start plays the dial's entrance once the app is on screen; a
         // rotation or a restored activity doesn't play it again.
         if (savedInstanceState == null) {
@@ -911,6 +914,16 @@ class MainActivity : AppCompatActivity() {
      * running a second tap on the widget does not rebuild anything — it arrives
      * here, and [onCreate] never runs again.
      */
+    override fun onDestroy() {
+        // The window is gone for good (not a rotation): a widget set to show the
+        // app's icon while the app is closed can now do so.
+        if (isFinishing) {
+            com.music.bitchord.widget.MediaWidgetSnapshot.markUi(this, false)
+            com.music.bitchord.widget.MediaWidget.refresh(this)
+        }
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Replaces what getIntent() returns, so the extra this consumes is the

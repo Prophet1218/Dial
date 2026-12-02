@@ -191,7 +191,10 @@ abstract class MediaWidget : AppWidgetProvider() {
             val values = WidgetSettings.read(context)
             // The 2×2 shows the app's icon in place of the cover while the app is
             // closed, where the listener asked for that.
-            if (!size.wide && values.iconWhenClosed && !MediaWidgetSnapshot.serviceRunning(context)) {
+            // Closed: no window of the app, and nothing playing in the background.
+            val appClosed = !MediaWidgetSnapshot.uiOpen(context) &&
+                !(MediaWidgetSnapshot.serviceRunning(context) && snapshot.isPlaying)
+            if (values.iconWhenClosed && appClosed) {
                 lastArt.remove(id)
                 manager.push(id, closedViews(context, size))
                 return
@@ -230,7 +233,7 @@ abstract class MediaWidget : AppWidgetProvider() {
         }
 
         /**
-         * The 2×2 while the app is closed: the app's icon on a dark ground, in
+         * The widget while the app is closed: the app's icon on a dark ground, in
          * the widget's own rounded shape, and a tap opens the app.
          */
         private fun closedViews(context: Context, size: WidgetSize): RemoteViews {
@@ -258,17 +261,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             views.setImageViewBitmap(R.id.widget_art, bitmap)
             views.setViewVisibility(R.id.widget_band, View.GONE)
             views.setViewVisibility(R.id.widget_band_top, View.GONE)
-            val open = Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            views.setOnClickPendingIntent(
-                R.id.widget_root,
-                PendingIntent.getActivity(
-                    context,
-                    REQUEST_OPEN_APP,
-                    open,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
+            views.setOnClickPendingIntent(R.id.widget_root, launcherPendingIntent(context, REQUEST_OPEN_APP))
             return views
         }
 
@@ -388,27 +381,8 @@ abstract class MediaWidget : AppWidgetProvider() {
         private fun RemoteViews.setImageAlpha(viewId: Int, alpha: Int) =
             setInt(viewId, "setImageAlpha", alpha)
 
-        /**
-         * Opens the app on the full player.
-         *
-         * No action and no launcher category on purpose. `MainActivity` is
-         * `singleTask`, and an `ACTION_MAIN`/`CATEGORY_LAUNCHER` intent aimed at
-         * the root of an existing task can be treated as a launcher tap and
-         * satisfied by bringing the task forward — without `onNewIntent`, which
-         * is the half of the relay that runs whenever the app was already alive.
-         * An explicit component with no action always delivers.
-         */
-        private fun openPlayer(context: Context): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(PlayerDeepLink.EXTRA_OPEN_PLAYER, true)
-            return PendingIntent.getActivity(
-                context,
-                REQUEST_OPEN_PLAYER,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        }
+        /** A tap on the cover or the track opens the app as its icon does. */
+        private fun openPlayer(context: Context): PendingIntent = launcherPendingIntent(context, REQUEST_OPEN_PLAYER)
 
         /**
          * A host that has gone away, or one that rejects the bitmap, is not worth
@@ -609,4 +583,28 @@ class MediaWidgetSquare : MediaWidget() {
 /** The 4×2 entry in the picker. See `res/xml/widget_media_wide.xml`. */
 class MediaWidgetWide : MediaWidget() {
     override val fallbackWidthDp = WIDE_WIDTH_DP
+}
+
+/**
+ * What the launcher's icon sends: the home-screen alias that is switched on, as
+ * MAIN/LAUNCHER, in a new task the way a launcher starts one.
+ *
+ * Not MainActivity by its own name: the app runs as the alias (that is the
+ * component its task was started under), so an intent for MainActivity itself
+ * is a different activity to the system, which started a second one under a
+ * fresh splash screen every time a widget was tapped.
+ */
+internal fun launcherPendingIntent(context: Context, requestCode: Int): PendingIntent {
+    val intent = Intent(Intent.ACTION_MAIN)
+        .addCategory(Intent.CATEGORY_LAUNCHER)
+        .setComponent(
+            ComponentName(context.packageName, "com.music.bitchord.${com.music.bitchord.AppIcon.current(context).alias}"),
+        )
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+    return PendingIntent.getActivity(
+        context,
+        requestCode,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 }
