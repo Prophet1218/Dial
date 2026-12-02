@@ -1486,7 +1486,9 @@ object AppSettings {
      */
     fun consumeVersionUpdate(currentVersionCode: Int): Boolean {
         val last = prefs.getInt(KEY_LAST_VERSION_CODE, currentVersionCode)
-        if (last != currentVersionCode) {
+        // Also when nothing is stored yet: the default above is not a write, and
+        // without one the next build would again compare against itself.
+        if (last != currentVersionCode || !prefs.contains(KEY_LAST_VERSION_CODE)) {
             prefs.edit().putInt(KEY_LAST_VERSION_CODE, currentVersionCode).apply()
         }
         return currentVersionCode > last
