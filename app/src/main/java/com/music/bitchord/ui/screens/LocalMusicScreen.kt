@@ -102,6 +102,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -2274,10 +2276,19 @@ private fun SectionHeader(
  */
 @Composable
 private fun RowDownloadButton(song: Song, onDownload: () -> Unit) {
-    val active by Downloads.active.collectAsStateWithLifecycle()
-    val saved by Downloads.saved.collectAsStateWithLifecycle()
-    val state = active[song.videoId]
-    val done = state == null && song.videoId in saved
+    // This song's own entry of each map, not the maps: every step of any
+    // download recomposed the button of every row on screen. Under a key, so a
+    // row handed another song starts from that song's entry.
+    val id = song.videoId
+    val state = androidx.compose.runtime.key(id) {
+        remember { Downloads.active.map { it[id] }.distinctUntilChanged() }
+            .collectAsStateWithLifecycle(Downloads.active.value[id]).value
+    }
+    val isSaved = androidx.compose.runtime.key(id) {
+        remember { Downloads.saved.map { id in it }.distinctUntilChanged() }
+            .collectAsStateWithLifecycle(id in Downloads.saved.value).value
+    }
+    val done = state == null && isSaved
     val accent = PlayingAccent
     Box(
         modifier = Modifier
