@@ -1339,6 +1339,9 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         val inputs = regionInputs(stereo, seconds, deriveFeatures)
 
         val vocalValues = if (features != null) vocalValues(stereo) else null
+        // Before the beat model, not after it: this is the last read of the
+        // stereo buffer, which then need not stay live while the model runs.
+        val levelWindow = if (features != null) levelCurve(stereo, actualStart) else null
         return Region(
             grid = inputs.forModel?.let { tracker.track(it, offsetSeconds = actualStart) },
             vocalMask = if (features != null && vocalValues != null) vocalMask(vocalValues, features, actualStart) else null,
@@ -1346,7 +1349,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
             features = inputs.derived,
             start = actualStart,
             vocalWindow = vocalValues?.let { CurveWindow(actualStart, VocalSpectrogram.frameRate, it) },
-            levelWindow = if (features != null) levelCurve(stereo, actualStart) else null,
+            levelWindow = levelWindow,
         )
     }
 
