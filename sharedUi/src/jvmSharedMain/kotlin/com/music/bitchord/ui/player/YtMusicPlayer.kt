@@ -352,6 +352,13 @@ internal fun YtMusicPlayer(
     /** Records the backdrop for the drawers' frost and for the glass buttons. */
     backdropSource: Modifier,
     /**
+     * What records the player's backdrop for the chips' glass to bend: the
+     * backdrop and the blur laid over it, whole. Kept apart from
+     * [backdropSource], which the blur samples: recorded together, the chips
+     * saw the sharp canvas under the blur.
+     */
+    glassSource: Modifier = Modifier,
+    /**
      * How far the controls have stood down over a clip that has the whole
      * screen, 0 to 1: only the title, the lyric line and previous, play and
      * next stay, low on the screen. Read in layout and draw.
@@ -448,7 +455,7 @@ internal fun YtMusicPlayer(
             canvasRendered = canvasRendered, onCanvasRenderedChange = onCanvasRenderedChange,
             videoMode = videoMode, videoRendered = videoRendered, onVideoRenderedChange = onVideoRenderedChange,
             onVideoFullscreen = onVideoFullscreen, lastCoverHidden = lastCoverHidden,
-            backdropClip = backdropClip, clipLayer = clipLayer, backdropSource = backdropSource, accent = accent, haze = haze,
+            backdropClip = backdropClip, clipLayer = clipLayer, backdropSource = backdropSource.then(glassSource), accent = accent, haze = haze,
             lyricsAvailable = lyricsAvailable, onOpenComments = onOpenComments, statusBarTop = statusBarTop,
             showRevertCue = showRevertCue, comments = comments, lyricsOpen = lyricsOpen,
             onOpenLyrics = onOpenLyrics, onLyricsSources = onLyricsSources,
@@ -611,6 +618,7 @@ internal fun YtMusicPlayer(
             LocalYtAccent provides accent,
             LocalYtQueueFlight provides queueFlight,
         ) {
+        Box(Modifier.fillMaxSize().then(glassSource)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -662,7 +670,9 @@ internal fun YtMusicPlayer(
             }
         }
         // Over a clip, the blur behind the controls, as the Apple Music layout has.
+        // Inside what the glass records, but not what it samples itself from.
         if (clipDimOn) YtControlsBlur(haze = haze, top = { artFoot.floatValue }, shown = { clipDim.value })
+        }
 
         // The foot of the main column: the top of the sheet, down to the half
         // rest. With the controls stood down the sheet goes off the foot of the

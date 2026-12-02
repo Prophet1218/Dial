@@ -4124,8 +4124,8 @@ fun NowPlayingScreen(
                     },
                     controlsAway = ytClipUp && !ytControlsOpen,
                     onQueueHalfChange = { ytQueueHalf = it },
-                    backdropSource = Modifier.hazeSource(playerHaze)
-                        .let { source -> LocalPlayerGlass.current?.source(source) ?: source },
+                    backdropSource = Modifier.hazeSource(playerHaze),
+                    glassSource = LocalPlayerGlass.current?.source(Modifier) ?: Modifier,
                     haze = playerHaze,
                     disliked = likeStatus == LikeStatus.DISLIKE,
                     // Only once lyrics are found: the Lyrics chip is not shown
