@@ -420,11 +420,27 @@ fun SongRow(
     }
 }
 
+/** How far a song row must go to the side, as a share of its width, for the release to queue it. */
+internal const val QUEUE_SWIPE_COMMIT_FRACTION = 0.45f
+
+/** What the band behind a swiped song row turns to once a release would queue the song. */
+internal val QUEUE_SWIPE_ARMED_COLOR = Color(0xFF0A84FF)
+
+/**
+ * Whether a song row let go at [offsetPx] of a [widthPx] wide row is queued.
+ * A row that did not go [QUEUE_SWIPE_COMMIT_FRACTION] of the way only comes back.
+ */
+internal fun queueSwipeCommits(offsetPx: Float, widthPx: Float): Boolean =
+    widthPx > 0f && abs(offsetPx) >= widthPx * QUEUE_SWIPE_COMMIT_FRACTION
+
 /**
  * Wraps [content] in the song rows' swipe: right plays next, left queues,
  * each committing past 45% of the width and snapping back either way. Called
  * with true for a swipe right (play next), false for a swipe left (queue).
  * With no [onSwipeToQueue], [content] is drawn as it is.
+ *
+ * At that 45% the band behind the row turns blue and the phone bumps, as the
+ * queue's own swipe turns red where a release removes the row.
  *
  * [content] has to paint its own background, or the reveal shows through it.
  */
@@ -447,13 +463,17 @@ fun SwipeToQueueBox(
     var boxWidth by remember { mutableFloatStateOf(0f) }
 
     val currentOnSwipeToQueue by rememberUpdatedState(onSwipeToQueue)
+    // Set by a release that queued: the row's way back crosses the line again,
+    // and that crossing is not the finger backing out of it.
+    val queuedOnRelease = remember { booleanArrayOf(false) }
 
     val swipeState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value != SwipeToDismissBoxValue.Settled && currentOnSwipeToQueue != null) {
                 val offset = try { swipeStateHolder.value?.requireOffset() ?: 0f } catch (e: Exception) { 0f }
-                // Only queue if the physical drag reached half the box width, ignoring short accidental flings.
-                if (abs(offset) >= boxWidth * 0.45f) {
+                // Only queue if the physical drag reached the line, ignoring short accidental flings.
+                if (queueSwipeCommits(offset, boxWidth)) {
+                    queuedOnRelease[0] = true
                     haptics.play(Haptic.Select)
                     // By the physical direction rather than the dismiss value,
                     // so it matches the label the reveal is showing.
@@ -462,7 +482,8 @@ fun SwipeToQueueBox(
             }
             false // never actually dismiss; snap back
         },
-        positionalThreshold = { distance -> distance * 0.5f },
+        // The same line the band turns blue at, so a row let go in the blue is queued.
+        positionalThreshold = { distance -> distance * QUEUE_SWIPE_COMMIT_FRACTION },
     )
     swipeStateHolder.value = swipeState
 
@@ -480,24 +501,21 @@ fun SwipeToQueueBox(
 
     // The row reveals its action from the first pixel of the drag, but it only
     // *commits* past 45% of the width — so without this the label is a promise
-    // the finger can't check. One light tick at the crossing is the whole point:
-    // let go now and it queues.
+    // the finger can't check. As in the queue's own swipe: into the blue is a
+    // firm bump (let go now and it queues), back out of it a tick.
     if (moved) LaunchedEffect(swipeState, boxWidth) {
         if (boxWidth <= 0f) return@LaunchedEffect
-        val armAt = boxWidth * 0.45f
         var armed = false
-        snapshotFlow { try { swipeState.requireOffset() } catch (e: Exception) { 0f } }
-            .collect { offset ->
-                val travelled = abs(offset)
+        snapshotFlow { queueSwipeCommits(try { swipeState.requireOffset() } catch (e: Exception) { 0f }, boxWidth) }
+            .collect { now ->
+                if (now == armed) return@collect
+                armed = now
                 when {
-                    !armed && travelled >= armAt -> {
-                        armed = true
-                        haptics.play(Haptic.Tick)
-                    }
-                    // Silent, and with hysteresis: dragging back under the line
-                    // re-arms, but so does the spring-back after a successful
-                    // queue, and that must not buzz the same gesture twice.
-                    armed && travelled < armAt * 0.8f -> armed = false
+                    now -> haptics.play(Haptic.Bump)
+                    // The spring-back after a release that queued: the same
+                    // gesture must not buzz twice.
+                    queuedOnRelease[0] -> queuedOnRelease[0] = false
+                    else -> haptics.play(Haptic.Tick)
                 }
             }
     }
@@ -516,47 +534,62 @@ fun SwipeToQueueBox(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QueueSwipeBackground(swipeState: SwipeToDismissBoxState) {
+    var width by remember { mutableFloatStateOf(0f) }
+    // From where a release queues the song the band is blue and its label
+    // white, fading to them rather than changing at once.
+    val armed by remember(swipeState) {
+        derivedStateOf { queueSwipeCommits(try { swipeState.requireOffset() } catch (e: Exception) { 0f }, width) }
+    }
+    val primary = MaterialTheme.colorScheme.primary
+    val band by animateColorAsState(
+        targetValue = if (armed) QUEUE_SWIPE_ARMED_COLOR else primary.copy(alpha = 0.18f),
+        animationSpec = tween(220),
+        label = "queueSwipeBand",
+    )
+    val ink by animateColorAsState(
+        targetValue = if (armed) Color.White else primary,
+        animationSpec = tween(220),
+        label = "queueSwipeInk",
+    )
     Row(
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { width = it.width.toFloat() }
             .drawWithContent {
                 val offset = try { swipeState.requireOffset() } catch (e: Exception) { 0f }
-                if (offset > 0f) {
-                    clipRect(left = 0f, top = 0f, right = offset, bottom = size.height) {
-                        this@drawWithContent.drawContent()
-                    }
-                } else if (offset < 0f) {
-                    clipRect(left = size.width + offset, top = 0f, right = size.width, bottom = size.height) {
-                        this@drawWithContent.drawContent()
-                    }
+                if (offset == 0f) return@drawWithContent
+                val left = if (offset > 0f) 0f else size.width + offset
+                val right = if (offset > 0f) offset else size.width
+                clipRect(left = left, top = 0f, right = right, bottom = size.height) {
+                    drawRect(band)
+                    this@drawWithContent.drawContent()
                 }
             }
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
             .padding(horizontal = PAGE_GUTTER),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         // A swipe right uncovers the left edge, and plays next; a swipe left
         // uncovers the right edge, and queues.
-        QueueSwipeLabel(playNext = true)
-        QueueSwipeLabel(playNext = false)
+        QueueSwipeLabel(playNext = true, tint = ink)
+        QueueSwipeLabel(playNext = false, tint = ink)
     }
 }
 
 @Composable
-private fun QueueSwipeLabel(playNext: Boolean) {
+private fun QueueSwipeLabel(playNext: Boolean, tint: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (playNext) Icons.Rounded.PlaylistPlay else Icons.Rounded.PlaylistAdd,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = tint,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(if (playNext) Res.string.play_next else Res.string.queue),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = tint,
         )
     }
 }
