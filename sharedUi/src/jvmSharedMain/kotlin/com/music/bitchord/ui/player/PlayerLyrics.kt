@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableLongState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -569,8 +570,17 @@ internal fun rememberLyricLineWanted(
             plainSettled = true
         }
     }
-    return allowed &&
+    // Not decided yet: the lyrics are being looked for, or plain ones are waiting
+    // for timed ones to come. Then the line keeps the verdict the last song
+    // ended on: after songs with no lyrics the controls stay down until timed
+    // lyrics are confirmed, rather than rising for the look and dropping again.
+    val pending = !timed && (lines.isEmpty() && !unavailable || plainOnly && !plainSettled)
+    var settled by remember { mutableStateOf(true) }
+    val verdict = allowed &&
         lyricLineWanted(timed = timed, found = lines.isNotEmpty(), unavailable = unavailable, plainSettled = plainSettled)
+    val wanted = if (allowed && pending) settled else verdict
+    SideEffect { if (!pending || !allowed) settled = verdict }
+    return wanted
 }
 
 /** Whether [lines] carry timing: at least one starts after zero. */
