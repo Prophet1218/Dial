@@ -341,6 +341,9 @@ object WebDavClient {
         override fun contentType(): MediaType? = mime
         override fun contentLength(): Long = length
 
+        // The stream can be read once only, so OkHttp must not send this body again.
+        override fun isOneShot(): Boolean = true
+
         override fun writeTo(sink: BufferedSink) {
             var written = 0L
             stream.use { input ->
