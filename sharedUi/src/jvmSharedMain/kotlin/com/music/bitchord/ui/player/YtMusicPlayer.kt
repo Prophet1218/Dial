@@ -2629,6 +2629,11 @@ private fun YtChip(
                 val tail = length * YT_CHIP_LAP_TAIL
                 val head = phase * length
                 val pieces = YT_CHIP_LAP_PIECES
+                // One pen for every piece of the tail, not one made for each.
+                val pen = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = stroke,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                )
                 for (i in 0 until pieces) {
                     val from = head - tail * (i + 1) / pieces
                     val to = head - tail * i / pieces
@@ -2645,10 +2650,7 @@ private fun YtChip(
                     drawPath(
                         path = trail,
                         color = ink.copy(alpha = strength * loadingShown),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(
-                            width = stroke,
-                            cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                        ),
+                        style = pen,
                     )
                 }
             }
