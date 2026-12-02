@@ -294,15 +294,24 @@ fun SourcesScreen(
         val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
         val party by com.music.bitchord.data.listentogether.ListenTogether.state.collectAsStateWithLifecycle()
         SettingsGroup {
-            SettingsSubRow(
+            // A row of its own, like the ones above it: with the top and side room
+            // a full row has, and a glyph, not the tucked-in sub row it was.
+            SettingsRow(
+                icon = Icons.Rounded.Extension,
                 title = stringResource(R.string.direct_source_stream),
-                checked = directSourceStream && !party.inParty,
-                onCheckedChange = AppSettings::setDirectSourceStream,
                 subtitle = stringResource(
                     if (party.inParty) R.string.direct_source_stream_in_party
                     else R.string.direct_source_stream_subtitle,
                 ),
                 enabled = !party.inParty,
+                trailing = {
+                    IosSwitch(
+                        checked = directSourceStream && !party.inParty,
+                        onCheckedChange = AppSettings::setDirectSourceStream,
+                        enabled = !party.inParty,
+                    )
+                },
+                onClick = { AppSettings.setDirectSourceStream(!directSourceStream) },
             )
         }
 
