@@ -130,10 +130,19 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             context.getSystemService(PowerManager::class.java)?.let { power ->
                 thermalStatus = power.currentThermalStatus
-                power.addThermalStatusListener(Runnable::run) { thermalStatus = it }
+                val listener = PowerManager.OnThermalStatusChangedListener { thermalStatus = it }
+                power.addThermalStatusListener(Runnable::run, listener)
+                thermalListener = listener
             }
         }
     }
+
+    /**
+     * The listener [thermalWatch] registered, kept so [release] can remove it:
+     * the system holds it, and through it this analyzer and its service, for
+     * the life of the process otherwise. Any, because its type is API 29.
+     */
+    @Volatile private var thermalListener: Any? = null
 
     /**
      * Whether the phone has asked apps to shed load. No new pass is started
@@ -1551,6 +1560,14 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
     }
 
     fun release() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let { listener ->
+                runCatching {
+                    context.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(listener)
+                }
+            }
+            thermalListener = null
+        }
         executor.shutdownNow()
         sourceResolutionScope.cancel()
         sourceAnalysisUris.clear()
