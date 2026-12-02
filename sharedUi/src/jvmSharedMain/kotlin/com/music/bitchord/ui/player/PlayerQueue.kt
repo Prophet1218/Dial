@@ -1384,17 +1384,23 @@ private fun Modifier.playingBand(color: Color, strength: () -> Float): Modifier 
  */
 @Composable
 private fun PlayingBars(playing: Boolean, contentDescription: String) {
-    val transition = rememberInfiniteTransition(label = "playingBars")
-    val phases = listOf(0, 180, 360).map { delayMs ->
-        transition.animateFloat(
-            initialValue = 0.25f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 420, delayMillis = delayMs, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "playingBar",
-        )
+    // Only while the music plays: paused, the bars stand still at one height,
+    // and a transition left running asked for every frame to draw nothing new.
+    val phases = if (playing) {
+        val transition = rememberInfiniteTransition(label = "playingBars")
+        listOf(0, 180, 360).map { delayMs ->
+            transition.animateFloat(
+                initialValue = 0.25f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 420, delayMillis = delayMs, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "playingBar",
+            )
+        }
+    } else {
+        null
     }
     Row(
         modifier = Modifier
@@ -1403,13 +1409,13 @@ private fun PlayingBars(playing: Boolean, contentDescription: String) {
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        for (phase in phases) {
+        for (bar in 0 until 3) {
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .drawBehind {
-                        val share = if (playing) phase.value else 0.3f
+                        val share = phases?.get(bar)?.value ?: 0.3f
                         val h = size.height * share
                         drawRoundRect(
                             color = Color.White,
