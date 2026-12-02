@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -135,6 +136,14 @@ fun SlideDownBottomSheet(
                 sheetWidth = it.size.width
                 sheetHeight = it.size.height
                 windowHeight = it.findRootCoordinates().size.height
+                // Kept up to date as the sheet settles (a list arriving changes its
+                // height), not only when a swipe starts: a swipe started while it
+                // was still growing or shrinking shrank about a stale point, and
+                // the foot of the sheet floated off the screen's.
+                if (backProgress.value == 0f && sheetHeight > 0) {
+                    val top = it.positionInRoot().y
+                    backPivotY = ((windowHeight - top) / sheetHeight).coerceIn(0f, 1f)
+                }
             }
             .predictiveBackShrink({ backProgress.value }, { backPivotY }),
         sheetState = sheetState,

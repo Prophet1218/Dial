@@ -256,6 +256,7 @@ private fun LookChoices(contentColor: Color) {
             stringResource(R.string.system),
             stringResource(R.string.light),
             stringResource(R.string.dark),
+            stringResource(R.string.theme_vibrant),
         ),
         selectedIndex = THEME_CHOICES.indexOf(theme),
         onSelect = { AppSettings.setThemeMode(THEME_CHOICES[it]) },
@@ -284,7 +285,7 @@ private fun LookChoices(contentColor: Color) {
 }
 
 /** The themes in the order the welcome offers them, as the labels above are written. */
-private val THEME_CHOICES = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
+private val THEME_CHOICES = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.VIBRANT)
 
 @Composable
 private fun LookHeading(text: String, contentColor: Color, top: Dp) {
