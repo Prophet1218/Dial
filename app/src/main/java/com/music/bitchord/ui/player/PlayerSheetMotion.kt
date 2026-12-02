@@ -267,6 +267,44 @@ class PlayerSheetMotion(
         held = travel() * BACK_PEEK_FRACTION * progress.coerceIn(0f, 1f)
     }
 
+    /**
+     * A back swipe on a page the player opened, [progress] 0..1: the player is
+     * pulled up from the mini player as if a finger were dragging it, most of
+     * the way by the end of the swipe. Letting go goes through [revealCommit];
+     * abandoning it through [revealCancel].
+     */
+    fun revealProgress(progress: Float) {
+        if (shown() && !holding) return
+        if (!holding) drag(-1f)
+        if (!holding) return
+        settle?.cancel()
+        held = travel() * (1f - REVEAL_FRACTION * progress.coerceIn(0f, 1f))
+    }
+
+    /** The swipe was let go: the player carries on up to fully open. */
+    fun revealCommit() {
+        if (!holding) return
+        val from = held
+        settle?.cancel()
+        settle = scope.launch {
+            slide(from = from, to = 0f)
+            held = Float.NaN
+        }
+    }
+
+    /** The swipe was abandoned: the player goes back down into the mini player. */
+    fun revealCancel() {
+        if (!holding || closing) return
+        closing = true
+        quietWindow()
+        val from = held
+        settle?.cancel()
+        settle = scope.launch {
+            slide(from = from, to = travel())
+            dismissQuietly()
+        }
+    }
+
     /** The back swipe was abandoned: back up to fully open. */
     fun backCancelled() {
         if (!holding || closing) return
@@ -410,3 +448,6 @@ class PlayerSheetMotion(
         setShown(false)
     }
 }
+
+/** How far up a back swipe on a page the player opened takes the player, of its whole travel. */
+private const val REVEAL_FRACTION = 0.8f

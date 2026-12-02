@@ -4045,13 +4045,37 @@ private fun BitChordApp(
             enabled = detail != null && !showSettings && !showAccountScrobbling && !showSources && !showListenTogether &&
                 !showEqualizer && !showReplay,
         ) { events ->
+            // A page the player opened: the swipe pulls the player up from the mini
+            // player instead of blurring the page, and letting go finishes it.
+            val toPlayer = playerReturnPending && detailStack.size == playerReturnDepth + 1 && !reducePlayerMotion
+            var committed = false
             try {
-                events.collect { event -> detailBackProgress.snapTo(event.progress) }
-                closeDetailPage()
-                detailBackProgress.animateTo(0f, tween(220))
+                events.collect { event ->
+                    if (toPlayer) {
+                        playerSheetMotion.revealProgress(event.progress)
+                    } else {
+                        detailBackProgress.snapTo(event.progress)
+                    }
+                }
+                committed = true
+                if (toPlayer) {
+                    playerReturnPending = false
+                    playerReturnSawPage = false
+                    viewModel.closeDetail()
+                    playerSheetMotion.revealCommit()
+                } else {
+                    closeDetailPage()
+                    kotlinx.coroutines.withContext(NonCancellable) { detailBackProgress.animateTo(0f, tween(220)) }
+                }
             } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
-                kotlinx.coroutines.withContext(NonCancellable) {
-                    detailBackProgress.animateTo(0f, tween(180))
+                if (!committed) {
+                    if (toPlayer) {
+                        playerSheetMotion.revealCancel()
+                    } else {
+                        kotlinx.coroutines.withContext(NonCancellable) {
+                            detailBackProgress.animateTo(0f, tween(180))
+                        }
+                    }
                 }
                 throw cancelled
             }
@@ -4437,9 +4461,19 @@ private fun BitChordApp(
                     val dialing = dialBack
                     val leaving = pageKey
                     val settingsGesture = settingsRootBack
+                    // A page the player opened: the swipe pulls the player up instead of
+                    // sliding the page, as a finger on the mini player would.
+                    val toPlayer = playerReturnPending && detail != null &&
+                        detailStack.size == playerReturnDepth + 1 && !reducePlayerMotion
+                    // Once the swipe is let go the page change disables this handler, and
+                    // a disabled handler is cancelled: what follows the commit must not
+                    // be taken for an abandoned swipe.
+                    var committed = false
                     try {
                         events.collect { event ->
-                            if (back != null) {
+                            if (toPlayer) {
+                                playerSheetMotion.revealProgress(event.progress)
+                            } else if (back != null) {
                                 val progress = event.progress.coerceIn(0f, 1f)
                                 pageTransitionState.seekTo(
                                     if (dialing) DialLaunch.backFraction(progress) else progress,
@@ -4449,15 +4483,24 @@ private fun BitChordApp(
                                 if (settingsGesture) detailBackProgress.snapTo(progress)
                             }
                         }
-                        back?.second?.invoke()
-                        if (settingsGesture) {
-                            // Seen through to the end here, not left to the page change
-                            // that follows: Settings went off while the tab under it was
-                            // still only part way in.
-                            back?.first?.let { pageTransitionState.animateTo(it) }
-                            detailBackProgress.animateTo(0f, tween(220))
+                        committed = true
+                        if (toPlayer) {
+                            playerReturnPending = false
+                            playerReturnSawPage = false
+                            viewModel.closeDetail()
+                            playerSheetMotion.revealCommit()
+                        } else {
+                            back?.second?.invoke()
+                            if (settingsGesture) {
+                                withContext(NonCancellable) { detailBackProgress.animateTo(0f, tween(220)) }
+                            }
                         }
                     } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+                        if (committed) throw cancelled
+                        if (toPlayer) {
+                            playerSheetMotion.revealCancel()
+                            throw cancelled
+                        }
                         if (settingsGesture) {
                             withContext(NonCancellable) { detailBackProgress.animateTo(0f, tween(180)) }
                         }
@@ -10221,7 +10264,8 @@ private fun SettingsPredictiveBack(
         try {
             events.collect { event -> progress.snapTo(event.progress) }
             currentOnBack()
-            progress.animateTo(0f, tween(220))
+            // Not cancelled by what the back itself changes: the handler is disabled by it.
+            kotlinx.coroutines.withContext(NonCancellable) { progress.animateTo(0f, tween(220)) }
         } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
             kotlinx.coroutines.withContext(NonCancellable) {
                 progress.animateTo(0f, tween(180))
