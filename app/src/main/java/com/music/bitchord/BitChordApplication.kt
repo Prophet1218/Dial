@@ -221,7 +221,10 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
             SingletonImageLoader.get(this).let { loader ->
                 loader.memoryCache?.clear()
-                loader.diskCache?.clear()
+                // Off the main thread: up to the whole image cache is deleted
+                // file by file. Started here, well before the first
+                // screen asks for an image.
+                thread(name = "image-cache-clear") { runCatching { loader.diskCache?.clear() } }
             }
         }
         // Initialize LastFM with saved settings if available
