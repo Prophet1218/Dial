@@ -1181,11 +1181,9 @@ fun DetailScreen(
                 // the page, with the title and the buttons under it lower.
                 // The first of the scroll takes the zoom back out, to the
                 // picture at the page's own width; from there it is as it was.
-                val artRoom = if (isArtist) {
-                    0.dp
-                } else {
-                    (maxHeight * HEADER_ZOOM_REACH - artHeight).coerceIn(0.dp, artHeight * HEADER_ZOOM_MAX)
-                }
+                // An artist's page is the same: its photo zoomed in, and the name and the
+                // buttons under it as low as an album's.
+                val artRoom = (maxHeight * HEADER_ZOOM_REACH - artHeight).coerceIn(0.dp, artHeight * HEADER_ZOOM_MAX)
                 val artRoomPx by rememberUpdatedState(with(LocalDensity.current) { artRoom.toPx() })
 
                 // Tell the top bar and the status bar what they are over: the
@@ -1320,7 +1318,7 @@ fun DetailScreen(
                         ArtistHeader(
                             page = page,
                             palette = palette,
-                            artHeight = artHeight,
+                            artHeight = artHeight + artRoom,
                             appleArt = appleArt,
                             signature = signature,
                             onNamePlaced = { controlsLead = it },
@@ -1744,7 +1742,7 @@ fun DetailScreen(
                                 ArtistHeader(
                                     page = page,
                                     palette = palette,
-                                    artHeight = artHeight,
+                                    artHeight = artHeight + artRoom,
                                     appleArt = appleArt,
                                     signature = signature,
                                     shownLogoUrl = shownLogoUrl,

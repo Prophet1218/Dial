@@ -6267,16 +6267,11 @@ private fun BitChordApp(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .onGloballyPositioned { settingsSearchDock.slotBounds = it.boundsInRoot() }
-                                    // Softened with the page under a back swipe: the same fade and blur.
+                                    // Fades out with the page under a back swipe. Not blurred as a
+                                    // whole: a render effect on its glass drew nothing at all.
                                     .graphicsLayer {
                                         val p = detailBackProgress.value
-                                        if (p > 0f) {
-                                            alpha = 1f - 0.65f * p
-                                            if (!AppSettings.reduceDynamicBlur.value) {
-                                                val radius = 28.dp.toPx() * p
-                                                renderEffect = BlurEffect(radius, radius, TileMode.Decal)
-                                            }
-                                        }
+                                        if (p > 0f) alpha = 1f - 0.85f * p
                                     },
                             ) {
                                 com.music.bitchord.ui.screens.SettingsDockingSearchField(
