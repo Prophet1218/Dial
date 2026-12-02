@@ -760,7 +760,6 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
-                val dialTileBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 val ambientOn by CustomizationSettings.ambientBackground.collectAsStateWithLifecycle()
                 val frosted = if (!ambientOn) {
                     null
@@ -793,7 +792,6 @@ class MainActivity : AppCompatActivity() {
                     com.music.bitchord.ui.components.LocalCropThumbnails provides cropThumbnails,
                     com.music.bitchord.ui.components.LocalDialTileStyle provides dialTileStyle,
                     com.music.bitchord.ui.components.LocalDialTileGlassEdge provides ::dialTileGlassEdge,
-                    com.music.bitchord.ui.components.LocalDialTileBackdrop provides dialTileBackdrop,
                     // Cards in a page (For You's playlists) in the app's style,
                     // as Home's chips in the list are: nothing sampled from
                     // the page they are in.
