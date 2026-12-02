@@ -229,6 +229,8 @@ fun SongActionsSheet(
      * swaps the menu's rows for it in place. Null: the row does [onAddToPlaylist].
      */
     playlistPage: (@Composable () -> Unit)? = null,
+    /** Opens the menu already on the [playlistPage], as the player's Save button does. */
+    startOnPlaylist: Boolean = false,
     /**
      * What picking a source in the menu's own list does, with the source's config id.
      * The row (Choose audio source) swaps the menu's rows for that list in place.
@@ -309,7 +311,7 @@ fun SongActionsSheet(
     var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingSource by remember { mutableStateOf(false) }
     var pickingLyricsOffset by remember { mutableStateOf(false) }
-    var pickingPlaylist by remember { mutableStateOf(false) }
+    var pickingPlaylist by remember { mutableStateOf(startOnPlaylist && playlistPage != null) }
     val menu = presentation == SongActionsPresentation.Menu
     // The ⋯ menu's panel turns into the page of whichever row is chosen. The
     // held-row menu has no panel to resize, so there Song Info opens as a dialog.

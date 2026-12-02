@@ -102,10 +102,20 @@ fun PlaylistPickerSheet(
     /** Offered under Create on the new-playlist form: a playlist brought over from Spotify instead. */
     onImportSpotify: (() -> Unit)? = null,
     offline: Boolean = false,
+    /**
+     * The playlists that already hold the track: shown ticked, and tapping one
+     * unticks it, which [onRemove] then takes the track out of.
+     */
+    members: Set<String> = emptySet(),
+    onRemove: ((List<UserPlaylist>) -> Unit)? = null,
+    /** Room under the button; less where the picker is a page of a menu that has its own. */
+    bottomPadding: androidx.compose.ui.unit.Dp = 24.dp,
 ) {
     var creating by remember { mutableStateOf(startCreating) }
     // By id rather than by value: the list is re-fetched under an open sheet,
-    // and a refreshed row must stay ticked.
+    // and a refreshed row must stay ticked. The playlists changed from how
+    // they are now: a tick added to one without the track, or taken from one
+    // with it.
     var selected by remember { mutableStateOf(emptySet<String>()) }
 
     if (creating) {
@@ -178,35 +188,42 @@ fun PlaylistPickerSheet(
                 // it scrolls inside the sheet instead.
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items(playlists, key = { it.playlistId }) { playlist ->
-                        val ticked = playlist.playlistId in selected
+                        val ticked = (playlist.playlistId in members) != (playlist.playlistId in selected)
                         PlaylistRow(
                             playlist = playlist,
                             selected = ticked,
                             onClick = {
-                                selected = if (ticked) selected - playlist.playlistId else selected + playlist.playlistId
+                                val id = playlist.playlistId
+                                selected = if (id in selected) selected - id else selected + id
                             },
                         )
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+                val adds = playlists.filter { it.playlistId in selected && it.playlistId !in members }
+                val removes = playlists.filter { it.playlistId in selected && it.playlistId in members }
                 Button(
-                    onClick = { onAdd(playlists.filter { it.playlistId in selected }) },
-                    enabled = selected.isNotEmpty(),
+                    onClick = {
+                        if (adds.isNotEmpty()) onAdd(adds)
+                        if (removes.isNotEmpty()) onRemove?.invoke(removes)
+                    },
+                    enabled = adds.isNotEmpty() || (removes.isNotEmpty() && onRemove != null),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 22.dp),
                 ) {
                     Text(
-                        if (selected.isEmpty()) {
-                            stringResource(R.string.add_to_playlist)
-                        } else {
-                            pluralStringResource(R.plurals.add_to_playlists_count, selected.size, selected.size)
+                        when {
+                            // Taking the track out of a playlist is saved, not added.
+                            removes.isNotEmpty() -> stringResource(R.string.save)
+                            adds.isEmpty() -> stringResource(R.string.add_to_playlist)
+                            else -> pluralStringResource(R.plurals.add_to_playlists_count, adds.size, adds.size)
                         },
                     )
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(bottomPadding))
     }
 }
 

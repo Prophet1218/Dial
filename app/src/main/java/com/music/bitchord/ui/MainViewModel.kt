@@ -1533,6 +1533,52 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * For each song (by video id), the playlists known to hold it and the id of
+     * its entry in each, which is what taking it out names. Filled in by
+     * [checkMembership] as each playlist is read.
+     */
+    private val _membership = MutableStateFlow<Map<String, Map<String, String>>>(emptyMap())
+    val membership: StateFlow<Map<String, Map<String, String>>> = _membership.asStateFlow()
+    private val membershipChecked = HashSet<String>()
+    private val membershipRunning = HashSet<String>()
+
+    /**
+     * Reads [playlists] one after another (never in a burst: YouTube answers
+     * that with a rate limit) to learn which already hold [song], so the picker
+     * can show them ticked. Each answer lands as it comes.
+     */
+    fun checkMembership(song: Song, playlists: List<UserPlaylist>) {
+        val videoId = song.videoId
+        if (videoId.isBlank() || playlists.isEmpty() || !_signedIn.value) return
+        if (!membershipRunning.add(videoId)) return
+        viewModelScope.launch {
+            try {
+                // Liked Music is not a playlist an edit can take a track out of.
+                playlists.filter { it.playlistId != "LM" }.forEach { playlist ->
+                    val key = "$videoId|${playlist.playlistId}"
+                    if (key in membershipChecked) return@forEach
+                    YtMusicRepository.playlistEntries(playlist.browseId).onSuccess { entries ->
+                        membershipChecked += key
+                        val entry = entries.firstOrNull { it.videoId == videoId }?.setVideoId
+                        if (entry != null) {
+                            val mine = _membership.value[videoId].orEmpty() + (playlist.playlistId to entry)
+                            _membership.value = _membership.value + (videoId to mine)
+                        }
+                    }
+                }
+            } finally {
+                membershipRunning.remove(videoId)
+            }
+        }
+    }
+
+    /** Drops what [checkMembership] learned about [videoId]: its playlists have just been edited. */
+    fun forgetMembership(videoId: String) {
+        membershipChecked.removeAll { it.startsWith("$videoId|") }
+        _membership.value = _membership.value - videoId
+    }
+
+    /**
      * The library feed's Playlists shelf, rewritten by [edit].
      *
      * Every playlist edit has to do this by hand, because the library tab reads

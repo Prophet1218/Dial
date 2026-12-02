@@ -1624,4 +1624,5 @@
     <string name="font_sample_song">गाने का नाम</string>
     <string name="font_sample_artist">कलाकार</string>
     <string name="font_sample_album">एल्बम का नाम</string>
+    <string name="song_removed_from_playlist">प्लेलिस्ट से हटाया गया</string>
 </resources>

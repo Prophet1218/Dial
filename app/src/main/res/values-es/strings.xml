@@ -1596,4 +1596,5 @@
     <string name="font_sample_song">Título de la canción</string>
     <string name="font_sample_artist">Artista</string>
     <string name="font_sample_album">Título del álbum</string>
+    <string name="song_removed_from_playlist">Quitada de la lista</string>
 </resources>

@@ -1196,6 +1196,8 @@ private fun BitChordApp(
     // Separate from [songActions] so the menu can close behind it — the picker
     // is the next step, not a second sheet stacked on the first.
     var playlistTarget by remember { mutableStateOf<List<Song>?>(null) }
+    /** The track menu opens on its playlist page (the player's Save button), not on its rows. */
+    var songMenuOnPlaylist by remember { mutableStateOf(false) }
     // The picker opened from the Library tab, where there is no track and
     // creating the playlist is the whole errand.
     var creatingPlaylist by remember { mutableStateOf(false) }
@@ -3343,8 +3345,13 @@ private fun BitChordApp(
                     if (onDevice) {
                         offlinePlaylistTarget = listOf(song)
                     } else {
+                        // The track menu, opened straight onto its Add to playlist page.
                         viewModel.loadPlaylists()
-                        playlistTarget = listOf(known)
+                        menuFromPlayer = true
+                        songMenuOrigin = null
+                        MenuNav.songMenuAnchor = MenuAnchor.consume()
+                        songMenuOnPlaylist = true
+                        songActions = known
                     }
                 },
                 // A link needs a YouTube id, which a file on the device does not have.
@@ -3641,6 +3648,7 @@ private fun BitChordApp(
             // ids have been resolved.
             onOpenMenu = {
                 menuFromPlayer = true
+                songMenuOnPlaylist = false
                 songMenuOrigin = null
                 MenuNav.songMenuAnchor = MenuAnchor.consume()
                 songActions = song
@@ -7414,15 +7422,37 @@ private fun BitChordApp(
                 // The ⋯ menu turns into the picker in place, for a song that is the
                 // account's to add; a file on this device goes to the device's own
                 // playlists, as before.
+                startOnPlaylist = songMenuOnPlaylist,
                 playlistPage = if (known.localUri == null) {
                     {
                         androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPlaylists() }
+                        val membership by viewModel.membership.collectAsStateWithLifecycle()
+                        val mine = membership[known.videoId].orEmpty()
+                        // Which of the playlists already hold the song, read in the
+                        // background while the list is up: they show ticked as they are found.
+                        androidx.compose.runtime.LaunchedEffect(playlists, known.videoId) {
+                            viewModel.checkMembership(known, playlists)
+                        }
                         PlaylistPickerSheet(
                             playlists = playlists,
                             loading = playlistsLoading,
                             songs = emptyList(),
+                            members = mine.keys,
+                            // Right under the button: the menu has its own room at the foot.
+                            bottomPadding = 4.dp,
+                            onRemove = { picked ->
+                                songActions = null
+                                picked.forEach { playlist ->
+                                    mine[playlist.playlistId]?.let { entry ->
+                                        viewModel.removeFromPlaylist(playlist.browseId, known.copy(setVideoId = entry))
+                                    }
+                                }
+                                viewModel.forgetMembership(known.videoId)
+                                showQueueNotice(context.getString(R.string.song_removed_from_playlist))
+                            },
                             onAdd = { picked ->
                                 songActions = null
+                                viewModel.forgetMembership(known.videoId)
                                 viewModel.addToPlaylists(picked, listOf(known)) { added, alreadyThere, failed ->
                                     showQueueNotice(
                                         when {
@@ -7983,6 +8013,7 @@ private fun BitChordApp(
         // — the ⋮, the player — starts from the sheet.
         LaunchedEffect(songActions == null) {
             if (songActions == null) {
+                songMenuOnPlaylist = false
                 songMenuOrigin = null
                 menuFromHistory = false
             }

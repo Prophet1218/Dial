@@ -1581,4 +1581,5 @@
     <string name="font_sample_song">Şarkı adı</string>
     <string name="font_sample_artist">Sanatçı</string>
     <string name="font_sample_album">Albüm adı</string>
+    <string name="song_removed_from_playlist">Çalma listesinden kaldırıldı</string>
 </resources>

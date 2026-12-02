@@ -1538,4 +1538,5 @@
     <string name="font_sample_song">Tên bài hát</string>
     <string name="font_sample_artist">Nghệ sĩ</string>
     <string name="font_sample_album">Tên album</string>
+    <string name="song_removed_from_playlist">Đã xóa khỏi danh sách phát</string>
 </resources>

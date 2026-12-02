@@ -1607,4 +1607,5 @@
     <string name="font_sample_song">ชื่อเพลง</string>
     <string name="font_sample_artist">ศิลปิน</string>
     <string name="font_sample_album">ชื่ออัลบั้ม</string>
+    <string name="song_removed_from_playlist">นำออกจากเพลย์ลิสต์แล้ว</string>
 </resources>

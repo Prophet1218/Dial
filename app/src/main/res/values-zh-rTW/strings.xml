@@ -1603,4 +1603,5 @@
     <string name="font_sample_song">歌曲名稱</string>
     <string name="font_sample_artist">演出者</string>
     <string name="font_sample_album">專輯名稱</string>
+    <string name="song_removed_from_playlist">已從播放清單移除</string>
 </resources>

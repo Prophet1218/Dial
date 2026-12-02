@@ -1602,4 +1602,5 @@
     <string name="font_sample_song">曲名</string>
     <string name="font_sample_artist">アーティスト</string>
     <string name="font_sample_album">アルバム名</string>
+    <string name="song_removed_from_playlist">プレイリストから削除しました</string>
 </resources>

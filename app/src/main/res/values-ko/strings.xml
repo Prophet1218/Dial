@@ -1389,4 +1389,5 @@
     <string name="font_sample_song">곡 제목</string>
     <string name="font_sample_artist">아티스트</string>
     <string name="font_sample_album">앨범 제목</string>
+    <string name="song_removed_from_playlist">재생목록에서 삭제했어요</string>
 </resources>
