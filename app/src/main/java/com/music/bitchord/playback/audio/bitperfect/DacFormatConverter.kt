@@ -120,7 +120,7 @@ internal class DacFormatConverter(
         /** Input frames either side of an output frame. A lower output rate needs a proportionally longer filter. */
         private val halfTaps = ceil(ZERO_CROSSINGS * maxOf(1.0, downFactor.toDouble() / upFactor)).toInt()
         private val taps = halfTaps * 2
-        private val table = buildTable()
+        private val table = tableFor(upFactor, downFactor) { buildTable() }
 
         /** Interleaved input; the frames from [start] are the ones the next output reads. */
         private val history = DoubleArray(taps * 2 * channels)
@@ -247,5 +247,22 @@ internal class DacFormatConverter(
             inputRate > 0 && outputRate > 0 && outputRate / gcd(inputRate, outputRate) <= MAX_FILTER_PHASES
 
         private tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+
+        // The last filter table built. It depends on the two factors alone and
+        // is only read once built, and every track opened at the same pair of
+        // rates built the same one again, on the playback thread.
+        private var lastTableUp = 0
+        private var lastTableDown = 0
+        private var lastTable: DoubleArray? = null
+
+        @Synchronized
+        private fun tableFor(upFactor: Int, downFactor: Int, build: () -> DoubleArray): DoubleArray {
+            lastTable?.takeIf { lastTableUp == upFactor && lastTableDown == downFactor }?.let { return it }
+            return build().also {
+                lastTableUp = upFactor
+                lastTableDown = downFactor
+                lastTable = it
+            }
+        }
     }
 }
