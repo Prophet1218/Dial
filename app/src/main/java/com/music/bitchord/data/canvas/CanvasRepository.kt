@@ -2,6 +2,7 @@ package com.music.bitchord.data.canvas
 
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.runCatchingCancellable
 import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -232,7 +233,8 @@ object CanvasRepository {
         accept: (CanvasArtwork) -> Boolean,
     ): CanvasArtwork? {
         for (source in sources) {
-            val found = runCatching { source() }
+            // Cancellable: a cancelled lookup must stop here, not go on to ask the next source.
+            val found = runCatchingCancellable { source() }
                 .onFailure { Log.d(TAG, "source failed: ${it.message}") }
                 .getOrNull()
                 ?: continue
