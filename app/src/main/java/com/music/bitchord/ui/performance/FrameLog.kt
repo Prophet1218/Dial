@@ -220,7 +220,10 @@ object FrameLog {
             writeMemory(moving = false)
         }
 
-        val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+        // The window comes from the callback, not from the argument of start():
+        // a listener that captured it would keep a destroyed activity's window
+        // for as long as this object holds the listener.
+        val listener = Window.OnFrameMetricsAvailableListener { frameWindow, metrics, _ ->
             val now = SystemClock.elapsedRealtime()
             AppThreadWatch.lastFrameAt = SystemClock.uptimeMillis()
             val totalNanos = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
@@ -237,9 +240,9 @@ object FrameLog {
                 metrics.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION) +
                 metrics.getMetric(FrameMetrics.SWAP_BUFFERS_DURATION)
             if (displayBudget == 0L) {
-                val refreshRate = window.decorView.display?.refreshRate?.takeIf { it > 0f } ?: 60f
+                val refreshRate = frameWindow.decorView.display?.refreshRate?.takeIf { it > 0f } ?: 60f
                 displayBudget = (1_000_000_000.0 / refreshRate).toLong()
-                TrackLog.toSession('I', TAG, "display ${refreshRate}Hz${arrLine(window)}")
+                TrackLog.toSession('I', TAG, "display ${refreshRate}Hz${arrLine(frameWindow)}")
             }
             // A window's first frame builds everything. It is not stutter, so
             // it is kept out of the count and written on its own line.
