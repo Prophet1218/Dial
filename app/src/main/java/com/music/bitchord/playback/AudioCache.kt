@@ -2118,21 +2118,6 @@ object AudioCache {
         )
 
     /**
-     * A random-access reader over [uri]'s cached bytes, for the analyzer to hand
-     * to [android.media.MediaExtractor]. Null when the rendition isn't fully
-     * cached yet — analysis always treats that as "not ready" rather than
-     * reading a partial file.
-     *
-     * The returned source only ever reads from disk: its upstream throws if
-     * touched at all, which should never happen once [isFullyCached] is true.
-     * Callers must [MediaDataSource.close] it.
-     */
-    fun mediaDataSource(uri: Uri): MediaDataSource? {
-        if (!isFullyCached(uri)) return null
-        return CacheMediaDataSource(cacheFactory(NoUpstream).createDataSource(), uri)
-    }
-
-    /**
      * A reader over [uri] that reads through to the network for whatever the
      * cache does not hold, writing it in as it goes — the same chain the
      * player reads through, marked upgrade URIs included. For a decode that
