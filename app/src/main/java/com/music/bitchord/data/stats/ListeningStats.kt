@@ -498,7 +498,8 @@ object ListeningStats {
             }
             repeat(24) { hours[it] += bucket.hours.getOrElse(it) { 0L } }
             bucket.days.forEach { (day, ms) ->
-                val date = "${bucket.month}-%02d".format(day)
+                // Locale.ROOT: the default locale can write other digits, which LocalDate.parse refuses.
+                val date = "${bucket.month}-%02d".format(Locale.ROOT, day)
                 days[date] = (days[date] ?: 0L) + ms
             }
             if (earliest == null || bucket.month < earliest!!) earliest = bucket.month
