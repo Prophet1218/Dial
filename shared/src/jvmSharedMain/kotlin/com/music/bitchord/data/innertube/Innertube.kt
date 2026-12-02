@@ -109,6 +109,7 @@ object Innertube {
     private const val TAG = "BitChord"
 
     /** Session cookie captured by the login WebView; null = browse as guest. */
+    @Volatile
     var cookie: String? = null
         set(value) {
             if (field != value) {
