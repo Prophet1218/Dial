@@ -71,6 +71,14 @@ fun Modifier.predictiveBackShrinkContent(
     progress: () -> Float,
     menuWidth: () -> Int,
     menuHeight: () -> Int,
+    /**
+     * Where down the menu its own shrink is pinned, as a fraction of its height
+     * (the same [predictiveBackShrink]'s `pivotY` gets). The default, the top,
+     * suits a menu that hangs from there; one pinned to the screen's foot
+     * passes its own, so the inside and the outside shrink about one point and
+     * the foot does not rise off the screen.
+     */
+    pivotY: () -> Float = { 0f },
 ): Modifier = graphicsLayer {
     val p = progress().coerceIn(0f, 1f)
     val w = menuWidth().toFloat()
@@ -79,7 +87,7 @@ fun Modifier.predictiveBackShrinkContent(
         val sx = backShrinkScaleX(w, BACK_SHRINK_X.toPx(), p)
         val sy = backShrinkScaleY(h, BACK_SHRINK_Y.toPx(), p)
         scaleY = sx / sy
-        transformOrigin = TransformOrigin(0.5f, 0f)
+        transformOrigin = TransformOrigin(0.5f, pivotY())
     }
 }
 

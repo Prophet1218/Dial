@@ -182,7 +182,7 @@ fun SlideDownBottomSheet(
                 Modifier
                     .fillMaxWidth()
                     .then(fill)
-                    .predictiveBackShrinkContent({ backProgress.value }, { sheetWidth }, { sheetHeight }),
+                    .predictiveBackShrinkContent({ backProgress.value }, { sheetWidth }, { sheetHeight }, { backPivotY }),
             ) {
                 if (useGlass) {
                     // Behind the rows, and on past the foot of the sheet, so
@@ -259,7 +259,7 @@ fun SlideDownBottomSheet(
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
 /** How far a glass sheet's glass runs on past the foot of the sheet: see [SlideDownBottomSheet]. */
-private val SHEET_OVERHANG = 48.dp
+private val SHEET_OVERHANG = 16.dp
 
 /** The least frost a glass sheet gives the page behind it, in dp. */
 private const val SHEET_MIN_BLUR_DP = 16f
