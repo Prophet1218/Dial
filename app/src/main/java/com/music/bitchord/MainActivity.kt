@@ -7422,6 +7422,10 @@ private fun BitChordApp(
                 // The ⋯ menu turns into the picker in place, for a song that is the
                 // account's to add; a file on this device goes to the device's own
                 // playlists, as before.
+                onConfirmDeleteDownload = { target ->
+                    songActions = null
+                    confirmDeleteDownload = target
+                },
                 startOnPlaylist = songMenuOnPlaylist,
                 playlistPage = if (known.localUri == null) {
                     {
@@ -7712,9 +7716,9 @@ private fun BitChordApp(
                                 com.music.bitchord.ui.components.ConfirmationAlert(
                                     hazeState = playerSleeveTone.haze ?: hazeState,
                                     title = stringResource(R.string.delete_download),
-                                    description = stringResource(R.string.delete_download_question),
-                                    confirmLabel = stringResource(R.string.yes),
-                                    dismissLabel = stringResource(R.string.no),
+                                    description = stringResource(R.string.delete_local_files_question),
+                                    confirmLabel = stringResource(R.string.delete),
+                                    destructive = true,
                                     onConfirm = {
                                         confirmDeleteDownload = null
                                         scope.launch { Downloads.delete(context, target.videoId) }
@@ -8084,6 +8088,26 @@ private fun BitChordApp(
                         viewModel.createPlaylist(title, privacy, target.orEmpty())
                         dismiss()
                     },
+                )
+            }
+        }
+
+        // "Delete the local files?", from a downloaded song's menu on a page (over the
+        // player, the alert above takes it): it grows in from the middle and shrinks away.
+        if (!showNowPlaying) {
+            confirmDeleteDownload?.let { target ->
+                androidx.activity.compose.BackHandler { confirmDeleteDownload = null }
+                com.music.bitchord.ui.components.ConfirmationAlert(
+                    hazeState = hazeState,
+                    title = stringResource(R.string.delete_download),
+                    description = stringResource(R.string.delete_local_files_question),
+                    confirmLabel = stringResource(R.string.delete),
+                    destructive = true,
+                    onConfirm = {
+                        confirmDeleteDownload = null
+                        scope.launch { Downloads.delete(context, target.videoId) }
+                    },
+                    onDismiss = { confirmDeleteDownload = null },
                 )
             }
         }

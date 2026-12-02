@@ -1395,6 +1395,10 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
 
+        // The widgets know the app is open from this (see MediaWidgetSnapshot.serviceRunning).
+        MediaWidgetSnapshot.markService(this, true)
+        MediaWidget.refresh(this)
+
         // No cookie is the placeholder account's whole point: leave it without one.
         if (com.music.bitchord.data.innertube.Innertube.cookie == null &&
             !com.music.bitchord.data.settings.DeveloperOptions.placeholderSelected
@@ -8681,7 +8685,9 @@ class PlaybackService : MediaLibraryService() {
         // And to leave the widgets showing a play button. Nothing else reports a
         // swipe-away, so a widget left on the home screen would sit there with a
         // pause glyph on a service that no longer exists.
+        MediaWidgetSnapshot.markService(this, false)
         publishWidgetState(playing = false)
+        MediaWidget.refresh(this)
         lyricsTickerJob?.cancel()
         lyricsTickerJob = null
         serviceLyricsJob?.cancel()

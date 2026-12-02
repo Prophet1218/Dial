@@ -186,8 +186,8 @@
     <string name="source_unreachable">Can’t reach it right now · %1$s</string>
     <string name="checking">Checking…</string>
     <string name="failed">Failed</string>
-    <string name="widget_square_label">Now playing 2×2</string>
-    <string name="widget_wide_label">Now playing 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Album art with playback controls, in a square.</string>
     <string name="widget_wide_description">Album art with the track and playback controls, full width.</string>
     <string name="widget_play">Play</string>
@@ -199,7 +199,7 @@
     <string name="widget_open_bitchord">Open Dial</string>
     <string name="widget_preview_title">Song title</string>
     <string name="widget_preview_artist">Artist</string>
-    <string name="widget_pill_label">Now playing 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">The track with Like, Shuffle and playback controls, in a single row.</string>
     <string name="widget_preview_pill">Song title - Artist</string>
     <string name="download_quality">Download Quality</string>
@@ -1469,4 +1469,14 @@
     <string name="font_sample_artist">Artist</string>
     <string name="font_sample_album">Album title</string>
     <string name="song_removed_from_playlist">Removed from playlist</string>
+    <string name="delete_local_files_question">Are you sure you want to delete the local files?</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_show_controls">Controls</string>
+    <string name="widget_show_song_name">Song name</string>
+    <string name="widget_show_artist">Artist</string>
+    <string name="widget_text_position">Song and artist position</string>
+    <string name="widget_position_bottom">Bottom</string>
+    <string name="widget_position_top">Top</string>
+    <string name="widget_icon_when_closed">Show app icon when closed</string>
+    <string name="widget_icon_when_closed_subtitle">On the 2×2 widget, in place of the cover, while Dial is closed</string>
 </resources>

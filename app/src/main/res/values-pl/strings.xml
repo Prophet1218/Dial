@@ -139,8 +139,8 @@
     <string name="source_unreachable">Nie można się teraz połączyć · %1$s</string>
     <string name="checking">Sprawdzanie…</string>
     <string name="failed">Błąd</string>
-    <string name="widget_square_label">Now playing 2×2</string>
-    <string name="widget_wide_label">Now playing 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Okładka albumu z kontrolkami odtwarzania, w kwadracie.</string>
     <string name="widget_wide_description">Okładka albumu z utworem i kontrolkami odtwarzania, na pełną szerokość.</string>
     <string name="widget_play">Graj</string>
@@ -152,7 +152,7 @@
     <string name="widget_open_bitchord">Open Dial</string>
     <string name="widget_preview_title">Tytuł utworu</string>
     <string name="widget_preview_artist">Artysta</string>
-    <string name="widget_pill_label">Now playing 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Utwór z polubieniem, losowaniem i kontrolkami odtwarzania w jednym wierszu.</string>
     <string name="widget_preview_pill">Tytuł utworu - Artysta</string>
     <string name="download_quality">Jakość pobierania</string>
@@ -1665,4 +1665,14 @@
     <string name="font_sample_artist">Wykonawca</string>
     <string name="font_sample_album">Tytuł albumu</string>
     <string name="song_removed_from_playlist">Usunięto z playlisty</string>
+    <string name="delete_local_files_question">Na pewno usunąć pliki lokalne?</string>
+    <string name="widget_settings">Widżet</string>
+    <string name="widget_show_controls">Sterowanie</string>
+    <string name="widget_show_song_name">Tytuł utworu</string>
+    <string name="widget_show_artist">Wykonawca</string>
+    <string name="widget_text_position">Położenie utworu i wykonawcy</string>
+    <string name="widget_position_bottom">Na dole</string>
+    <string name="widget_position_top">U góry</string>
+    <string name="widget_icon_when_closed">Pokaż ikonę aplikacji, gdy jest zamknięta</string>
+    <string name="widget_icon_when_closed_subtitle">W widżecie 2×2, zamiast okładki, gdy Dial jest zamknięty</string>
 </resources>

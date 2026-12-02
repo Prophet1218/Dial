@@ -131,8 +131,8 @@
     <string name="source_unreachable">目前無法訪問 · %1$s</string>
     <string name="checking">正在檢查…</string>
     <string name="failed">失敗</string>
-    <string name="widget_square_label">正在播放 2×2</string>
-    <string name="widget_wide_label">正在播放 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">帶有播放控制元件的正方形專輯封面。</string>
     <string name="widget_wide_description">帶有曲目和播放控制元件的全寬專輯封面。</string>
     <string name="widget_play">播放</string>
@@ -144,7 +144,7 @@
     <string name="widget_open_bitchord">開啟 Dial</string>
     <string name="widget_preview_title">歌曲標題</string>
     <string name="widget_preview_artist">藝人</string>
-    <string name="widget_pill_label">正在播放 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">單行顯示曲目，以及喜歡、隨機播放和播放控制元件。</string>
     <string name="widget_preview_pill">歌曲標題 - 藝人</string>
     <string name="download_quality">下載質量</string>
@@ -1604,4 +1604,14 @@
     <string name="font_sample_artist">演出者</string>
     <string name="font_sample_album">專輯名稱</string>
     <string name="song_removed_from_playlist">已從播放清單移除</string>
+    <string name="delete_local_files_question">確定要刪除本機檔案嗎？</string>
+    <string name="widget_settings">小工具</string>
+    <string name="widget_show_controls">控制項</string>
+    <string name="widget_show_song_name">歌曲名稱</string>
+    <string name="widget_show_artist">演出者</string>
+    <string name="widget_text_position">歌曲和演出者的位置</string>
+    <string name="widget_position_bottom">底部</string>
+    <string name="widget_position_top">頂部</string>
+    <string name="widget_icon_when_closed">應用程式關閉時顯示應用程式圖示</string>
+    <string name="widget_icon_when_closed_subtitle">在 2×2 小工具上，Dial 關閉時取代封面顯示</string>
 </resources>

@@ -131,8 +131,8 @@
     <string name="source_unreachable">現在アクセスできません · %1$s</string>
     <string name="checking">確認中…</string>
     <string name="failed">失敗しました</string>
-    <string name="widget_square_label">再生中 2×2</string>
-    <string name="widget_wide_label">再生中 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">再生コントロール付きのアルバムアート（正方形）。</string>
     <string name="widget_wide_description">曲名と再生コントロール付きのアルバムアート（横幅いっぱい）。</string>
     <string name="widget_play">再生</string>
@@ -144,7 +144,7 @@
     <string name="widget_open_bitchord">Dialを開く</string>
     <string name="widget_preview_title">曲名</string>
     <string name="widget_preview_artist">アーティスト</string>
-    <string name="widget_pill_label">再生中 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">曲名といいね、シャッフル、再生コントロールを1行に。</string>
     <string name="widget_preview_pill">曲名 - アーティスト</string>
     <string name="download_quality">ダウンロード品質</string>
@@ -1603,4 +1603,14 @@
     <string name="font_sample_artist">アーティスト</string>
     <string name="font_sample_album">アルバム名</string>
     <string name="song_removed_from_playlist">プレイリストから削除しました</string>
+    <string name="delete_local_files_question">ローカルのファイルを削除しますか？</string>
+    <string name="widget_settings">ウィジェット</string>
+    <string name="widget_show_controls">コントロール</string>
+    <string name="widget_show_song_name">曲名</string>
+    <string name="widget_show_artist">アーティスト</string>
+    <string name="widget_text_position">曲名とアーティストの位置</string>
+    <string name="widget_position_bottom">下</string>
+    <string name="widget_position_top">上</string>
+    <string name="widget_icon_when_closed">アプリを閉じているときにアイコンを表示</string>
+    <string name="widget_icon_when_closed_subtitle">2×2ウィジェットで、Dialを閉じている間はカバーの代わりに表示します</string>
 </resources>

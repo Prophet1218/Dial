@@ -145,8 +145,8 @@
     <string name="source_unreachable">Şu anda ulaşılamıyor · %1$s</string>
     <string name="checking">Kontrol ediliyor…</string>
     <string name="failed">Başarısız</string>
-    <string name="widget_square_label">Şu an çalıyor 2×2</string>
-    <string name="widget_wide_label">Şu an çalıyor 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Kare biçimde, çalma kontrollü albüm kapağı.</string>
     <string name="widget_wide_description">Parça ve çalma kontrolleriyle tam genişlikte albüm kapağı.</string>
     <string name="widget_play">Çal</string>
@@ -158,7 +158,7 @@
     <string name="widget_open_bitchord">Dial\'u Aç</string>
     <string name="widget_preview_title">Şarkı adı</string>
     <string name="widget_preview_artist">Sanatçı</string>
-    <string name="widget_pill_label">Şu an çalıyor 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Beğen, karışık çalma ve çalma kontrolleriyle parça, tek satırda.</string>
     <string name="widget_preview_pill">Şarkı adı - Sanatçı</string>
     <string name="download_quality">İndirme kalitesi</string>
@@ -1582,4 +1582,14 @@
     <string name="font_sample_artist">Sanatçı</string>
     <string name="font_sample_album">Albüm adı</string>
     <string name="song_removed_from_playlist">Çalma listesinden kaldırıldı</string>
+    <string name="delete_local_files_question">Yerel dosyaları silmek istediğinizden emin misiniz?</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_show_controls">Denetimler</string>
+    <string name="widget_show_song_name">Şarkı adı</string>
+    <string name="widget_show_artist">Sanatçı</string>
+    <string name="widget_text_position">Şarkı ve sanatçı konumu</string>
+    <string name="widget_position_bottom">Alt</string>
+    <string name="widget_position_top">Üst</string>
+    <string name="widget_icon_when_closed">Uygulama kapalıyken uygulama simgesini göster</string>
+    <string name="widget_icon_when_closed_subtitle">2×2 widget\'ında, Dial kapalıyken kapağın yerine</string>
 </resources>

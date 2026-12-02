@@ -93,9 +93,11 @@ internal object MediaWidgetArt {
         bandPx: Int,
         key: String?,
         cornerRadiusPx: Float,
+        /** The height of a band at the top, where the track is set there; 0 for none. */
+        topBandPx: Int = 0,
     ): Bitmap {
-        peek(key, widthPx, heightPx, bandPx)?.let { return it }
-        val cacheKey = key?.let { cacheKey(it, widthPx, heightPx, bandPx) }
+        peek(key, widthPx, heightPx, bandPx, topBandPx)?.let { return it }
+        val cacheKey = key?.let { cacheKey(it, widthPx, heightPx, bandPx, topBandPx) }
 
         val cover = if (isCoolingOff(key)) null else loadArtwork(context, artworkUrl, maxOf(widthPx, heightPx))
         // A cover that was asked for and didn't arrive is a failure, not an
@@ -115,9 +117,28 @@ internal object MediaWidgetArt {
         // than half the height and this clamp binds, which is fine: the ramp's
         // first stop is a quarter of the way down and the artwork above it is
         // untouched.
-        val blurRegion = (bandPx * BLUR_REGION_SCALE).coerceIn(1, heightPx)
-        canvas.blurBottom(composed, blurRegion, bandPx)
-        canvas.scrimBottom(bandPx)
+        if (bandPx > 0) {
+            val blurRegion = (bandPx * BLUR_REGION_SCALE).coerceIn(1, heightPx)
+            canvas.blurBottom(composed, blurRegion, bandPx)
+            canvas.scrimBottom(bandPx)
+        }
+        if (topBandPx > 0) {
+            // The same band, upside down: the picture is turned over, treated at
+            // its foot, and turned back.
+            val work = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+            val flip = Canvas(work)
+            flip.scale(1f, -1f, widthPx / 2f, heightPx / 2f)
+            flip.drawBitmap(composed, 0f, 0f, null)
+            flip.setMatrix(null)
+            val region = (topBandPx * BLUR_REGION_SCALE).coerceIn(1, heightPx)
+            flip.blurBottom(work, region, topBandPx)
+            flip.scrimBottom(topBandPx)
+            canvas.save()
+            canvas.scale(1f, -1f, widthPx / 2f, heightPx / 2f)
+            canvas.drawBitmap(work, 0f, 0f, null)
+            canvas.restore()
+            work.recycle()
+        }
 
         val rounded = composed.withRoundedCorners(cornerRadiusPx)
         composed.recycle()
@@ -135,8 +156,8 @@ internal object MediaWidgetArt {
      * two shows: a play/pause tap — which changes one glyph and nothing else —
      * would blink the cover away and back again.
      */
-    fun peek(key: String?, widthPx: Int, heightPx: Int, bandPx: Int): Bitmap? =
-        key?.let { composites[cacheKey(it, widthPx, heightPx, bandPx)] }?.takeIf { !it.isRecycled }
+    fun peek(key: String?, widthPx: Int, heightPx: Int, bandPx: Int, topBandPx: Int = 0): Bitmap? =
+        key?.let { composites[cacheKey(it, widthPx, heightPx, bandPx, topBandPx)] }?.takeIf { !it.isRecycled }
 
     /**
      * The cover cut to a [sizePx] circle, for the 4×1 widget.
@@ -272,8 +293,8 @@ internal object MediaWidgetArt {
         return false
     }
 
-    private fun cacheKey(key: String, widthPx: Int, heightPx: Int, bandPx: Int) =
-        "$key|$widthPx|$heightPx|$bandPx"
+    private fun cacheKey(key: String, widthPx: Int, heightPx: Int, bandPx: Int, topBandPx: Int = 0) =
+        "$key|$widthPx|$heightPx|$bandPx|$topBandPx"
 
     // ---- artwork ----
 

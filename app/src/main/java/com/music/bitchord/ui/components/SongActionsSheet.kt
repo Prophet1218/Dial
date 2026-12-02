@@ -229,6 +229,8 @@ fun SongActionsSheet(
      * swaps the menu's rows for it in place. Null: the row does [onAddToPlaylist].
      */
     playlistPage: (@Composable () -> Unit)? = null,
+    /** Asks, in an alert of its own, before a downloaded song's files are deleted. Null deletes at once. */
+    onConfirmDeleteDownload: ((Song) -> Unit)? = null,
     /** Opens the menu already on the [playlistPage], as the player's Save button does. */
     startOnPlaylist: Boolean = false,
     /**
@@ -549,7 +551,7 @@ fun SongActionsSheet(
                 onClick = it,
             )
         }
-        DownloadRow(song, palette, isFile, onDownload)
+        DownloadRow(song, palette, isFile, onDownload, onConfirmDeleteDownload)
         onRemoveFromCache?.let {
             ActionRow(
                 icon = Icons.Rounded.DeleteSweep,
@@ -1079,7 +1081,13 @@ private val SHEET_SHAPE = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
  * arrangement the sleep timer row already uses.
  */
 @Composable
-private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean, onDownload: () -> Unit) {
+private fun DownloadRow(
+    song: Song,
+    palette: ArtworkPalette,
+    isOffline: Boolean,
+    onDownload: () -> Unit,
+    onConfirmDelete: ((Song) -> Unit)?,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val active by Downloads.active.collectAsStateWithLifecycle()
@@ -1135,13 +1143,19 @@ private fun DownloadRow(song: Song, palette: ArtworkPalette, isOffline: Boolean,
         )
 
         null -> if (file != null) {
+            // "Downloaded", and tapping it asks before the files go.
             ActionRow(
                 icon = Icons.Rounded.DownloadDone,
-                label = stringResource(R.string.saved_to_downloads),
-                value = stringResource(R.string.delete),
+                label = stringResource(R.string.downloaded),
                 tint = palette.accent,
                 accent = palette.accent,
-            ) { scope.launch { Downloads.delete(context, song.videoId) } }
+            ) {
+                if (onConfirmDelete != null) {
+                    onConfirmDelete(song)
+                } else {
+                    scope.launch { Downloads.delete(context, song.videoId) }
+                }
+            }
         } else if (!isOffline) {
             ActionRow(
                 icon = Icons.Rounded.Download,

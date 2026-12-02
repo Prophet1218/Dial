@@ -136,8 +136,8 @@
     <string name="source_unreachable">Momentan nicht erreichbar · %1$s</string>
     <string name="checking">Wird geprüft…</string>
     <string name="failed">Fehlgeschlagen</string>
-    <string name="widget_square_label">Wird wiedergegeben 2×2</string>
-    <string name="widget_wide_label">Wird wiedergegeben 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Albumcover mit Wiedergabesteuerung, quadratisch.</string>
     <string name="widget_wide_description">Albumcover mit Titel und Wiedergabesteuerung in voller Breite.</string>
     <string name="widget_play">Wiedergabe</string>
@@ -149,7 +149,7 @@
     <string name="widget_open_bitchord">Dial öffnen</string>
     <string name="widget_preview_title">Songtitel</string>
     <string name="widget_preview_artist">Künstler</string>
-    <string name="widget_pill_label">Wird wiedergegeben 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Titel mit „Gefällt mir“, Zufallswiedergabe und Wiedergabesteuerung in einer Zeile.</string>
     <string name="widget_preview_pill">Songtitel - Künstler</string>
     <string name="download_quality">Download-Qualität</string>
@@ -1625,4 +1625,14 @@
     <string name="font_sample_artist">Künstler</string>
     <string name="font_sample_album">Albumtitel</string>
     <string name="song_removed_from_playlist">Aus Playlist entfernt</string>
+    <string name="delete_local_files_question">Möchtest du die lokalen Dateien wirklich löschen?</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_show_controls">Steuerung</string>
+    <string name="widget_show_song_name">Songname</string>
+    <string name="widget_show_artist">Künstler</string>
+    <string name="widget_text_position">Position von Song und Künstler</string>
+    <string name="widget_position_bottom">Unten</string>
+    <string name="widget_position_top">Oben</string>
+    <string name="widget_icon_when_closed">App-Symbol bei geschlossener App zeigen</string>
+    <string name="widget_icon_when_closed_subtitle">Beim 2×2-Widget statt des Covers, solange Dial geschlossen ist</string>
 </resources>

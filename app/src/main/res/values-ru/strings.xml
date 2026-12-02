@@ -146,8 +146,8 @@
     <string name="source_unreachable">Сейчас недоступно · %1$s</string>
     <string name="checking">Проверка…</string>
     <string name="failed">Ошибка</string>
-    <string name="widget_square_label">Сейчас играет 2×2</string>
-    <string name="widget_wide_label">Сейчас играет 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Обложка альбома с элементами управления воспроизведением, квадратная.</string>
     <string name="widget_wide_description">Обложка альбома с названием трека и элементами управления, во всю ширину.</string>
     <string name="widget_play">Играть</string>
@@ -159,7 +159,7 @@
     <string name="widget_open_bitchord">Открыть Dial</string>
     <string name="widget_preview_title">Название песни</string>
     <string name="widget_preview_artist">Исполнитель</string>
-    <string name="widget_pill_label">Сейчас играет 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Трек с лайком, перемешиванием и управлением воспроизведением в одну строку.</string>
     <string name="widget_preview_pill">Название песни - Исполнитель</string>
     <string name="download_quality">Качество загрузки</string>
@@ -1657,4 +1657,14 @@
     <string name="font_sample_artist">Исполнитель</string>
     <string name="font_sample_album">Название альбома</string>
     <string name="song_removed_from_playlist">Удалено из плейлиста</string>
+    <string name="delete_local_files_question">Вы уверены, что хотите удалить локальные файлы?</string>
+    <string name="widget_settings">Виджет</string>
+    <string name="widget_show_controls">Управление</string>
+    <string name="widget_show_song_name">Название песни</string>
+    <string name="widget_show_artist">Исполнитель</string>
+    <string name="widget_text_position">Положение песни и исполнителя</string>
+    <string name="widget_position_bottom">Снизу</string>
+    <string name="widget_position_top">Сверху</string>
+    <string name="widget_icon_when_closed">Показывать значок приложения, когда оно закрыто</string>
+    <string name="widget_icon_when_closed_subtitle">В виджете 2×2 вместо обложки, пока Dial закрыт</string>
 </resources>

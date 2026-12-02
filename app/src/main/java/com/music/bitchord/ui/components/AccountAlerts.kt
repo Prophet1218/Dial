@@ -743,6 +743,8 @@ fun ConfirmationAlert(
     onDismiss: () -> Unit,
     /** The word on the way out, where "Cancel" is not the answer to the question: "No". */
     dismissLabel: String? = null,
+    /** The confirming answer deletes something: it is drawn red. */
+    destructive: Boolean = false,
 ) {
     AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
         Column(
@@ -766,7 +768,7 @@ fun ConfirmationAlert(
             )
         }
         AlertRule()
-        AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm)
+        AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm, destructive = destructive)
         AlertRule()
         AlertAction(label = dismissLabel ?: stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
     }

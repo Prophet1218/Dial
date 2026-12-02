@@ -137,8 +137,8 @@
     <string name="source_unreachable">No se puede acceder ahora · %1$s</string>
     <string name="checking">Comprobando…</string>
     <string name="failed">Error</string>
-    <string name="widget_square_label">Reproduciendo 2×2</string>
-    <string name="widget_wide_label">Reproduciendo 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Portada del álbum con controles de reproducción en formato cuadrado.</string>
     <string name="widget_wide_description">Portada, pista y controles de reproducción a lo ancho.</string>
     <string name="widget_play">Reproducir</string>
@@ -150,7 +150,7 @@
     <string name="widget_open_bitchord">Abrir Dial</string>
     <string name="widget_preview_title">Título de la canción</string>
     <string name="widget_preview_artist">Artista</string>
-    <string name="widget_pill_label">Reproduciendo 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">La pista con Me gusta, orden aleatorio y controles de reproducción en una sola fila.</string>
     <string name="widget_preview_pill">Título de la canción - Artista</string>
     <string name="download_quality">Calidad de descarga</string>
@@ -1597,4 +1597,14 @@
     <string name="font_sample_artist">Artista</string>
     <string name="font_sample_album">Título del álbum</string>
     <string name="song_removed_from_playlist">Quitada de la lista</string>
+    <string name="delete_local_files_question">¿Seguro que quieres eliminar los archivos locales?</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_show_controls">Controles</string>
+    <string name="widget_show_song_name">Nombre de la canción</string>
+    <string name="widget_show_artist">Artista</string>
+    <string name="widget_text_position">Posición de canción y artista</string>
+    <string name="widget_position_bottom">Abajo</string>
+    <string name="widget_position_top">Arriba</string>
+    <string name="widget_icon_when_closed">Mostrar el icono de la app al cerrarla</string>
+    <string name="widget_icon_when_closed_subtitle">En el widget 2×2, en lugar de la portada, mientras Dial está cerrada</string>
 </resources>

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.graphics.Bitmap
+import android.view.View
 import android.widget.RemoteViews
 import com.music.bitchord.MainActivity
 import com.music.bitchord.R
@@ -146,14 +147,17 @@ class MediaWidgetPill : AppWidgetProvider() {
                 views.setInt(R.id.widget_pill_bg, "setBackgroundResource", 0)
             }
 
-            views.setTextViewText(
-                R.id.widget_title,
-                when {
-                    !snapshot.hasTrack -> context.getString(R.string.widget_nothing_played)
-                    snapshot.artist.isBlank() -> snapshot.title
-                    else -> "${snapshot.title} - ${snapshot.artist}"
-                },
-            )
+            val values = WidgetSettings.read(context)
+            val text = when {
+                !snapshot.hasTrack -> context.getString(R.string.widget_nothing_played)
+                else -> listOfNotNull(
+                    snapshot.title.takeIf { values.showSongName },
+                    snapshot.artist.takeIf { values.showArtist && it.isNotBlank() },
+                ).joinToString(" - ")
+            }
+            views.setTextViewText(R.id.widget_title, text)
+            views.setViewVisibility(R.id.widget_title, if (text.isBlank()) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_pill_controls, if (values.showControls) View.VISIBLE else View.GONE)
 
             views.setImageViewResource(
                 R.id.widget_toggle,

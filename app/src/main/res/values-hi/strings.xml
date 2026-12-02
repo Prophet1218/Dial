@@ -136,8 +136,8 @@
     <string name="source_unreachable">अभी पहुंचा नहीं जा सकता · %1$s</string>
     <string name="checking">जांच हो रही है…</string>
     <string name="failed">विफल</string>
-    <string name="widget_square_label">अभी चल रहा है 2×2</string>
-    <string name="widget_wide_label">अभी चल रहा है 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">प्लेबैक नियंत्रणों के साथ एल्बम आर्ट, चौकोर आकार में।</string>
     <string name="widget_wide_description">ट्रैक और प्लेबैक नियंत्रणों के साथ एल्बम आर्ट, पूरी चौड़ाई में।</string>
     <string name="widget_play">चलाएं</string>
@@ -149,7 +149,7 @@
     <string name="widget_open_bitchord">Dial खोलें</string>
     <string name="widget_preview_title">गाने का शीर्षक</string>
     <string name="widget_preview_artist">कलाकार</string>
-    <string name="widget_pill_label">अभी चल रहा है 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">ट्रैक के साथ लाइक, शफ़ल और प्लेबैक नियंत्रण, एक ही पंक्ति में।</string>
     <string name="widget_preview_pill">गाने का शीर्षक - कलाकार</string>
     <string name="download_quality">डाउनलोड क्वालिटी</string>
@@ -1625,4 +1625,14 @@
     <string name="font_sample_artist">कलाकार</string>
     <string name="font_sample_album">एल्बम का नाम</string>
     <string name="song_removed_from_playlist">प्लेलिस्ट से हटाया गया</string>
+    <string name="delete_local_files_question">क्या आप स्थानीय फ़ाइलें हटाना चाहते हैं?</string>
+    <string name="widget_settings">विजेट</string>
+    <string name="widget_show_controls">कंट्रोल</string>
+    <string name="widget_show_song_name">गाने का नाम</string>
+    <string name="widget_show_artist">कलाकार</string>
+    <string name="widget_text_position">गाने और कलाकार की जगह</string>
+    <string name="widget_position_bottom">नीचे</string>
+    <string name="widget_position_top">ऊपर</string>
+    <string name="widget_icon_when_closed">बंद होने पर ऐप आइकन दिखाएँ</string>
+    <string name="widget_icon_when_closed_subtitle">2×2 विजेट पर, Dial बंद होने पर कवर की जगह</string>
 </resources>

@@ -93,9 +93,19 @@ fun AccountProfileSelector(
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 8.dp),
         ) {
-            Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(20.dp, 18.dp, 20.dp, 8.dp))
+            // The title, and Settings as a cog at the window's top right.
+            Row(
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp))
+                androidx.compose.material3.IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Rounded.Settings, stringResource(R.string.settings),
+                        tint = MaterialTheme.colorScheme.onSurface)
+                }
+            }
             accounts.forEach { account ->
                 Text(account.email.ifBlank { account.name.ifBlank { stringResource(R.string.accounts) } },
                     style = MaterialTheme.typography.labelLarge,
@@ -112,7 +122,6 @@ fun AccountProfileSelector(
             SelectorAction(Icons.Rounded.Add, stringResource(R.string.add_account), onAddAccount)
             SelectorAction(Icons.Rounded.ManageAccounts, stringResource(R.string.manage_accounts)) { managing = !managing }
             SelectorAction(Icons.Rounded.BarChart, stringResource(R.string.stats), onOpenStats)
-            SelectorAction(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings)
         }
     }
 }

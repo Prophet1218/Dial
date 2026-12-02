@@ -131,8 +131,8 @@
     <string name="source_unreachable">Tidak dapat dijangkau sekarang · %1$s</string>
     <string name="checking">Memeriksa…</string>
     <string name="failed">Gagal</string>
-    <string name="widget_square_label">Sedang diputar 2×2</string>
-    <string name="widget_wide_label">Sedang diputar 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Sampul album dengan kontrol pemutaran, berbentuk persegi.</string>
     <string name="widget_wide_description">Sampul album dengan judul lagu dan kontrol pemutaran, selebar layar.</string>
     <string name="widget_play">Putar</string>
@@ -144,7 +144,7 @@
     <string name="widget_open_bitchord">Buka Dial</string>
     <string name="widget_preview_title">Judul lagu</string>
     <string name="widget_preview_artist">Artis</string>
-    <string name="widget_pill_label">Sedang diputar 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Lagu dengan Suka, Acak, dan kontrol pemutaran dalam satu baris.</string>
     <string name="widget_preview_pill">Judul lagu - Artis</string>
     <string name="download_quality">Kualitas unduhan</string>
@@ -1602,4 +1602,14 @@
     <string name="font_sample_artist">Artis</string>
     <string name="font_sample_album">Judul album</string>
     <string name="song_removed_from_playlist">Dihapus dari playlist</string>
+    <string name="delete_local_files_question">Yakin ingin menghapus file lokal?</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_show_controls">Kontrol</string>
+    <string name="widget_show_song_name">Nama lagu</string>
+    <string name="widget_show_artist">Artis</string>
+    <string name="widget_text_position">Posisi lagu dan artis</string>
+    <string name="widget_position_bottom">Bawah</string>
+    <string name="widget_position_top">Atas</string>
+    <string name="widget_icon_when_closed">Tampilkan ikon aplikasi saat ditutup</string>
+    <string name="widget_icon_when_closed_subtitle">Pada widget 2×2, menggantikan sampul, saat Dial ditutup</string>
 </resources>

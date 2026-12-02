@@ -137,8 +137,8 @@
     <string name="source_unreachable">Inaccessible pour le moment · %1$s</string>
     <string name="checking">Vérification…</string>
     <string name="failed">Échec</string>
-    <string name="widget_square_label">Lecture en cours 2×2</string>
-    <string name="widget_wide_label">Lecture en cours 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Pochette d\'album avec les commandes de lecture, en carré.</string>
     <string name="widget_wide_description">Pochette d\'album avec le titre et les commandes de lecture, pleine largeur.</string>
     <string name="widget_play">Lecture</string>
@@ -150,7 +150,7 @@
     <string name="widget_open_bitchord">Ouvrir Dial</string>
     <string name="widget_preview_title">Titre de la chanson</string>
     <string name="widget_preview_artist">Artiste</string>
-    <string name="widget_pill_label">Lecture en cours 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Le titre avec J\'aime, lecture aléatoire et commandes de lecture, sur une seule ligne.</string>
     <string name="widget_preview_pill">Titre de la chanson - Artiste</string>
     <string name="download_quality">Qualité de téléchargement</string>
@@ -1626,4 +1626,14 @@
     <string name="font_sample_artist">Artiste</string>
     <string name="font_sample_album">Titre de l\'album</string>
     <string name="song_removed_from_playlist">Retiré de la playlist</string>
+    <string name="delete_local_files_question">Voulez-vous vraiment supprimer les fichiers locaux ?</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_show_controls">Commandes</string>
+    <string name="widget_show_song_name">Titre du morceau</string>
+    <string name="widget_show_artist">Artiste</string>
+    <string name="widget_text_position">Position du titre et de l\'artiste</string>
+    <string name="widget_position_bottom">En bas</string>
+    <string name="widget_position_top">En haut</string>
+    <string name="widget_icon_when_closed">Afficher l\'icône de l\'app quand elle est fermée</string>
+    <string name="widget_icon_when_closed_subtitle">Sur le widget 2×2, à la place de la pochette, quand Dial est fermée</string>
 </resources>
