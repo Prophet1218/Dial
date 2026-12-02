@@ -389,7 +389,8 @@ open class DiscordWebSocket(
         logger.info("Gateway: Sending $HEARTBEAT with seq: $sequence")
         send(
             op = HEARTBEAT,
-            d = if (sequence == 0) "null" else sequence.toString(),
+            // A JSON integer or null, as the gateway documents it, not the string "42" or "null".
+            d = sequence.takeIf { it != 0 },
         )
     }
 
