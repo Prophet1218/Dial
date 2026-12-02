@@ -9,7 +9,6 @@
  */
 package com.music.bitchord.ui.components.backdrop.effects
 
-import androidx.annotation.FloatRange
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ColorMatrixColorFilter
@@ -23,18 +22,6 @@ fun BackdropEffectScope.colorFilter(colorFilter: ColorFilter) {
     renderEffect = ColorFilterEffect(renderEffect, colorFilter)
 }
 
-fun BackdropEffectScope.opacity(@FloatRange(from = 0.0, to = 1.0) alpha: Float) {
-    val colorMatrix = ColorMatrix(
-        floatArrayOf(
-            1f, 0f, 0f, 0f, 0f,
-            0f, 1f, 0f, 0f, 0f,
-            0f, 0f, 1f, 0f, 0f,
-            0f, 0f, 0f, alpha, 0f
-        )
-    )
-    colorFilter(ColorMatrixColorFilter(colorMatrix))
-}
-
 fun BackdropEffectScope.colorControls(
     brightness: Float = 0f,
     contrast: Float = 1f,
@@ -45,12 +32,6 @@ fun BackdropEffectScope.colorControls(
     }
 
     colorFilter(colorControlsColorFilter(brightness, contrast, saturation))
-}
-
-private val VibrantColorFilter = colorControlsColorFilter(saturation = 1.5f)
-
-fun BackdropEffectScope.vibrancy() {
-    colorFilter(VibrantColorFilter)
 }
 
 private fun colorControlsColorFilter(
