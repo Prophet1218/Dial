@@ -503,6 +503,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.music.bitchord.data.withChosenAlbumArt
 import com.music.bitchord.data.withCustomCover
@@ -596,6 +597,17 @@ class MainActivity : AppCompatActivity() {
         // For the widgets: the app has a window now.
         com.music.bitchord.widget.MediaWidgetSnapshot.markUi(this, true)
         com.music.bitchord.widget.MediaWidget.refresh(this)
+        // The widgets' text is in the app's typeface: a change of it redraws them.
+        lifecycleScope.launch {
+            var first = true
+            kotlinx.coroutines.flow.combine(
+                CustomizationSettings.appFont,
+                CustomizationSettings.alloFont,
+            ) { font, allo -> font to allo }
+                .collect {
+                    if (first) first = false else com.music.bitchord.widget.MediaWidget.refresh(applicationContext)
+                }
+        }
         // A fresh start plays the dial's entrance once the app is on screen; a
         // rotation or a restored activity doesn't play it again.
         if (savedInstanceState == null) {

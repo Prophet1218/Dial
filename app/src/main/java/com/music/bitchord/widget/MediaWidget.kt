@@ -248,7 +248,10 @@ abstract class MediaWidget : AppWidgetProvider() {
             )
             // The icon as a large app icon: the whole of it, edge to edge, with
             // the widget's own rounded corners cut out of it at the end.
-            val layer = canvas.saveLayer(0f, 0f, w.toFloat(), h.toFloat(), null)
+            // Drawn on a square canvas of its own, then painted into the widget's
+            // rounded shape as a shader: no mask or layer for a host to lose.
+            val picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val pictureCanvas = android.graphics.Canvas(picture)
             if (icon is android.graphics.drawable.AdaptiveIconDrawable) {
                 // An adaptive icon is a 108dp picture of which a 72dp window shows,
                 // so that window is made as big as the widget's short side. Its two
@@ -259,24 +262,28 @@ abstract class MediaWidget : AppWidgetProvider() {
                 val top = (h - side) / 2
                 icon.background?.let {
                     it.setBounds(0, 0, w, h)
-                    it.draw(canvas)
+                    it.draw(pictureCanvas)
                 }
                 icon.foreground?.let {
                     it.setBounds(left, top, left + side, top + side)
-                    it.draw(canvas)
+                    it.draw(pictureCanvas)
                 }
             } else if (icon != null) {
                 icon.setBounds(0, 0, w, h)
-                icon.draw(canvas)
+                icon.draw(pictureCanvas)
             }
-            val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.BitmapShader(
+                    picture,
+                    android.graphics.Shader.TileMode.CLAMP,
+                    android.graphics.Shader.TileMode.CLAMP,
+                )
             }
-            canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), size.cornerRadiusPx, size.cornerRadiusPx, mask)
-            canvas.restoreToCount(layer)
+            canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), size.cornerRadiusPx, size.cornerRadiusPx, paint)
             views.setImageViewBitmap(R.id.widget_art, bitmap)
             views.setViewVisibility(R.id.widget_band, View.GONE)
             views.setViewVisibility(R.id.widget_band_top, View.GONE)
+            views.setViewVisibility(R.id.widget_text_layer, View.GONE)
             views.setOnClickPendingIntent(R.id.widget_root, launcherPendingIntent(context, REQUEST_OPEN_APP))
             return views
         }
@@ -332,6 +339,37 @@ abstract class MediaWidget : AppWidgetProvider() {
                 }
             } else {
                 views.setViewVisibility(R.id.widget_controls, if (values.showControls) View.VISIBLE else View.GONE)
+            }
+            // The text itself is drawn in the app's typeface (see MediaWidgetText), over
+            // the cover and under the buttons; the layout's own text views stay hidden.
+            views.setViewVisibility(R.id.widget_title, View.GONE)
+            views.setViewVisibility(R.id.widget_title_top, View.GONE)
+            if (size.wide) {
+                views.setViewVisibility(R.id.widget_artist, View.GONE)
+                views.setViewVisibility(R.id.widget_artist_top, View.GONE)
+            }
+            val textLayer = MediaWidgetText.render(
+                context = context,
+                title = title.takeIf { showTitle },
+                artist = snapshot.artist.takeIf { showArtist },
+                wide = size.wide,
+                top = textTop,
+                controls = values.showControls,
+                align = values.textAlign,
+                widthPx = size.widthPx,
+                heightPx = size.heightPx,
+                pxPerDp = size.pxPerDp,
+                scale = size.pxPerDp / context.resources.displayMetrics.density,
+            )
+            if (textLayer != null) {
+                views.setImageViewBitmap(R.id.widget_text_layer, textLayer)
+                views.setContentDescription(
+                    R.id.widget_text_layer,
+                    listOfNotNull(title.takeIf { showTitle }, snapshot.artist.takeIf { showArtist }).joinToString(", "),
+                )
+                views.setViewVisibility(R.id.widget_text_layer, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_text_layer, View.GONE)
             }
             views.setBand(R.id.widget_band, bands.bottomDp)
             views.setBand(R.id.widget_band_top, bands.topDp)

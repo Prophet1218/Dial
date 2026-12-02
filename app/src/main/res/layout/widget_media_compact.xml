@@ -40,6 +40,15 @@
         android:contentDescription="@string/widget_artwork"
         android:scaleType="fitXY" />
 
+    <!-- The song name and artist, drawn in the app's typeface (see MediaWidgetText). -->
+    <ImageView
+        android:id="@+id/widget_text_layer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
     <!-- The track's name when it is set at the top (Settings > Widget). -->
     <LinearLayout
         android:id="@+id/widget_band_top"
