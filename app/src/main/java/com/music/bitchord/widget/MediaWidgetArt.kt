@@ -141,7 +141,8 @@ internal object MediaWidgetArt {
         }
 
         val rounded = composed.withRoundedCorners(cornerRadiusPx)
-        composed.recycle()
+        // With no corners to round, it is the same bitmap, and it is the one returned.
+        if (rounded !== composed) composed.recycle()
         if (!failed) cacheKey?.let { composites.put(it, rounded) }
         return rounded
     }
