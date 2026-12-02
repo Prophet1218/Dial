@@ -2214,14 +2214,17 @@ private fun SaveCircle(
             },
         contentAlignment = Alignment.Center,
     ) {
-        LibraryCheck(
-            saved = saved,
-            animation = burst,
-            // Greyed in its glyph, not as a layer over the glass.
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (greyed) SAVE_GREYED_ALPHA else 1f),
-            size = 22.dp,
-            contentDescription = description,
-        )
+        // Greyed as one layer of its own, with the glyph drawn opaque: lines
+        // that each carry the transparency add up where they cross.
+        Box(Modifier.graphicsLayer { alpha = if (greyed) SAVE_GREYED_ALPHA else 1f }) {
+            LibraryCheck(
+                saved = saved,
+                animation = burst,
+                tint = MaterialTheme.colorScheme.onSurface,
+                size = 22.dp,
+                contentDescription = description,
+            )
+        }
     }
 }
 

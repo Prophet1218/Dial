@@ -452,6 +452,7 @@ private val MENU_ICON_GAP = 16.dp
 /** Icon, name, chevron, hairlines between — the rows under the grid. */
 @Composable
 private fun LibraryMenuRows(rows: List<MenuRow>, accent: Color) {
+    val haptics = com.music.bitchord.ui.haptics.rememberHaptics()
     Column(Modifier.padding(top = 4.dp, bottom = 18.dp)) {
         rows.forEachIndexed { index, row ->
             Row(
@@ -459,7 +460,10 @@ private fun LibraryMenuRows(rows: List<MenuRow>, accent: Color) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 54.dp)
-                    .clickable(onClick = row.onClick)
+                    .clickable {
+                        haptics.play(com.music.bitchord.ui.haptics.Haptic.Tap)
+                        row.onClick()
+                    }
                     .padding(horizontal = PAGE_GUTTER),
             ) {
                 if (row.spotify) {
