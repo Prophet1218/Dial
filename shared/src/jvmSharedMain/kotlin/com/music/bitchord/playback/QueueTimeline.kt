@@ -25,14 +25,12 @@ data class ContextQueueResult(
 
 /**
  * Plan for executing a queue jump, indicating whether the operation is a pure seek,
- * the index permutation of original timeline items to keep/reorder, the new target index,
- * and whether the target track should be promoted to [QueueTier.CONTEXT].
+ * the index permutation of original timeline items to keep/reorder, and the new target index.
  */
 data class JumpOrderPlan(
     val isPureSeek: Boolean,
     val newOrderIndices: List<Int>,
     val newTargetIndex: Int,
-    val promoteTargetToContext: Boolean = false,
 )
 
 /**
@@ -256,19 +254,7 @@ object QueueTimeline {
         val plan = computeJumpOrder(tiers, currentIndex, targetIndex) ?: return null
         if (plan.isPureSeek && targetIndex <= currentIndex) return null
 
-        val targetSong = currentTimeline[targetIndex]
-        return plan.newOrderIndices.drop(plan.newTargetIndex).map { idx ->
-            val song = currentTimeline[idx]
-            if (idx == targetIndex && plan.promoteTargetToContext) {
-                val sourceTitle = targetSong.playbackSource?.ifBlank { targetSong.title } ?: targetSong.title
-                song.copy(
-                    playbackSource = sourceTitle,
-                    playbackSourceType = targetSong.playbackSourceType ?: PlaybackSourceType.QUEUE,
-                ).asQueueEntry(QueueTier.CONTEXT)
-            } else {
-                song
-            }
-        }
+        return plan.newOrderIndices.drop(plan.newTargetIndex).map { idx -> currentTimeline[idx] }
     }
 
     /** Indices of the upcoming USER_QUEUE rows — what "Clear" removes. Context and AutoPlay stay. */

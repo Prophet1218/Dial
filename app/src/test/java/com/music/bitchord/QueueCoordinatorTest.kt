@@ -412,7 +412,6 @@ class QueueCoordinatorTest {
         assertTrue(plan.isPureSeek)
         assertEquals(listOf(0, 1, 2, 3, 4), plan.newOrderIndices)
         assertEquals(3, plan.newTargetIndex)
-        assertEquals(false, plan.promoteTargetToContext)
     }
 
     @Test

@@ -145,14 +145,7 @@ object QueueCoordinator {
         }
 
         val existingItems = (0 until count).map { player.getMediaItemAt(it) }
-        val newItems = plan.newOrderIndices.map { idx ->
-            val item = existingItems[idx]
-            if (idx == targetIndex && plan.promoteTargetToContext) {
-                QueueShuffle.withQueueMetadata(item, newTier = QueueTier.CONTEXT)
-            } else {
-                item
-            }
-        }
+        val newItems = plan.newOrderIndices.map { idx -> existingItems[idx] }
 
         // Every plan keeps 0..current as it stands, so only the tail is
         // edited in place. Must run on the session's own player: items read
