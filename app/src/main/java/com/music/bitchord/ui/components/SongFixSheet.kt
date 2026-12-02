@@ -516,7 +516,7 @@ private fun SearchPicker(
  * picked.
  */
 @Composable
-private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
+internal fun SourcePicker(song: Song, showHeader: Boolean = true, onPick: (String) -> Unit) {
     val accent = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     val pins by SourcePins.pins.collectAsStateWithLifecycle()
     val revertedIds by OriginalVersion.pinned.collectAsStateWithLifecycle()
@@ -544,7 +544,7 @@ private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
             .animateContentSize(tween(SOURCE_LIST_GROW_MS, easing = FastOutSlowInEasing))
             .padding(bottom = 24.dp),
     ) {
-        Header(stringResource(R.string.song_fix_pick_source), stringResource(R.string.song_fix_pick_source_about))
+        if (showHeader) Header(stringResource(R.string.song_fix_pick_source), stringResource(R.string.song_fix_pick_source_about))
         androidx.compose.animation.AnimatedContent(
             targetState = matches,
             transitionSpec = {

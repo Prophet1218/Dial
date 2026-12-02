@@ -224,6 +224,11 @@ fun SongActionsSheet(
      * See [com.music.bitchord.playback.OriginalVersion].
      */
     onUpgradeQuality: (() -> Unit)? = null,
+    /**
+     * What picking a source in the menu's own list does, with the source's config id.
+     * The row (Choose audio source) swaps the menu's rows for that list in place.
+     */
+    onPickSource: ((String) -> Unit)? = null,
     /** Keeps the upgrade row visible but untappable while its lookup is running. */
     upgradeQualityInProgress: Boolean = false,
     /**
@@ -297,6 +302,7 @@ fun SongActionsSheet(
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var showingCanvasAudioFixes by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
+    var pickingSource by remember { mutableStateOf(false) }
     val menu = presentation == SongActionsPresentation.Menu
     // The held-row menu has no pages to swap, so there Song Info opens as a dialog.
     if (menu && showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
@@ -415,7 +421,13 @@ fun SongActionsSheet(
                     ),
                     accent = palette.accent,
                     enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
-                    onClick = it,
+                    // Choosing a source turns the menu into the list of sources in
+                    // place; reverting to the original is done at once.
+                    onClick = if (onRollbackToOriginal == null && onPickSource != null) {
+                        { pickingSource = true }
+                    } else {
+                        it
+                    },
                 )
             }
             // Which recording, not which quality — a different question from
@@ -712,6 +724,8 @@ fun SongActionsSheet(
                 // for the picker in place.
                 if (pickingSleepTimer) {
                     SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+                } else if (pickingSource && onPickSource != null) {
+                    SourcePickPage(song, palette, onBack = { pickingSource = false }, onPick = onPickSource)
                 } else {
                     SlideUpPage(showing = fixing, page = fixPage) { Column(Modifier.fillMaxWidth(), content = rows) }
                 }
@@ -723,6 +737,8 @@ fun SongActionsSheet(
     val page: @Composable ColumnScope.() -> Unit = {
         when {
             pickingSleepTimer -> SleepTimerPicker(palette = palette, onBack = { pickingSleepTimer = false })
+            pickingSource && onPickSource != null ->
+                SourcePickPage(song, palette, onBack = { pickingSource = false }, onPick = onPickSource)
             showingSongInfo -> SongInfoPage(song = song, palette = palette, onBack = { showingSongInfo = false })
             else -> SlideUpPage(showing = fixing, page = fixPage) {
                 Column(Modifier.fillMaxWidth()) {
@@ -739,6 +755,21 @@ fun SongActionsSheet(
         Column(modifier.fillMaxWidth(), content = page)
     } else {
         TintedSheet(palette = palette, imageUrl = song.thumbnailUrl, modifier = modifier, content = page)
+    }
+}
+
+/** The sources that have the song, in the menu's own place under a back arrow. */
+@Composable
+private fun SourcePickPage(song: Song, palette: ArtworkPalette, onBack: () -> Unit, onPick: (String) -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxWidth()) {
+        SleepTimerHeader(
+            title = stringResource(R.string.song_fix_pick_source),
+            subtitle = stringResource(R.string.song_fix_pick_source_about),
+            onBack = onBack,
+        )
+        HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
+        SourcePicker(song = song, showHeader = false, onPick = onPick)
     }
 }
 

@@ -353,6 +353,7 @@ import com.music.bitchord.ui.player.PlayerAutoplayStyles
 import com.music.bitchord.ui.player.PlayerQuickActions
 import com.music.bitchord.playback.toggleShuffle
 import com.music.bitchord.playback.upgradeQuality
+import com.music.bitchord.playback.useSource
 import com.music.bitchord.playback.revertToOriginal
 import com.music.bitchord.playback.swapToVersion
 import com.music.bitchord.playback.smart.VersionAudioAligner
@@ -7522,6 +7523,11 @@ private fun BitChordApp(
                     }
                 } else {
                     null
+                },
+                onPickSource = { configId ->
+                    songActions = null
+                    controller?.takeIf { it.currentMediaItem?.mediaId == song.videoId }?.useSource(configId)
+                    showQueueNotice(context.getString(R.string.song_fix_source_picked))
                 },
                 upgradeQualityInProgress = fromPlayer && song.videoId in qualityUpgradesInFlight,
                 onToggleAudioVersion = onToggleVersion,
