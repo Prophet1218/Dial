@@ -918,8 +918,6 @@ object AppSettings {
 
     val localMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
-    val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
-    val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     /** Layout used by the Recents shelf on Play; compact tracks are the default. */
     val homeRecentsViewType = MutableStateFlow(LibraryViewType.LIST)
     val librarySort = MutableStateFlow(LibrarySort.DEFAULT)
@@ -1411,8 +1409,6 @@ object AppSettings {
         )
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
-        localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
-        downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
         homeRecentsViewType.value = readLibraryViewType(KEY_HOME_RECENTS_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
@@ -1944,11 +1940,6 @@ object AppSettings {
         prefs.edit().putString(KEY_CONTENT_COUNTRY, value).apply()
     }
 
-    fun setSyncedLyrics(value: Boolean) {
-        syncedLyrics.value = value
-        prefs.edit().putBoolean(KEY_SYNCED_LYRICS, value).apply()
-    }
-
     fun setLyricsSources(value: Set<LyricsSource>) {
         lyricsSources.value = value
         prefs.edit()
@@ -2223,11 +2214,6 @@ object AppSettings {
         prefs.edit().putString(KEY_LASTFM_SECRET, value).apply()
     }
 
-    fun setLastfmEndpoint(value: String) {
-        lastfmEndpoint.value = value
-        prefs.edit().putString(KEY_LASTFM_ENDPOINT, value).apply()
-    }
-
     fun setSpotifySpdcToken(value: String) {
         spotifySpdcToken.value = value
         prefs.edit().putString(KEY_SPOTIFY_SPDC_TOKEN, value).apply()
@@ -2462,16 +2448,6 @@ object AppSettings {
             KEY_DETAIL_SONG_SORTS,
             detailSongSorts.value.entries.joinToString(",") { (id, sort) -> "$id=${sort.name}" },
         ).apply()
-    }
-
-    fun setLocalMusicViewType(value: LibraryViewType) {
-        localMusicViewType.value = value
-        prefs.edit().putString(KEY_LOCAL_MUSIC_VIEW_TYPE, value.name).apply()
-    }
-
-    fun setDownloadedMusicViewType(value: LibraryViewType) {
-        downloadedMusicViewType.value = value
-        prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
     }
 
     fun setHomeRecentsViewType(value: LibraryViewType) {
@@ -2741,7 +2717,6 @@ object AppSettings {
     private const val KEY_WIFI_ONLY_DOWNLOADS = "wifi_only_downloads"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
     private const val KEY_DOWNLOAD_CANVASES = "download_canvases"
-    private const val KEY_LOSSLESS = "lossless_audio"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
@@ -2827,7 +2802,6 @@ object AppSettings {
     private const val KEY_PLAYER_STYLE = "player_style"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
-    private const val KEY_SYNCED_LYRICS = "synced_lyrics"
     private const val KEY_LYRICS_SOURCES = "lyrics_sources"
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"
     private const val KEY_LYRICS_SOURCE_ORDER = "lyrics_source_order"
@@ -2848,8 +2822,6 @@ object AppSettings {
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
-    private const val KEY_LOCAL_MUSIC_VIEW_TYPE = "local_music_view_type"
-    private const val KEY_DOWNLOADED_MUSIC_VIEW_TYPE = "downloaded_music_view_type"
     private const val KEY_HOME_RECENTS_VIEW_TYPE = "home_recents_view_type"
     private const val KEY_LOCAL_MUSIC_FOLDER_URI = "local_music_folder_uri"
     private const val KEY_WEBDAV_URL = "webdav_url"
