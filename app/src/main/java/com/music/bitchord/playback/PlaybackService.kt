@@ -899,10 +899,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private val sessionSongHistory = mutableListOf<Song>()
 
-    private var serviceLyricsJob: Job? = null
-    private var serviceLyrics: List<LyricLine>? = null
     private var lastPublishedSubtitle: String? = null
-    private var lyricsTickerJob: Job? = null
 
     /**
      * Everything the service books against the player it is currently on.
@@ -985,10 +982,9 @@ class PlaybackService : MediaLibraryService() {
             // on advancing through a song that has stopped — and finishes it.
             if (isPlaying) {
                 pushDiscordPresence(exoPlayer)
-                startLyricsTicker()
             } else {
                 clearDiscordPresence()
-                stopLyricsTicker()
+                publishArtistSubtitle()
             }
         }
 
@@ -1034,7 +1030,7 @@ class PlaybackService : MediaLibraryService() {
                 lastSeekAt = SystemClock.elapsedRealtime()
                 installSplicedUpgrade(exoPlayer, newPosition.positionMs)
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
-                updateLyricSubtitle()
+                publishArtistSubtitle()
             }
         }
 
@@ -1096,8 +1092,7 @@ class PlaybackService : MediaLibraryService() {
             autoplayLoadJob = null
             autoplaySeed = null
             loadAutoplayForCurrentTrack()
-            loadLyricsForCurrentTrack()
-            if (exoPlayer.isPlaying) startLyricsTicker()
+            publishArtistSubtitle()
             refreshCustomLayouts()
         }
 
@@ -4099,8 +4094,7 @@ class PlaybackService : MediaLibraryService() {
         // Covers crossfades too: a blended advance never reaches
         // onMediaItemTransition, and [adoptPlayer] calls this handler by hand.
         publishWidgetState()
-        loadLyricsForCurrentTrack()
-        if (exoPlayer.isPlaying) startLyricsTicker()
+        publishArtistSubtitle()
     }
 
     /** The background hunt for a better copy of whatever is playing. */
@@ -8156,21 +8150,6 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
-            combine(
-                AppSettings.syncedLyrics,
-                AppSettings.lyricsSources,
-                AppSettings.lyricsSourceOrder,
-                AppSettings.prioritizeSyllableSync,
-                AppSettings.lyricsInNotification,
-            ) { synced, sources, order, prio, onNotification ->
-                // All five, or a change of the order or the priority alone is
-                // dropped by distinctUntilChanged.
-                listOf(synced, sources, order, prio, onNotification)
-            }.distinctUntilChanged().collect {
-                loadLyricsForCurrentTrack()
-            }
-        }
-        scope.launch {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
@@ -8693,11 +8672,6 @@ class PlaybackService : MediaLibraryService() {
         MediaWidgetSnapshot.markService(this, false)
         publishWidgetState(playing = false)
         MediaWidget.refresh(this)
-        lyricsTickerJob?.cancel()
-        lyricsTickerJob = null
-        serviceLyricsJob?.cancel()
-        serviceLyricsJob = null
-        serviceLyrics = null
         cancelPrefetch()
         trackAnalyzer.release()
         loudnessRetryJob?.cancel()
@@ -8775,109 +8749,24 @@ class PlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
-    private fun loadLyricsForCurrentTrack() {
-        val currentSong = player?.currentMediaItem?.toSong() ?: run {
-            serviceLyrics = null
-            stopLyricsTicker()
-            return
-        }
-
-        // Nor for a podcast episode, which has none.
-        if (!lyricsOnNotification() || currentSong.isEpisode) {
-            serviceLyricsJob?.cancel()
-            serviceLyrics = null
-            stopLyricsTicker()
-            return
-        }
-
-        val trackDurationMs = (player?.duration ?: 0L).takeIf { it > 0 } ?: 0L
-
-        serviceLyricsJob?.cancel()
-        serviceLyricsJob = scope.launch(Dispatchers.IO) {
-            val localUri = currentSong.localUri
-            var lines: List<LyricLine>? = null
-            if (localUri != null) {
-                lines = EmbeddedLyrics.forUri(this@PlaybackService, localUri)
-            }
-            if (lines == null) {
-                val found = LyricsRepository.lyrics(
-                    videoId = currentSong.videoId,
-                    title = currentSong.title,
-                    artist = currentSong.artist,
-                    durationMs = trackDurationMs,
-                    album = currentSong.albumName,
-                    sources = AppSettings.lyricsSources.value,
-                    order = AppSettings.lyricsSourceOrder.value,
-                    prioritizeSyllableSync = AppSettings.prioritizeSyllableSync.value,
-                    ignoreShort = AppSettings.ignoreShortLyrics.value,
-                )
-                lines = found?.lines
-            }
-            withContext(Dispatchers.Main) {
-                serviceLyrics = lines
-                if (player?.isPlaying == true) {
-                    updateLyricSubtitle()
-                    // The setting may have been switched on mid-song, after
-                    // the play that would have started this.
-                    startLyricsTicker()
-                }
-            }
-        }
-    }
-
     /**
-     * Whether the sung line goes out on the media session at all. Without it
-     * the service neither fetches lyrics nor runs the ticker — see
-     * [AppSettings.lyricsInNotification].
+     * Puts the artist out as the media session's subtitle. The line being sung
+     * used to be able to take its place (lyrics on the notification); that is
+     * gone, and this is what was published all the while it was off.
      */
-    private fun lyricsOnNotification(): Boolean =
-        AppSettings.syncedLyrics.value && AppSettings.lyricsInNotification.value
-
-    private fun startLyricsTicker() {
-        if (!lyricsOnNotification()) return
-        if (lyricsTickerJob?.isActive == true) return
-        lyricsTickerJob = scope.launch(Dispatchers.Main) {
-            while (isActive) {
-                updateLyricSubtitle()
-                delay(500L)
-            }
-        }
-    }
-
-    private fun stopLyricsTicker() {
-        lyricsTickerJob?.cancel()
-        lyricsTickerJob = null
-        updateLyricSubtitle()
-    }
-
-    private fun updateLyricSubtitle() {
+    private fun publishArtistSubtitle() {
         val exoPlayer = player ?: return
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
-        val lines = serviceLyrics
-        val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
-        val subtitleText = if (lines != null && lines.isNotEmpty() && lyricsOnNotification()) {
-            val idx = lines.indexOfLast { it.timeMs <= pos }
-            val currentLine = lines.getOrNull(idx)
-            if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
-                "♪ ${currentLine.text}"
-            } else {
-                currentSong.artist
-            }
-        } else {
-            currentSong.artist
-        }
-
+        val subtitleText = currentSong.artist
         if (subtitleText != lastPublishedSubtitle) {
             lastPublishedSubtitle = subtitleText
             // buildUpon() off the metadata that's already playing, not a fresh
-            // Builder() — a synced lyric line can advance every second or two,
-            // and re-stating setArtworkUri() on every tick made media3 treat
-            // the cover as newly changed that often, racing its own artwork
-            // decode/cache against the legacy MediaSession broadcast and
-            // crashing with "cannot use a recycled source in createBitmap".
-            // Carrying the existing artwork field forward keeps that field
-            // untouched while still firing onMediaMetadataChanged for the
-            // subtitle itself.
+            // Builder(): re-stating setArtworkUri() made media3 treat the cover
+            // as newly changed, racing its own artwork decode/cache against the
+            // legacy MediaSession broadcast and crashing with "cannot use a
+            // recycled source in createBitmap". Carrying the existing artwork
+            // field forward keeps that field untouched while still firing
+            // onMediaMetadataChanged for the subtitle itself.
             exoPlayer.playlistMetadata = exoPlayer.mediaMetadata
                 .buildUpon()
                 .setSubtitle(subtitleText)
