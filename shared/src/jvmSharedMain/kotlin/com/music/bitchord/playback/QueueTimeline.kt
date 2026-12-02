@@ -165,8 +165,10 @@ object QueueTimeline {
      *    - If [QueueTier.USER_QUEUE] items were crossed (Option B): all unplayed [QueueTier.USER_QUEUE] items
      *      are pinned contiguously immediately after target; preceding context items remain in history.
      * 3. [QueueTier.USER_QUEUE]: Bypassed manual queue items are pruned; subsequent user queue and context follow.
-     * 4. [QueueTier.AUTOPLAY]: Target is promoted to [QueueTier.CONTEXT] (station pivot); future user queue is
-     *    preserved behind it; old context and bypassed autoplay are dropped.
+     * 4. [QueueTier.AUTOPLAY]: as for [QueueTier.CONTEXT]. The target is played where it stands and stays an
+     *    [QueueTier.AUTOPLAY] row: a pure seek if no [QueueTier.USER_QUEUE] items were crossed; otherwise all
+     *    unplayed [QueueTier.USER_QUEUE] items are pinned immediately after the target and every other row
+     *    keeps its place.
      */
     fun computeJumpOrder(
         tiers: List<QueueTier>,
@@ -217,13 +219,26 @@ object QueueTimeline {
                 JumpOrderPlan(isPureSeek = false, newOrderIndices = order, newTargetIndex = history.size)
             }
             QueueTier.AUTOPLAY -> {
-                val history = (0..currentIndex).toList()
-                val target = listOf(targetIndex)
-                val preservedUserQueue = (currentIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.USER_QUEUE }
-                val subsequentAutoplay = (targetIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.AUTOPLAY }
+                // The row is played where it stands, and stays an AutoPlay row: it used to be
+                // lifted to sit under the playing song, as a new context, and what was between
+                // the two was dropped, so a tap below the AutoPlay badge reordered the queue.
+                val crossedUserQueue = (currentIndex + 1 until targetIndex).filter { tiers[it] == QueueTier.USER_QUEUE }
+                if (crossedUserQueue.isEmpty()) {
+                    JumpOrderPlan(
+                        isPureSeek = true,
+                        newOrderIndices = tiers.indices.toList(),
+                        newTargetIndex = targetIndex,
+                    )
+                } else {
+                    val history = (0..currentIndex).toList()
+                    val bypassed = (currentIndex + 1 until targetIndex).filter { tiers[it] != QueueTier.USER_QUEUE }
+                    val target = listOf(targetIndex)
+                    val followingUserQueue = (targetIndex + 1 until tiers.size).filter { tiers[it] == QueueTier.USER_QUEUE }
+                    val followingRest = (targetIndex + 1 until tiers.size).filter { tiers[it] != QueueTier.USER_QUEUE }
 
-                val order = history + target + preservedUserQueue + subsequentAutoplay
-                JumpOrderPlan(isPureSeek = false, newOrderIndices = order, newTargetIndex = history.size, promoteTargetToContext = true)
+                    val order = history + bypassed + target + crossedUserQueue + followingUserQueue + followingRest
+                    JumpOrderPlan(isPureSeek = false, newOrderIndices = order, newTargetIndex = history.size + bypassed.size)
+                }
             }
         }
     }

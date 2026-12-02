@@ -143,12 +143,12 @@ class DesktopQueueTest {
     }
 
     @Test
-    fun jumpingIntoTheMixPromotesThePickAndKeepsTheRestOfTheMix() {
+    fun jumpingIntoTheMixKeepsThePickInTheMixAndKeepsTheRestOfTheMix() {
         val queue = DesktopQueue(songs("cur") + queued("q1") + mix("m1", "m2", "m3"), index = 0)
             .jumpTo(3)
 
         assertEquals(listOf("cur", "m2", "q1", "m3"), queue.ids())
-        assertEquals(QueueTier.CONTEXT, queue.current?.queueTier)
+        assertEquals(QueueTier.AUTOPLAY, queue.current?.queueTier)
     }
 
     @Test

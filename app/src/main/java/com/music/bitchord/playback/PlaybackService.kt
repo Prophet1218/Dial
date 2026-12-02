@@ -9453,8 +9453,8 @@ class PlaybackService : MediaLibraryService() {
                 return
             }
             // A direct choice of a later queue row bypasses items between
-            // current and target (and an AutoPlay row, even the next one,
-            // becomes the new context). The in-app queue tap lands here too (as a
+            // current and target (an AutoPlay row is played where it stands,
+            // as a context row is). The in-app queue tap lands here too (as a
             // controller seek), so the notification, Auto, Wear and the app
             // all follow the one plan in [QueueTimeline.computeJumpOrder] —
             // in particular, bypassed USER_QUEUE rows are re-pinned after the
