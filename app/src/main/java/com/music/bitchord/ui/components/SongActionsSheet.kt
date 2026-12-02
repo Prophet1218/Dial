@@ -40,7 +40,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Title
@@ -234,6 +233,12 @@ fun SongActionsSheet(
     /** Opens the menu already on the [playlistPage], as the player's Save button does. */
     startOnPlaylist: Boolean = false,
     /**
+     * Closes the whole menu. A menu opened straight onto the playlist page has
+     * no menu behind it, so that page's back closes the menu (the popover
+     * folds back into the button) rather than going to rows it never showed.
+     */
+    onCloseMenu: (() -> Unit)? = null,
+    /**
      * What picking a source in the menu's own list does, with the source's config id.
      * The row (Choose audio source) swaps the menu's rows for that list in place.
      */
@@ -419,25 +424,16 @@ fun SongActionsSheet(
             }
         } else if (onRollbackToOriginal != null || onUpgradeQuality != null || (onToggleAudioVersion != null && !isAudioVersion)) {
             (onRollbackToOriginal ?: onUpgradeQuality)?.let {
+                // Always Choose audio source: there is no separate revert. The
+                // sources list has YouTube's own upload among its choices.
                 ActionRow(
-                    icon = if (onRollbackToOriginal != null) {
-                        Icons.AutoMirrored.Rounded.Undo
-                    } else {
-                        // The same glyph as Pick source in the song fix menu: it opens that list.
-                        Icons.Rounded.SwapHoriz
-                    },
-                    label = stringResource(
-                        if (onRollbackToOriginal != null) {
-                            R.string.revert_to_original
-                        } else {
-                            R.string.upgrade_quality
-                        },
-                    ),
+                    // The same glyph as Pick source in the song fix menu: it opens that list.
+                    icon = Icons.Rounded.SwapHoriz,
+                    label = stringResource(R.string.upgrade_quality),
                     accent = palette.accent,
                     enabled = onRollbackToOriginal != null || !upgradeQualityInProgress,
-                    // Choosing a source turns the menu into the list of sources in
-                    // place; reverting to the original is done at once.
-                    onClick = if (onRollbackToOriginal == null && onPickSource != null) {
+                    // Choosing a source turns the menu into the list of sources in place.
+                    onClick = if (onPickSource != null) {
                         { pickingSource = true }
                     } else {
                         it
@@ -790,7 +786,14 @@ fun SongActionsSheet(
                         5 -> MenuSubPage(
                             title = stringResource(R.string.add_to_playlist),
                             palette = palette,
-                            onBack = { pickingPlaylist = false },
+                            // Opened straight onto this page: the menu's own back (a swipe
+                            // that shrinks it into its button) takes it away, not a page of rows.
+                            onBack = if (startOnPlaylist && onCloseMenu != null) {
+                                onCloseMenu
+                            } else {
+                                { pickingPlaylist = false }
+                            },
+                            systemBack = !(startOnPlaylist && onCloseMenu != null),
                         ) { playlistPage?.invoke() }
                         else -> SlideUpPage(showing = fixing, page = fixPage) { Column(Modifier.fillMaxWidth(), content = rows) }
                     }
@@ -826,8 +829,14 @@ fun SongActionsSheet(
 
 /** A page of the ⋯ menu: a back arrow and a title over a hairline, then [content]. */
 @Composable
-private fun MenuSubPage(title: String, palette: ArtworkPalette, onBack: () -> Unit, content: @Composable () -> Unit) {
-    BackHandler(onBack = onBack)
+private fun MenuSubPage(
+    title: String,
+    palette: ArtworkPalette,
+    onBack: () -> Unit,
+    systemBack: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    BackHandler(enabled = systemBack, onBack = onBack)
     Column(Modifier.fillMaxWidth()) {
         SleepTimerHeader(title = title, subtitle = "", onBack = onBack, singleLineTitle = true)
         HorizontalDivider(thickness = 0.5.dp, color = palette.divider)

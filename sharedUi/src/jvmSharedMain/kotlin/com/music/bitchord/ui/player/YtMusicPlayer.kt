@@ -2931,7 +2931,8 @@ private fun YtOptionChips(
                 label = stringResource(Res.string.save_to_playlist),
                 icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                 onClick = { quickActions?.onSave?.invoke() },
-                modifier = gap,
+                // The playlist window grows out of this chip — see [menuAnchor].
+                modifier = gap.menuAnchor(),
             )
         }
         AnimatedVisibility(visible = quickActions?.onShare != null, enter = YtChipEnter, exit = YtChipExit) {

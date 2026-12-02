@@ -68,7 +68,6 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.backdrop.Backdrop
-import androidx.activity.compose.BackHandler
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -440,7 +439,29 @@ fun <T : Any> IosMenuPopover(
 
     // Composed after whatever it is drawn over, so back closes the menu first
     // — inside the player's sheet too, rather than taking the player down.
-    BackHandler(enabled = open, onBack = onDismiss)
+    // The swipe folds the panel back toward its button as it goes, and letting
+    // go finishes the fold; abandoning it opens the panel out again.
+    androidx.activity.compose.PredictiveBackHandler(enabled = open) { events ->
+        var committed = false
+        try {
+            events.collect { event ->
+                val value = 1f - MENU_BACK_FOLD * event.progress.coerceIn(0f, 1f)
+                progress.snapTo(value)
+                if (menuAnchor != null) MenuMorph.publish(menuAnchor, value)
+            }
+            committed = true
+            onDismiss()
+        } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+            if (!committed) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    progress.animateTo(1f, menuMorphOpenSpec(reduceMotion)) {
+                        if (menuAnchor != null) MenuMorph.publish(menuAnchor, value)
+                    }
+                }
+            }
+            throw cancelled
+        }
+    }
 
     // Darker behind the menu in the dark theme, paler in the light one.
     val scrim = menuScrimColor()
@@ -555,3 +576,6 @@ fun <T : Any> IosMenuPopover(
         }
     }
 }
+
+/** How much of its opening a menu gives up over a whole back swipe, before letting go finishes the fold. */
+private const val MENU_BACK_FOLD = 0.75f

@@ -7539,6 +7539,7 @@ private fun BitChordApp(
                     confirmDeleteDownload = target
                 },
                 startOnPlaylist = songMenuOnPlaylist,
+                onCloseMenu = { songActions = null },
                 playlistPage = if (known.localUri == null) {
                     {
                         androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.loadPlaylists() }
