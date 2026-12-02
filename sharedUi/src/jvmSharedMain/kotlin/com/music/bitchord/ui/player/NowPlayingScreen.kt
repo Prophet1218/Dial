@@ -1538,8 +1538,6 @@ fun NowPlayingScreen(
     quickActions: PlayerQuickActions? = null,
     /** The chips above AutoPlay's songs in the YT Music layout's queue. */
     autoplayStyles: PlayerAutoplayStyles? = null,
-    /** Puts the player away, from the YT Music layout's close button. Null leaves the button out. */
-    onCollapse: (() -> Unit)? = null,
     /** The width of the window the player is in — see [fullBleedArtworkAvailable]. */
     windowWidth: Dp,
     /**
@@ -4151,7 +4149,6 @@ fun NowPlayingScreen(
                     artOffset = { swipeSettle.value },
                     quickActions = quickActions,
                     autoplayStyles = autoplayStyles,
-                    onCollapse = onCollapse,
                     onToggleLike = onToggleLike,
                     onPlayPause = onPlayPause,
                     onNext = onNext,

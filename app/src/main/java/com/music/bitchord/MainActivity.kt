@@ -3602,7 +3602,6 @@ private fun BitChordApp(
             accountName = account?.name,
             quickActions = quickActions,
             autoplayStyles = autoplayStyles,
-            onCollapse = dismissPlayer,
             windowWidth = windowWidth,
             windowHeight = windowHeight,
             isPlaying = player.isPlaying,
