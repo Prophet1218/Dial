@@ -4831,15 +4831,8 @@ private fun BitChordApp(
                         // colour blobs behind them alone.
                         .graphicsLayer {
                             val p = detailBackProgress.value
-                            if (p > 0f) {
-                                alpha = 1f - 0.65f * p
-                                // Solid blurs nothing, this included: a blur of
-                                // the whole page, redone each frame of the swipe.
-                                if (!AppSettings.reduceDynamicBlur.value) {
-                                    val radius = 28.dp.toPx() * p
-                                    renderEffect = BlurEffect(radius, radius, TileMode.Decal)
-                                }
-                            }
+                            // A fade only: no blur, which drew a whole page's worth each frame.
+                            if (p > 0f) alpha = 1f - 0.65f * p
                         },
                 ) { key ->
                     // Home's mark is drawn over the pages: it takes this page's transition from here.
@@ -6273,9 +6266,10 @@ private fun BitChordApp(
                                     query = settingsQuery,
                                     onQueryChange = { settingsQuery = it },
                                     surface = artworkPageSurface(shape = CircleShape, hazeState = hazeState),
-                                    // Shrinks and fades away with the back swipe, on the field's own
-                                    // way of going: a layer of its own over its glass drew nothing.
-                                    shown = { settingsSearchShown.value * (1f - detailBackProgress.value.coerceIn(0f, 1f)) },
+                                    shown = { settingsSearchShown.value },
+                                    // Fades with the page under a back swipe, by the field's own
+                                    // alpha: a layer of its own over its glass drew nothing.
+                                    fade = { 1f - 0.65f * detailBackProgress.value.coerceIn(0f, 1f) },
                                 )
                             }
                         }
