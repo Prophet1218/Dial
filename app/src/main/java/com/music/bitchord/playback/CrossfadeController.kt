@@ -38,6 +38,7 @@ import com.music.bitchord.playback.smart.planTransition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -2644,6 +2645,8 @@ class CrossfadeController(
                         }
                     }
                 }.onFailure { Log.w(TAG, "loop build failed", it) }.getOrNull()
+                    // Cancelled while it built: the result is thrown away below, so free it here.
+                    .also { built -> if (!isActive) built?.close() }
             }
             if (phase != Phase.LOOP_ARMING || outgoing !== out) {
                 session?.close()
@@ -2912,7 +2915,9 @@ class CrossfadeController(
 
     /** Frees the renderer once the retired sink is certain to have stopped calling it. */
     private fun closeLater(renderer: LoopMixRenderer) {
-        scope.launch {
+        // Not a child of the scope: the service cancels the scope before it
+        // releases this controller, and the native renderer must still be freed.
+        scope.launch(NonCancellable) {
             delay(LOOP_RENDERER_CLOSE_DELAY_MS)
             renderer.close()
         }
