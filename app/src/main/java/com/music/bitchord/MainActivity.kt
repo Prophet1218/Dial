@@ -6266,20 +6266,16 @@ private fun BitChordApp(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .onGloballyPositioned { settingsSearchDock.slotBounds = it.boundsInRoot() }
-                                    // Fades out with the page under a back swipe. Not blurred as a
-                                    // whole: a render effect on its glass drew nothing at all.
-                                    .graphicsLayer {
-                                        val p = detailBackProgress.value
-                                        if (p > 0f) alpha = 1f - 0.85f * p
-                                    },
+                                    .onGloballyPositioned { settingsSearchDock.slotBounds = it.boundsInRoot() },
                             ) {
                                 com.music.bitchord.ui.screens.SettingsDockingSearchField(
                                     state = settingsSearchDock,
                                     query = settingsQuery,
                                     onQueryChange = { settingsQuery = it },
                                     surface = artworkPageSurface(shape = CircleShape, hazeState = hazeState),
-                                    shown = { settingsSearchShown.value },
+                                    // Shrinks and fades away with the back swipe, on the field's own
+                                    // way of going: a layer of its own over its glass drew nothing.
+                                    shown = { settingsSearchShown.value * (1f - detailBackProgress.value.coerceIn(0f, 1f)) },
                                 )
                             }
                         }
