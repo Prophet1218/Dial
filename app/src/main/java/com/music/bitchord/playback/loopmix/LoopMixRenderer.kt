@@ -60,9 +60,6 @@ class LoopMixRenderer(val sampleRate: Int) : AutoCloseable {
     /** Fade [index] out over 25 ms once it plays track second [trackSeconds] after its release. */
     fun setFadeOut(index: Int, trackSeconds: Double) = nativeSetFadeOut(handle, index, trackSeconds)
 
-    /** Track seconds [index] played at the end of the last rendered block. */
-    fun heard(index: Int): Double = nativeHeard(handle, index)
-
     override fun close() {
         val h = handle
         handle = 0L
@@ -94,6 +91,5 @@ class LoopMixRenderer(val sampleRate: Int) : AutoCloseable {
         @JvmStatic private external fun nativeFirstFrame(handle: Long): Long
         @JvmStatic private external fun nativeRender(handle: Long, frame: Long, interleaved: FloatArray, offset: Int, frames: Int)
         @JvmStatic private external fun nativeSetFadeOut(handle: Long, index: Int, trackSeconds: Double)
-        @JvmStatic private external fun nativeHeard(handle: Long, index: Int): Double
     }
 }

@@ -79,8 +79,6 @@ struct Deck {
 
   /** Unwrapped region-sample position at which the deck fades out over [fadeSamples]; negative = never. */
   std::atomic<double> fadeOutAt{-1.0};
-  /** Track seconds heard at the end of the last rendered block. */
-  std::atomic<double> heard{0.0};
 
   // Live state, render thread only.
   signalsmith::stretch::SignalsmithStretch<float> stretch;
@@ -88,14 +86,11 @@ struct Deck {
   bool finished = false;
   double readPos = 0;      // unwrapped region samples, the next input sample to feed
   double heardPos = 0;     // unwrapped region samples heard at the end of the last block
-  double lastKnotHeard = 0;
   Biquad shelf;
   Biquad highPass;
   float shelfDb = 0;
   float highPassFreq = 0;
 
-  /** Track seconds an unwrapped position plays (continuous; the loop and its release applied). */
-  double trackSecondsAt(double unwrapped, double sampleRate) const;
   /** The unwrapped position, after the release, that plays track second [seconds]. */
   double releasedPositionOf(double seconds, double sampleRate) const;
   /** The region sample an unwrapped position reads, or -1 outside the region. */

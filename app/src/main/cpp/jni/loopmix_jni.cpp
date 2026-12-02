@@ -114,10 +114,4 @@ Java_com_music_bitchord_playback_loopmix_LoopMixRenderer_nativeSetFadeOut(JNIEnv
                                          : deck->releasedPositionOf(trackSeconds, From(handle)->sampleRate()));
 }
 
-JNIEXPORT jdouble JNICALL
-Java_com_music_bitchord_playback_loopmix_LoopMixRenderer_nativeHeard(JNIEnv*, jclass, jlong handle, jint index) {
-  Deck* deck = DeckOf(handle, index);
-  return deck != nullptr ? deck->heard.load() : 0.0;
-}
-
 }  // extern "C"
