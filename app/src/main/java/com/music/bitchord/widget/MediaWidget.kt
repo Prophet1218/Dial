@@ -240,24 +240,40 @@ abstract class MediaWidget : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_media_compact)
             val bitmap = Bitmap.createBitmap(size.widthPx, size.heightPx, Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bitmap)
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = 0xFF111114.toInt()
-            }
-            canvas.drawRoundRect(
-                0f, 0f, size.widthPx.toFloat(), size.heightPx.toFloat(),
-                size.cornerRadiusPx, size.cornerRadiusPx, paint,
-            )
+            val w = size.widthPx
+            val h = size.heightPx
             val icon = androidx.core.content.ContextCompat.getDrawable(
                 context,
                 com.music.bitchord.AppIcon.current(context).iconRes,
             )
-            if (icon != null) {
-                val side = (minOf(size.widthPx, size.heightPx) * CLOSED_ICON_SCALE).toInt()
-                val left = (size.widthPx - side) / 2
-                val top = (size.heightPx - side) / 2
-                icon.setBounds(left, top, left + side, top + side)
+            // The icon as a large app icon: the whole of it, edge to edge, with
+            // the widget's own rounded corners cut out of it at the end.
+            val layer = canvas.saveLayer(0f, 0f, w.toFloat(), h.toFloat(), null)
+            if (icon is android.graphics.drawable.AdaptiveIconDrawable) {
+                // An adaptive icon is a 108dp picture of which a 72dp window shows,
+                // so that window is made as big as the widget's short side. Its two
+                // layers are drawn apart, not as the drawable draws itself: that
+                // cuts the system's own mask out of them, a tile inside the tile.
+                val side = (minOf(w, h) * ADAPTIVE_CANVAS_OVER_WINDOW).toInt()
+                val left = (w - side) / 2
+                val top = (h - side) / 2
+                icon.background?.let {
+                    it.setBounds(0, 0, w, h)
+                    it.draw(canvas)
+                }
+                icon.foreground?.let {
+                    it.setBounds(left, top, left + side, top + side)
+                    it.draw(canvas)
+                }
+            } else if (icon != null) {
+                icon.setBounds(0, 0, w, h)
                 icon.draw(canvas)
             }
+            val mask = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+            }
+            canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), size.cornerRadiusPx, size.cornerRadiusPx, mask)
+            canvas.restoreToCount(layer)
             views.setImageViewBitmap(R.id.widget_art, bitmap)
             views.setViewVisibility(R.id.widget_band, View.GONE)
             views.setViewVisibility(R.id.widget_band_top, View.GONE)
@@ -555,7 +571,8 @@ abstract class MediaWidget : AppWidgetProvider() {
         private const val REQUEST_OPEN_APP = 1
 
         /** How much of the 2×2 the app's icon takes while the app is closed. */
-        private const val CLOSED_ICON_SCALE = 0.62f
+        /** An adaptive icon is drawn on a 108dp canvas of which the middle 72dp shows. */
+        private const val ADAPTIVE_CANVAS_OVER_WINDOW = 108f / 72f
 
         // The bands, in dp: what the layouts' dimens say for the full ones.
         private const val BAND_COMPACT_DP = 66
