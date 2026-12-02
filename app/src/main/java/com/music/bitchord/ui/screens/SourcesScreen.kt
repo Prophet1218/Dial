@@ -286,6 +286,26 @@ fun SourcesScreen(
 
         AddonDisclaimer()
 
+        // How a track starts from an addon. Off, a track starts on whichever
+        // copy answers first and upgrades mid-song; on, it waits for the addon
+        // and plays that one copy to the end. Off for the length of a party:
+        // holding every fetch until a track is about to play would leave this
+        // phone behind the others at each sync (see [DirectSourceGate.isActive]).
+        val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
+        val party by com.music.bitchord.data.listentogether.ListenTogether.state.collectAsStateWithLifecycle()
+        SettingsGroup {
+            SettingsSubRow(
+                title = stringResource(R.string.direct_source_stream),
+                checked = directSourceStream && !party.inParty,
+                onCheckedChange = AppSettings::setDirectSourceStream,
+                subtitle = stringResource(
+                    if (party.inParty) R.string.direct_source_stream_in_party
+                    else R.string.direct_source_stream_subtitle,
+                ),
+                enabled = !party.inParty,
+            )
+        }
+
         // A personal library rather than a catalogue in the order above: it
         // holds the listener's own files instead of answering for YouTube's,
         // so it takes no part in the ranking and gets its own group. The
