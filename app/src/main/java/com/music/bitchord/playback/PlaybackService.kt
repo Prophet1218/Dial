@@ -8163,7 +8163,9 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.prioritizeSyllableSync,
                 AppSettings.lyricsInNotification,
             ) { synced, sources, order, prio, onNotification ->
-                Triple(synced, sources, onNotification)
+                // All five, or a change of the order or the priority alone is
+                // dropped by distinctUntilChanged.
+                listOf(synced, sources, order, prio, onNotification)
             }.distinctUntilChanged().collect {
                 loadLyricsForCurrentTrack()
             }
