@@ -83,7 +83,7 @@ object VideoCanvases {
         if (id.isBlank() || song.isVideo || song.localUri != null) return
         if (pictureFor(id) != null) return
         if (!looked.add(id)) return
-        runCatching {
+        runCatchingCancellable {
             val pair = YtMusicRepository.versionPair(id)
             if (pair?.isVideo == true) {
                 if (!saysItIsAVideo(song.title, id)) {
