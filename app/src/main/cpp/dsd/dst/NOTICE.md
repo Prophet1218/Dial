@@ -13,6 +13,10 @@ validated, table/filter errors are propagated, and a JNI entry point
 (`jni.cpp`) is added. The files in this directory are distributed under the
 same LGPL terms. Existing copyright notices remain in `decoder.c`.
 
+Modified in December 2026: the "Not Same Mapping" print to stderr, made for
+every frame whose probability mapping is its own, is removed. Such a frame is
+valid and is decoded as before.
+
 The decoder is built as its own shared library, `libbitchord_dst.so`, by the
 parent CMake file, so it can be rebuilt or replaced independently of the rest
 of the app with the NDK and the repository's Gradle wrapper. Reverse
