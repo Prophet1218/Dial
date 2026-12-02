@@ -2226,6 +2226,8 @@ object AudioCache {
         override fun getSize(): Long {
             closeUpstream()
             return try {
+                // Marked open first, so the close below runs, also after a failed open.
+                isOpen = true
                 dataSource.open(DataSpec(uri))
             } catch (error: IOException) {
                 -1L
