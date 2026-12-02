@@ -225,6 +225,7 @@ fun DiscordLoginScreen(
                 loadUrl("https://discord.com/login")
             }
         },
+        onRelease = { it.destroy() },
     )
 
     BackHandler(enabled = canGoBack) {
