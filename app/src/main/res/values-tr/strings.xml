@@ -1592,4 +1592,8 @@
     <string name="widget_position_top">Üst</string>
     <string name="widget_icon_when_closed">Uygulama kapalıyken uygulama simgesini göster</string>
     <string name="widget_icon_when_closed_subtitle">2×2 widget\'ında, Dial kapalıyken kapağın yerine</string>
+    <string name="widget_text_alignment">Metin hizalama</string>
+    <string name="widget_align_left">Sol</string>
+    <string name="widget_align_center">Ortala</string>
+    <string name="widget_align_right">Sağ</string>
 </resources>

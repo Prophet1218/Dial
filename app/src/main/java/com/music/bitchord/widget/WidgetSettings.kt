@@ -14,12 +14,15 @@ object WidgetSettings {
 
     enum class TextPosition { BOTTOM, TOP }
 
+    enum class TextAlign { LEFT, CENTER, RIGHT }
+
     /** One reading of every setting, for a draw. */
     data class Values(
         val showControls: Boolean = true,
         val showSongName: Boolean = true,
         val showArtist: Boolean = true,
         val textPosition: TextPosition = TextPosition.BOTTOM,
+        val textAlign: TextAlign = TextAlign.LEFT,
         /** The 2×2 widget shows the app's icon while the app is closed. */
         val iconWhenClosed: Boolean = false,
     )
@@ -28,6 +31,7 @@ object WidgetSettings {
     val showSongName = MutableStateFlow(true)
     val showArtist = MutableStateFlow(true)
     val textPosition = MutableStateFlow(TextPosition.BOTTOM)
+    val textAlign = MutableStateFlow(TextAlign.LEFT)
     val iconWhenClosed = MutableStateFlow(false)
 
     private var appContext: Context? = null
@@ -39,6 +43,7 @@ object WidgetSettings {
         showSongName.value = now.showSongName
         showArtist.value = now.showArtist
         textPosition.value = now.textPosition
+        textAlign.value = now.textAlign
         iconWhenClosed.value = now.iconWhenClosed
     }
 
@@ -50,6 +55,8 @@ object WidgetSettings {
             showArtist = p.getBoolean(KEY_ARTIST, true),
             textPosition = TextPosition.entries.firstOrNull { it.name == p.getString(KEY_POSITION, null) }
                 ?: TextPosition.BOTTOM,
+            textAlign = TextAlign.entries.firstOrNull { it.name == p.getString(KEY_ALIGN, null) }
+                ?: TextAlign.LEFT,
             iconWhenClosed = p.getBoolean(KEY_ICON, false),
         )
     }
@@ -58,6 +65,7 @@ object WidgetSettings {
     fun setShowSongName(value: Boolean) = change { it.putBoolean(KEY_SONG_NAME, value) }.also { showSongName.value = value }
     fun setShowArtist(value: Boolean) = change { it.putBoolean(KEY_ARTIST, value) }.also { showArtist.value = value }
     fun setTextPosition(value: TextPosition) = change { it.putString(KEY_POSITION, value.name) }.also { textPosition.value = value }
+    fun setTextAlign(value: TextAlign) = change { it.putString(KEY_ALIGN, value.name) }.also { textAlign.value = value }
     fun setIconWhenClosed(value: Boolean) = change { it.putBoolean(KEY_ICON, value) }.also { iconWhenClosed.value = value }
 
     /** Writes, then redraws every placed widget so the change shows at once. */
@@ -74,5 +82,6 @@ object WidgetSettings {
     private const val KEY_SONG_NAME = "setting_song_name"
     private const val KEY_ARTIST = "setting_artist"
     private const val KEY_POSITION = "setting_text_position"
+    private const val KEY_ALIGN = "setting_text_align"
     private const val KEY_ICON = "setting_icon_when_closed"
 }

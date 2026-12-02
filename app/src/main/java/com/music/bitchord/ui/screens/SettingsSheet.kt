@@ -105,6 +105,7 @@ import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SurroundSound
+import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
@@ -1620,61 +1621,6 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.WIDGET)) SearchableSettingsGroup(search, header = stringResource(R.string.widget_settings)) {
-            val showControls by com.music.bitchord.widget.WidgetSettings.showControls.collectAsStateWithLifecycle()
-            val showSongName by com.music.bitchord.widget.WidgetSettings.showSongName.collectAsStateWithLifecycle()
-            val showArtist by com.music.bitchord.widget.WidgetSettings.showArtist.collectAsStateWithLifecycle()
-            val textPosition by com.music.bitchord.widget.WidgetSettings.textPosition.collectAsStateWithLifecycle()
-            val iconWhenClosed by com.music.bitchord.widget.WidgetSettings.iconWhenClosed.collectAsStateWithLifecycle()
-            val widgetSwitch: @Composable (Int, androidx.compose.ui.graphics.vector.ImageVector, Boolean, (Boolean) -> Unit, Array<String>, Int?) -> Unit =
-                { titleRes, icon, on, onChange, keys, subtitleRes ->
-                    val title = stringResource(titleRes)
-                    row(title, "widget", *keys) {
-                        SettingsRow(
-                            icon = icon,
-                            title = title,
-                            subtitle = subtitleRes?.let { stringResource(it) },
-                            trailing = { IosSwitch(checked = on, onCheckedChange = onChange) },
-                            onClick = { onChange(!on) },
-                        )
-                    }
-                }
-            widgetSwitch(
-                R.string.widget_show_controls, Icons.Rounded.PlayCircle, showControls,
-                com.music.bitchord.widget.WidgetSettings::setShowControls, arrayOf("controls", "buttons", "transport", "hide"), null,
-            )
-            widgetSwitch(
-                R.string.widget_show_song_name, Icons.Rounded.MusicNote, showSongName,
-                com.music.bitchord.widget.WidgetSettings::setShowSongName, arrayOf("song", "title", "name", "hide"), null,
-            )
-            widgetSwitch(
-                R.string.widget_show_artist, Icons.Rounded.Mic, showArtist,
-                com.music.bitchord.widget.WidgetSettings::setShowArtist, arrayOf("artist", "hide"), null,
-            )
-            val positionTitle = stringResource(R.string.widget_text_position)
-            row(positionTitle, "widget", "song", "artist", "top", "bottom", "text") {
-                SettingsRow(icon = Icons.Rounded.VerticalAlignBottom, title = positionTitle)
-                SegmentedControl(
-                    options = listOf(
-                        stringResource(R.string.widget_position_bottom),
-                        stringResource(R.string.widget_position_top),
-                    ),
-                    selectedIndex = com.music.bitchord.widget.WidgetSettings.TextPosition.entries.indexOf(textPosition),
-                    onSelect = {
-                        com.music.bitchord.widget.WidgetSettings.setTextPosition(
-                            com.music.bitchord.widget.WidgetSettings.TextPosition.entries[it],
-                        )
-                    },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            widgetSwitch(
-                R.string.widget_icon_when_closed, Icons.Rounded.Apps, iconWhenClosed,
-                com.music.bitchord.widget.WidgetSettings::setIconWhenClosed,
-                arrayOf("icon", "closed", "2x2", "cover", "app"), R.string.widget_icon_when_closed_subtitle,
-            )
-        }
-
         if (shows(SettingsCategory.LAYOUT)) SearchableSettingsGroup(search, header = stringResource(R.string.layout_settings)) {
             val speedDialSourceTitle = stringResource(R.string.speed_dial_source)
             val spotifyDialSeedsTitle = stringResource(R.string.spotify_dial_seeds)
@@ -2283,6 +2229,80 @@ fun SettingsScreen(
 
         // No footer: it only restated the stop-on-close row's own subtitle,
         // which sits four rows above it and says the same thing in fewer words.
+        if (shows(SettingsCategory.WIDGET)) SearchableSettingsGroup(search, header = stringResource(R.string.widget_settings)) {
+            val showControls by com.music.bitchord.widget.WidgetSettings.showControls.collectAsStateWithLifecycle()
+            val showSongName by com.music.bitchord.widget.WidgetSettings.showSongName.collectAsStateWithLifecycle()
+            val showArtist by com.music.bitchord.widget.WidgetSettings.showArtist.collectAsStateWithLifecycle()
+            val textPosition by com.music.bitchord.widget.WidgetSettings.textPosition.collectAsStateWithLifecycle()
+            val iconWhenClosed by com.music.bitchord.widget.WidgetSettings.iconWhenClosed.collectAsStateWithLifecycle()
+            val widgetSwitch: @Composable (Int, androidx.compose.ui.graphics.vector.ImageVector, Boolean, (Boolean) -> Unit, Array<String>, Int?) -> Unit =
+                { titleRes, icon, on, onChange, keys, subtitleRes ->
+                    val title = stringResource(titleRes)
+                    row(title, "widget", *keys) {
+                        SettingsRow(
+                            icon = icon,
+                            title = title,
+                            subtitle = subtitleRes?.let { stringResource(it) },
+                            trailing = { IosSwitch(checked = on, onCheckedChange = onChange) },
+                            onClick = { onChange(!on) },
+                        )
+                    }
+                }
+            widgetSwitch(
+                R.string.widget_show_controls, Icons.Rounded.PlayCircle, showControls,
+                com.music.bitchord.widget.WidgetSettings::setShowControls, arrayOf("controls", "buttons", "transport", "hide"), null,
+            )
+            widgetSwitch(
+                R.string.widget_show_song_name, Icons.Rounded.MusicNote, showSongName,
+                com.music.bitchord.widget.WidgetSettings::setShowSongName, arrayOf("song", "title", "name", "hide"), null,
+            )
+            widgetSwitch(
+                R.string.widget_show_artist, Icons.Rounded.Mic, showArtist,
+                com.music.bitchord.widget.WidgetSettings::setShowArtist, arrayOf("artist", "hide"), null,
+            )
+            val positionTitle = stringResource(R.string.widget_text_position)
+            row(positionTitle, "widget", "song", "artist", "top", "bottom", "text") {
+                SettingsRow(icon = Icons.Rounded.VerticalAlignBottom, title = positionTitle)
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.widget_position_bottom),
+                        stringResource(R.string.widget_position_top),
+                    ),
+                    selectedIndex = com.music.bitchord.widget.WidgetSettings.TextPosition.entries.indexOf(textPosition),
+                    onSelect = {
+                        com.music.bitchord.widget.WidgetSettings.setTextPosition(
+                            com.music.bitchord.widget.WidgetSettings.TextPosition.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val alignTitle = stringResource(R.string.widget_text_alignment)
+            val textAlign by com.music.bitchord.widget.WidgetSettings.textAlign.collectAsStateWithLifecycle()
+            row(alignTitle, "widget", "song", "artist", "text", "left", "center", "centre", "right", "align") {
+                SettingsRow(icon = Icons.AutoMirrored.Rounded.FormatAlignLeft, title = alignTitle)
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.widget_align_left),
+                        stringResource(R.string.widget_align_center),
+                        stringResource(R.string.widget_align_right),
+                    ),
+                    selectedIndex = com.music.bitchord.widget.WidgetSettings.TextAlign.entries.indexOf(textAlign),
+                    onSelect = {
+                        com.music.bitchord.widget.WidgetSettings.setTextAlign(
+                            com.music.bitchord.widget.WidgetSettings.TextAlign.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            widgetSwitch(
+                R.string.widget_icon_when_closed, Icons.Rounded.Apps, iconWhenClosed,
+                com.music.bitchord.widget.WidgetSettings::setIconWhenClosed,
+                arrayOf("icon", "closed", "2x2", "cover", "app"), R.string.widget_icon_when_closed_subtitle,
+            )
+        }
+
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.miscellaneous)) {
             val hideAiMusicTitle = stringResource(R.string.hide_ai_music)
             row(hideAiMusicTitle, "ai", "artificial", "generated", "suno", "udio", "slop", "filter", "block", "hide") {
@@ -3873,12 +3893,12 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     PLAYBACK(R.string.playback),
     PLAYER(R.string.player_settings),
     APPEARANCE(R.string.appearance),
-    WIDGET(R.string.widget_settings),
     LAYOUT(R.string.layout_settings),
     PERFORMANCE(R.string.performance),
     LOCAL_MUSIC(R.string.local_music),
     STORAGE(R.string.storage),
     YOUR_DATA(R.string.your_data),
+    WIDGET(R.string.widget_settings),
     MISCELLANEOUS(R.string.miscellaneous),
     LANGUAGE(R.string.language_and_location),
     ADVANCED(R.string.advanced_options),

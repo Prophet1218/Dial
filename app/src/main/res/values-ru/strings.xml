@@ -1667,4 +1667,8 @@
     <string name="widget_position_top">Сверху</string>
     <string name="widget_icon_when_closed">Показывать значок приложения, когда оно закрыто</string>
     <string name="widget_icon_when_closed_subtitle">В виджете 2×2 вместо обложки, пока Dial закрыт</string>
+    <string name="widget_text_alignment">Выравнивание текста</string>
+    <string name="widget_align_left">Слева</string>
+    <string name="widget_align_center">По центру</string>
+    <string name="widget_align_right">Справа</string>
 </resources>

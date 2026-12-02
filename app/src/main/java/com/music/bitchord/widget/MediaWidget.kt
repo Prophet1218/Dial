@@ -300,11 +300,20 @@ abstract class MediaWidget : AppWidgetProvider() {
             val textTop = values.textPosition == WidgetSettings.TextPosition.TOP
             views.setTextViewText(R.id.widget_title, title)
             views.setTextViewText(R.id.widget_title_top, title)
+            val gravity = when (values.textAlign) {
+                WidgetSettings.TextAlign.LEFT -> android.view.Gravity.START
+                WidgetSettings.TextAlign.CENTER -> android.view.Gravity.CENTER_HORIZONTAL
+                WidgetSettings.TextAlign.RIGHT -> android.view.Gravity.END
+            }
+            views.setInt(R.id.widget_title, "setGravity", gravity)
+            views.setInt(R.id.widget_title_top, "setGravity", gravity)
             views.setViewVisibility(R.id.widget_title, if (showTitle && !textTop) View.VISIBLE else View.GONE)
             views.setViewVisibility(R.id.widget_title_top, if (showTitle) View.VISIBLE else View.GONE)
             if (size.wide) {
                 views.setTextViewText(R.id.widget_artist, snapshot.artist)
                 views.setTextViewText(R.id.widget_artist_top, snapshot.artist)
+                views.setInt(R.id.widget_artist, "setGravity", gravity)
+                views.setInt(R.id.widget_artist_top, "setGravity", gravity)
                 views.setViewVisibility(R.id.widget_artist, if (showArtist && !textTop) View.VISIBLE else View.GONE)
                 views.setViewVisibility(R.id.widget_artist_top, if (showArtist) View.VISIBLE else View.GONE)
                 // Kept in place, not removed, so the buttons stay at the right.

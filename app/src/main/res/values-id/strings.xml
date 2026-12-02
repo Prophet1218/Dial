@@ -1612,4 +1612,8 @@
     <string name="widget_position_top">Atas</string>
     <string name="widget_icon_when_closed">Tampilkan ikon aplikasi saat ditutup</string>
     <string name="widget_icon_when_closed_subtitle">Pada widget 2×2, menggantikan sampul, saat Dial ditutup</string>
+    <string name="widget_text_alignment">Perataan teks</string>
+    <string name="widget_align_left">Kiri</string>
+    <string name="widget_align_center">Tengah</string>
+    <string name="widget_align_right">Kanan</string>
 </resources>

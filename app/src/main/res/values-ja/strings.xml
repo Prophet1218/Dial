@@ -1613,4 +1613,8 @@
     <string name="widget_position_top">上</string>
     <string name="widget_icon_when_closed">アプリを閉じているときにアイコンを表示</string>
     <string name="widget_icon_when_closed_subtitle">2×2ウィジェットで、Dialを閉じている間はカバーの代わりに表示します</string>
+    <string name="widget_text_alignment">テキストの配置</string>
+    <string name="widget_align_left">左</string>
+    <string name="widget_align_center">中央</string>
+    <string name="widget_align_right">右</string>
 </resources>

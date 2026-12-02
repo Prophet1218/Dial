@@ -1635,4 +1635,8 @@
     <string name="widget_position_top">Oben</string>
     <string name="widget_icon_when_closed">App-Symbol bei geschlossener App zeigen</string>
     <string name="widget_icon_when_closed_subtitle">Beim 2×2-Widget statt des Covers, solange Dial geschlossen ist</string>
+    <string name="widget_text_alignment">Textausrichtung</string>
+    <string name="widget_align_left">Links</string>
+    <string name="widget_align_center">Mitte</string>
+    <string name="widget_align_right">Rechts</string>
 </resources>
