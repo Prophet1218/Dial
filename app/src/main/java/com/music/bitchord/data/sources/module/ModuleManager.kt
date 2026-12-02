@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Request
 
 /**
@@ -265,7 +266,7 @@ class ModuleManager {
             val result = QuickJsExecutor.callExport(
                 moduleId = loaded.module.id,
                 functionName = "searchTracks",
-                args = listOf("\"$query\"", limit.toString(), contextArg),
+                args = listOf(jsString(query), limit.toString(), contextArg),
             ).getOrThrow()
             json.decodeFromString<ModuleSearchResponse>(result).also {
                 TrackLog.d(TAG, "  ✓ Parsed ${it.tracks.size} tracks (total=${it.total})")
@@ -311,7 +312,7 @@ class ModuleManager {
             val result = QuickJsExecutor.callExport(
                 moduleId = loaded.module.id,
                 functionName = "getTrackStreamUrl",
-                args = listOf("\"$trackId\"", "\"$quality\"", contextArg),
+                args = listOf(jsString(trackId), jsString(quality), contextArg),
             ).getOrThrow()
             json.decodeFromString<ModuleStreamResponse>(result).also {
                 TrackLog.d(TAG, "  ✓ streamUrl=${it.streamUrl?.take(100) ?: "<none>"} quality=${it.track?.audioQuality}")
@@ -358,7 +359,14 @@ class ModuleManager {
             separator = ",",
             prefix = "{settings:{",
             postfix = "}}",
-        ) { (key, value) -> "\"$key\":{\"value\":\"$value\"}" }
+        ) { (key, value) -> "${jsString(key)}:{\"value\":${jsString(value)}}" }
+
+    /**
+     * [text] as a quoted JavaScript string literal. A JSON string is one, and
+     * its escaping keeps a quote or a backslash in a search or a setting from
+     * ending the literal and running as code in the module.
+     */
+    private fun jsString(text: String): String = JsonPrimitive(text).toString()
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
 
