@@ -558,6 +558,73 @@ private inline fun DrawScope.drawControlsScrimBand(
 /** How far above the title row the controls scrim starts fading in. */
 private val CONTROLS_SCRIM_LEAD = 110.dp
 
+/**
+ * How much shorter the control deck stands than it would with a lyric line in it, in pixels.
+ * [shownPx] is the line's slot as it stood with a line, [slotPx] the slot as it is now, of which
+ * the [fold] (0 open to 1 gone) leaves the rest; [hold] is 1 while the line is switched on in
+ * Settings and 0 while it is off, where there is no line to keep a place for.
+ */
+internal fun lyricSlotFolded(shownPx: Int, slotPx: Int, fold: Float, hold: Float): Float =
+    (shownPx - slotPx * (1f - fold.coerceIn(0f, 1f))).coerceAtLeast(0f) * hold.coerceIn(0f, 1f)
+
+/**
+ * The lyric line's slot in the control deck: how far it is folded away ([value], 0 open to 1
+ * gone), and what the fold has taken out of the deck ([folded]).
+ *
+ * What the deck gives up the artwork's box above it gets, and the box centres the sleeve in what
+ * it has: with no lyric line the sleeve moved down with the credits, and where the sleeve is
+ * bound by height it grew. The box leaves [folded] out of its sums instead, so the sleeve (and
+ * the full-bleed cover and a Canvas in its place) stands where it does for a song with a line,
+ * the same size, and only the credits and the controls move down.
+ */
+private class LyricSlotFold : State<Float> {
+    /** Set on every composition, from [rememberLyricSlotFold]. */
+    var fold: State<Float>? = null
+    var hold: State<Float>? = null
+    private var slotPx by mutableIntStateOf(0)
+    private var shownPx by mutableIntStateOf(0)
+
+    override val value: Float get() = fold?.value ?: 0f
+
+    /** The slot's own height, before the fold: told where the slot is measured. */
+    fun measured(heightPx: Int, lineShown: Boolean) {
+        // Empty while the lyrics panel is up; the sleeve is in the header then.
+        if (heightPx <= 0) return
+        slotPx = heightPx
+        if (lineShown || shownPx == 0) shownPx = heightPx
+    }
+
+    /**
+     * The fold is read here without being watched. The artwork's box composes when it is
+     * measured, and it is measured anew on every frame of the fold, the deck under it changing
+     * height: it has this frame's fold and this frame's height together. Watched, the fold also
+     * composed the box a second time on each of those frames, ahead of the layout, with the new
+     * fold and the last frame's height, and what that pass worked out (the controls' spread, the
+     * banner's foot) was written and then written back.
+     */
+    fun folded(density: androidx.compose.ui.unit.Density): Dp = with(density) {
+        val fold = androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { value }
+        lyricSlotFolded(shownPx, slotPx, fold, hold?.value ?: 0f).toDp()
+    }
+}
+
+/** [shown]: this song has a line. [held]: the line is switched on, so its place is kept when a song has none. */
+@Composable
+private fun rememberLyricSlotFold(shown: Boolean, held: Boolean): LyricSlotFold {
+    val slot = remember { LyricSlotFold() }
+    slot.fold = animateFloatAsState(
+        targetValue = if (shown) 0f else 1f,
+        animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
+        label = "lyricSlotFold",
+    )
+    slot.hold = animateFloatAsState(
+        targetValue = if (held) 1f else 0f,
+        animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
+        label = "lyricSlotHold",
+    )
+    return slot
+}
+
 /** Folds this away to no height as [fraction] runs from 0 to 1, fading as it goes. */
 private fun Modifier.collapseBy(slide: Boolean = false, fraction: () -> Float): Modifier =
     // Clipped only while folding: at rest a control may draw past its box, as the seek bar's
@@ -2725,10 +2792,12 @@ fun NowPlayingScreen(
         lines = lyricsTranslation.displayedLyrics,
         unavailable = lyricsUnavailable,
     )
-    val lyricSlotFold = animateFloatAsState(
-        targetValue = if (lyricStripShown) 0f else 1f,
-        animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
-        label = "lyricSlotFold",
+    // The slot's place is kept above the credits when a song has no line (see
+    // [LyricSlotFold]), so the sleeve does not move from song to song; not for
+    // an episode, or with the line switched off, where no song has one.
+    val lyricSlotFold = rememberLyricSlotFold(
+        shown = lyricStripShown,
+        held = syncedLyricsEnabled && lyricsLineWanted && !song.isEpisode,
     )
     // How compact the control deck is: under the queue and lyrics, or over a
     // Canvas in the mode above. Read only in layout and draw lambdas.
@@ -5116,7 +5185,11 @@ fun NowPlayingScreen(
                 // or coming back from the lyrics panel, where the strip is
                 // rebuilt from scratch) was pocketed for good. The gaps
                 // ratcheted open a little at a time and the sleeve paid for it.
-                val roomy = maxHeight + controlSpread
+                //
+                // Nor the room the lyric line's slot has given up, for a song
+                // with no line (see [LyricSlotFold]): that goes to the credits,
+                // which move down by it, and the sleeve stays as it is.
+                val roomy = maxHeight + controlSpread - lyricSlotFold.folded(density)
                 // The sleeve is square, so it is bounded by whichever of the
                 // two axes runs out first: the player's width on a phone, or —
                 // on a tablet, where there is width to spare — the height left
@@ -5128,7 +5201,7 @@ fun NowPlayingScreen(
                 // takes the gaps below to catch up with a change in their own
                 // height: a sleeve a few dp under for one frame is a better
                 // failure than a credits row overhanging the lyric strip.
-                val fullArt = minOf(wantArt, maxHeight - ART_TITLE_GAP - HEADER_HEIGHT)
+                val fullArt = minOf(wantArt, maxHeight - lyricSlotFold.folded(density) - ART_TITLE_GAP - HEADER_HEIGHT)
                     .coerceAtLeast(THUMB_SIZE)
                 // What's left over once the sleeve, the gap and the credits have
                 // had theirs. A few dp on a phone; the better part of a
@@ -5206,7 +5279,11 @@ fun NowPlayingScreen(
                 // the pair sits centred while the queue is closed — in whatever
                 // the controls couldn't take, which on all but the tallest
                 // screens is nothing.
-                val groupTop = (maxHeight - fullArt - ART_TITLE_GAP - HEADER_HEIGHT)
+                //
+                // Centred in the room a song with a lyric line leaves: with no
+                // line the box is taller by the line's slot, and that part is
+                // the credits' (see [regularTitleTop]), not the pair's.
+                val groupTop = (maxHeight - lyricSlotFold.folded(density) - fullArt - ART_TITLE_GAP - HEADER_HEIGHT)
                     .coerceAtLeast(0.dp) / 2
                 // Functions of the collapse, called at placement and measure
                 // — see [p]. Composition never reads them.
@@ -5238,7 +5315,13 @@ fun NowPlayingScreen(
                 // player and has to be centred in it; collapsed, it belongs
                 // hard against the left edge with the credits beside it.
                 fun artStart(): Dp = lerp((maxWidth - fullArt) / 2, 0.dp, headerP())
-                fun regularTitleTop(): Dp = lerp(groupTop + fullArt + ART_TITLE_GAP, 0.dp, headerP())
+                // The credits keep their place on the controls: down by what the
+                // lyric line's slot has given up, where the sleeve does not go.
+                fun regularTitleTop(): Dp = lerp(
+                    groupTop + fullArt + ART_TITLE_GAP + lyricSlotFold.folded(density),
+                    0.dp,
+                    headerP(),
+                )
                 // Once Spotify's control deck has left, keep the only remaining
                 // player chrome against the bottom edge instead of stranding it
                 // where the artwork's title normally sits near mid-screen.
@@ -6498,7 +6581,13 @@ fun NowPlayingScreen(
             // accompanied by a dedicated lyrics button in the bottom row. Its
             // one-line slot remains, invisibly, so opening lyrics cannot grow
             // the half-player merely to make room for the source label.
-            Box(Modifier.fillMaxWidth().collapseBy { lyricSlotFold.value }) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .collapseBy { lyricSlotFold.value }
+                    // Inside the fold, so this is the slot's own height.
+                    .onSizeChanged { lyricSlotFold.measured(it.height, lineShown = lyricStripShown) },
+            ) {
             if (!lyricsOpen && lyricStripShown) {
                 CurrentLyricStrip(
                     lines = lyricsTranslation.displayedLyrics,

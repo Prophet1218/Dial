@@ -217,6 +217,50 @@ private fun YtNoLineRoom(noLine: Boolean, modifier: Modifier = Modifier) {
 /** What the bar lacks under the chips, with no lyric line, to sit as far under them as they are under the name. */
 private val YT_NO_LINE_ROOM = 6.dp
 
+/** The room around the lyric line in its place: 6 dp over it and 8 under (see where it is drawn). */
+private val YT_LINE_ROOM_PADS = 14.dp
+
+/**
+ * What the cover's place would gain from a song with no lyric line: the line's room, less the
+ * little [YtNoLineRoom] opens in its stead.
+ */
+internal fun ytLineRoomKept(lineRoom: Dp, noLine: Boolean, held: Boolean): Dp =
+    if (noLine && held) (lineRoom - YT_NO_LINE_ROOM).coerceAtLeast(0.dp) else 0.dp
+
+/**
+ * With no lyric line, the line's room kept over the song's name. The name, the chips and the bar
+ * move down into the line's place, and the cover stays where it stands for a song with a line,
+ * the same size: its place got the room before, so the cover moved down or grew, and the foot of
+ * a full-bleed cover with it.
+ *
+ * On the line's own timing, as [YtNoLineRoom] is: what the line gives up this takes in the same
+ * frames, so the cover's place does not change on the way either.
+ *
+ * [measuredPx] is the line's room as last laid out, none yet for a player that has shown no line;
+ * a line of the strip's text stands in for it until then. Not [held] for an episode or the
+ * comments, nor with the line switched off in Settings: nothing has a line there, and the cover
+ * has the room.
+ */
+@Composable
+private fun YtLineRoomKept(noLine: Boolean, held: Boolean, measuredPx: () -> Int, modifier: Modifier = Modifier) {
+    val synced by PlayerSettings.syncedLyrics.collectAsStateWithLifecycle()
+    val lineOn by PlayerSettings.lyricsLine.collectAsStateWithLifecycle()
+    val density = LocalDensity.current
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = MaterialTheme.typography.titleMedium
+    // The strip's own empty line (see [CurrentLyricStrip]): a line of text and 4 dp either side.
+    val estimate = remember(measurer, style, density) {
+        with(density) { measurer.measure(" ", style, maxLines = 1).size.height.toDp() } + 8.dp + YT_LINE_ROOM_PADS
+    }
+    val lineRoom = measuredPx().let { if (it > 0) with(density) { it.toDp() } else estimate }
+    val room by androidx.compose.animation.core.animateDpAsState(
+        targetValue = ytLineRoomKept(lineRoom, noLine = noLine, held = held && synced && lineOn),
+        animationSpec = tween(if (noLine) 240 else 280),
+        label = "ytLineRoomKept",
+    )
+    Spacer(modifier.height(room))
+}
+
 private val YT_SHEET_CORNER = 22.dp
 private val YtSheetShape = RoundedCornerShape(topStart = YT_SHEET_CORNER, topEnd = YT_SHEET_CORNER)
 internal val YT_ART_CORNER = 14.dp
@@ -816,6 +860,19 @@ internal fun YtMusicPlayer(
                     }
                     YtChipTuner(Modifier.align(Alignment.Center))
                 }
+                // The lyric line's room, for a song that has no line: here,
+                // over the name, so the cover above keeps its place and size.
+                // It folds as the line's own place does, under the queue and
+                // when the controls stand down over a clip.
+                val lineRoomPx = remember { mutableIntStateOf(0) }
+                YtLineRoomKept(
+                    noLine = lyricStrip == null,
+                    held = !song.isEpisode && !comments,
+                    measuredPx = { lineRoomPx.intValue },
+                    modifier = Modifier
+                        .foldAway { sheet.value.coerceIn(YT_SHEET_PEEK, YT_SHEET_HALF) }
+                        .foldAway { compact() },
+                )
                 YtCredits(
                     song = song,
                     onOpenAlbum = onOpenAlbum,
@@ -884,7 +941,13 @@ internal fun YtMusicPlayer(
                         // Room under the line: the strip draws itself 6dp below its
                         // own place (see [CurrentLyricStrip]), and the fold around it
                         // clips to its bounds, which cut off the feet of g, y and p.
-                        Box(Modifier.padding(horizontal = YT_GUTTER).padding(top = 6.dp, bottom = 8.dp)) {
+                        Box(
+                            Modifier
+                                // The line's whole room, for [YtLineRoomKept].
+                                .onSizeChanged { lineRoomPx.intValue = it.height }
+                                .padding(horizontal = YT_GUTTER)
+                                .padding(top = 6.dp, bottom = 8.dp),
+                        ) {
                             (lyricStrip ?: keptStrip.value)?.invoke()
                         }
                     }
