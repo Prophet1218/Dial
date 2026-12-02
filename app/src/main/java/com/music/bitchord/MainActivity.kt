@@ -6257,10 +6257,6 @@ private fun BitChordApp(
                         )
                     }
                 }
-                // Only the edge of a back swipe is read, so no frame of it recomposes.
-                LaunchedEffect(Unit) {
-                    androidx.compose.runtime.snapshotFlow { detailBackProgress.value > 0f }.collect { settingsSearchDock.fading = it }
-                }
                 val settingsSearchLingers by remember {
                     derivedStateOf { settingsSearchShown.value > 0f }
                 }
@@ -6277,9 +6273,9 @@ private fun BitChordApp(
                                     query = settingsQuery,
                                     onQueryChange = { settingsQuery = it },
                                     surface = artworkPageSurface(shape = CircleShape, hazeState = hazeState),
-                                    // During a back swipe the page draws its own look-alike of the
-                                    // field (SettingsSearchStandIn), which softens with the page.
-                                    shown = { settingsSearchShown.value },
+                                    // Shrinks and fades away with the back swipe, on the field's own
+                                    // way of going: a layer of its own over its glass drew nothing.
+                                    shown = { settingsSearchShown.value * (1f - detailBackProgress.value.coerceIn(0f, 1f)) },
                                 )
                             }
                         }

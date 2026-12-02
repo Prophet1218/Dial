@@ -1,21 +1,6 @@
 package com.music.bitchord.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -48,12 +33,6 @@ class SettingsSearchDockState {
 
     /** Where the field docks in the bar, in root coordinates. */
     var slotBounds by mutableStateOf<Rect?>(null)
-
-    /**
-     * A back swipe is under way: the bar's field gives way to [SettingsSearchStandIn]
-     * in the page, which softens with the page as the field's glass cannot.
-     */
-    var fading by mutableStateOf(false)
 
     /** How far the page has scrolled. Read only while laying out, so a scroll relays out the field without recomposing anything. */
     var scroll: () -> Float by mutableStateOf({ 0f })
@@ -135,67 +114,8 @@ fun SettingsDockingSearchField(
                 val s = shown().coerceIn(0f, 1f)
                 scaleX = s
                 scaleY = s
-                alpha = if (state.fading) 0f else s
+                alpha = s
             }
             .then(surface),
     )
-}
-
-/**
- * A plain look-alike of the field, drawn in the page in the field's place and
- * size while a back swipe softens the page. The real field is glass over the
- * page and draws nothing under a blur or a fade, so for the length of the swipe
- * this takes its place and goes with the page.
- *
- * It follows the same docking arithmetic as [SettingsDockingSearchField]. Put
- * it in a box the size of the page's space for the field.
- */
-@Composable
-fun SettingsSearchStandIn(state: SettingsSearchDockState, query: String, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.onSurface
-    Row(
-        modifier = modifier
-            .layout { measurable, constraints ->
-                val rest = state.restBounds
-                val slot = state.slotBounds
-                val dockScroll = state.dockScroll
-                if (rest == null || slot == null || dockScroll == null) {
-                    return@layout layout(0, 0) {}
-                }
-                val scroll = state.scroll()
-                val progress = settingsSearchDockProgress(scroll, dockScroll)
-                val left = settingsSearchDockEdge(rest.left, slot.left, progress)
-                val right = settingsSearchDockEdge(rest.right, slot.right, progress)
-                val width = (right - left).roundToInt().coerceAtLeast(0)
-                val placeable = measurable.measure(
-                    Constraints(minWidth = width, maxWidth = width, minHeight = 0, maxHeight = constraints.maxHeight),
-                )
-                // The page's space scrolls up with the page; once the field has
-                // docked it stays where the bar holds it.
-                val pinned = (scroll - dockScroll).coerceAtLeast(0f)
-                layout(constraints.maxWidth, placeable.height) {
-                    placeable.place((left - rest.left).roundToInt(), pinned.roundToInt())
-                }
-            }
-            .height(44.dp)
-            .clip(CircleShape)
-            .background(ink.copy(alpha = 0.08f))
-            .border(1.dp, ink.copy(alpha = 0.18f), CircleShape)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            Icons.Rounded.Search,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = query.ifBlank { stringResource(R.string.settings_search_hint) },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-    }
 }

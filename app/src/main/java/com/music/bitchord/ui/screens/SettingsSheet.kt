@@ -584,7 +584,7 @@ fun SettingsScreen(
             // bar, so it is one field from here to its place beside the back
             // button. The groups' inset, so its right edge is the bar's and
             // only its left edge has anywhere to go as it docks.
-            Box(
+            Spacer(
                 modifier = Modifier
                     .padding(start = GROUP_INSET, end = GROUP_INSET, bottom = 4.dp)
                     .fillMaxWidth()
@@ -600,13 +600,7 @@ fun SettingsScreen(
                             bottom = top + coordinates.size.height,
                         )
                     },
-            ) {
-                // Under a back swipe the real field (glass) cannot soften, so a plain
-                // look-alike in its place goes with the page's blur and fade.
-                if (searchDock != null && searchDock.fading) {
-                    SettingsSearchStandIn(searchDock, searchQuery)
-                }
-            }
+            )
 
             SearchableSettingsGroup(search) {
                 val accountTitle = stringResource(R.string.account_integrations)
