@@ -8750,6 +8750,10 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.cancel()
+        // Both hold this service: a callback and a data source factory made
+        // here, in objects that outlive it.
+        UsbDirectDevices.onChanged = null
+        AudioCache.setUpstream(null)
         QueueShuffle.isCrossfadeTransitioning = null
         crossfade?.release()
         crossfade = null
