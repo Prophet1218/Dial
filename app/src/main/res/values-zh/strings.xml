@@ -1586,4 +1586,5 @@
     <string name="artist_blocked">已屏蔽 %1$s：不会再出现在推荐和自动播放中</string>
     <string name="artist_unblocked">已取消屏蔽 %1$s</string>
     <string name="download_canvases_subtitle">需要授予 Dial 完整文件访问权限，才能将视频文件放入“音乐”文件夹。</string>
+    <string name="app_icon_color_glass">玻璃</string>
 </resources>

@@ -1548,4 +1548,5 @@
     <string name="artist_blocked">%1$s è bloccato: niente più suggerimenti né riproduzione automatica</string>
     <string name="artist_unblocked">%1$s è sbloccato</string>
     <string name="download_canvases_subtitle">Dial deve avere l\'accesso completo ai file per salvare video nella cartella Musica.</string>
+    <string name="app_icon_color_glass">Vetro</string>
 </resources>

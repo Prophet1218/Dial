@@ -1586,4 +1586,5 @@
     <string name="artist_blocked">%1$s diblokir: tidak muncul lagi di saran atau putar otomatis</string>
     <string name="artist_unblocked">Blokir %1$s dibuka</string>
     <string name="download_canvases_subtitle">Dial memerlukan akses file penuh untuk menyimpan file video di folder Musik.</string>
+    <string name="app_icon_color_glass">Kaca</string>
 </resources>

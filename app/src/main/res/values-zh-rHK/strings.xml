@@ -1588,4 +1588,5 @@
     <string name="artist_blocked">已封鎖 %1$s：唔會再喺推介同自動播放出現</string>
     <string name="artist_unblocked">已解除封鎖 %1$s</string>
     <string name="download_canvases_subtitle">需要授予 Dial 完整檔案存取權，先可以將影片檔放入「音樂」資料夾。</string>
+    <string name="app_icon_color_glass">玻璃</string>
 </resources>

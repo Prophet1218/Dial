@@ -474,6 +474,33 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Glass: the grid under a liquid glass rim, dark and bright. -->
+        <activity-alias
+            android:name=".LauncherGlassIconDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_glass_dark"
+            android:roundIcon="@mipmap/ic_launcher_glass_dark"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherGlassIcon"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_glass"
+            android:roundIcon="@mipmap/ic_launcher_glass"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!--
           The retired Glass and Glass Dark icons. Kept, disabled and drawn with the
           Dark icon, so an install that had picked one still has a home-screen

@@ -1610,4 +1610,5 @@
     <string name="artist_blocked">%1$s est bloqué : plus de suggestions ni de lecture automatique</string>
     <string name="artist_unblocked">%1$s est débloqué</string>
     <string name="download_canvases_subtitle">Dial doit avoir un accès complet aux fichiers pour placer des vidéos dans le dossier Musique.</string>
+    <string name="app_icon_color_glass">Verre</string>
 </resources>

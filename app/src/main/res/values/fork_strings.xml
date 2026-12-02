@@ -12,6 +12,7 @@
     <string name="app_icon_color_blue">Blue</string>
     <string name="app_icon_color_green">Green</string>
     <string name="app_icon_color_mono">Mono</string>
+    <string name="app_icon_color_glass">Glass</string>
     <string name="app_icon_color_orange">Orange</string>
     <string name="app_icon_color_pink">Pink</string>
     <string name="app_icon_color_purple">Purple</string>

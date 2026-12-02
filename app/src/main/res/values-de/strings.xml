@@ -1609,4 +1609,5 @@
     <string name="artist_blocked">%1$s ist blockiert: keine Vorschläge und kein AutoPlay mehr</string>
     <string name="artist_unblocked">%1$s ist nicht mehr blockiert</string>
     <string name="download_canvases_subtitle">Dial braucht vollen Dateizugriff, um Videodateien im Musikordner abzulegen.</string>
+    <string name="app_icon_color_glass">Glas</string>
 </resources>

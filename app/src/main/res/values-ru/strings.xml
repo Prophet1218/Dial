@@ -1641,4 +1641,5 @@
     <string name="artist_blocked">%1$s заблокирован: больше не будет в рекомендациях и автовоспроизведении</string>
     <string name="artist_unblocked">%1$s разблокирован</string>
     <string name="download_canvases_subtitle">Нужно дать Dial полный доступ к файлам, чтобы сохранять видео в папку «Музыка».</string>
+    <string name="app_icon_color_glass">Стекло</string>
 </resources>

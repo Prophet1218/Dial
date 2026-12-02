@@ -14,6 +14,7 @@ enum class AppIconColor(val labelRes: Int) {
     Purple(R.string.app_icon_color_purple),
     Yellow(R.string.app_icon_color_yellow),
     Mono(R.string.app_icon_color_mono),
+    Glass(R.string.app_icon_color_glass),
 }
 
 /**
@@ -39,7 +40,9 @@ enum class AppIcon(val alias: String, val iconRes: Int, val color: AppIconColor,
     YellowDark("LauncherYellowDark", R.mipmap.ic_launcher_yellow_dark, AppIconColor.Yellow, true),
     Yellow("LauncherYellow", R.mipmap.ic_launcher_yellow, AppIconColor.Yellow, false),
     MonoDark("LauncherMonoDark", R.mipmap.ic_launcher_mono_dark, AppIconColor.Mono, true),
-    Mono("LauncherMono", R.mipmap.ic_launcher_mono, AppIconColor.Mono, false);
+    Mono("LauncherMono", R.mipmap.ic_launcher_mono, AppIconColor.Mono, false),
+    GlassDark("LauncherGlassIconDark", R.mipmap.ic_launcher_glass_dark, AppIconColor.Glass, true),
+    Glass("LauncherGlassIcon", R.mipmap.ic_launcher_glass, AppIconColor.Glass, false);
 
     // The aliases are declared against the namespace, not the flavour's
     // applicationId, so the class name is fixed while the package is not.
@@ -60,7 +63,7 @@ enum class AppIcon(val alias: String, val iconRes: Int, val color: AppIconColor,
         }
 
         /**
-         * The Glass and Glass Dark icons, and later all of BitChord's own icons,
+         * An earlier pair of Glass icons, and later all of BitChord's own icons,
          * were removed; their aliases stay in the manifest (drawn with the Dark
          * icon) only so an install that had picked one is never left without a
          * home-screen entry. Moves such an install onto Dark and switches the
