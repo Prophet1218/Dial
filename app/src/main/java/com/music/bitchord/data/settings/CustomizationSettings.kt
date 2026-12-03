@@ -40,6 +40,13 @@ enum class NavPage(val id: Int) {
 enum class MiniPlayerShape { CIRCULAR, SQUARED }
 
 /**
+ * The mini player's colour with the Google quick theme: [DEFAULT], the app's
+ * surface as with any theme, or [ACCENT], the app's second accent (its words
+ * colour flipped onto it; the progress line stays in the main accent).
+ */
+enum class MiniPlayerColor { DEFAULT, ACCENT }
+
+/**
  * The typeface the app is set in: SF Pro (Classic) or Allo, a variable face
  * with settings of its own. Allo is the app's own, at the optical size
  * [AlloFontSettings.DEFAULT_OPTICAL_SIZE].
@@ -128,6 +135,9 @@ object CustomizationSettings {
     val speedDialRows get() = DialSettings.speedDialRows
 
     val miniPlayerShape = MutableStateFlow(MiniPlayerShape.SQUARED)
+
+    /** See [MiniPlayerColor]; Accent by default, as the Google look has it. Used only with that theme. */
+    val miniPlayerColor = MutableStateFlow(MiniPlayerColor.ACCENT)
 
     /** Which typeface the app is set in; [alloFont] says how Allo is drawn. */
     val appFont = MutableStateFlow(AppFont.ALLO)
@@ -346,6 +356,8 @@ object CustomizationSettings {
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
+        miniPlayerColor.value = MiniPlayerColor.entries
+            .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_COLOR, null) } ?: MiniPlayerColor.ACCENT
         appFont.value = AppFont.entries.firstOrNull { it.name == p.getString(KEY_APP_FONT, null) } ?: AppFont.ALLO
         alloFont.value = AlloFontSettings(
             weight = p.getInt(KEY_ALLO_WEIGHT, AlloFontSettings.DEFAULT_WEIGHT)
@@ -844,6 +856,11 @@ object CustomizationSettings {
             ?.apply()
     }
 
+    fun setMiniPlayerColor(value: MiniPlayerColor) {
+        miniPlayerColor.value = value
+        prefs?.edit()?.putString(KEY_MINI_PLAYER_COLOR, value.name)?.apply()
+    }
+
     fun setMiniPlayerShape(value: MiniPlayerShape) {
         miniPlayerShape.value = value
         prefs?.edit()?.putString(KEY_MINI_PLAYER_SHAPE, value.name)?.apply()
@@ -997,6 +1014,7 @@ object CustomizationSettings {
     private const val KEY_START_PAGE = "custom_start_page"
     private const val KEY_KEEP_NAV_EXPANDED = "custom_keep_nav_expanded"
     private const val KEY_MINI_PLAYER_SHAPE = "custom_mini_player_shape"
+    private const val KEY_MINI_PLAYER_COLOR = "custom_mini_player_color"
     private const val KEY_APP_FONT = "custom_app_font"
     private const val KEY_ALLO_WEIGHT = "custom_allo_weight"
     private const val KEY_ALLO_ROUNDNESS = "custom_allo_roundness"

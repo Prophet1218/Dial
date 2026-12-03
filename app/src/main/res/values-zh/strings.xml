@@ -1651,4 +1651,5 @@
     <string name="player_style_locked_material_you">Material You 布局始终使用纯色</string>
     <string name="material_you_colors">Material You 配色</string>
     <string name="ambient_follows_artwork">动态主题</string>
+    <string name="mini_player_color">颜色</string>
 </resources>

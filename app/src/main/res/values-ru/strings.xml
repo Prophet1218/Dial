@@ -1706,4 +1706,5 @@
     <string name="player_style_locked_material_you">Макет Material You всегда использует сплошной стиль</string>
     <string name="material_you_colors">Цвета Material You</string>
     <string name="ambient_follows_artwork">Динамическая тема</string>
+    <string name="mini_player_color">Цвет</string>
 </resources>

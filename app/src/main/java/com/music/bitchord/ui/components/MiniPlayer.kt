@@ -482,6 +482,10 @@ fun MiniPlayer(
             MiniPlayerShape.SQUARED -> RoundedCornerShape(ART_CORNER + ROW_PADDING_VERTICAL)
         }
     }
+    // With the Google quick theme, the bar in the app's second accent (Settings
+    // › Mini-player › Color); its words and glyphs flipped onto it.
+    val accentFill = miniPlayerAccentFill(progressColor, artUrl)
+    MiniPlayerAccentTheme(accentFill) {
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -510,6 +514,8 @@ fun MiniPlayer(
             // stands in where the device cannot draw that.
             .then(
                 when {
+                    // The accent is a solid fill whatever the style.
+                    accentFill != null -> Modifier.background(accentFill)
                     isGlassSupported() -> Modifier.liquidGlass(shape)
                     reduceDynamicBlur -> Modifier
                         .background(MaterialTheme.colorScheme.surface)
@@ -669,6 +675,7 @@ fun MiniPlayer(
                 }
             }
         }
+    }
     }
 }
 

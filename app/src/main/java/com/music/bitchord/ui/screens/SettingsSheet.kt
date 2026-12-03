@@ -1376,6 +1376,19 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            // Only with the Google quick theme: the bar in the second accent or as usual.
+            val miniColorTitle = stringResource(R.string.mini_player_color)
+            val googleTheme = activeQuickTheme() == com.music.bitchord.data.settings.QuickTheme.GOOGLE
+            row(miniColorTitle, "mini player", "colour", "color", "accent", "google", shown = googleTheme) {
+                val miniColor by CustomizationSettings.miniPlayerColor.collectAsStateWithLifecycle()
+                SettingsRow(icon = Icons.Rounded.Palette, title = miniColorTitle)
+                SegmentedControl(
+                    options = listOf(stringResource(R.string.player_theme_default), stringResource(R.string.glass_tint_accent)),
+                    selectedIndex = com.music.bitchord.data.settings.MiniPlayerColor.entries.indexOf(miniColor),
+                    onSelect = { CustomizationSettings.setMiniPlayerColor(com.music.bitchord.data.settings.MiniPlayerColor.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
             val miniNextTitle = stringResource(R.string.mini_player_next_button)
             row(miniNextTitle, "mini player", "skip", "next", "button") {
                 SettingsRow(

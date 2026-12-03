@@ -1657,4 +1657,5 @@
     <string name="player_style_locked_material_you">เลย์เอาต์ Material You ใช้แบบทึบเสมอ</string>
     <string name="material_you_colors">สี Material You</string>
     <string name="ambient_follows_artwork">ธีมไดนามิก</string>
+    <string name="mini_player_color">สี</string>
 </resources>
