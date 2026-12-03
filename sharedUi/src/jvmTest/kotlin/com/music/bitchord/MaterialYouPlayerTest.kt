@@ -232,6 +232,19 @@ class MaterialYouPlayerTest {
     }
 
     @Test
+    fun theCommentsFollowTheAccentAndRead() {
+        for (dark in listOf(true, false)) songColours.forEach { accent ->
+            val fill = materialYouFill(accent, dark)
+            val sub = secondAccentSubtext(fill, emptyList())
+            val mark = readableOn(squiggleSecondary(fill, emptyList()), fill, MIN_MARK_CONTRAST)
+            val colors = com.music.bitchord.ui.player.materialYouCommentsColors(fill, sub, mark)
+            assertTrue("words on $accent ($dark)", inkContrast(colors.ink, fill) >= MIN_INK_CONTRAST)
+            assertTrue("names on $accent ($dark)", inkContrast(colors.subOr(1f), fill) >= MIN_INK_CONTRAST)
+            assertTrue("button on $accent ($dark)", inkContrast(colors.onButton, colors.button) >= MIN_INK_CONTRAST)
+        }
+    }
+
+    @Test
     fun theLightSchemeIsTheBrightAccentAsBefore() {
         accents.forEach { accent ->
             assertEquals(accent.copy(alpha = 1f), materialYouFill(accent, dark = false))

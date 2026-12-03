@@ -154,13 +154,27 @@ internal fun EpisodeCommentsSheet(
     PlayerBackHandler(enabled = thread != null) { thread = null }
 
     val title = stringResource(Res.string.comments)
+    // Material You: the drawer in the "…" menu's accent, its words flipped
+    // onto it (see [materialYouCommentsColors]); elsewhere white on the dark.
+    val myFill = materialYouMenuFill()
+    val colors = if (myFill != null) {
+        val sub = materialYouSubtextFor(myFill)
+        val mark = materialYouSecondaryFor(myFill)
+        remember(myFill, sub, mark) { materialYouCommentsColors(myFill, sub, mark) }
+    } else {
+        CommentsColors.Default
+    }
     PlayerDrawer(
         hazeState = hazeState,
         title = state.total?.let { "$title  $it" } ?: title,
         onDismiss = onDismiss,
         modifier = modifier,
         handlesBack = thread == null,
+        glassTint = if (myFill != null) null else PlayerDrawerDefaults.GlassTint,
+        surfaceColor = myFill ?: PlayerDrawerDefaults.Surface,
+        contentColor = colors.ink,
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalCommentsColors provides colors) {
         AnimatedContent(
             targetState = thread,
             transitionSpec = {
@@ -202,8 +216,38 @@ internal fun EpisodeCommentsSheet(
             }
         }
         Spacer(Modifier.height(8.dp))
+      }
     }
 }
+
+/**
+ * The comments' colours: [ink] for the words and glyphs, [sub] for names,
+ * times and counts, [button] and [onButton] for More comments.
+ */
+internal data class CommentsColors(val ink: Color, val sub: Color?, val button: Color, val onButton: Color) {
+    /** The second lines: [sub], or where there is none the ink at [alpha], as each line had it. */
+    fun subOr(alpha: Float): Color = sub ?: ink.copy(alpha = alpha)
+
+    companion object {
+        /** White on the player's dark drawer, as it always was. */
+        val Default = CommentsColors(
+            ink = Color.White,
+            sub = null,
+            button = Color.White.copy(alpha = 0.08f),
+            onButton = Color.White,
+        )
+    }
+}
+
+/**
+ * Material You's comments on its accent [fill]: the words colour flipped
+ * ([tonalInk]), the names, times and counts in the second accent made to read
+ * ([sub]), More comments in the second accent ([mark]) with its own words.
+ */
+internal fun materialYouCommentsColors(fill: Color, sub: Color, mark: Color): CommentsColors =
+    CommentsColors(ink = tonalInk(fill), sub = sub, button = mark, onButton = tonalInk(mark))
+
+private val LocalCommentsColors = androidx.compose.runtime.staticCompositionLocalOf { CommentsColors.Default }
 
 /** One page of comments or replies, its spinner, its note or its "More comments". */
 @Composable
@@ -237,7 +281,7 @@ private fun CommentsPage(
             contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator(
-                color = Color.White.copy(alpha = 0.85f),
+                color = LocalCommentsColors.current.ink.copy(alpha = 0.85f),
                 strokeWidth = 2.5.dp,
                 modifier = Modifier.size(26.dp),
             )
@@ -248,13 +292,13 @@ private fun CommentsPage(
         state.continuation != null -> Text(
             text = stringResource(Res.string.more_comments),
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White,
+            color = LocalCommentsColors.current.onButton,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .padding(top = 14.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(LocalCommentsColors.current.button)
                 .clickable(onClick = onMore)
                 .padding(vertical = 13.dp),
         )
@@ -295,14 +339,14 @@ private fun RepliesHeader(onBack: () -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
             contentDescription = null,
-            tint = Color.White,
+            tint = LocalCommentsColors.current.ink,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(10.dp))
         Text(
             text = stringResource(Res.string.replies),
             style = MaterialTheme.typography.titleMedium,
-            color = Color.White,
+            color = LocalCommentsColors.current.ink,
         )
     }
 }
@@ -312,7 +356,7 @@ private fun CommentsNote(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodyMedium,
-        color = Color.White.copy(alpha = 0.7f),
+        color = LocalCommentsColors.current.subOr(0.7f),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
     )
@@ -335,7 +379,7 @@ private fun CommentRow(
                 .padding(top = 2.dp)
                 .size(32.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(LocalCommentsColors.current.ink.copy(alpha = 0.08f)),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -344,7 +388,7 @@ private fun CommentRow(
                     text = comment.author,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (comment.byCreator) FontWeight.Bold else FontWeight.Medium,
-                    color = Color.White.copy(alpha = if (comment.byCreator) 1f else 0.72f),
+                    color = if (comment.byCreator) LocalCommentsColors.current.ink else LocalCommentsColors.current.subOr(0.72f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -353,7 +397,7 @@ private fun CommentRow(
                     Text(
                         text = "  •  $published",
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.5f),
+                        color = LocalCommentsColors.current.subOr(0.5f),
                         maxLines = 1,
                     )
                 }
@@ -362,7 +406,7 @@ private fun CommentRow(
             Text(
                 text = comment.text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.92f),
+                color = LocalCommentsColors.current.ink.copy(alpha = 0.92f),
                 maxLines = if (open) Int.MAX_VALUE else COMMENT_CLOSED_LINES,
                 overflow = TextOverflow.Ellipsis,
                 // A long comment opens and shuts on a tap; a short one has nothing to open.
@@ -406,7 +450,7 @@ private fun CommentCount(
     /** A count that opens something: brighter, as a link is. */
     highlighted: Boolean = false,
 ) {
-    val tone = Color.White.copy(alpha = if (highlighted) 0.9f else 0.55f)
+    val tone = if (highlighted) LocalCommentsColors.current.ink.copy(alpha = 0.9f) else LocalCommentsColors.current.subOr(0.55f)
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = icon,

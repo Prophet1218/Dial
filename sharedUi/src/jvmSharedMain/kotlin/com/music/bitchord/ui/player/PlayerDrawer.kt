@@ -111,6 +111,12 @@ private const val DISMISS_DRAG_FRACTION = 0.25f
 private val DRAWER_GLASS_TINT = Color(0xFF121212).copy(alpha = 0.6f)
 private val DRAWER_SURFACE = Color(0xFF121212)
 
+/** The drawer's own glass wash and fill, for a caller that passes its own only sometimes. */
+internal object PlayerDrawerDefaults {
+    val GlassTint: Color get() = DRAWER_GLASS_TINT
+    val Surface: Color get() = DRAWER_SURFACE
+}
+
 /** The frost's hairline, as the mini player wears it: see the app's surfaceEdgeColor. */
 private val DRAWER_EDGE_WIDTH = 0.5.dp
 private val DRAWER_EDGE_DARK_GROUND = Color.White.copy(alpha = 0.10f)
