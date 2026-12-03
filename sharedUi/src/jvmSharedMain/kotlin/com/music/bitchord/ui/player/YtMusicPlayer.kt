@@ -122,6 +122,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -1136,6 +1137,7 @@ internal fun YtMusicPlayer(
                     lyrics = lyricsOpen,
                     autoplayEnabled = autoplayEnabled,
                     open = { (sheet.value / YT_SHEET_HALF).coerceIn(0f, 1f) },
+                    full = { ((sheet.value - YT_SHEET_HALF) / (YT_SHEET_FULL - YT_SHEET_HALF)).coerceIn(0f, 1f) },
                     onToggleAutoplay = onToggleAutoplay,
                     onCloseLyrics = onCloseLyrics,
                     modifier = Modifier
@@ -1828,9 +1830,10 @@ private fun BoxScope.YtPaneSurface(haze: HazeState, accent: Color) {
 @Suppress("UNUSED_PARAMETER")
 @Composable
 private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier = background(
-    // Material You: the queue's own accent, as the card under it is.
+    // Material You: the top of the open queue, a darker tone of its fill.
     if (isMaterialYouPlayer()) {
-        materialYouTabFill(accent, materialYouDark())
+        val dark = materialYouDark()
+        remember(accent, dark) { materialYouQueueHeaderFill(materialYouTabFill(accent, dark)) }
     } else {
         androidx.compose.ui.graphics.lerp(
             accent.copy(alpha = 1f),
@@ -3648,9 +3651,11 @@ private fun YtMiniHeader(
     flying: () -> Boolean = { false },
     travel: () -> Float = { 0f },
 ) {
-    // Material You: on the accent band, the words and the play glyph colour flipped.
+    // Material You: on the band (the darker top of the open queue), the words
+    // and the play glyph colour flipped onto it.
     val dark = materialYouDark()
-    val fill = LocalYtAccent.current.takeIf { it.isSpecified && isMaterialYouPlayer() }?.let { materialYouTabFill(it, dark) }
+    val fill = LocalYtAccent.current.takeIf { it.isSpecified && isMaterialYouPlayer() }
+        ?.let { materialYouQueueHeaderFill(materialYouTabFill(it, dark)) }
     val ink = fill?.let { remember(it) { tonalInk(it) } }
     CompositionLocalProvider(LocalPlayerInk provides (ink ?: LocalPlayerInk.current)) {
         YtMiniHeaderBody(song, art, isPlaying, isLoading, onPlayPause, onOpenPlayer, modifier, flight, flying, travel)
@@ -3773,14 +3778,38 @@ private fun YtSheetHeader(
     onToggleAutoplay: () -> Unit,
     onCloseLyrics: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 0 up to the half rest, 1 fully open: Material You's heading darkens with it. */
+    full: () -> Float = { 0f },
 ) {
     val heading = if (lyrics) stringResource(Res.string.open_lyrics) else title
     // Material You: the tab and the queue are the controls' accent, closed or
     // open, and the words on them colour flipped onto it.
+    // Fully open, the heading is the queue's darker top (as the band above it
+    // is), blended in as the sheet goes from its half rest to full.
     val tabDark = materialYouDark()
-    val tabInk = if (isMaterialYouPlayer()) remember(accent, tabDark) { tonalInk(materialYouTabFill(accent, tabDark)) } else null
+    val myBody = if (isMaterialYouPlayer()) remember(accent, tabDark) { materialYouTabFill(accent, tabDark) } else null
+    val myTop = myBody?.let { remember(it) { materialYouQueueHeaderFill(it) } }
+    val bodyInk = myBody?.let { remember(it) { tonalInk(it) } }
+    val topInk = myTop?.let { remember(it) { tonalInk(it) } }
+    val currentFull by androidx.compose.runtime.rememberUpdatedState(full)
+    val nearTop by remember { derivedStateOf { currentFull() > 0.5f } }
+    val tabInk = when {
+        bodyInk == null || topInk == null || myBody == null -> null
+        // One ink that reads on both: no switch on the way.
+        inkContrast(topInk, myBody) >= MIN_INK_CONTRAST -> topInk
+        nearTop -> topInk
+        else -> bodyInk
+    }
+    val headingGround = if (myBody != null && myTop != null) {
+        Modifier.drawBehind {
+            val ground = androidx.compose.ui.graphics.lerp(myBody, myTop, currentFull())
+            drawOutline(YtSheetShape.createOutline(size, layoutDirection, this), ground)
+        }
+    } else {
+        Modifier
+    }
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerInk provides (tabInk ?: LocalPlayerInk.current)) {
-    Column(modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth().then(headingGround)) {
         Box(Modifier.fillMaxWidth().height(YT_HANDLE_STRIP), contentAlignment = Alignment.Center) {
             Box(
                 Modifier

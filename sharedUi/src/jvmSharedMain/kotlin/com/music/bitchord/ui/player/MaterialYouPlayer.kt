@@ -373,6 +373,42 @@ fun materialYouChipOnQueue(accent: Color, dark: Boolean): Color {
     return androidx.compose.ui.graphics.lerp(fill, toward, QUEUE_CHIP_TOWARD_INK)
 }
 
+/** How much lower in lightness the open queue's top section is than its body. */
+const val QUEUE_HEADER_DARKER: Float = 0.15f
+
+/** The least step between the open queue's top section and its body. */
+const val MIN_HEADER_STEP: Float = 1.15f
+
+/**
+ * The top of the queue when it is fully open (the small header with the song
+ * and play or pause, and the queue's own heading): [body], the queue's fill,
+ * [QUEUE_HEADER_DARKER] lower in lightness, its hue and saturation kept, and
+ * darker still until it is [MIN_HEADER_STEP] from the body. A body too near
+ * black for that gets a lighter top instead. Its words are its own
+ * [tonalInk].
+ */
+fun materialYouQueueHeaderFill(body: Color): Color {
+    val solid = body.copy(alpha = 1f)
+    val (h, s, l0) = hslTriple(solid)
+    var l = (l0 - QUEUE_HEADER_DARKER).coerceAtLeast(0f)
+    while (true) {
+        val darker = Color.hsl(h, s, l)
+        if (inkContrast(darker, solid) >= MIN_HEADER_STEP && headerReads(darker)) return darker
+        if (l <= 0f) break
+        l = (l - 0.01f).coerceAtLeast(0f)
+    }
+    l = l0
+    while (l < 1f) {
+        l = (l + 0.01f).coerceAtMost(1f)
+        val lighter = Color.hsl(h, s, l)
+        if (inkContrast(lighter, solid) >= MIN_HEADER_STEP && headerReads(lighter)) return lighter
+    }
+    return Color.hsl(h, s, 0f)
+}
+
+/** Whether the words on a top of [fill] (its [tonalInk]) read there. */
+private fun headerReads(fill: Color): Boolean = inkContrast(tonalInk(fill), fill) >= MIN_INK_CONTRAST
+
 /** How far a chip on the queue moves from the queue's accent toward its ink. */
 const val QUEUE_CHIP_TOWARD_INK: Float = 0.16f
 
