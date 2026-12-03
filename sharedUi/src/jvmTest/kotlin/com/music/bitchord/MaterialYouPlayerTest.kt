@@ -5,6 +5,7 @@ import com.music.bitchord.data.settings.PlayerLayout
 import com.music.bitchord.ui.player.MIN_INK_CONTRAST
 import com.music.bitchord.ui.player.inkContrast
 import com.music.bitchord.ui.player.tonalInk
+import com.music.bitchord.ui.player.materialYouQueueInk
 import com.music.bitchord.ui.player.MaterialYouControl
 import com.music.bitchord.ui.player.SPIN_DEGREES_PER_SECOND
 import com.music.bitchord.ui.player.cookieRadius
@@ -105,5 +106,22 @@ class MaterialYouPlayerTest {
         // A dark fill gets a light ink.
         val onDark = tonalInk(Color(0xFF1A237E))
         assertTrue(onDark.red + onDark.green + onDark.blue > 2f)
+    }
+
+    @Test
+    fun theQueueTabsWordsTurnFromFlippedToLightAsItOpens() {
+        val tab = Color(0xFFE8C46A)
+        val card = Color(0xFF16130D)
+        assertEquals(tonalInk(tab), materialYouQueueInk(tab, card, 0f))
+        assertEquals(tonalInk(card), materialYouQueueInk(tab, card, 1f))
+        // Halfway, halfway between the two inks.
+        val half = materialYouQueueInk(tab, card, 0.5f)
+        val dark = tonalInk(tab)
+        val light = tonalInk(card)
+        // (blended in a perceptual colour space, so between the two, not their plain average)
+        assertTrue(half.red > minOf(dark.red, light.red) && half.red < maxOf(dark.red, light.red))
+        // Closed on the bright tab the words are dark; open on the card, light.
+        assertTrue(inkContrast(materialYouQueueInk(tab, card, 0f), tab) >= MIN_INK_CONTRAST)
+        assertTrue(inkContrast(materialYouQueueInk(tab, card, 1f), card) >= MIN_INK_CONTRAST)
     }
 }

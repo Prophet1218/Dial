@@ -174,6 +174,29 @@ private fun hslTriple(color: Color): Triple<Float, Float, Float> {
     return Triple((h + 360f) % 360f, s, l)
 }
 
+/** The accent tab where the queue pulls up: the controls' accent itself, solid. */
+fun materialYouTabFill(accent: Color): Color = accent.copy(alpha = 1f)
+
+/**
+ * The ink of the words on the queue's tab at [open] (0 closed, 1 open): the
+ * colour-flipped ink of the accent [tab] while closed, blended smoothly into
+ * the light ink of the dark [card] as the sheet is pulled up.
+ */
+fun materialYouQueueInk(tab: Color, card: Color, open: Float): Color =
+    androidx.compose.ui.graphics.lerp(tonalInk(tab), tonalInk(card), open.coerceIn(0f, 1f))
+
+/**
+ * The fill of the player's "…" menu in the Material You layout: the controls'
+ * accent (as the YT Music layout derives it from the song's accent), solid.
+ * Null in any other layout, which keeps its own menu.
+ */
+@Composable
+fun materialYouMenuFill(): Color? {
+    if (!isMaterialYouPlayer()) return null
+    val accents = rememberWaveAccents(null)
+    return androidx.compose.ui.graphics.lerp(accents.accent, accents.light, 0.4f).copy(alpha = 1f)
+}
+
 /** The ink on [fill]: see [tonalInk]. */
 internal fun onColor(fill: Color): Color = tonalInk(fill)
 
@@ -207,7 +230,8 @@ internal fun MaterialYouTransport(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        // Close together in the middle, rather than spread to the edges.
+        horizontalArrangement = Arrangement.spacedBy(CONTROL_GAP, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShapedControl(
@@ -462,6 +486,7 @@ private const val OUTLINE_POINTS = 144
 private const val SQUARE_CORNER = 28
 private const val OFF_FILL_ALPHA = 0.28f
 private const val OFF_GLYPH_ALPHA = 0.85f
+private val CONTROL_GAP = 10.dp
 private val PLAY_SIZE = 80.dp
 private val SEEK_SIZE = 56.dp
 private val SIDE_SIZE = 48.dp

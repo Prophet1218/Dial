@@ -7827,7 +7827,10 @@ private fun BitChordApp(
                 )
                 BitChordTheme(darkTheme = playerMenuDark) {
                     // In the player's style, as the player is.
-                    CompositionLocalProvider(com.music.bitchord.ui.components.LocalStyleOverride provides playerStyleNow) {
+                    CompositionLocalProvider(
+                        com.music.bitchord.ui.components.LocalStyleOverride provides playerStyleNow,
+                        com.music.bitchord.ui.components.LocalMenuFill provides com.music.bitchord.ui.player.materialYouMenuFill(),
+                    ) {
                         IosMenuPopover(
                             item = songActions?.takeIf {
                                 menuFromPlayer && songMenuOrigin == null && dialMenuItem == null

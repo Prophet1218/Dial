@@ -3209,7 +3209,17 @@ private fun YtControlsBlur(
     shown: () -> Float = { 1f },
 ) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    if (reduceDynamicBlur || !renderEffectBlurSupported) return
+    if (reduceDynamicBlur || !renderEffectBlurSupported) {
+        // No blur to lay under the controls over a clip: in Material You, and
+        // with the Color ground, a band of that solid colour instead. It
+        // follows the same top as the blur would, so it goes down with the
+        // controls when they shrink to the foot over a Canvas.
+        val theme by PlayerSettings.playerTheme.collectAsStateWithLifecycle()
+        if (isMaterialYouPlayer() || theme == com.music.bitchord.data.settings.PlayerTheme.COLOR) {
+            YtControlsColorBand(top, shown)
+        }
+        return
+    }
     val mask = remember {
         Brush.verticalGradient(0f to Color.Transparent, 0.25f to Color.Black, 1f to Color.Black)
     }
@@ -3245,6 +3255,41 @@ private fun YtControlsBlur(
                 inputScale = HazeInputScale.Fixed(0.10f)
                 canDrawArea = { true }
                 this.mask = mask
+            },
+    )
+}
+
+/**
+ * The Color ground as a band behind the controls over a clip: from a little
+ * above [top] (faded in over its first part) to the foot of the screen.
+ */
+@Composable
+private fun YtControlsColorBand(top: () -> Float, shown: () -> Float) {
+    val controls = LocalYtAccent.current.takeIf { it.isSpecified } ?: return
+    val ground = remember(controls) { playerColorBackground(controls) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawBehind {
+                val from = (top() - YT_CONTROLS_BLUR_LEAD.toPx()).coerceIn(0f, size.height)
+                val fade = (size.height - from) * 0.25f
+                val alpha = shown()
+                if (alpha <= 0f || from >= size.height) return@drawBehind
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to ground.copy(alpha = 0f),
+                        1f to ground.copy(alpha = alpha),
+                        startY = from,
+                        endY = from + fade,
+                    ),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, from),
+                    size = androidx.compose.ui.geometry.Size(size.width, fade),
+                )
+                drawRect(
+                    color = ground.copy(alpha = alpha),
+                    topLeft = androidx.compose.ui.geometry.Offset(0f, from + fade),
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height - from - fade),
+                )
             },
     )
 }
@@ -3321,7 +3366,7 @@ private const val YT_SOLID_CARD_BY = 0.4f
  */
 @Composable
 private fun BoxScope.MaterialYouSheetSurface(accent: Color, card: Color, open: () -> Float) {
-    val tab = remember(accent) { deepenedForWhite(accent).copy(alpha = 1f) }
+    val tab = remember(accent) { materialYouTabFill(accent) }
     Box(
         Modifier
             .matchParentSize()
@@ -3662,6 +3707,10 @@ private fun YtSheetHeader(
     modifier: Modifier = Modifier,
 ) {
     val heading = if (lyrics) stringResource(Res.string.open_lyrics) else title
+    // Material You: on the accent tab the words are colour flipped, and turn
+    // back to light ink as the sheet opens onto the dark card.
+    val tabInk = if (isMaterialYouPlayer()) materialYouQueueInk(materialYouTabFill(accent), ytDarkWash(accent), open()) else null
+    androidx.compose.runtime.CompositionLocalProvider(LocalPlayerInk provides (tabInk ?: LocalPlayerInk.current)) {
     Column(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(YT_HANDLE_STRIP), contentAlignment = Alignment.Center) {
             Box(
@@ -3714,6 +3763,7 @@ private fun YtSheetHeader(
             // the stats it is also the closed sheet's label: small, in the
             // middle, and grown into its place at the start as the sheet comes up.
             YtDarkSurfaceInk(accent, onCard = onCard) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalPlayerInk provides (tabInk ?: LocalPlayerInk.current)) {
             Row(
                 modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -3780,7 +3830,9 @@ private fun YtSheetHeader(
                     }
             }
             }
+            }
         }
+    }
     }
 }
 

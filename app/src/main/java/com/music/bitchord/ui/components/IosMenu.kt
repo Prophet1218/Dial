@@ -112,10 +112,34 @@ private val LightMenu = IosMenuColors(
     pressed = Color.Black.copy(alpha = 0.07f),
 )
 
-/** The panel colours for the theme in force. */
+/**
+ * A fill for the menu panels below this point, with colour-flipped words on
+ * it: the Material You player's "…" menu, in its controls' accent. Null for
+ * the theme's own panels.
+ */
+val LocalMenuFill = androidx.compose.runtime.staticCompositionLocalOf<Color?> { null }
+
+/** The panel colours for the theme in force, or for [LocalMenuFill] where one is set. */
 @Composable
-fun iosMenuColors(): IosMenuColors =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DarkMenu else LightMenu
+fun iosMenuColors(): IosMenuColors {
+    LocalMenuFill.current?.let { fill -> return remember(fill) { accentMenuColors(fill) } }
+    return if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DarkMenu else LightMenu
+}
+
+/** A menu panel filled with [fill]: its words, lines and pressed rows in [fill]'s colour-flipped ink. */
+fun accentMenuColors(fill: Color): IosMenuColors {
+    val solid = fill.copy(alpha = 1f)
+    val ink = com.music.bitchord.ui.player.tonalInk(solid)
+    return IosMenuColors(
+        dark = solid.luminance() < 0.4f,
+        fill = solid,
+        rim = ink.copy(alpha = 0.14f),
+        label = ink,
+        secondaryLabel = ink.copy(alpha = 0.72f),
+        separator = ink.copy(alpha = 0.16f),
+        pressed = ink.copy(alpha = 0.10f),
+    )
+}
 
 private val IOS_MENU_RADIUS = 26.dp
 
@@ -166,8 +190,14 @@ fun Modifier.iosMenuPanel(
 ): Modifier {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val glass = LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceDynamicBlur && backdrop != null
-    val shadowed = if (castsShadow && !glass) iosMenuShadow() else this
+    val accentFill = LocalMenuFill.current
+    val shadowed = if (castsShadow && (!glass || accentFill != null)) iosMenuShadow() else this
     return when {
+        // The Material You player's "…" menu: solid, in its accent.
+        accentFill != null -> shadowed
+            .clip(IosMenuShape)
+            .background(accentFill.copy(alpha = 1f))
+            .border(0.5.dp, colors.rim, IosMenuShape)
         glass -> shadowed.clip(IosMenuShape).glassMenu(IosMenuShape, backdrop = backdrop!!, underlay = underlay)
         // The Frost style's material, as the mini player and the sheets wear
         // it: the page blurred 24 dp under the theme's surface, see-through.
