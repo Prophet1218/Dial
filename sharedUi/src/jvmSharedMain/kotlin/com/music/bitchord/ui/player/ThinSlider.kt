@@ -132,7 +132,8 @@ fun ThinSlider(
     val drawn = drawnValue ?: { value }
     val waveStyle = rememberUpdatedState(waves != null)
     val glowStyle = glow != null
-    val currentValue = rememberUpdatedState(value)
+    // Where the bar is drawn, which is where a relative drag starts from.
+    val currentDrawn = rememberUpdatedState(drawn)
     val currentLean = rememberUpdatedState(glowLean)
     val scope = rememberCoroutineScope()
     val height by animateDpAsState(
@@ -188,7 +189,7 @@ fun ThinSlider(
                 if (glowStyle) awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
-                    val start = currentValue.value.coerceIn(0f, 1f)
+                    val start = currentDrawn.value().coerceIn(0f, 1f)
                     val width = size.width.toFloat().coerceAtLeast(1f)
                     val slop = viewConfiguration.touchSlop
                     val follow = GLOW_LEAN_FOLLOW_MAX.toPx()
