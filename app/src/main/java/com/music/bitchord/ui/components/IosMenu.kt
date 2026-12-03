@@ -135,7 +135,7 @@ fun accentMenuColors(fill: Color): IosMenuColors {
         fill = solid,
         rim = ink.copy(alpha = 0.14f),
         label = ink,
-        secondaryLabel = ink.copy(alpha = 0.72f),
+        secondaryLabel = com.music.bitchord.ui.player.accentSubtext(solid),
         separator = ink.copy(alpha = 0.16f),
         pressed = ink.copy(alpha = 0.10f),
     )
@@ -554,7 +554,9 @@ fun <T : Any> IosMenuPopover(
                         .padding(vertical = 8.dp),
                 ) {
                     androidx.compose.runtime.CompositionLocalProvider(LocalMenuPanelRequest provides request) {
-                        content(menuItem)
+                        // The Material You player's menu: its pages in the accent too.
+                        val accentFill = LocalMenuFill.current
+                        if (accentFill != null) AccentMenuTheme(accentFill) { content(menuItem) } else content(menuItem)
                     }
                 }
             }
