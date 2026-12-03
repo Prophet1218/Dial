@@ -149,6 +149,11 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.widget.WidgetSettings.init(this)
         // Monochrome sign-in and the like sync; polls while the app is in front.
         com.music.bitchord.data.monochrome.MonochromeSync.init(this)
+        // Plex: the account and server (tokens from authStore), the library's
+        // disk copy, and the match scan's list (after LocalLinks, in AppSettings).
+        com.music.bitchord.data.plex.PlexStore.init(this, authStore)
+        com.music.bitchord.data.plex.PlexLibrary.init(this)
+        com.music.bitchord.data.plex.PlexMatchScan.init(this)
         // One cache directory can only be opened once per process, and
         // PlaybackService shares this one — so it's opened here, not there.
         //
@@ -285,6 +290,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 // Covers filed on the SMB share; anything else falls
                 // through to Coil's own fetchers. See SmbCoverFetcher.
                 add(SmbCoverFetcher.Factory())
+                // Covers off the Plex server. See PlexArt.
+                add(com.music.bitchord.data.plex.PlexArt.Fetcher.Factory())
                 // A device track's own picture, for choosing an album's
                 // cover. See AlbumArtChoices.
                 add(com.music.bitchord.data.TrackArtFetcher.Factory())

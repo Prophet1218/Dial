@@ -70,9 +70,10 @@ data class AlloFontSettings(
 
 /**
  * Which library the Library tab shows: the YouTube Music account's, the
- * device's (local files and downloads together), or both at once.
+ * device's (local files and downloads together), both at once, or the
+ * signed-in Plex server's music library.
  */
-enum class LibrarySource { YOUTUBE_MUSIC, LOCAL, ALL }
+enum class LibrarySource { YOUTUBE_MUSIC, LOCAL, ALL, PLEX }
 
 /** One entry in an ordered list where each entry can also be switched off. */
 data class OrderedToggle<T>(val item: T, val enabled: Boolean)
