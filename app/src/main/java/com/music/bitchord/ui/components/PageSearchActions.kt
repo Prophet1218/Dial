@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.foundation.background
+
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -69,10 +71,19 @@ internal fun PageSearchActions(
     val fieldUp = searching || open > 0f
     Layout(
         content = {
-            Row(
-                Modifier.graphicsLayer { alpha = (1f - open / BUTTONS_GONE_BY).coerceIn(0f, 1f) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) { content() }
+            val split = googleSurfaceHigh()
+            if (split != null) {
+                // The Google theme: the buttons as Material 3's split button.
+                SplitButtonRow(
+                    fill = split,
+                    modifier = Modifier.graphicsLayer { alpha = (1f - open / BUTTONS_GONE_BY).coerceIn(0f, 1f) },
+                ) { content() }
+            } else {
+                Row(
+                    Modifier.graphicsLayer { alpha = (1f - open / BUTTONS_GONE_BY).coerceIn(0f, 1f) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { content() }
+            }
             if (fieldUp) {
                 PageSearchField(
                     Modifier.graphicsLayer { alpha = ((open - FIELD_SHOWN_FROM) / (1f - FIELD_SHOWN_FROM)).coerceIn(0f, 1f) },
@@ -109,8 +120,17 @@ private fun PageSearchField(modifier: Modifier = Modifier) {
         }
     }
     val tint = MaterialTheme.colorScheme.onSurface
+    // The Google theme's field is its own fill, as the split button's segments are.
+    val googleFill = googleSurfaceHigh()
     Row(
         modifier = modifier
+            .then(
+                if (googleFill != null) {
+                    Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(50)).background(googleFill)
+                } else {
+                    Modifier
+                },
+            )
             // A touch anywhere on the field is the field's: not a button under it.
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },

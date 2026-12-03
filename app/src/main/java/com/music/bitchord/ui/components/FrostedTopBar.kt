@@ -611,7 +611,9 @@ private fun ArtworkPageActions(
             // The menus its buttons open grow out of the whole pill, which
             // fades away under them — see [PopupLayer].
             .menuAnchor()
-            .then(artworkPageSurface(shape = CircleShape, hazeState = hazeState))
+            // The Google theme: no one pill round them; each button is its own
+            // segment of a split button (see [SplitButtonRow]).
+            .then(if (googleTheme()) Modifier else artworkPageSurface(shape = CircleShape, hazeState = hazeState))
             // Keep the right edge fixed while a new action opens room to its
             // left. The surface itself therefore grows instead of jumping to
             // its new width in a single frame.
@@ -675,6 +677,8 @@ internal fun artworkPageSurface(
     val container = MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    // The Google theme: a flat fill a step off the page, and no rim.
+    googleSurfaceHigh()?.let { fill -> return Modifier.clip(shape).background(fill) }
 
     return Modifier
         .clip(shape)

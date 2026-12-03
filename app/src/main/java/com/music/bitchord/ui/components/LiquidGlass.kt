@@ -406,6 +406,8 @@ internal fun Modifier.styleSurfaceWithoutBackdrop(shape: CornerBasedShape, carri
         AppStyle.FROST -> frostFill().let { if (carriesText && light) it.legibleOnLight() else it }
         AppStyle.SOLID -> MaterialTheme.colorScheme.surface
     }
+    // The Google theme: the flat fill a step off the page, no rim.
+    googleSurfaceHigh()?.let { return clip(shape).background(it, shape) }
     return clip(shape)
         .background(fill, shape)
         .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(!light), shape)
@@ -555,6 +557,9 @@ fun Modifier.liquidGlass(
     val style = appStyle()
     val light = dark?.not() ?: isLightTheme()
     if (style == AppStyle.SOLID) {
+        // The Google theme: a flat fill a step off the page, and no rim
+        // (search bars, buttons, chips over the pages alike).
+        googleSurfaceHigh()?.let { return background(it, shape) }
         val solid = if (dark == null) MaterialTheme.colorScheme.surface else if (dark) DARK_SURFACE else LIGHT_SURFACE
         return background(solid, shape)
             .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(!light), shape)

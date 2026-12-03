@@ -1,5 +1,7 @@
 package com.music.bitchord
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedVisibility
@@ -458,6 +460,8 @@ private fun CategoryChip(title: String, selected: Boolean, overPage: Boolean, on
     // In Home's list, Frost and Solid take the held row's own fill and
     // hairline; Glass keeps its lightweight look (null).
     val inList = Modifier.styleSurfaceWithoutBackdrop(CHIP_SHAPE, carriesText = true)
+    // The Google theme: the bars' flat fill, no rim, held or in the list.
+    val googleFill = com.music.bitchord.ui.components.googleSurfaceHigh()
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -466,7 +470,9 @@ private fun CategoryChip(title: String, selected: Boolean, overPage: Boolean, on
                 scaleY = scale.value
             }
             .then(
-                if (overPage) {
+                if (googleFill != null) {
+                    Modifier.clip(CHIP_SHAPE).background(googleFill)
+                } else if (overPage) {
                     // Over the pages, as the bars are: the real glass (or
                     // frost, or solid fill) of the page scrolling under it.
                     Modifier.liquidGlass(CHIP_SHAPE, carriesText = true)
