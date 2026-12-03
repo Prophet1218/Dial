@@ -44,8 +44,8 @@ object PageChromeAccent {
     }
 }
 
-/** How long the bars take to turn to a page's colour, or back. */
-private const val PAGE_CHROME_MS = 320
+/** How long the bars take to turn to a page's colour, or back: slow enough to be seen as one change. */
+const val PAGE_CHROME_MS = 750
 
 /**
  * [content], a bar, in the colours of the page on top ([PageChromeAccent]) in
