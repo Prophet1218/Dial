@@ -227,7 +227,11 @@ fun MeshGradientBackground(
 @Composable
 fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): MeshPalette {
     val context = LocalPlatformContext.current
-    var palette by remember(imageUrl) { mutableStateOf(MeshPalette(FallbackColors)) }
+    // Held across a change of artwork: the last sleeve's colours stay until the
+    // new one is read (see [heldPalette]). Reset to the stock colours on each
+    // new URL, every colour taken from it flashed through them, once for each
+    // URL a song's cover went through, before landing on its own.
+    var palette by remember { mutableStateOf(MeshPalette(FallbackColors)) }
 
     LaunchedEffect(imageUrl) {
         if (imageUrl == null) return@LaunchedEffect
@@ -246,7 +250,7 @@ fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): 
                 ) as? SuccessResult
                 )?.image?.toImageBitmap()
             ?: return@LaunchedEffect
-        palette = withContext(Dispatchers.Default) { MeshPalette(paletteOf(bitmap), artSwatches(bitmap)) }
+        palette = heldPalette(palette, withContext(Dispatchers.Default) { MeshPalette(paletteOf(bitmap), artSwatches(bitmap)) })
     }
 
     LaunchedEffect(canvasFrame) {
@@ -259,6 +263,13 @@ fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): 
     }
     return palette
 }
+
+/**
+ * The palette shown next: the one just read where there is one, else the one
+ * already showing. Nothing between two sleeves (no stock colours, no half-read
+ * cover) is ever shown; only a sleeve that was read replaces the last.
+ */
+fun heldPalette(showing: MeshPalette, read: MeshPalette?): MeshPalette = read ?: showing
 
 /**
  * How far the blobs travel in one settle. A shade under half a turn: enough

@@ -658,6 +658,12 @@ internal fun YtMusicPlayer(
         )
         val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
+        // Material You: the song's second accent, eased as one, for every piece.
+        if (isMaterialYouPlayer()) {
+            val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+            val songSecondary = rememberSongSecondary(accent, reduceMotion)
+            SideEffect { MaterialYouSongColors.secondary = songSecondary }
+        }
         CompositionLocalProvider(
             LocalYtHaze provides haze,
             LocalYtAccent provides accent,
@@ -3466,9 +3472,9 @@ private fun YtTransport(
         // Both fills from the listener's scheme: see [materialYouDark].
         val dark = materialYouDark()
         val primaryFill = remember(accent, dark) { materialYouFill(accent, dark) }
-        val secondary = remember(accent, palette, primaryFill, dark) {
-            materialYouSecondFill(primaryFill, squiggleSecondary(accent, palette.art + palette.colors), dark)
-        }
+        // The song's second accent as the player eases it (see [MaterialYouSongColors]).
+        val songSecondary = MaterialYouSongColors.secondary ?: remember(accent, palette) { squiggleSecondary(accent, palette.art + palette.colors) }
+        val secondary = remember(songSecondary, primaryFill, dark) { materialYouSecondFill(primaryFill, songSecondary, dark) }
         val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
         MaterialYouTransport(
             compact = compact,

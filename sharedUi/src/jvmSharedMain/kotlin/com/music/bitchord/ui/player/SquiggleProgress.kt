@@ -62,9 +62,8 @@ fun rememberSquiggleColors(artworkUrl: String?): SquiggleColors {
     // own dark fills, not the bright accents (see [materialYouDarkSquiggle]).
     if (isMaterialYouPlayer() && materialYouDark()) {
         val controls = LocalYtAccent.current.takeIf { it.isSpecified } ?: accents.accent
-        return remember(controls, palette) {
-            materialYouDarkSquiggle(controls, squiggleSecondary(controls, palette.art + palette.colors))
-        }
+        val songSecondary = MaterialYouSongColors.secondary ?: secondary
+        return remember(controls, songSecondary) { materialYouDarkSquiggle(controls, songSecondary) }
     }
     // Inverted at Stephen's ask: the wave in the second accent, the playhead in the first.
     return SquiggleColors(played = secondary, scrubber = accents.accent)

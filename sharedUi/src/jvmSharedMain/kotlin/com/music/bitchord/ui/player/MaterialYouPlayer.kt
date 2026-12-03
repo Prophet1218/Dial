@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -217,8 +218,38 @@ fun readableOn(color: Color, fill: Color, min: Float): Color {
  */
 @Composable
 fun materialYouSubtextFor(fill: Color): Color {
+    val song = MaterialYouSongColors.secondary
+    if (song != null) return remember(fill, song) { readableOn(song, fill, MIN_INK_CONTRAST) }
     val palette = rememberArtworkColors(PlayerColorArt.url)
     return remember(fill, palette) { secondAccentSubtext(fill, palette.art + palette.colors) }
+}
+
+/**
+ * The song's second accent as the Material You player shows it, eased from
+ * one song's to the next's: written by the player ([rememberSongSecondary]),
+ * read by every piece drawn in it (the play button, the queue's second lines,
+ * the "…" menu's marks, the squiggle), so they all change together in one
+ * smooth step. Null before the player has shown.
+ */
+internal object MaterialYouSongColors {
+    var secondary by androidx.compose.runtime.mutableStateOf<Color?>(null)
+}
+
+/** How long the second accent takes from one song's to the next's: as long as the accent itself. */
+const val SONG_COLOR_FADE_MS = 900
+
+/**
+ * The second accent for the controls' [accent]: the cover's second colour
+ * ([squiggleSecondary]) eased toward each new target from where it is now,
+ * so a target that changes again before it lands is followed, never jumped to.
+ */
+@Composable
+internal fun rememberSongSecondary(accent: Color, reduceAnimation: Boolean): Color {
+    val palette = rememberArtworkColors(PlayerColorArt.url)
+    val target = remember(accent, palette) { squiggleSecondary(accent, palette.art + palette.colors) }
+    val spec: androidx.compose.animation.core.AnimationSpec<Color> =
+        if (reduceAnimation) androidx.compose.animation.core.snap() else tween(SONG_COLOR_FADE_MS, easing = FastOutSlowInEasing)
+    return animateColorAsState(target, spec, label = "songSecondary").value
 }
 
 /** See [materialYouSubtextFor]. Pure, for the tests: [swatches] are the cover's colours. */
@@ -239,6 +270,8 @@ const val MIN_MARK_CONTRAST: Float = 3f
  */
 @Composable
 fun materialYouSecondaryFor(fill: Color): Color {
+    val song = MaterialYouSongColors.secondary
+    if (song != null) return remember(fill, song) { readableOn(song, fill, MIN_MARK_CONTRAST) }
     val palette = rememberArtworkColors(PlayerColorArt.url)
     return remember(fill, palette) {
         readableOn(squiggleSecondary(fill, palette.art + palette.colors), fill, MIN_MARK_CONTRAST)
