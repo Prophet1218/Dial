@@ -51,6 +51,8 @@ const val GOOGLE_SURFACE_LIFT = 0.08f
 @Composable
 fun googleSurfaceHigh(): Color? {
     if (!googleTheme()) return null
+    // In a bar over a page in its own colours (Solid): that colour, as the bar has it.
+    LocalPageChromeFill.current?.let { return it }
     val page = MaterialTheme.colorScheme.background
     return remember(page) { googleSurfaceTone(page) }
 }

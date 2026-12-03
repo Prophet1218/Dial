@@ -85,8 +85,9 @@ fun M3NavigationBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            // The same fill as the top bar's buttons and the mood chips.
-            .background(googleSurfaceTone(scheme.background))
+            // The same fill as the top bar's buttons and the mood chips; over a
+            // page in its own colours, that colour (eased, see [PageChromeTheme]).
+            .background(LocalPageChromeFill.current ?: googleSurfaceTone(scheme.background))
             .windowInsetsPadding(WindowInsets.navigationBars)
             .height(androidx.compose.ui.unit.lerp(M3_BAR_HEIGHT, M3_BAR_HEIGHT_SMALL, small)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

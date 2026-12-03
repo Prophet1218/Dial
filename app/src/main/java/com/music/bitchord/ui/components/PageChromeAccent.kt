@@ -62,11 +62,14 @@ fun PageChromeTheme(content: @Composable () -> Unit) {
     val solid = AppStyle.of(glass, reduce) == AppStyle.SOLID
     val target = PageChromeAccent.current.takeIf { solid }
     val base = MaterialTheme.colorScheme
+    // Where the bars rest on a main tab: the theme's surface, or in the Google
+    // theme its flat controls' own fill (see [googleSurfaceTone]).
+    val rest = if (googleTheme()) googleSurfaceTone(base.background) else base.surface
     val spec = tween<Color>(PAGE_CHROME_MS, easing = FastOutSlowInEasing)
-    val fill by animateColorAsState(target ?: base.surface, spec, label = "pageChromeFill")
+    val fill by animateColorAsState(target ?: rest, spec, label = "pageChromeFill")
     val ink by animateColorAsState(if (target != null) Color.White else base.onSurface, spec, label = "pageChromeInk")
     // At rest on a main tab: the theme as it is, nothing laid over it.
-    if (target == null && fill == base.surface && ink == base.onSurface) {
+    if (target == null && fill == rest && ink == base.onSurface) {
         content()
         return
     }
@@ -79,9 +82,14 @@ fun PageChromeTheme(content: @Composable () -> Unit) {
         outline = lerp(fill, ink, 0.24f),
     )
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-        content()
+        CompositionLocalProvider(LocalPageChromeFill provides fill, content = content)
     }
 }
+/**
+ * The bar's fill while it is in a page's colours (or easing out of them), for
+ * the Google theme's flat controls, which otherwise wear their own fill.
+ */
+val LocalPageChromeFill = staticCompositionLocalOf<Color?> { null }
 
 /** [base] with a bar of [fill]: the fill itself, white words, its quieter words and lines from those. */
 fun accentBarScheme(base: ColorScheme, fill: Color): ColorScheme {
