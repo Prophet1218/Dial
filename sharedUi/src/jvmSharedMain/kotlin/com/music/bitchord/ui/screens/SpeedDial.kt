@@ -861,8 +861,23 @@ internal fun SpeedDialShelf(
                 .height(SPEED_DIAL_DOTS_HEIGHT)
                 .padding(top = 10.dp),
         ) {
-            // No dots when every page is in view.
-            if (pageCount > shownAcross) {
+            // Beside the Mixes Dial: one row for both dials, the mixes' triangle
+            // first (see [DialDotsRow]); the speed dial tells it its pages.
+            val dotsSlot = LocalDialDots.current
+            if (dotsSlot != null) {
+                if (dotsSlot.speedDial) {
+                    val dots = dotsSlot.dots
+                    SideEffect {
+                        dots.pageCount = pageCount
+                        dots.current = pagerState.currentPage
+                        dots.across = shownAcross
+                    }
+                    val dotsScope = rememberCoroutineScope()
+                    dots.showDialPage = { index -> dotsScope.launch { pagerState.animateScrollToPage(index) } }
+                }
+                DialDotsRow(dotsSlot.dots, Modifier.fillMaxWidth())
+            } else if (pageCount > shownAcross) {
+                // No dots when every page is in view.
                 repeat(pageCount) { index ->
                     val selected = index in pagerState.currentPage until pagerState.currentPage + shownAcross
                     Box(

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
@@ -142,6 +143,12 @@ internal fun MixesDialPager(
         repeat(BESIDE_AFTER_FRAMES) { withFrameNanos { } }
         besideReady = true
     }
+    // One dots row for both dials, the mixes' triangle first (see [DialDotsRow]).
+    val dots = remember { DialDots() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    dots.onMixes = state.currentPage == MIXES_PAGE
+    dots.showMixes = { scope.launch { state.animateScrollToPage(MIXES_PAGE) } }
+    dots.leaveMixes = { scope.launch { state.animateScrollToPage(SPEED_DIAL_PAGE) } }
     HorizontalPager(
         state = state,
         verticalAlignment = Alignment.Top,
@@ -154,7 +161,11 @@ internal fun MixesDialPager(
     ) { page ->
         // Between the dials and this pager: see [DialFlingHandoff].
         Box(Modifier.fillMaxWidth().nestedScroll(handoff)) {
-            MixesDialPage(page, shelf, rows, maxShelfHeight, pageHeight, emptyLabel, mixesPage, speedDial)
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalDialDots provides DialDotsSlot(dots, speedDial = page == SPEED_DIAL_PAGE),
+            ) {
+                MixesDialPage(page, shelf, rows, maxShelfHeight, pageHeight, emptyLabel, mixesPage, speedDial)
+            }
         }
     }
 }
