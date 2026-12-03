@@ -221,13 +221,25 @@ object LocalLinks {
      * and links nothing: the library scan shows those for the listener to
      * accept or refuse.
      */
-    suspend fun lookUp(file: Song): Lookup {
+    suspend fun lookUp(file: Song): Lookup =
+        lookUpWith(file, { query -> YtMusicRepository.search(query, SearchFilter.SONGS) }, ::withIds)
+
+    /**
+     * [lookUp], asking YouTube Music through [search] and filling a match's
+     * ids through [ids]: a library scan passes its own signed-out, paced
+     * calls (see [com.music.bitchord.data.plex.PlexMatchScan]).
+     */
+    suspend fun lookUpWith(
+        file: Song,
+        search: suspend (String) -> Result<List<SearchResult>>,
+        ids: suspend (Song) -> Song,
+    ): Lookup {
         linkFor(file)?.let { return Lookup.Matched(it) }
         val key = keyOf(file) ?: return Lookup.None
         val target = TrackMatcher.targetOf(file)
         var unsure: Lookup.Unsure? = null
         for (query in TrackMatcher.queries(target).take(2)) {
-            val candidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()?.tracks()
+            val candidates = search(query).getOrNull()?.tracks()
                 ?: return unsure ?: Lookup.Failed
             val match = TrackMatcher.best(candidates, target)
             if (match != null && TrackMatcher.matchedOnVideoDrift(match, target)) {
@@ -235,7 +247,7 @@ object LocalLinks {
                 return Lookup.Unsure(match, TrackMatcher.Doubt.RUNTIME)
             }
             if (match != null) {
-                link(file, withIds(match))
+                link(file, ids(match))
                 return linkFor(file)?.let { Lookup.Matched(it) } ?: Lookup.None
             }
             if (unsure == null) {
@@ -256,9 +268,12 @@ object LocalLinks {
     }
 
     /** [track] with its artist and album ids, asking for them when the search row left them off. */
-    suspend fun withIds(track: Song): Song {
+    suspend fun withIds(track: Song): Song = withIdsFrom(track) { YtMusicRepository.trackLinks(it) }
+
+    /** [withIds], asking for the ids through [ask]. */
+    suspend fun withIdsFrom(track: Song, ask: suspend (String) -> Result<Song>): Song {
         if (track.artistId != null && track.albumId != null) return track
-        val links = YtMusicRepository.trackLinks(track.videoId).getOrNull() ?: return track
+        val links = ask(track.videoId).getOrNull() ?: return track
         return track.copy(
             artistId = track.artistId ?: links.artistId,
             albumId = track.albumId ?: links.albumId,
