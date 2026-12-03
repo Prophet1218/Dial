@@ -172,7 +172,8 @@ object CanvasRepository {
         }
         // Nothing found, or no network to ask: a downloaded album still has
         // the animated cover that was saved with its songs.
-        return lookedUp ?: CanvasDownloads.storedAlbumCanvas(name, credit)
+        // By the names as they were given: the downloads compare them their own way.
+        return lookedUp ?: CanvasDownloads.storedAlbumCanvas(album, artist)
             ?.takeIf { AnimatedArtKind.ANIMATED_COVER in kinds }
     }
 
