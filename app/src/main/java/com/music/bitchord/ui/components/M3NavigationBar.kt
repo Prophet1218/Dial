@@ -32,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,8 +59,19 @@ fun M3NavigationBar(
     selectedIndex: Int,
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /**
+     * Scrolled down (with Animated navigation bar on): the labels shrink and
+     * fade away and the bar comes down to its icons; back as the page scrolls up.
+     */
+    compact: () -> Boolean = { false },
 ) {
     val scheme = MaterialTheme.colorScheme
+    val reduceAnimation by com.music.bitchord.data.settings.AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val small by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (compact()) 1f else 0f,
+        animationSpec = if (reduceAnimation) androidx.compose.animation.core.snap() else tween(M3_SHRINK_MS),
+        label = "m3BarSmall",
+    )
     val accent = LocalNowPlayingTint.current ?: scheme.primary
     val dark = tonalInk(scheme.surface).let { it.red + it.green + it.blue > 1.5f }
     // The song's second colour in the very tone the mini player and the die
@@ -74,7 +87,7 @@ fun M3NavigationBar(
             .fillMaxWidth()
             .background(scheme.surface)
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .height(M3_BAR_HEIGHT),
+            .height(androidx.compose.ui.unit.lerp(M3_BAR_HEIGHT, M3_BAR_HEIGHT_SMALL, small)),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -85,6 +98,7 @@ fun M3NavigationBar(
                 indicator = container,
                 onIndicator = onContainer,
                 onClick = { onTabSelected(index) },
+                labelShown = 1f - small,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -98,6 +112,8 @@ private fun M3NavItem(
     indicator: Color,
     onIndicator: Color,
     onClick: () -> Unit,
+    /** How much of the label is there, 1 to 0, as the bar shrinks: it fades and closes up. */
+    labelShown: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
@@ -141,15 +157,29 @@ private fun M3NavItem(
             )
             Icon(tab.icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = tab.label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = labelTint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (labelShown > 0f) {
+            Spacer(Modifier.height(4.dp * labelShown))
+            Text(
+                text = tab.label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = labelTint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    // Shrinks with its room, so the icons settle in the middle of the smaller bar.
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        val h = (placeable.height * labelShown).toInt()
+                        layout(placeable.width, h) { placeable.place(0, h - placeable.height) }
+                    }
+                    .graphicsLayer {
+                        alpha = labelShown
+                        scaleX = 0.8f + 0.2f * labelShown
+                        scaleY = 0.8f + 0.2f * labelShown
+                    },
+            )
+        }
     }
 }
 
@@ -178,6 +208,10 @@ fun m3SecondaryContainer(secondary: Color, dark: Boolean): Color {
 
 /** Material 3's navigation bar figures. */
 val M3_BAR_HEIGHT = 80.dp
+
+/** The bar with its labels away (scrolled down), and how long it takes to get there. */
+val M3_BAR_HEIGHT_SMALL = 56.dp
+private const val M3_SHRINK_MS = 220
 private val M3_INDICATOR_WIDTH = 64.dp
 private val M3_INDICATOR_HEIGHT = 32.dp
 private const val M3_INDICATOR_MS = 200

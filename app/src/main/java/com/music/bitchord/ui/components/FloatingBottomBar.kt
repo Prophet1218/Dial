@@ -157,12 +157,14 @@ fun FloatingBottomBar(
     onTabSelected: (Int) -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    /** Whether the page has been scrolled down far enough for the bar to make itself small (Animated navigation bar). */
+    compact: () -> Boolean = { false },
 ) {
     // In the Solid style, over a page in its own colours, those colours.
     PageChromeTheme {
         // The Google quick theme: Material 3's own navigation bar.
         if (com.music.bitchord.ui.screens.activeQuickTheme() == com.music.bitchord.data.settings.QuickTheme.GOOGLE) {
-            M3NavigationBar(tabs, selectedIndex, onTabSelected, modifier)
+            M3NavigationBar(tabs, selectedIndex, onTabSelected, modifier, compact)
         } else {
             FloatingBottomBarBody(tabs, selectedIndex, onTabSelected, hazeState, modifier)
         }

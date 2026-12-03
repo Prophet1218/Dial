@@ -1013,8 +1013,8 @@ private fun BitChordApp(
     // navigation bar, in every app style. With that setting off the tabs sit
     // together on one bar under the mini player.
     // The Google quick theme has Material 3's flat bar, never the folding glass one.
-    val foldingNavBar = glassActive && !keepNavBarExpanded &&
-        com.music.bitchord.ui.screens.activeQuickTheme() != com.music.bitchord.data.settings.QuickTheme.GOOGLE
+    val googleNavBar = com.music.bitchord.ui.screens.activeQuickTheme() == com.music.bitchord.data.settings.QuickTheme.GOOGLE
+    val foldingNavBar = glassActive && !keepNavBarExpanded && !googleNavBar
     val navBarScroll = rememberFloatingTabBarScrollConnection(
         inlineBehavior = if (keepNavBarExpanded) {
             FloatingTabBarInlineBehavior.Never
@@ -4857,7 +4857,8 @@ private fun BitChordApp(
                     },
                     modifier = Modifier
                         .then(
-                            if (glassActive) {
+                            // The Google theme's bar shrinks on the same signal.
+                            if (glassActive || googleNavBar) {
                                 Modifier
                                     // Every page's scroll passes through here, so
                                     // the glass bar collapses on all of them
@@ -6038,7 +6039,7 @@ private fun BitChordApp(
                 // other page's scroll into the glass bar, so they hand their
                 // scroll to it themselves; without this the bar stayed
                 // expanded on Account & integrations and the rest.
-                val subPageBarScroll = if (glassActive) Modifier.nestedScroll(navBarScroll) else Modifier
+                val subPageBarScroll = if (glassActive || googleNavBar) Modifier.nestedScroll(navBarScroll) else Modifier
                 when (settingsSubScreen.takeUnless { showDiscord || showSpotify }) {
                     // "account_scrobbling", "sources" and "listen_together" are
                     // pages in the transition above, not overlays.
@@ -7087,6 +7088,7 @@ private fun BitChordApp(
                         selectedIndex = selectedBarIndex,
                         hazeState = hazeState,
                         onTabSelected = { index -> onTabSelected(barPages[index]) },
+                        compact = { navBarScroll.isInline },
                     )
                 }
             }
