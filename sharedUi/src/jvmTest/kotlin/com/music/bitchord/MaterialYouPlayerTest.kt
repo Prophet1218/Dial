@@ -214,6 +214,24 @@ class MaterialYouPlayerTest {
     }
 
     @Test
+    fun theDarkSquiggleIsTheControlsOwnFills() {
+        songColours.forEach { accent ->
+            val second = squiggleSecondary(accent, emptyList())
+            val squiggle = com.music.bitchord.ui.player.materialYouDarkSquiggle(accent, second)
+            val primary = materialYouFill(accent, dark = true)
+            val play = materialYouSecondFill(primary, second, dark = true)
+            val ground = materialYouGround(primary)
+            // The controls' colours, or lightened only as far as the ground needs.
+            assertTrue("wave on $accent", inkContrast(squiggle.played, ground) >= MIN_FILL_STEP)
+            assertTrue("playhead on $accent", inkContrast(squiggle.scrubber, ground) >= MIN_FILL_STEP)
+            if (inkContrast(play, ground) >= MIN_FILL_STEP) assertEquals(play, squiggle.played)
+            if (inkContrast(primary, ground) >= MIN_FILL_STEP) assertEquals(primary, squiggle.scrubber)
+            // Far darker than the bright accents of before.
+            assertTrue("dark wave on $accent", squiggle.played.luminance() < 0.3f)
+        }
+    }
+
+    @Test
     fun theLightSchemeIsTheBrightAccentAsBefore() {
         accents.forEach { accent ->
             assertEquals(accent.copy(alpha = 1f), materialYouFill(accent, dark = false))

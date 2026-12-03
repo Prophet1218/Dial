@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -57,8 +58,42 @@ fun rememberSquiggleColors(artworkUrl: String?): SquiggleColors {
         squiggleSecondary(accents.accent, palette.art + palette.colors)
     }
     val secondary by animateColorAsState(target, tween(900, easing = FastOutSlowInEasing), label = "squiggleSecondary")
+    // Material You's dark scheme: the wave and the playhead in the controls'
+    // own dark fills, not the bright accents (see [materialYouDarkSquiggle]).
+    if (isMaterialYouPlayer() && materialYouDark()) {
+        val controls = LocalYtAccent.current.takeIf { it.isSpecified } ?: accents.accent
+        return remember(controls, palette) {
+            materialYouDarkSquiggle(controls, squiggleSecondary(controls, palette.art + palette.colors))
+        }
+    }
     // Inverted at Stephen's ask: the wave in the second accent, the playhead in the first.
     return SquiggleColors(played = secondary, scrubber = accents.accent)
+}
+
+/**
+ * The squiggle in Material You's dark scheme, from the controls' accent
+ * ([controls]) and the song's [secondary]: the wave in the play button's dark
+ * fill, the playhead in the other buttons', each lightened only as far as it
+ * needs to stand [MIN_FILL_STEP] from the dark ground behind them.
+ */
+fun materialYouDarkSquiggle(controls: Color, secondary: Color): SquiggleColors {
+    val primary = materialYouFill(controls, dark = true)
+    val second = materialYouSecondFill(primary, secondary, dark = true)
+    val ground = materialYouGround(primary)
+    return SquiggleColors(played = standOff(second, ground), scrubber = standOff(primary, ground))
+}
+
+/** [color] moved lighter, its hue kept, until it is [MIN_FILL_STEP] from [ground]. */
+private fun standOff(color: Color, ground: Color): Color {
+    if (inkContrast(color, ground) >= MIN_FILL_STEP) return color
+    val (h, s, l0) = hslOf(color).let { Triple(it[0], it[1], it[2]) }
+    var l = l0
+    var out = color
+    while (inkContrast(out, ground) < MIN_FILL_STEP && l < 1f) {
+        l = (l + 0.01f).coerceAtMost(1f)
+        out = Color.hsl(h, s, l)
+    }
+    return out
 }
 
 /** See [rememberSquiggleColors]. Pure, for the tests. */

@@ -294,7 +294,7 @@ private const val YT_COUNTS_DELAY_MS = 900L
 private val LocalYtHaze = compositionLocalOf<HazeState?> { null }
 
 /** The song's accent, for the chips' fill (see [YtChipTuning]). */
-private val LocalYtAccent = compositionLocalOf { Color.Unspecified }
+internal val LocalYtAccent = compositionLocalOf { Color.Unspecified }
 
 /**
  * Held, the cover goes to the album it is the cover of: the same page the
