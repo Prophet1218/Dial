@@ -50,9 +50,10 @@ private const val PAGE_CHROME_MS = 320
 /**
  * [content], a bar, in the colours of the page on top ([PageChromeAccent]) in
  * the Solid style: the page's accent as its Shuffle and save buttons wear it
- * ([detailButtonFill]), its words and glyphs colour flipped onto it
- * ([accentBarScheme]). The change is eased in and out as a page opens and
- * closes. On the main tabs, and in Glass or Frost, the theme is as it is.
+ * ([detailButtonFill], darkened so white reads on it), with white words and
+ * glyphs that never flip. The bar's colour and its words move together, in
+ * one ease (Oklab, as Compose eases colours), from whatever they are showing
+ * to the page's, and back to the theme's when the page closes.
  */
 @Composable
 fun PageChromeTheme(content: @Composable () -> Unit) {
@@ -60,34 +61,32 @@ fun PageChromeTheme(content: @Composable () -> Unit) {
     val reduce by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val solid = AppStyle.of(glass, reduce) == AppStyle.SOLID
     val target = PageChromeAccent.current.takeIf { solid }
-    // The last page colour, held while the bars ease back from it.
-    var held by remember { mutableStateOf(target) }
-    if (target != null) held = target
-    val share by animateFloatAsState(
-        targetValue = if (target != null) 1f else 0f,
-        animationSpec = tween(PAGE_CHROME_MS, easing = FastOutSlowInEasing),
-        label = "pageChromeShare",
-    )
-    val fill by animateColorAsState(
-        targetValue = held ?: Color.Black,
-        animationSpec = tween(PAGE_CHROME_MS, easing = FastOutSlowInEasing),
-        label = "pageChromeFill",
-    )
-    if (share <= 0f || held == null) {
+    val base = MaterialTheme.colorScheme
+    val spec = tween<Color>(PAGE_CHROME_MS, easing = FastOutSlowInEasing)
+    val fill by animateColorAsState(target ?: base.surface, spec, label = "pageChromeFill")
+    val ink by animateColorAsState(if (target != null) Color.White else base.onSurface, spec, label = "pageChromeInk")
+    // At rest on a main tab: the theme as it is, nothing laid over it.
+    if (target == null && fill == base.surface && ink == base.onSurface) {
         content()
         return
     }
-    val base = MaterialTheme.colorScheme
-    val scheme = blendScheme(base, accentBarScheme(base, fill), share)
+    val scheme = base.copy(
+        surface = fill,
+        onSurface = ink,
+        onBackground = ink,
+        surfaceVariant = lerp(fill, ink, 0.14f),
+        onSurfaceVariant = lerp(fill, ink, 0.78f),
+        outline = lerp(fill, ink, 0.24f),
+    )
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
         content()
     }
 }
 
-/** [base] with a bar of [fill]: the fill itself, its words colour flipped ([tonalInk]), its quieter words and lines from those. */
+/** [base] with a bar of [fill]: the fill itself, white words, its quieter words and lines from those. */
 fun accentBarScheme(base: ColorScheme, fill: Color): ColorScheme {
     val solid = fill.copy(alpha = 1f)
-    val ink = tonalInk(solid)
+    val ink = Color.White
     return base.copy(
         surface = solid,
         onSurface = ink,
@@ -97,7 +96,6 @@ fun accentBarScheme(base: ColorScheme, fill: Color): ColorScheme {
         outline = lerp(solid, ink, 0.24f),
     )
 }
-
 /** [from] turned [share] of the way to [to], in the colours a bar is drawn in. */
 internal fun blendScheme(from: ColorScheme, to: ColorScheme, share: Float): ColorScheme = from.copy(
     background = lerp(from.background, to.background, share),
@@ -124,7 +122,22 @@ val LocalDetailButtonColors = staticCompositionLocalOf<DetailButtonColors?> { nu
  * over the page's [wash], one solid colour.
  */
 fun detailButtonFill(accent: Color, wash: Color): Color =
-    accent.copy(alpha = DETAIL_ACCENT_ALPHA).compositeOver(wash.copy(alpha = 1f))
+    whiteReads(accent.copy(alpha = DETAIL_ACCENT_ALPHA).compositeOver(wash.copy(alpha = 1f)))
+
+/**
+ * [color] darkened, its hue and as much of its colour kept as can be, until
+ * white words on it read at 4.5:1: the page's buttons and bars keep white
+ * words whatever the page's colour.
+ */
+fun whiteReads(color: Color): Color {
+    var out = color.copy(alpha = 1f)
+    var steps = 0
+    while (com.music.bitchord.ui.player.inkContrast(Color.White, out) < com.music.bitchord.ui.player.MIN_INK_CONTRAST && steps < 60) {
+        out = lerp(out, Color.Black, 0.04f)
+        steps++
+    }
+    return out
+}
 
 /** How much of the accent Play laid over the page (its fill). */
 const val DETAIL_ACCENT_ALPHA = 0.70f
@@ -134,9 +147,9 @@ fun detailButtonColors(accent: Color, wash: Color): DetailButtonColors {
     val fill = detailButtonFill(accent, wash)
     return DetailButtonColors(
         fill = fill,
-        ink = tonalInk(fill),
+        ink = Color.White,
         playFill = Color.White,
-        playInk = com.music.bitchord.ui.player.readableOn(fill, Color.White, com.music.bitchord.ui.player.MIN_INK_CONTRAST),
+        playInk = com.music.bitchord.ui.player.readableOn(accent, Color.White, com.music.bitchord.ui.player.MIN_INK_CONTRAST),
     )
 }
 

@@ -42,6 +42,8 @@ class PageChromeAccentTest {
             // The accent at Play's strength over the page, solid.
             assertEquals(1f, colors.fill.alpha, 0f)
             assertEquals(detailButtonFill(accent, wash), colors.fill)
+            // White glyphs, always, reading at 4.5:1.
+            assertEquals(Color.White, colors.ink)
             assertTrue("glyph on $accent", inkContrast(colors.ink, colors.fill) >= 4.5f)
             // Play: white, its word in the accent made to read.
             assertEquals(Color.White, colors.playFill)
