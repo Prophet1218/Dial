@@ -986,7 +986,7 @@ private fun RecentSectionHeader(
                     text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
                     // In the accent, as the other sections' lines are.
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = sectionSubtitleColor(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1140,6 +1140,23 @@ private val DIAL_CHEVRON_ROOM = 12.dp
  * rather than running the shelf's whole length — see [LibraryGridShelf].
  * Home and Explore never pass it, so their heading is unchanged.
  */
+/**
+ * The line under a section's name on Home: the app's accent (the playing
+ * song's, as the tab bar and the progress line have it), moved in lightness
+ * until it reads on the page at 4.5:1. The theme's own primary is plain white
+ * or black, so it is not the accent.
+ */
+@Composable
+internal fun sectionSubtitleColor(): Color {
+    val accent = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    val page = MaterialTheme.colorScheme.background
+    return remember(accent, page) { sectionSubtitleTone(accent, page) }
+}
+
+/** See [sectionSubtitleColor]: [accent] moved in lightness until it reads on [page]. Pure, for the tests. */
+internal fun sectionSubtitleTone(accent: Color, page: Color): Color =
+    com.music.bitchord.ui.player.readableOn(accent, page, com.music.bitchord.ui.player.MIN_INK_CONTRAST)
+
 @Composable
 internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
     val displayTitle = localizeShelfTitle(title)
@@ -1162,8 +1179,8 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 Text(
                     text = displaySubtitle,
                     style = MaterialTheme.typography.titleMedium,
-                    // The line under a section's name in the accent, as Show all is.
-                    color = MaterialTheme.colorScheme.primary,
+                    // The line under a section's name in the accent (see [sectionSubtitleColor]).
+                    color = sectionSubtitleColor(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
