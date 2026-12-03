@@ -1527,7 +1527,8 @@ fun SettingsScreen(
                 )
             }
             val adjustGlassTitle = stringResource(R.string.adjust_glass_effect)
-            row(adjustGlassTitle, "glass", "liquid", "tint", "transparency", "blur") {
+            // Slides out with Glass picked, and away for Frost or Solid.
+            row(adjustGlassTitle, "glass", "liquid", "tint", "transparency", "blur", shown = appStyle == AppStyle.GLASS) {
                 SettingsRow(
                     icon = Icons.Rounded.Tune,
                     title = adjustGlassTitle,
@@ -4023,7 +4024,8 @@ private class SettingsGroupScope(
     private val search: SettingsSearch,
     private val header: String?,
 ) {
-    class Entry(val divided: Boolean, val content: @Composable () -> Unit)
+    /** [shown]: null for a row that is simply there; else it slides out and away with it (see [SettingsSlide]). */
+    class Entry(val divided: Boolean, val shown: Boolean?, val content: @Composable () -> Unit)
 
     val entries = mutableListOf<Entry>()
 
@@ -4040,11 +4042,13 @@ private class SettingsGroupScope(
     fun row(
         vararg keywords: String?,
         divided: Boolean = true,
+        /** Given, the row (with its divider) slides out while true and away while false. */
+        shown: Boolean? = null,
         content: @Composable () -> Unit,
     ) {
         // The header counts for every row beneath it: searching "playback"
         // should turn up the playback group entire, not nothing at all.
-        if (search.matches(header, *keywords)) entries += Entry(divided, content)
+        if (search.matches(header, *keywords)) entries += Entry(divided, shown, content)
     }
 }
 
@@ -4073,14 +4077,18 @@ private inline fun SearchableSettingsGroup(
     if (scope.entries.isEmpty()) return
     SettingsGroup(header = header, footer = footer, topSpacing = topSpacing) {
         scope.entries.forEachIndexed { index, entry ->
-            when {
-                index > 0 && entry.divided -> RowDivider()
-                // An undivided row is drawn tight to the top because something
-                // it belongs to is usually above it. Filtered down to itself it
-                // has nothing to sit under, so it is given that room back.
-                index == 0 && !entry.divided -> Spacer(Modifier.height(10.dp))
+            val drawn: @Composable () -> Unit = {
+                when {
+                    index > 0 && entry.divided -> RowDivider()
+                    // An undivided row is drawn tight to the top because something
+                    // it belongs to is usually above it. Filtered down to itself it
+                    // has nothing to sit under, so it is given that room back.
+                    index == 0 && !entry.divided -> Spacer(Modifier.height(10.dp))
+                }
+                entry.content()
             }
-            entry.content()
+            val shown = entry.shown
+            if (shown == null) drawn() else SettingsSlide(visible = shown) { Column { drawn() } }
         }
     }
 }
