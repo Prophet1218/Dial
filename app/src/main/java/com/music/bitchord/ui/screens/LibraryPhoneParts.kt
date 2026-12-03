@@ -138,7 +138,16 @@ val LibrarySource.browseId: String
         LibrarySource.YOUTUBE_MUSIC -> YT_MUSIC_LIBRARY_BROWSE_ID
         LibrarySource.LOCAL -> LOCAL_LIBRARY_BROWSE_ID
         LibrarySource.ALL -> ALL_LIBRARY_BROWSE_ID
+        LibrarySource.PLEX -> com.music.bitchord.data.plex.PlexConfig.BROWSE_ID
     }
+
+/** Whether [this] library has the YouTube Music account's songs and playlists in it. */
+val LibrarySource.hasYouTube: Boolean
+    get() = this == LibrarySource.YOUTUBE_MUSIC || this == LibrarySource.ALL
+
+/** Whether [this] library has the device's files, downloads and the app's own playlists in it. */
+val LibrarySource.hasDevice: Boolean
+    get() = this == LibrarySource.LOCAL || this == LibrarySource.ALL
 
 @Composable
 fun LibrarySource.label(): String = stringResource(
@@ -146,8 +155,42 @@ fun LibrarySource.label(): String = stringResource(
         LibrarySource.YOUTUBE_MUSIC -> R.string.youtube_music
         LibrarySource.LOCAL -> R.string.library_source_local
         LibrarySource.ALL -> R.string.library_source_all
+        LibrarySource.PLEX -> R.string.plex
     },
 )
+
+/**
+ * The cards on the Playlists page for [source]: the account's playlists on
+ * YouTube Music's side, the releases downloaded whole and the app's own
+ * playlists on the device's, and the server's music playlists for Plex.
+ */
+@Composable
+fun libraryPlaylistItems(
+    source: LibrarySource,
+    youTube: List<ShelfItem>,
+    device: List<ShelfItem>,
+): List<ShelfItem> {
+    val plex by com.music.bitchord.data.plex.PlexLibrary.playlists.collectAsStateWithLifecycle()
+    val counts = plex.map { androidx.compose.ui.res.pluralStringResource(R.plurals.song_count_plural, it.count, it.count) }
+    return buildList {
+        if (source.hasYouTube) addAll(youTube)
+        if (source.hasDevice) addAll(device)
+        if (source == LibrarySource.PLEX) {
+            plex.forEachIndexed { index, list ->
+                add(
+                    ShelfItem(
+                        title = list.title,
+                        subtitle = counts.getOrNull(index).takeIf { list.count > 0 }.orEmpty(),
+                        thumbnailUrl = com.music.bitchord.data.plex.PlexStore.serverId
+                            ?.let { com.music.bitchord.data.plex.PlexConfig.artUrl(it, list.thumb) },
+                        videoId = null,
+                        browseId = com.music.bitchord.data.plex.PlexConfig.playlistPageId(list.ratingKey),
+                    ),
+                )
+            }
+        }
+    }
+}
 
 /**
  * A library's mark: YouTube Music's own for that one, the Downloads arrow for
@@ -164,6 +207,12 @@ fun LibrarySourceIcon(source: LibrarySource, tint: Color, modifier: Modifier = M
         )
         LibrarySource.LOCAL -> Icon(
             imageVector = BitChordIcons.Download,
+            contentDescription = null,
+            tint = tint,
+            modifier = modifier,
+        )
+        LibrarySource.PLEX -> Icon(
+            painter = painterResource(R.drawable.ic_plex),
             contentDescription = null,
             tint = tint,
             modifier = modifier,

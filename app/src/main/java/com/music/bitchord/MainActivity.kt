@@ -293,6 +293,7 @@ import com.music.bitchord.ui.screens.LibraryFolderTabPill
 import com.music.bitchord.ui.screens.LibraryFolderTabsCovered
 import com.music.bitchord.ui.screens.LibraryFolderScroll
 import com.music.bitchord.ui.screens.browseId
+import com.music.bitchord.ui.screens.hasYouTube
 import com.music.bitchord.ui.screens.LOCAL_LIBRARY_BROWSE_ID
 import com.music.bitchord.ui.screens.LOCAL_TAB_ALBUMS
 import com.music.bitchord.ui.screens.ALL_LIBRARY_BROWSE_ID
@@ -4208,15 +4209,12 @@ private fun BitChordApp(
                     .withCustomCovers(customCovers)
                 val libraryPlaylists = HomeShelf(
                     YtMusicRepository.PLAYLISTS_SHELF,
-                    buildList {
-                        if (librarySource != LibrarySource.LOCAL) {
-                            addAll(
-                                libraryShelves.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }
-                                    ?.items.orEmpty(),
-                            )
-                        }
-                        if (librarySource != LibrarySource.YOUTUBE_MUSIC) addAll(libraryDeviceCards)
-                    },
+                    com.music.bitchord.ui.screens.libraryPlaylistItems(
+                        source = librarySource,
+                        youTube = libraryShelves.firstOrNull { it.title == YtMusicRepository.PLAYLISTS_SHELF }
+                            ?.items.orEmpty(),
+                        device = libraryDeviceCards,
+                    ),
                 )
                 // The Library page's hand: dealt for the picked library once its
                 // songs are in, and dealt again only when a pull asks for it, or
@@ -4254,7 +4252,7 @@ private fun BitChordApp(
                                 }.orEmpty()
                             }
                             val ytShelves = async {
-                                if (source == LibrarySource.LOCAL || !signedIn) return@async emptyList<HomeShelf>()
+                                if (!source.hasYouTube || !signedIn) return@async emptyList<HomeShelf>()
                                 val state = withTimeoutOrNull(LIBRARY_DEAL_WAIT_MS) {
                                     viewModel.library.first { it !is UiState.Loading }
                                 }
@@ -4264,7 +4262,7 @@ private fun BitChordApp(
                             // YouTube Music's own rows, minus the two dials Home
                             // builds out of its feed.
                             val homeShelves = async {
-                                if (source == LibrarySource.LOCAL) return@async emptyList<HomeShelf>()
+                                if (!source.hasYouTube) return@async emptyList<HomeShelf>()
                                 val state = withTimeoutOrNull(LIBRARY_DEAL_WAIT_MS) {
                                     viewModel.home.first { it !is UiState.Loading }
                                 }
@@ -9901,7 +9899,8 @@ private fun SongSort.localizedLabel(): String = when (this) {
  */
 private fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") && !startsWith(Downloads.PLAYLIST_PREFIX) &&
-        !startsWith(LIBRARY_GROUP_PREFIX) && !startsWith(OfflinePlaylists.PREFIX)
+        !startsWith(LIBRARY_GROUP_PREFIX) && !startsWith(OfflinePlaylists.PREFIX) &&
+        !startsWith(com.music.bitchord.data.plex.PlexConfig.PLAYLIST_PREFIX)
 
 /**
  * Whether the cards on the page called [key] open their pages out of their

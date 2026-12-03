@@ -627,9 +627,11 @@ fun LibraryMenu(
     onOpenHistory: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Plex is offered once a server and its music library are chosen, in Accounts.
+    val plex by com.music.bitchord.data.plex.PlexStore.choice.collectAsStateWithLifecycle()
     GlassMenuPanel(visible = visible, hazeState = hazeState, onDismiss = onDismiss) {
         MenuHeading(stringResource(R.string.choose_library))
-        LibrarySource.entries.forEach { source ->
+        LibrarySource.entries.filter { it != LibrarySource.PLEX || plex != null || it == selected }.forEach { source ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -647,17 +649,21 @@ fun LibraryMenu(
                 Column(Modifier.weight(1f, fill = false).padding(end = 16.dp)) {
                     Text(source.label(), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        text = stringResource(
-                            when (source) {
-                                LibrarySource.YOUTUBE_MUSIC -> if (signedIn) {
-                                    R.string.library_source_youtube_music_subtitle
-                                } else {
-                                    R.string.library_source_youtube_music_signed_out
-                                }
-                                LibrarySource.LOCAL -> R.string.library_source_local_subtitle
-                                LibrarySource.ALL -> R.string.library_source_all_subtitle
-                            },
-                        ),
+                        text = if (source == LibrarySource.PLEX) {
+                            plex?.serverName ?: stringResource(R.string.plex_library_subtitle)
+                        } else {
+                            stringResource(
+                                when (source) {
+                                    LibrarySource.YOUTUBE_MUSIC -> if (signedIn) {
+                                        R.string.library_source_youtube_music_subtitle
+                                    } else {
+                                        R.string.library_source_youtube_music_signed_out
+                                    }
+                                    LibrarySource.LOCAL -> R.string.library_source_local_subtitle
+                                    LibrarySource.ALL, LibrarySource.PLEX -> R.string.library_source_all_subtitle
+                                },
+                            )
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalContentColor.current.copy(alpha = .7f),
                     )
@@ -860,7 +866,8 @@ suspend fun dealLibraryFeed(
     labels: LibraryFeedLabels,
     random: Random,
 ): LibraryFeed = withContext(Dispatchers.Default) {
-    val youTube = source != LibrarySource.LOCAL
+    val youTube = source.hasYouTube
+    // Plex's songs are the library's own rows, dealt as the device's are.
     val device = source != LibrarySource.YOUTUBE_MUSIC
     val summary = runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME) }.getOrNull()
     val recent = runCatching { ListeningStats.recentTracks(RECENT_TRACKS) }.getOrDefault(emptyList())
@@ -989,7 +996,7 @@ suspend fun dealLibraryFeed(
     val mostPlayedLocal = summary?.songs.orEmpty()
         .mapNotNull { ranked -> localMatch(ranked.song.videoId, ranked.song.title, ranked.song.artist) }
         .distinctBy { it.videoId }
-    val deviceCards = if (device) deviceItems.map { LibrarySuggestion(it) } else emptyList()
+    val deviceCards = if (source.hasDevice) deviceItems.map { LibrarySuggestion(it) } else emptyList()
 
     // Mixes: the device's answer to a station, played from what is on it.
     val localMixes = buildList<LibrarySuggestion> {
@@ -1057,7 +1064,8 @@ suspend fun dealLibraryFeed(
     val rows = mutableListOf<LibraryFeedRow>()
     val recentlyAdded = when (source) {
         LibrarySource.YOUTUBE_MUSIC -> songs.take(ROW_LENGTH)
-        LibrarySource.LOCAL -> local.sortedByDescending { it.localDateAddedSeconds ?: Long.MIN_VALUE }.take(ROW_LENGTH)
+        LibrarySource.LOCAL, LibrarySource.PLEX ->
+            local.sortedByDescending { it.localDateAddedSeconds ?: Long.MIN_VALUE }.take(ROW_LENGTH)
         LibrarySource.ALL -> {
             // Nothing dates both sides alike, so the newest of each take turns.
             val newestLocal = songs.filter { it.onDevice() }

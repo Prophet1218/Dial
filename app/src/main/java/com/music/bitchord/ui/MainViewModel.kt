@@ -2226,6 +2226,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .collect { reloadRemoteDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) }
         }
         viewModelScope.launch {
+            // A fresh read of the Plex library, or another server or library
+            // chosen: the open page lists it again, and the copy kept for
+            // opening it goes.
+            combine(
+                com.music.bitchord.data.plex.PlexLibrary.version,
+                com.music.bitchord.data.plex.PlexStore.choice,
+            ) { version, choice -> version to choice }
+                .drop(1)
+                .collect {
+                    librarySongsWarm.remove(com.music.bitchord.data.plex.PlexConfig.BROWSE_ID)
+                    reloadRemoteDetail(com.music.bitchord.data.plex.PlexConfig.BROWSE_ID)
+                }
+        }
+        viewModelScope.launch {
             // A leftover APK only means "Install Now" for the session that
             // downloaded it — see AppUpdateChecker.clearCache.
             AppUpdateChecker.clearCache(getApplication())
@@ -3473,6 +3487,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 LibrarySource.YOUTUBE_MUSIC -> ytLibraryState()
                 LibrarySource.LOCAL -> combinedLibraryState(withYouTube = false)
                 LibrarySource.ALL -> combinedLibraryState(withYouTube = true)
+                LibrarySource.PLEX -> remoteLibrary(source.browseId)?.let { remoteSongsState(it) }
+                    ?: UiState.Error(text(R.string.plex_empty))
             }
         }
     }
@@ -3920,7 +3936,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 R.string.smb_empty,
                 com.music.bitchord.data.smb.SmbRepository::getSongs,
             )
-        else -> null
+        com.music.bitchord.data.plex.PlexConfig.BROWSE_ID ->
+            RemoteLibrary(
+                R.string.plex_empty,
+                com.music.bitchord.data.plex.PlexLibrary::songs,
+            )
+        else -> com.music.bitchord.data.plex.PlexConfig.playlistKeyOf(browseId)?.let { key ->
+            RemoteLibrary(R.string.plex_playlist_empty) {
+                com.music.bitchord.data.plex.PlexLibrary.playlistSongs(key)
+            }
+        }
     }
 
     private suspend fun remoteSongsState(remote: RemoteLibrary): UiState<List<Song>> =
@@ -5402,7 +5427,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     YT_MUSIC_LIBRARY_BROWSE_ID -> ytLibraryState()
                     LOCAL_LIBRARY_BROWSE_ID -> combinedLibraryState(withYouTube = false)
                     ALL_LIBRARY_BROWSE_ID -> combinedLibraryState(withYouTube = true)
-                    else -> null
+                    else -> remoteLibrary(browseId)?.let { remoteSongsState(it) }
                 }
                 if (state is UiState.Success) librarySongsWarm.putIfAbsent(browseId, state)
             } finally {
@@ -5477,6 +5502,7 @@ private val WARM_LIBRARY_IDS = setOf(
     YT_MUSIC_LIBRARY_BROWSE_ID,
     LOCAL_LIBRARY_BROWSE_ID,
     ALL_LIBRARY_BROWSE_ID,
+    com.music.bitchord.data.plex.PlexConfig.BROWSE_ID,
     "local:all",
     "local:downloads",
 )
