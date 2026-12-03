@@ -72,8 +72,13 @@ object DownloadStore {
             .ifEmpty { UNKNOWN_ARTIST }
         val title = sanitise(song.title).ifEmpty { song.videoId }
         val album = sanitise(song.albumName.orEmpty()).ifEmpty { title }
-        return listOf(artist, album, title).joinToString("/") { it.take(MAX_FOLDER_CHARS).trimEnd().trimEnd('.') }
+        return listOf(artist, album, title).joinToString("/") { it.folderName() }
     }
+
+    /** What the folder of an album (or an artist, or a song) called [raw] is named: see [foldersFor]. */
+    fun folderNameFor(raw: String): String = sanitise(raw).folderName()
+
+    private fun String.folderName(): String = take(MAX_FOLDER_CHARS).trimEnd().trimEnd('.')
 
     private const val UNKNOWN_ARTIST = "Unknown artist"
 

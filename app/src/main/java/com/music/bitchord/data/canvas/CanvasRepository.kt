@@ -155,7 +155,7 @@ object CanvasRepository {
         if (name.isBlank() || credit.isBlank()) return null
 
         val kinds = AppSettings.animatedArt.value.clipOrder
-        return resolve(cacheKey("album|$name|$credit", kinds), withAlbum = true, best = kinds.firstOrNull()) {
+        val lookedUp = resolve(cacheKey("album|$name|$credit", kinds), withAlbum = true, best = kinds.firstOrNull()) {
             firstHit(
                 *kinds.flatMap<AnimatedArtKind, suspend () -> CanvasArtwork?> { kind ->
                     when (kind) {
@@ -170,6 +170,10 @@ object CanvasRepository {
                 }.toTypedArray(),
             ) { it.matches(name, credit, name) }
         }
+        // Nothing found, or no network to ask: a downloaded album still has
+        // the animated cover that was saved with its songs.
+        return lookedUp ?: CanvasDownloads.storedAlbumCanvas(name, credit)
+            ?.takeIf { AnimatedArtKind.ANIMATED_COVER in kinds }
     }
 
     /**

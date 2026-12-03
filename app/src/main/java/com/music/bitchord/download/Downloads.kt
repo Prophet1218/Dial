@@ -1,6 +1,8 @@
 package com.music.bitchord.download
 
 import com.music.bitchord.data.canvas.CanvasDownloads
+import com.music.bitchord.data.canvas.normalizeForMatch
+import com.music.bitchord.data.canvas.splitArtists
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -401,13 +403,32 @@ object Downloads {
         return null
     }
 
-    /** Delete the file saved for [videoId] and forget it. */
+    /**
+     * Delete the file saved for [videoId] and forget it. What was saved beside
+     * it in its folder goes too (its cover, lyrics and Canvas), and with an
+     * album's last song the album's cover and Canvas: see
+     * [com.music.bitchord.data.canvas.SongFolderLayout.removeLeftBehind].
+     */
     suspend fun delete(context: Context, videoId: String): Boolean = withContext(Dispatchers.IO) {
-        val uri = _saved.value[videoId]?.toUri() ?: return@withContext false
-        val deleted = DownloadStore.delete(context, uri)
+        val recorded = _saved.value[videoId] ?: return@withContext false
+        // Asked before the file goes: afterwards nothing says where it was.
+        val folder = com.music.bitchord.data.canvas.SongFolderExtras.takeIf { it.allowed() }
+            ?.folderOf(context, recorded)
+        val deleted = DownloadStore.delete(context, recorded.toUri())
         forget(videoId)
+        if (deleted && folder != null) {
+            com.music.bitchord.data.canvas.SongFolderExtras.removeLeftBehind(context, folder)
+        }
         deleted
     }
+
+    /** The album [videoId] was saved as a song of, where its download knew. */
+    internal fun albumOf(videoId: String): String? =
+        _savedMetadata.value[videoId]?.albumName?.takeIf { it.isNotBlank() }
+
+    /** The downloaded songs of the album [album] by [artist]: see [idsOfAlbum]. */
+    internal fun savedIdsOfAlbum(album: String, artist: String): List<String> =
+        idsOfAlbum(_savedMetadata.value.values, album, artist)
 
     private fun forget(videoId: String) {
         record(saved = { it - videoId }, meta = { it - videoId })
@@ -1503,6 +1524,24 @@ object Downloads {
     }
 
     private const val KEY_SAVED = "downloaded_tracks"
+}
+
+/**
+ * The ids, out of [saved], of the songs off the album [album] by [artist], one
+ * for each file. Names are compared as the catalogue services' are, with case,
+ * accents and punctuation folded away, and a song counts when any one of its
+ * artists is one of the album's. A blank [artist] takes the album by name alone.
+ */
+internal fun idsOfAlbum(saved: Collection<SavedSongMetadata>, album: String, artist: String): List<String> {
+    val name = album.normalizeForMatch()
+    if (name.isBlank()) return emptyList()
+    val credit = splitArtists(artist)
+    return saved.asSequence()
+        .filter { it.albumName?.normalizeForMatch() == name }
+        .filter { meta -> credit.isEmpty() || splitArtists(meta.artist).any { it in credit } }
+        .distinctBy { it.uri }
+        .map { it.videoId }
+        .toList()
 }
 
 @kotlinx.serialization.Serializable

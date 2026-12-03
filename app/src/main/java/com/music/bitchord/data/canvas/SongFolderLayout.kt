@@ -1,0 +1,137 @@
+package com.music.bitchord.data.canvas
+
+import java.io.File
+
+/**
+ * Which folder a downloaded song's cover and Canvas go in, under
+ * `Music/Dial/Artist/Album/Song`:
+ *
+ * ```
+ * Artist/Album/Cover.jpg          the album's cover, one for all of its songs
+ * Artist/Album/Canvas.mp4         the album's animated cover, one for all of its songs
+ * Artist/Album/Song/<audio file>
+ * Artist/Album/Song/Lyrics.lrc
+ * Artist/Album/Song/Cover.jpg     only a cover this one song has and the album has not
+ * Artist/Album/Song/Canvas.mp4    only a clip of this one song: its Spotify Canvas, its
+ *                                 music video, or an animated cover that is not the album's
+ * ```
+ *
+ * Before, every song's folder had its own copy of the album's cover and of the
+ * album's animated cover. A song's own art, where it has one, is in its own
+ * folder and is that song's art; the album folder's is the album's, and every
+ * other song's.
+ *
+ * A song off no album is filed as its own release (`Artist/Title/Title`) and
+ * keeps everything in its own folder, as it always did. So does a file saved
+ * before the folders, straight in `Music/Dial`.
+ *
+ * Only decisions and the folders themselves in here, with nothing of Android,
+ * so the whole of it runs in a unit test. [SongFolderExtras] does the writing.
+ */
+internal object SongFolderLayout {
+
+    const val COVER = "Cover.jpg"
+    const val LYRICS = "Lyrics.lrc"
+
+    private val CANVAS = Regex("""Canvas\.(mp4|webm)""")
+
+    /** A Canvas whose writing was cut short: see [SongFolderExtras.writeCanvas]. */
+    private val CANVAS_PART = Regex("""\.Canvas\.(mp4|webm)\.part""")
+
+    /** Where a picture goes. */
+    enum class Place {
+        /** In the album's folder: the first of the album's songs to bring it. */
+        ALBUM,
+
+        /** In the song's own folder: its own art, or a song with no album folder. */
+        SONG,
+
+        /** Nowhere: the album's folder has this very picture already. */
+        SHARED,
+    }
+
+    /**
+     * The album's folder of the song saved in [songFolder]: the folder above it,
+     * where the song is filed as `<root>/Artist/Album/Song` and that folder is
+     * named for the song's album ([albumFolderName], as the downloads name it).
+     * Null for a song with no album, and for a file anywhere else.
+     */
+    fun albumFolder(songFolder: File, albumFolderName: String?, root: String): File? {
+        if (albumFolderName.isNullOrBlank()) return null
+        val album = songFolder.parentFile ?: return null
+        if (album.name != albumFolderName) return null
+        if (album.parentFile?.parentFile?.name != root) return null
+        return album
+    }
+
+    /** The Canvas file in [folder], whichever container it is in. */
+    fun canvasIn(folder: File): File? = folder.listFiles()?.firstOrNull { it.isFile && CANVAS.matches(it.name) }
+
+    /**
+     * Where a song's [cover] goes. The album's folder takes the first one; a
+     * song that brings the same picture adds nothing; a song that brings another
+     * (a single with a sleeve of its own, filed under the album) keeps it.
+     */
+    fun coverPlace(albumFolder: File?, cover: ByteArray): Place {
+        if (albumFolder == null) return Place.SONG
+        val there = File(albumFolder, COVER)
+        return when {
+            !there.isFile -> Place.ALBUM
+            there.length() == cover.size.toLong() && there.readBytes().contentEquals(cover) -> Place.SHARED
+            else -> Place.SONG
+        }
+    }
+
+    /**
+     * Where a song's Canvas goes. [ofTheAlbum] says the clip is an animated
+     * cover, which belongs to the release; a Spotify Canvas or a music video is
+     * the song's own. [albumUrl] is the clip the album's folder holds, as far as
+     * is known: an animated cover that is not that one is this song's own too.
+     */
+    fun canvasPlace(albumFolder: File?, ofTheAlbum: Boolean, url: String, albumUrl: String?): Place {
+        if (albumFolder == null || !ofTheAlbum) return Place.SONG
+        if (canvasIn(albumFolder) == null) return Place.ALBUM
+        return if (albumUrl == url) Place.SHARED else Place.SONG
+    }
+
+    /**
+     * The clip that is an album's, out of the animated covers saved for its
+     * songs ([urls], one for each song that has one): the one most of them
+     * share. A song with a different one has its own art; the album's page
+     * shows the album's.
+     */
+    fun albumClip(urls: List<String>): String? =
+        urls.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+
+    private fun isAlbumArt(file: File): Boolean =
+        file.isFile && (file.name == COVER || CANVAS.matches(file.name) || CANVAS_PART.matches(file.name))
+
+    private fun isSongExtra(file: File): Boolean = isAlbumArt(file) || (file.isFile && file.name == LYRICS)
+
+    /**
+     * A song's audio file was deleted out of [songFolder]: takes away what was
+     * saved beside it (its cover, lyrics and Canvas) and the folder, and, when
+     * that was the album's last song, the album's cover and Canvas and its
+     * folder too, and then the artist's when nothing is left in it. The album's
+     * art stays for as long as another of its songs is there.
+     *
+     * Only under `<root>/Artist/Album/Song`, only the files Dial writes there by
+     * name, and nothing at all while the folder has anything else in it: another
+     * song's audio file, or a file somebody put there. Returns what was deleted.
+     */
+    fun removeLeftBehind(songFolder: File, root: String): List<File> {
+        val album = songFolder.parentFile ?: return emptyList()
+        val artist = album.parentFile ?: return emptyList()
+        if (artist.parentFile?.name != root) return emptyList()
+        val removed = ArrayList<File>()
+        val inSong = songFolder.listFiles() ?: return emptyList()
+        if (inSong.any { !isSongExtra(it) }) return emptyList()
+        inSong.forEach { if (it.delete()) removed += it }
+        if (!songFolder.delete()) return removed
+        val inAlbum = album.listFiles() ?: return removed
+        if (inAlbum.any { !isAlbumArt(it) }) return removed
+        inAlbum.forEach { if (it.delete()) removed += it }
+        if (album.delete() && artist.list()?.isEmpty() == true) artist.delete()
+        return removed
+    }
+}

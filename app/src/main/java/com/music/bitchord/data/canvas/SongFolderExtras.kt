@@ -15,23 +15,45 @@ import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParser
 import com.music.bitchord.data.TrackLog
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.download.DownloadFolder
+import com.music.bitchord.download.DownloadStore
 import java.io.File
 import java.io.OutputStream
 
 /**
- * What goes in a downloaded song's own folder beside its audio file, under
+ * What goes beside a downloaded song's audio file under
  * Music/Dial/Artist/Album/Song: its Canvas as a video file, its cover and its
- * lyrics. "Download canvases" asks for full file access to do it: the media
+ * lyrics. The album's cover and the album's animated cover are in the album's
+ * folder, one copy for all of its songs; the song's own folder has its lyrics
+ * and any art that is this song's alone. [SongFolderLayout] has the rule.
+ * "Download canvases" asks for full file access to do it: the media
  * library Dial saves through takes only audio files in the Music folder.
  *
  * The Canvas is read back out of the saved copy the player uses offline (see
  * [CanvasDownloads]), so nothing is fetched twice: an Apple clip's HLS pieces
  * one after the other (its init segment, then each part) make one MP4.
+ *
+ * These files are for the listener and for other apps. Dial itself plays a
+ * Canvas from its saved copy and draws a cover from the audio file's own, so
+ * nothing here is read back, and a file moved or deleted by hand breaks nothing.
  */
 @OptIn(UnstableApi::class)
 internal object SongFolderExtras {
 
     private const val TAG = "BitChord"
+
+    /** Which clip each album folder's Canvas file was written from: the folder's path to the clip's url. */
+    private const val PREFS = "song_folder_art"
+
+    // Songs of one album finish together, and each brings the same cover and
+    // the same clip: one at a time decides where its own goes and writes it.
+    private val coverLock = Any()
+    private val canvasLock = Any()
+
+    private fun albumFolderOf(songFolder: File, albumName: String?): File? = SongFolderLayout.albumFolder(
+        songFolder,
+        albumName?.takeIf { it.isNotBlank() }?.let(DownloadStore::folderNameFor),
+        DownloadStore.FOLDER,
+    )
 
     /** Whether Dial may write video and other files in the Music folder. */
     fun allowed(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
@@ -50,11 +72,33 @@ internal object SongFolderExtras {
     }
 
     /**
-     * Writes the Canvas saved as [stored] into [folder] as `Canvas.mp4` (or
-     * the music video's own container), through [read], the saved copy.
+     * Writes the Canvas saved as [stored] as `Canvas.mp4` (or the music
+     * video's own container), through [read], the saved copy: into the album's
+     * folder when it is the album's animated cover and the folder has none, into
+     * [songFolder] when it is this song's own, and nowhere when the album's
+     * folder has that clip already.
      */
-    fun writeCanvas(context: Context, folder: File, stored: CanvasDownloads.Stored, read: DataSource.Factory) {
+    fun writeCanvas(
+        context: Context,
+        songFolder: File,
+        albumName: String?,
+        stored: CanvasDownloads.Stored,
+        read: DataSource.Factory,
+    ) = synchronized(canvasLock) {
         runCatching {
+            val albumFolder = albumFolderOf(songFolder, albumName)
+            val record = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val place = SongFolderLayout.canvasPlace(
+                albumFolder = albumFolder,
+                ofTheAlbum = stored.musicVideoId == null && !stored.spotify,
+                url = stored.url,
+                albumUrl = albumFolder?.let { record.getString(it.absolutePath, null) },
+            )
+            val folder = when (place) {
+                SongFolderLayout.Place.SHARED -> return@runCatching
+                SongFolderLayout.Place.ALBUM -> albumFolder ?: songFolder
+                SongFolderLayout.Place.SONG -> songFolder
+            }
             if (!folder.exists()) folder.mkdirs()
             val isHls = stored.musicVideoId == null && stored.url.substringBefore('?').lowercase().endsWith(".m3u8")
             val extension = if (isHls || stored.url.contains("mp4", ignoreCase = true)) "mp4" else "webm"
@@ -64,21 +108,60 @@ internal object SongFolderExtras {
                 if (isHls) copyHls(stored, read, sink) else copy(read, stored.musicVideoId?.let { "music-video:$it" }, stored.url, sink)
             }
             if (!part.renameTo(target)) error("could not finish ${target.name}")
+            if (place == SongFolderLayout.Place.ALBUM) record.edit().putString(folder.absolutePath, stored.url).apply()
             MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), null, null)
-        }.onFailure { TrackLog.w(TAG, "couldn't put the Canvas in ${folder.path}: ${it.message}") }
+        }.onFailure { TrackLog.w(TAG, "couldn't put the Canvas beside ${songFolder.path}: ${it.message}") }
+        Unit
     }
 
-    /** Writes the cover as `Cover.jpg` and the lyrics as `Lyrics.lrc`, where there are any. */
+    /**
+     * Writes the lyrics as `Lyrics.lrc` in the song's [folder], and the cover
+     * as `Cover.jpg`: in the album's folder for the first of its songs, nowhere
+     * for a song that has the same cover, and in [folder] for a song with a
+     * cover of its own or with no album.
+     */
     fun writeCoverAndLyrics(context: Context, folder: File, song: Song, cover: ByteArray?, lyrics: String?) {
         runCatching {
             if (!folder.exists()) folder.mkdirs()
-            cover?.let { File(folder, "Cover.jpg").writeBytes(it) }
-            lyrics?.takeIf { it.isNotBlank() }?.let { File(folder, "Lyrics.lrc").writeText(it) }
-            val written = listOfNotNull(
-                File(folder, "Cover.jpg").takeIf { cover != null }?.absolutePath,
-            )
-            if (written.isNotEmpty()) MediaScannerConnection.scanFile(context, written.toTypedArray(), null, null)
+            lyrics?.takeIf { it.isNotBlank() }?.let { File(folder, SongFolderLayout.LYRICS).writeText(it) }
+            if (cover == null) return@runCatching
+            val written = synchronized(coverLock) {
+                val albumFolder = albumFolderOf(folder, song.albumName)
+                val into = when (SongFolderLayout.coverPlace(albumFolder, cover)) {
+                    SongFolderLayout.Place.SHARED -> return@synchronized null
+                    SongFolderLayout.Place.ALBUM -> albumFolder ?: folder
+                    SongFolderLayout.Place.SONG -> folder
+                }
+                File(into, SongFolderLayout.COVER).also { it.writeBytes(cover) }
+            } ?: return@runCatching
+            MediaScannerConnection.scanFile(context, arrayOf(written.absolutePath), null, null)
         }.onFailure { TrackLog.w(TAG, "couldn't put the cover or lyrics of '${song.title}' in ${folder.path}: ${it.message}") }
+    }
+
+    /**
+     * The song saved in [songFolder] was deleted: its cover, lyrics and Canvas
+     * go with it, and with an album's last song the album's cover and Canvas.
+     * See [SongFolderLayout.removeLeftBehind] for what is never touched.
+     */
+    fun removeLeftBehind(context: Context, songFolder: File) {
+        runCatching {
+            val removed = synchronized(coverLock) {
+                synchronized(canvasLock) { SongFolderLayout.removeLeftBehind(songFolder, DownloadStore.FOLDER) }
+            }
+            if (removed.isEmpty()) return@runCatching
+            // An album folder that is gone has no Canvas to be the same as.
+            val record = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            removed.mapNotNull { it.parentFile?.absolutePath }.distinct()
+                .filter { record.contains(it) && SongFolderLayout.canvasIn(File(it)) == null }
+                .takeIf { it.isNotEmpty() }
+                ?.let { gone ->
+                    val edit = record.edit()
+                    gone.forEach { edit.remove(it) }
+                    edit.apply()
+                }
+            // The media library listed the pictures and the video: tell it they are gone.
+            MediaScannerConnection.scanFile(context, removed.map { it.absolutePath }.toTypedArray(), null, null)
+        }.onFailure { TrackLog.w(TAG, "couldn't clear ${songFolder.path}: ${it.message}") }
     }
 
     private fun copyHls(stored: CanvasDownloads.Stored, read: DataSource.Factory, sink: OutputStream) {
