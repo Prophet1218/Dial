@@ -360,6 +360,13 @@ private fun HomeCategoryChips(
      * real glass (or frost) of what scrolls under them, as the bars are.
      */
     overPage: Boolean = floating,
+    /**
+     * Room before the first chip that is the row's own: the chips scroll out
+     * through it, to the row's edge, and are not cut where the first one
+     * rests. The row held over Home starts a page margin before its first
+     * chip, so at the page's edge its chips go right off the screen.
+     */
+    leadIn: Dp = if (floating) PAGE_GUTTER else 0.dp,
 ) {
     val context = LocalContext.current
     remember(context) { HomeCategory.attach(context) }
@@ -389,7 +396,7 @@ private fun HomeCategoryChips(
         state = rowState,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        contentPadding = PaddingValues(start = if (floating) PAGE_GUTTER else 0.dp, end = PAGE_GUTTER),
+        contentPadding = PaddingValues(start = leadIn, end = PAGE_GUTTER),
         modifier = Modifier
             .fillMaxWidth()
             .onSizeChanged { HomeCategory.rowHeightPx = it.height },
@@ -485,6 +492,18 @@ private fun CategoryChip(title: String, selected: Boolean, overPage: Boolean, on
 }
 
 
+/**
+ * Where the row of chips held over Home starts, in px from the screen's left
+ * edge: [leadInPx] before its first chip, which is beside the mark at rest
+ * ([besideMarkPx]) and at the page's margin once the mark has risen into the
+ * top bar ([rise] at 1). The margin is the row's lead-in, so the risen row
+ * starts at the screen's edge and its chips scroll off the screen.
+ */
+internal fun chipRowStart(besideMarkPx: Float, leadInPx: Float, rise: Float): Float {
+    val firstChip = androidx.compose.ui.util.lerp(besideMarkPx, leadInPx, rise.coerceIn(0f, 1f))
+    return (firstChip - leadInPx).coerceAtLeast(0f)
+}
+
 private val CHIP_SHAPE = RoundedCornerShape(12.dp)
 private const val CHIP_FILL_MS = 240
 private const val CHIP_GLASS_FILL = 0.86f
@@ -518,6 +537,8 @@ internal fun BoxScope.HomeCategoryFixedRow(
         val rest = with(density) { com.music.bitchord.ui.components.HOME_LOGO_RESERVE.toPx() }
         val besideMark = com.music.bitchord.ui.components.PAGE_GUTTER +
             com.music.bitchord.ui.components.HOME_LOGO_WIDTH + 14.dp
+        // The row's own room before its first chip: a page margin.
+        val leadIn = com.music.bitchord.ui.components.PAGE_GUTTER
         Box(
             Modifier
                 .padding(top = top - 20.dp)
@@ -526,12 +547,13 @@ internal fun BoxScope.HomeCategoryFixedRow(
                 .layout { measurable, constraints ->
                     // In from the mark's side to the page's edge as the mark rises.
                     val rise = com.music.bitchord.ui.components.homeMarkRise(listState, travel, rest, lift())
-                    // Out to the page's own margin, not the screen's edge.
-                    val start = androidx.compose.ui.util.lerp(
-                        besideMark.toPx(),
-                        com.music.bitchord.ui.components.PAGE_GUTTER.toPx(),
-                        rise,
-                    ).toInt()
+                    // The first chip out to the page's own margin, and the
+                    // row itself to the screen's edge: with the mark up in
+                    // the top bar (the Artists page, the feed) nothing is
+                    // beside the chips, and they scroll right off the screen
+                    // on the left as they do on the right. The row was laid
+                    // from its first chip's place, and cut them there.
+                    val start = chipRowStart(besideMark.toPx(), leadIn.toPx(), rise).toInt()
                     val placeable = measurable.measure(
                         constraints.copy(
                             minWidth = 0,
@@ -545,7 +567,7 @@ internal fun BoxScope.HomeCategoryFixedRow(
             // Held over the page as it scrolls under them: the real glass,
             // with its blur. As plain list chips they were see-through with
             // none, in the glass theme.
-            HomeCategoryChips(floating = false, overPage = true)
+            HomeCategoryChips(floating = false, overPage = true, leadIn = leadIn)
         }
     }
 }
