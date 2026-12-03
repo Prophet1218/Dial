@@ -70,3 +70,12 @@ data class DialLayout(
     val podcastDialPins: List<ShelfItem>,
     val hiddenFromDial: Set<String>,
 )
+
+/** How the I'm Feeling Lucky die looks. */
+enum class LuckyDieStyle {
+    /** Dark (or light) ground with soft washes of colour, glowing squares. */
+    CLASSIC,
+
+    /** A solid ground in the second accent, the lit squares in the first, no glow. */
+    ACCENT,
+}

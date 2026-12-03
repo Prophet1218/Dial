@@ -37,6 +37,9 @@ object DialSettings {
     /** A die on the speed dial that starts a radio off a random personal pick. */
     val feelingLucky = MutableStateFlow(true)
 
+    /** How the die looks: see [LuckyDieStyle]. */
+    val luckyDieStyle = MutableStateFlow(LuckyDieStyle.CLASSIC)
+
     /**
      * A page to the left of the speed dial's first page, of mixes dealt at
      * random from YouTube Music and, while signed in, Spotify.
@@ -89,6 +92,8 @@ object DialSettings {
         speedDials.value = p.getBoolean(KEY_SPEED_DIALS, true)
         artistDial.value = p.getBoolean(KEY_ARTIST_DIAL, false)
         feelingLucky.value = p.getBoolean(KEY_FEELING_LUCKY, true)
+        luckyDieStyle.value = LuckyDieStyle.entries.firstOrNull { it.name == p.getString(KEY_LUCKY_DIE_STYLE) }
+            ?: LuckyDieStyle.CLASSIC
         mixesDial.value = p.getBoolean(KEY_MIXES_DIAL, true)
         speedDialSource.value = SpeedDialSource.entries
             .firstOrNull { it.name == p.getString(KEY_SPEED_DIAL_SOURCE) } ?: SpeedDialSource.YOUTUBE
@@ -315,6 +320,11 @@ object DialSettings {
         store.edit { putBoolean(KEY_FEELING_LUCKY, value) }
     }
 
+    fun setLuckyDieStyle(value: LuckyDieStyle) {
+        luckyDieStyle.value = value
+        store.edit { putString(KEY_LUCKY_DIE_STYLE, value.name) }
+    }
+
     /** Pins are kept while the dials are off, so turning them back on restores them. */
     fun setSpeedDials(value: Boolean) {
         speedDials.value = value
@@ -363,6 +373,7 @@ object DialSettings {
     private const val KEY_SPEED_DIALS = "custom_speed_dials"
     private const val KEY_ARTIST_DIAL = "custom_artist_dial"
     private const val KEY_FEELING_LUCKY = "custom_feeling_lucky"
+    private const val KEY_LUCKY_DIE_STYLE = "custom_lucky_die_style"
     private const val KEY_MIXES_DIAL = "custom_mixes_dial"
     private const val KEY_ARTIST_DIAL_PINS = "custom_artist_dial_pins"
     private const val KEY_PODCAST_DIAL_PINS = "custom_podcast_dial_pins"

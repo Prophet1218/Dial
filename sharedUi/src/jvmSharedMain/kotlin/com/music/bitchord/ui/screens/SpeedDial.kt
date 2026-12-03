@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -1543,7 +1544,7 @@ private fun LuckyDiceTile(
     val settle = remember { Animatable(1f) }
     var rolling by remember { mutableStateOf(false) }
     val press = rememberTilePress()
-    val look = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) DICE_LIGHT else DICE_DARK
+    val look = rememberDiceLook()
     Box(
         modifier
             .dialTileOutset()
@@ -1615,7 +1616,7 @@ private fun LuckyDiceTile(
             val h = size.height
             // The washes: crimson in from the upper left, violet from the
             // lower right, a little cyan at the upper right.
-            DICE_WASHES.forEach { wash ->
+            if (look.washStrength > 0f) DICE_WASHES.forEach { wash ->
                 val center = Offset(w * wash.x, h * wash.y)
                 drawRect(
                     Brush.radialGradient(
@@ -1654,7 +1655,7 @@ private fun LuckyDiceTile(
                 val side = cellSide * pop
                 val cx = left + (i % 3) * (cellSide + gap) + cellSide / 2f
                 val cy = top + (i / 3) * (cellSide + gap) + cellSide / 2f
-                if (level > 0f) {
+                if (level > 0f && look.glow > 0f) {
                     // The soft glow round a lit square.
                     drawCircle(
                         Brush.radialGradient(
@@ -1675,6 +1676,26 @@ private fun LuckyDiceTile(
             }
         }
         DimOverlay(dim)
+    }
+}
+
+/**
+ * The die's look for the theme and the Lucky die style: the classic dark or
+ * light die, or the Accent die, a solid ground in the second accent with the
+ * lit squares in the first and no glow (see [accentDieColors]). The accent is
+ * the playing song's where there is one, the theme's otherwise; the second
+ * accent is it turned round the colour wheel by the player's own rule
+ * ([com.music.bitchord.ui.player.squiggleSecondary]).
+ */
+@Composable
+private fun rememberDiceLook(): DiceLook {
+    val style by com.music.bitchord.data.settings.DialSettings.luckyDieStyle.collectAsStateWithLifecycle()
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    if (style != com.music.bitchord.data.settings.LuckyDieStyle.ACCENT) return if (light) DICE_LIGHT else DICE_DARK
+    val primary = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    return remember(primary) {
+        val colors = accentDieColors(primary, com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()))
+        DiceLook(ground = colors.ground, unlit = colors.unlit, lit = colors.lit, glow = 0f, washStrength = 0f)
     }
 }
 
