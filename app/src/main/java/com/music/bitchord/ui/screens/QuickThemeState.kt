@@ -40,6 +40,9 @@ internal fun currentQuickThemeValues(): QuickThemeValues {
     )
 }
 
-/** The Quick Theme the app is in now, or null for none (see [QuickThemes.matching]). */
+/** The Quick Theme the app is in now, or null for Custom (see [QuickThemes.active]). */
 @Composable
-fun activeQuickTheme(): QuickTheme? = QuickThemes.matching(currentQuickThemeValues())
+fun activeQuickTheme(): QuickTheme? {
+    val stored by CustomizationSettings.quickThemeSelected.collectAsStateWithLifecycle()
+    return QuickThemes.active(stored, currentQuickThemeValues())
+}

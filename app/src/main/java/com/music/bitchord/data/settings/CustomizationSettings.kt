@@ -139,6 +139,16 @@ object CustomizationSettings {
     /** See [MiniPlayerColor]; Accent by default, as the Google look has it. Used only with that theme. */
     val miniPlayerColor = MutableStateFlow(MiniPlayerColor.ACCENT)
 
+    /**
+     * The Quick Theme picked last: a preset's name, "CUSTOM", or null where
+     * none was ever picked (then the settings name it, if they match one).
+     * See [QuickThemes.active].
+     */
+    val quickThemeSelected = MutableStateFlow<String?>(null)
+
+    /** The listener's saved Custom theme, as [QuickThemes.encodeCustom] writes it; null before the first Save. */
+    val customTheme = MutableStateFlow<String?>(null)
+
     /** Which typeface the app is set in; [alloFont] says how Allo is drawn. */
     val appFont = MutableStateFlow(AppFont.ALLO)
     val alloFont = MutableStateFlow(AlloFontSettings.DEFAULT)
@@ -356,6 +366,8 @@ object CustomizationSettings {
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
+        quickThemeSelected.value = p.getString(KEY_QUICK_THEME_SELECTED, null)
+        customTheme.value = p.getString(KEY_CUSTOM_THEME, null)
         miniPlayerColor.value = MiniPlayerColor.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_COLOR, null) } ?: MiniPlayerColor.ACCENT
         appFont.value = AppFont.entries.firstOrNull { it.name == p.getString(KEY_APP_FONT, null) } ?: AppFont.ALLO
@@ -856,6 +868,16 @@ object CustomizationSettings {
             ?.apply()
     }
 
+    fun setQuickThemeSelected(value: String?) {
+        quickThemeSelected.value = value
+        prefs?.edit()?.putString(KEY_QUICK_THEME_SELECTED, value)?.apply()
+    }
+
+    fun setCustomTheme(value: String) {
+        customTheme.value = value
+        prefs?.edit()?.putString(KEY_CUSTOM_THEME, value)?.apply()
+    }
+
     fun setMiniPlayerColor(value: MiniPlayerColor) {
         miniPlayerColor.value = value
         prefs?.edit()?.putString(KEY_MINI_PLAYER_COLOR, value.name)?.apply()
@@ -1015,6 +1037,8 @@ object CustomizationSettings {
     private const val KEY_KEEP_NAV_EXPANDED = "custom_keep_nav_expanded"
     private const val KEY_MINI_PLAYER_SHAPE = "custom_mini_player_shape"
     private const val KEY_MINI_PLAYER_COLOR = "custom_mini_player_color"
+    private const val KEY_QUICK_THEME_SELECTED = "custom_quick_theme_selected"
+    private const val KEY_CUSTOM_THEME = "custom_quick_theme_custom"
     private const val KEY_APP_FONT = "custom_app_font"
     private const val KEY_ALLO_WEIGHT = "custom_allo_weight"
     private const val KEY_ALLO_ROUNDNESS = "custom_allo_roundness"

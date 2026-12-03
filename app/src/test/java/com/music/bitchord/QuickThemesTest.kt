@@ -84,4 +84,30 @@ class QuickThemesTest {
         val apple = QuickThemes.values(QuickTheme.APPLE).copy(alloFont = AlloFontSettings(weight = 120, roundness = 10))
         assertEquals(QuickTheme.APPLE, QuickThemes.matching(apple))
     }
-}
+
+    @Test
+    fun aPickedPresetHoldsUntilOneOfItsSettingsChanges() {
+        val google = QuickThemes.values(QuickTheme.GOOGLE)
+        assertEquals(QuickTheme.GOOGLE, QuickThemes.active("GOOGLE", google))
+        // Changed: Custom.
+        assertNull(QuickThemes.active("GOOGLE", google.copy(progressBar = ProgressBarStyle.WAVE)))
+        // Custom picked, even on a preset's very settings.
+        assertNull(QuickThemes.active(QuickThemes.CUSTOM, google))
+        // Never picked: the settings name it, as before.
+        assertEquals(QuickTheme.GOOGLE, QuickThemes.active(null, google))
+        assertNull(QuickThemes.active(null, google.copy(progressBar = ProgressBarStyle.WAVE)))
+    }
+
+    @Test
+    fun aSavedCustomThemeComesBackWhole() {
+        val custom = com.music.bitchord.data.settings.CustomThemeValues(
+            values = QuickThemes.values(QuickTheme.APPLE).copy(
+                progressBar = ProgressBarStyle.WAVE,
+                alloFont = AlloFontSettings(weight = 120, roundness = 80, opticalSize = 30),
+            ),
+            materialYouScheme = com.music.bitchord.data.settings.MaterialYouScheme.LIGHT,
+            luckyDieStyle = com.music.bitchord.data.settings.LuckyDieStyle.entries.last(),
+            miniPlayerColor = com.music.bitchord.data.settings.MiniPlayerColor.DEFAULT,
+        )
+        assertEquals(custom, QuickThemes.decodeCustom(QuickThemes.encodeCustom(custom)))
+    }}

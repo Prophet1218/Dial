@@ -117,4 +117,124 @@ object QuickThemes {
     }
 
     private const val GOOGLE_ROUNDNESS = 100
+
+    /** The stored pick that means Custom. */
+    const val CUSTOM = "CUSTOM"
+
+    /**
+     * The preset the app is in, or null for Custom: the preset last picked
+     * ([stored]) while its settings still all hold in [now]; Custom once
+     * picked, or once one of them is changed. Never picked (an older install),
+     * the preset the settings match, if any.
+     */
+    fun active(stored: String?, now: QuickThemeValues): QuickTheme? = when (stored) {
+        null -> matching(now)
+        CUSTOM -> null
+        else -> QuickTheme.entries.firstOrNull { it.name == stored }?.takeIf { matches(values(it), now) }
+    }
+
+    /** Picks [theme]: applies it and remembers the pick. The saved Custom theme is left as it is. */
+    fun select(theme: QuickTheme) {
+        apply(theme)
+        CustomizationSettings.setQuickThemeSelected(theme.name)
+    }
+
+    /** Picks Custom: back to the saved Custom theme where there is one; else the settings stay, now free to change. */
+    fun selectCustom() {
+        CustomizationSettings.setQuickThemeSelected(CUSTOM)
+        CustomizationSettings.customTheme.value?.let { decodeCustom(it) }?.let { applyCustom(it) }
+    }
+
+    /** Saves the settings as they are as the Custom theme. */
+    fun saveCustom() {
+        CustomizationSettings.setCustomTheme(encodeCustom(currentCustom()))
+    }
+
+    /** The settings as they are now, everything a Custom theme keeps. */
+    fun currentCustom(): CustomThemeValues = CustomThemeValues(
+        values = current(),
+        materialYouScheme = AppSettings.materialYouScheme.value,
+        luckyDieStyle = DialSettings.luckyDieStyle.value,
+        miniPlayerColor = CustomizationSettings.miniPlayerColor.value,
+    )
+
+    fun applyCustom(custom: CustomThemeValues) {
+        val v = custom.values
+        AppSettings.setThemeMode(v.themeMode)
+        CustomizationSettings.setAppFont(v.appFont)
+        CustomizationSettings.setAlloFont(v.alloFont)
+        AppSettings.setAppStyle(v.appStyle)
+        CustomizationSettings.setAmbientBackground(v.ambientBackground)
+        CustomizationSettings.setAmbientFollowsArtwork(v.ambientFollowsArtwork)
+        AppSettings.setPlayerStyle(v.playerStyle)
+        AppSettings.setPlayerLayout(v.playerLayout)
+        CustomizationSettings.setProgressBarStyle(v.progressBar)
+        CustomizationSettings.setMiniPlayerShape(v.miniPlayerShape)
+        CustomizationSettings.setDialTileStyle(v.dialTileStyle)
+        AppSettings.setMaterialYouScheme(custom.materialYouScheme)
+        DialSettings.setLuckyDieStyle(custom.luckyDieStyle)
+        CustomizationSettings.setMiniPlayerColor(custom.miniPlayerColor)
+    }
+
+    /** One line of key=value pairs: names for the choices, numbers for the font's axes. */
+    fun encodeCustom(c: CustomThemeValues): String = listOf(
+        "theme" to c.values.themeMode.name,
+        "font" to c.values.appFont.name,
+        "weight" to c.values.alloFont.weight.toString(),
+        "roundness" to c.values.alloFont.roundness.toString(),
+        "optical" to c.values.alloFont.opticalSize.toString(),
+        "style" to c.values.appStyle.name,
+        "ambient" to c.values.ambientBackground.toString(),
+        "dynamic" to c.values.ambientFollowsArtwork.toString(),
+        "player" to c.values.playerStyle.name,
+        "bar" to c.values.progressBar.name,
+        "mini" to c.values.miniPlayerShape.name,
+        "tile" to c.values.dialTileStyle.name,
+        "layout" to c.values.playerLayout.name,
+        "my" to c.materialYouScheme.name,
+        "die" to c.luckyDieStyle.name,
+        "miniColor" to c.miniPlayerColor.name,
+    ).joinToString(";") { (k, v) -> "$k=$v" }
+
+    /** Reads [encodeCustom]'s line back; anything missing or unknown is taken from the settings as they are. */
+    fun decodeCustom(line: String): CustomThemeValues? {
+        val map = line.split(";").mapNotNull { part ->
+            part.split("=", limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }.toMap()
+        if (map.isEmpty()) return null
+        val now = runCatching { currentCustom() }.getOrNull() ?: return null
+        val v = now.values
+        fun <E : Enum<E>> pick(key: String, entries: List<E>, fallback: E): E =
+            entries.firstOrNull { it.name == map[key] } ?: fallback
+        return CustomThemeValues(
+            values = QuickThemeValues(
+                themeMode = pick("theme", ThemeMode.entries, v.themeMode),
+                appFont = pick("font", AppFont.entries, v.appFont),
+                alloFont = AlloFontSettings(
+                    weight = map["weight"]?.toIntOrNull() ?: v.alloFont.weight,
+                    roundness = map["roundness"]?.toIntOrNull() ?: v.alloFont.roundness,
+                    opticalSize = map["optical"]?.toIntOrNull() ?: v.alloFont.opticalSize,
+                ),
+                appStyle = pick("style", AppStyle.entries, v.appStyle),
+                ambientBackground = map["ambient"]?.toBooleanStrictOrNull() ?: v.ambientBackground,
+                ambientFollowsArtwork = map["dynamic"]?.toBooleanStrictOrNull() ?: v.ambientFollowsArtwork,
+                playerStyle = pick("player", PlayerStyle.entries, v.playerStyle),
+                progressBar = pick("bar", ProgressBarStyle.entries, v.progressBar),
+                miniPlayerShape = pick("mini", MiniPlayerShape.entries, v.miniPlayerShape),
+                dialTileStyle = pick("tile", DialTileStyle.entries, v.dialTileStyle),
+                playerLayout = pick("layout", PlayerLayout.entries, v.playerLayout),
+            ),
+            materialYouScheme = pick("my", MaterialYouScheme.entries, now.materialYouScheme),
+            luckyDieStyle = pick("die", LuckyDieStyle.entries, now.luckyDieStyle),
+            miniPlayerColor = pick("miniColor", MiniPlayerColor.entries, now.miniPlayerColor),
+        )
+    }
 }
+
+/** A saved Custom theme: every setting a preset writes, and the few more the listener tunes with them. */
+data class CustomThemeValues(
+    val values: QuickThemeValues,
+    val materialYouScheme: MaterialYouScheme,
+    val luckyDieStyle: LuckyDieStyle,
+    val miniPlayerColor: MiniPlayerColor,
+)
