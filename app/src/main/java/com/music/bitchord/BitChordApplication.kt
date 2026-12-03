@@ -291,6 +291,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 // through to Coil's own fetchers. See SmbCoverFetcher.
                 add(SmbCoverFetcher.Factory())
                 // Covers off the Plex server. See PlexArt.
+                add(com.music.bitchord.data.plex.PlexArt.Fetcher.UriFactory())
                 add(com.music.bitchord.data.plex.PlexArt.Fetcher.Factory())
                 // A device track's own picture, for choosing an album's
                 // cover. See AlbumArtChoices.

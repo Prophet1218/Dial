@@ -56,6 +56,17 @@ class PlexTest {
     }
 
     @Test
+    fun coverSizeFollowsTheDrawnSizeAndTheCacheKeyHasNoTokenOrHost() {
+        assertEquals(160, com.music.bitchord.data.plex.PlexArt.sizeFor(140))
+        assertEquals(360, com.music.bitchord.data.plex.PlexArt.sizeFor(300))
+        assertEquals(720, com.music.bitchord.data.plex.PlexArt.sizeFor(1080))
+        assertEquals(720, com.music.bitchord.data.plex.PlexArt.sizeFor(null))
+        val art = PlexConfig.artUrl(server, "/library/metadata/120/thumb/1")!!
+        val key = com.music.bitchord.data.plex.PlexArt.cacheKey(art, 160)
+        assertEquals("plexart://$server/library/metadata/120/thumb/1#160", key)
+        assertFalse("plex.direct" in key || "token" in key.lowercase() || "http" in key)
+    }
+    @Test
     fun signInPageCarriesClientAndCode() {
         val url = PlexConfig.authUrl("client-1", "abc123")
         assertEquals(
