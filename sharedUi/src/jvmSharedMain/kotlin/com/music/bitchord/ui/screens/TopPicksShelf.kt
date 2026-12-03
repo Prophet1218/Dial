@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -164,6 +165,15 @@ internal fun TopPicksShelf(
         snapshotFlow { rowState.isScrollInProgress to clipOwner(rowState.layoutInfo, hasClip) }
             .collect { (scrolling, next) -> if (!scrolling) owner = next }
     }
+    // The Google theme: Material 3 Expressive's carousel (see [TopPicksCarousel]).
+    val google by com.music.bitchord.data.settings.DialSettings.googleTheme.collectAsState()
+    if (google) {
+        Column(Modifier.padding(bottom = 26.dp)) {
+            SectionHeader(title ?: stringResource(Res.string.top_picks_for_you))
+            TopPicksCarousel(picks, listenerName, onClick, onLongPress)
+        }
+        return
+    }
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(title ?: stringResource(Res.string.top_picks_for_you))
         BoxWithConstraints {
@@ -198,6 +208,56 @@ internal fun TopPicksShelf(
         }
     }
 }
+
+/**
+ * Top Picks as Material 3 Expressive's multi-browse carousel: a large card,
+ * then a medium one, then a small one peeking, each changing size as it
+ * slides through the row, the row settling on a card, the cards' corners
+ * 28 dp. The cards are the row's own (taps, long presses, their menus).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun TopPicksCarousel(
+    picks: List<TopPick>,
+    listenerName: String?,
+    onClick: (TopPick, String) -> Unit,
+    onLongPress: ((TopPick) -> Unit)?,
+) {
+    val state = androidx.compose.material3.carousel.rememberCarouselState { picks.size }
+    BoxWithConstraints {
+        // As tall as the row's cards were, so the feed keeps its rhythm.
+        val height = topPickWidth(maxWidth) / TOP_PICK_RATIO
+        androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(
+            state = state,
+            preferredItemWidth = maxWidth * CAROUSEL_LARGE_SHARE,
+            itemSpacing = CAROUSEL_GAP,
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            modifier = Modifier.fillMaxWidth().height(height),
+        ) { index ->
+            val pick = picks[index]
+            // Only the large card's clip plays: one decoder, as in the row.
+            val info = carouselItemInfo
+            val large by remember { androidx.compose.runtime.derivedStateOf { info.size >= info.maxSize * 0.9f } }
+            CompositionLocalProvider(LocalClipSlot provides ClipSlot(mayPlay = large, onClipFound = {})) {
+                TopPickCard(
+                    pick = pick,
+                    listenerName = listenerName,
+                    onClick = onClick,
+                    onLongPress = onLongPress?.takeIf {
+                        pick.kind == TopPickKind.LATEST_RELEASE || pick.kind == TopPickKind.PODCAST_SHOW
+                    },
+                    modifier = Modifier.maskClip(RoundedCornerShape(CAROUSEL_CORNER)),
+                    inCarousel = true,
+                )
+            }
+        }
+    }
+}
+
+/** The carousel's large card as a share of the row, its gap and its corners (Material 3's). */
+private const val CAROUSEL_LARGE_SHARE = 0.62f
+private val CAROUSEL_GAP = 8.dp
+private val CAROUSEL_CORNER = 28.dp
 
 /** Stands in for the row while it is being built, at the same size, so the feed doesn't jump. */
 fun LazyListScope.topPicksSkeleton() {
@@ -283,14 +343,20 @@ private fun TopPickCard(
     onClick: (TopPick, String) -> Unit,
     onLongPress: ((TopPick) -> Unit)?,
     modifier: Modifier,
+    /** In the Google theme's carousel: the card fills the item, which the carousel shapes itself. */
+    inCarousel: Boolean = false,
 ) {
     val text = cardText(pick, listenerName)
     val longPress = onLongPress?.let { { it(pick) } }
     Box(
         modifier = modifier
-            .aspectRatio(TOP_PICK_RATIO)
-            .clip(TopPickShape)
-            .thumbnailBorder(TopPickShape)
+            .then(
+                if (inCarousel) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier.aspectRatio(TOP_PICK_RATIO).clip(TopPickShape).thumbnailBorder(TopPickShape)
+                },
+            )
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
             .contextClick(longPress),

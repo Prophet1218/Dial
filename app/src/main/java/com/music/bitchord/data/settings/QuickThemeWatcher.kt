@@ -35,7 +35,10 @@ object QuickThemeWatcher {
             AppSettings.playerLayout,
         )
         combine(watched) { QuickThemes.active(CustomizationSettings.quickThemeSelected.value, QuickThemes.current()) }
-            .onEach { DialSettings.expressiveDie.value = it == QuickTheme.GOOGLE }
+            .onEach {
+                DialSettings.expressiveDie.value = it == QuickTheme.GOOGLE
+                DialSettings.googleTheme.value = it == QuickTheme.GOOGLE
+            }
             .launchIn(scope)
     }
 }

@@ -47,6 +47,9 @@ object DialSettings {
      */
     val expressiveDie = MutableStateFlow(false)
 
+    /** Whether the Google quick theme is the app's, for the shared screens that dress for it (Home's Top Picks carousel). Not stored. */
+    val googleTheme = MutableStateFlow(false)
+
     /**
      * A page to the left of the speed dial's first page, of mixes dealt at
      * random from YouTube Music and, while signed in, Spotify.
