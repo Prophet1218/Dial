@@ -79,3 +79,20 @@ enum class LastPlayerScreen {
     LYRICS,
     QUEUE,
 }
+
+/**
+ * The colours of the Material You layout: [DARK], a deep tone of the song's
+ * accent with light words; [LIGHT], the bright accent with dark words; or
+ * [MATCH_APP], whichever of the two the app's own theme is.
+ */
+enum class MaterialYouScheme { MATCH_APP, DARK, LIGHT }
+
+/**
+ * Whether [scheme] is the dark one, where the app's theme is dark when
+ * [appDark] is (for the System theme, the phone's own dark or light).
+ */
+fun materialYouSchemeIsDark(scheme: MaterialYouScheme, appDark: Boolean): Boolean = when (scheme) {
+    MaterialYouScheme.MATCH_APP -> appDark
+    MaterialYouScheme.DARK -> true
+    MaterialYouScheme.LIGHT -> false
+}

@@ -248,13 +248,21 @@ fun materialYouSecondaryFor(fill: Color): Color {
 // ── The colour scheme ───────────────────────────────────────────────────
 
 /**
- * Material You's colour scheme. True: the controls, the queue, the chips and
- * the "…" menu are a DARK tone of the song's accent ([materialYouDeep]) with
- * light words, as Material's own dark theme fills its containers. False: the
- * bright accent itself with dark words, as before. Every fill below goes
- * through [materialYouFill], so this one switch turns the whole scheme.
+ * Whether Material You is in its dark scheme here: the controls, the queue,
+ * the chips and the "…" menu a DARK tone of the song's accent
+ * ([materialYouDeep]) with light words, as Material's own dark theme fills its
+ * containers; otherwise the bright accent itself with dark words. From the
+ * listener's Material You Colors setting (Match App, Dark or Light); Match App
+ * takes the app's theme, and with the System theme the phone's dark or light.
+ * Every fill below takes this as its `dark`, so the setting turns them all.
  */
-const val MATERIAL_YOU_DARK_SCHEME: Boolean = true
+@Composable
+fun materialYouDark(): Boolean {
+    val scheme by PlayerSettings.materialYouScheme.collectAsStateWithLifecycle()
+    val appDark by PlayerSettings.appThemeDark.collectAsStateWithLifecycle()
+    val phoneDark = androidx.compose.foundation.isSystemInDarkTheme()
+    return com.music.bitchord.data.settings.materialYouSchemeIsDark(scheme, appDark ?: phoneDark)
+}
 
 /** The lightness a dark fill starts at, before it is darkened for its light words. */
 const val DEEP_LIGHTNESS: Float = 0.28f
@@ -282,9 +290,9 @@ fun materialYouDeep(color: Color): Color {
     return out
 }
 
-/** The fill for anything in the song's [accent] in Material You: see [MATERIAL_YOU_DARK_SCHEME]. */
-fun materialYouFill(accent: Color): Color =
-    if (MATERIAL_YOU_DARK_SCHEME) materialYouDeep(accent) else accent.copy(alpha = 1f)
+/** The fill for anything in the song's [accent] in Material You, [dark] or bright: see [materialYouDark]. */
+fun materialYouFill(accent: Color, dark: Boolean): Color =
+    if (dark) materialYouDeep(accent) else accent.copy(alpha = 1f)
 
 /**
  * The play button's fill, from the song's [secondary] accent, next to the
@@ -292,8 +300,8 @@ fun materialYouFill(accent: Color): Color =
  * lighter (while light words still read on it) or else darker until it is
  * [MIN_FILL_STEP] from the primary, so the two never look alike.
  */
-fun materialYouSecondFill(primaryFill: Color, secondary: Color): Color {
-    if (!MATERIAL_YOU_DARK_SCHEME) return secondary.copy(alpha = 1f)
+fun materialYouSecondFill(primaryFill: Color, secondary: Color, dark: Boolean): Color {
+    if (!dark) return secondary.copy(alpha = 1f)
     val primary = primaryFill.copy(alpha = 1f)
     val start = materialYouDeep(secondary)
     if (inkContrast(start, primary) >= MIN_FILL_STEP) return start
@@ -344,24 +352,24 @@ fun materialYouGround(fill: Color): Color {
  * are drawn from): in Material You's dark scheme [materialYouGround] of their
  * dark fill, otherwise the Color style's own [playerColorBackground].
  */
-fun controlsGround(controls: Color, materialYou: Boolean): Color =
-    if (materialYou && MATERIAL_YOU_DARK_SCHEME) {
-        materialYouGround(materialYouFill(controls))
+fun controlsGround(controls: Color, materialYou: Boolean, dark: Boolean): Color =
+    if (materialYou && dark) {
+        materialYouGround(materialYouFill(controls, dark = true))
     } else {
         playerColorBackground(controls)
     }
 
 /** The accent tab where the queue pulls up: the controls' own fill. */
-fun materialYouTabFill(accent: Color): Color = materialYouFill(accent)
+fun materialYouTabFill(accent: Color, dark: Boolean): Color = materialYouFill(accent, dark)
 
 /**
  * A chip on the queue, which is [accent] too: a step away from the queue's
  * fill so its edge shows; darker in the dark scheme (its light words read
  * better still), toward the ink in the bright one.
  */
-fun materialYouChipOnQueue(accent: Color): Color {
-    val fill = materialYouTabFill(accent)
-    val toward = if (MATERIAL_YOU_DARK_SCHEME) Color.Black else tonalInk(fill)
+fun materialYouChipOnQueue(accent: Color, dark: Boolean): Color {
+    val fill = materialYouTabFill(accent, dark)
+    val toward = if (dark) Color.Black else tonalInk(fill)
     return androidx.compose.ui.graphics.lerp(fill, toward, QUEUE_CHIP_TOWARD_INK)
 }
 
@@ -379,7 +387,7 @@ fun materialYouMenuFill(): Color? {
     val accents = rememberWaveAccents(null)
     val bright = androidx.compose.ui.graphics.lerp(accents.accent, accents.light, 0.4f).copy(alpha = 1f)
     // The same fill as the controls and the queue.
-    return materialYouFill(bright)
+    return materialYouFill(bright, materialYouDark())
 }
 
 /** The ink on [fill]: see [tonalInk]. */
@@ -519,13 +527,14 @@ private fun ShapedControl(
     val press = remember { MutableInteractionSource() }
     val squeeze by rememberBouncyPress(press, bouncy)
     val solid = fill.copy(alpha = 1f)
+    val offDim = materialYouDark()
     val background by animateColorAsState(
         if (on) solid else solid.copy(alpha = OFF_FILL_ALPHA),
         tween(200),
         label = "myControlFill",
     )
     val content by animateColorAsState(
-        if (on) onColor(solid) else PlayerInk.copy(alpha = if (MATERIAL_YOU_DARK_SCHEME) OFF_GLYPH_ALPHA_DARK else OFF_GLYPH_ALPHA),
+        if (on) onColor(solid) else PlayerInk.copy(alpha = if (offDim) OFF_GLYPH_ALPHA_DARK else OFF_GLYPH_ALPHA),
         tween(200),
         label = "myControlGlyph",
     )

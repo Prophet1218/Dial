@@ -258,6 +258,10 @@ interface PlayerSettingsSource {
     val playerTheme: StateFlow<PlayerTheme>
     /** How the full player is laid out — see [PlayerLayout]. */
     val playerLayout: StateFlow<PlayerLayout> get() = DefaultPlayerLayout
+    /** The Material You layout's colours — see [com.music.bitchord.data.settings.MaterialYouScheme]. */
+    val materialYouScheme: StateFlow<com.music.bitchord.data.settings.MaterialYouScheme> get() = DefaultMaterialYouScheme
+    /** Whether the app's own theme is dark; null where it follows the phone (the System theme). */
+    val appThemeDark: StateFlow<Boolean?> get() = AppThemeFollowsPhone
     val lyricsBlur: StateFlow<Boolean>
     /**
      * The Pop style for word-synced lyrics: the word being sung lights up
@@ -542,6 +546,9 @@ private val DefaultAnimatedArt: StateFlow<com.music.bitchord.data.canvas.Animate
     kotlinx.coroutines.flow.MutableStateFlow(com.music.bitchord.data.canvas.AnimatedArtPrefs())
 
 private val DefaultPlayerLayout: StateFlow<PlayerLayout> = kotlinx.coroutines.flow.MutableStateFlow(PlayerLayout.APPLE_MUSIC)
+private val DefaultMaterialYouScheme: StateFlow<com.music.bitchord.data.settings.MaterialYouScheme> =
+    kotlinx.coroutines.flow.MutableStateFlow(com.music.bitchord.data.settings.MaterialYouScheme.MATCH_APP)
+private val AppThemeFollowsPhone: StateFlow<Boolean?> = kotlinx.coroutines.flow.MutableStateFlow(null)
 private val WavyProgressBarDefault: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val LyricWordPopOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val CanvasCoverThumbnailOn: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)

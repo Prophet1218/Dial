@@ -23,6 +23,7 @@ import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.appThemeDarkOf
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.VideoQuality
 import com.music.bitchord.playback.AudioOutputStatus
@@ -79,6 +80,10 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             get() = com.music.bitchord.data.settings.CustomizationSettings.outputIcons
         override val playerTheme get() = AppSettings.playerTheme
         override val playerLayout get() = AppSettings.playerLayout
+        override val materialYouScheme get() = AppSettings.materialYouScheme
+        override val appThemeDark = AppSettings.themeMode
+            .map { appThemeDarkOf(it) }
+            .stateIn(scope, SharingStarted.Eagerly, appThemeDarkOf(AppSettings.themeMode.value))
         override val lyricsBlur get() = AppSettings.lyricsBlur
         override val lyricWordPop get() = AppSettings.lyricWordPop
         override val canvasCoverThumbnail get() = AppSettings.canvasCoverThumbnail

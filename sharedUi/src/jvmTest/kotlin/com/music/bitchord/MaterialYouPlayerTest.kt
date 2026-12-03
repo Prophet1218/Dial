@@ -15,7 +15,8 @@ import com.music.bitchord.ui.player.materialYouSecondFill
 import com.music.bitchord.ui.player.materialYouGround
 import com.music.bitchord.ui.player.controlsGround
 import com.music.bitchord.ui.player.playerColorBackground
-import com.music.bitchord.ui.player.MATERIAL_YOU_DARK_SCHEME
+import com.music.bitchord.data.settings.MaterialYouScheme
+import com.music.bitchord.data.settings.materialYouSchemeIsDark
 import com.music.bitchord.ui.player.MIN_FILL_STEP
 import androidx.compose.ui.graphics.luminance
 import com.music.bitchord.ui.player.squiggleSecondary
@@ -163,17 +164,40 @@ class MaterialYouPlayerTest {
 
     @Test
     fun theQueueIsTheControlsOwnAccentWithFlippedWords() {
-        accents.forEach { accent ->
+        for (dark in listOf(true, false)) accents.forEach { accent ->
             // The queue, open or closed, has the controls' own fill.
-            assertEquals(materialYouFill(accent), materialYouTabFill(accent))
-            assertEquals(materialYouTabFill(accent), materialYouTabFill(accent.copy(alpha = 0.6f)))
-            val fill = materialYouTabFill(accent)
-            assertTrue("words on $accent", inkContrast(tonalInk(fill), fill) >= MIN_INK_CONTRAST)
+            assertEquals(materialYouFill(accent, dark), materialYouTabFill(accent, dark))
+            assertEquals(materialYouTabFill(accent, dark), materialYouTabFill(accent.copy(alpha = 0.6f), dark))
+            val fill = materialYouTabFill(accent, dark)
+            assertTrue("words on $accent ($dark)", inkContrast(tonalInk(fill), fill) >= MIN_INK_CONTRAST)
             // A chip on it stands apart, and its own words still read.
-            val chip = materialYouChipOnQueue(accent)
-            assertTrue("chip edge on $accent", inkContrast(chip, fill) > 1.1f)
-            assertTrue("chip words on $accent", inkContrast(tonalInk(chip), chip) >= MIN_INK_CONTRAST)
+            val chip = materialYouChipOnQueue(accent, dark)
+            assertTrue("chip edge on $accent ($dark)", inkContrast(chip, fill) > 1.1f)
+            assertTrue("chip words on $accent ($dark)", inkContrast(tonalInk(chip), chip) >= MIN_INK_CONTRAST)
         }
+    }
+
+    @Test
+    fun theLightSchemeIsTheBrightAccentAsBefore() {
+        accents.forEach { accent ->
+            assertEquals(accent.copy(alpha = 1f), materialYouFill(accent, dark = false))
+            val primary = materialYouFill(accent, dark = false)
+            val second = squiggleSecondary(accent, emptyList())
+            assertEquals(second, materialYouSecondFill(primary, second, dark = false))
+            // The Color ground is the Color style's own, as before.
+            assertEquals(playerColorBackground(accent), controlsGround(accent, materialYou = true, dark = false))
+        }
+    }
+
+    @Test
+    fun matchAppFollowsTheAppAndDarkAndLightStand() {
+        assertTrue(materialYouSchemeIsDark(MaterialYouScheme.MATCH_APP, appDark = true))
+        assertFalse(materialYouSchemeIsDark(MaterialYouScheme.MATCH_APP, appDark = false))
+        listOf(true, false).forEach { app ->
+            assertTrue(materialYouSchemeIsDark(MaterialYouScheme.DARK, app))
+            assertFalse(materialYouSchemeIsDark(MaterialYouScheme.LIGHT, app))
+        }
+        assertEquals(MaterialYouScheme.MATCH_APP, MaterialYouScheme.entries.first())
     }
 
     /** Song colours from very bright to very dark, and a grey. */
@@ -184,9 +208,8 @@ class MaterialYouPlayerTest {
 
     @Test
     fun theSchemeIsDarkFillsWithLightWords() {
-        assertTrue(MATERIAL_YOU_DARK_SCHEME)
         songColours.forEach { accent ->
-            val fill = materialYouFill(accent)
+            val fill = materialYouFill(accent, dark = true)
             val ink = tonalInk(fill)
             assertTrue("light words on $accent", ink.luminance() > fill.luminance())
             assertTrue("words read on $accent: ${inkContrast(ink, fill)}", inkContrast(ink, fill) >= MIN_INK_CONTRAST)
@@ -196,16 +219,16 @@ class MaterialYouPlayerTest {
         }
         // Clearly darker than the bright fill of before.
         accents.filter { it.luminance() > 0.2f }.forEach { accent ->
-            assertTrue("darker than before for $accent", inkContrast(materialYouFill(accent), accent) >= 2f)
+            assertTrue("darker than before for $accent", inkContrast(materialYouFill(accent, dark = true), accent) >= 2f)
         }
     }
 
     @Test
     fun thePlayButtonStandsApartFromTheOtherButtons() {
         songColours.forEach { accent ->
-            val primary = materialYouFill(accent)
+            val primary = materialYouFill(accent, dark = true)
             listOf(accent, squiggleSecondary(accent, emptyList()), Color(0xFFFF7FAA)).forEach { second ->
-                val fill = materialYouSecondFill(primary, second)
+                val fill = materialYouSecondFill(primary, second, dark = true)
                 assertTrue("step on $accent / $second: ${inkContrast(fill, primary)}", inkContrast(fill, primary) >= MIN_FILL_STEP)
                 assertTrue("play glyph on $accent / $second", inkContrast(tonalInk(fill), fill) >= MIN_INK_CONTRAST)
             }
@@ -215,19 +238,19 @@ class MaterialYouPlayerTest {
     @Test
     fun theColorGroundStandsApartFromTheDarkControls() {
         songColours.forEach { accent ->
-            val fill = materialYouFill(accent)
+            val fill = materialYouFill(accent, dark = true)
             val ground = materialYouGround(fill)
             assertTrue("ground on $accent: ${inkContrast(ground, fill)}", inkContrast(ground, fill) >= MIN_FILL_STEP)
-            assertEquals(ground, controlsGround(accent, materialYou = true))
+            assertEquals(ground, controlsGround(accent, materialYou = true, dark = true))
             // Other layouts keep their own ground.
-            assertEquals(playerColorBackground(accent), controlsGround(accent, materialYou = false))
+            assertEquals(playerColorBackground(accent), controlsGround(accent, materialYou = false, dark = true))
         }
     }
 
     @Test
     fun queueSubtextIsTheSecondAccentAndReads() {
         val covers = listOf(emptyList(), listOf(Color(0xFF2E5BFF), Color(0xFFFF7FAA)), listOf(Color(0xFF8CE6A0)))
-        (accents + accents.map { materialYouFill(it) }).forEach { fill ->
+        (accents + accents.map { materialYouFill(it, dark = true) }).forEach { fill ->
             covers.forEach { swatches ->
                 val sub = secondAccentSubtext(fill, swatches)
                 assertTrue("subtext on $fill: ${inkContrast(sub, fill)}", inkContrast(sub, fill) >= MIN_INK_CONTRAST)

@@ -1830,7 +1830,7 @@ private fun BoxScope.YtPaneSurface(haze: HazeState, accent: Color) {
 private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier = background(
     // Material You: the queue's own accent, as the card under it is.
     if (isMaterialYouPlayer()) {
-        materialYouTabFill(accent)
+        materialYouTabFill(accent, materialYouDark())
     } else {
         androidx.compose.ui.graphics.lerp(
             accent.copy(alpha = 1f),
@@ -1916,7 +1916,8 @@ private fun YtDarkSurfaceInk(
     // Material You: the queue is on the controls' accent, so its words are
     // colour flipped onto that, and their second lines are the second accent.
     val materialYou = isMaterialYouPlayer()
-    val myFill = materialYouTabFill(accent)
+    val myDark = materialYouDark()
+    val myFill = remember(accent, myDark) { materialYouTabFill(accent, myDark) }
     val myInk = if (materialYou) remember(myFill) { tonalInk(myFill) } else null
     val mySub = if (materialYou) materialYouSubtextFor(myFill) else null
     val ink by androidx.compose.animation.animateColorAsState(
@@ -2555,7 +2556,10 @@ private const val YT_SLOW_LOAD_MS = 700L
 private fun materialYouChipFill(): Color {
     val accent = (LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk).copy(alpha = 1f)
     val onQueue = LocalQueueSubtext.current != null
-    return remember(accent, onQueue) { if (onQueue) materialYouChipOnQueue(accent) else materialYouFill(accent) }
+    val dark = materialYouDark()
+    return remember(accent, onQueue, dark) {
+        if (onQueue) materialYouChipOnQueue(accent, dark) else materialYouFill(accent, dark)
+    }
 }
 
 /**
@@ -3287,7 +3291,8 @@ private fun YtControlsBlur(
 private fun YtControlsColorBand(top: () -> Float, shown: () -> Float, compact: () -> Float) {
     val controls = LocalYtAccent.current.takeIf { it.isSpecified } ?: return
     val materialYou = isMaterialYouPlayer()
-    val ground = remember(controls, materialYou) { controlsGround(controls, materialYou) }
+    val dark = materialYouDark()
+    val ground = remember(controls, materialYou, dark) { controlsGround(controls, materialYou, dark) }
     Box(
         Modifier
             .fillMaxSize()
@@ -3400,7 +3405,8 @@ private const val YT_SOLID_CARD_BY = 0.4f
  */
 @Composable
 private fun BoxScope.MaterialYouSheetSurface(accent: Color) {
-    val tab = remember(accent) { materialYouTabFill(accent) }
+    val dark = materialYouDark()
+    val tab = remember(accent, dark) { materialYouTabFill(accent, dark) }
     Box(
         Modifier
             .matchParentSize()
@@ -3448,10 +3454,11 @@ private fun YtTransport(
     val shownPlaying = rememberSteadyPlaying(isPlaying, isLoading, tappedAt)
     if (isMaterialYouPlayer()) {
         val palette = rememberArtworkColors(artworkUrl)
-        // Both fills from the scheme's one switch: see [MATERIAL_YOU_DARK_SCHEME].
-        val primaryFill = remember(accent) { materialYouFill(accent) }
-        val secondary = remember(accent, palette, primaryFill) {
-            materialYouSecondFill(primaryFill, squiggleSecondary(accent, palette.art + palette.colors))
+        // Both fills from the listener's scheme: see [materialYouDark].
+        val dark = materialYouDark()
+        val primaryFill = remember(accent, dark) { materialYouFill(accent, dark) }
+        val secondary = remember(accent, palette, primaryFill, dark) {
+            materialYouSecondFill(primaryFill, squiggleSecondary(accent, palette.art + palette.colors), dark)
         }
         val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
         MaterialYouTransport(
@@ -3642,7 +3649,8 @@ private fun YtMiniHeader(
     travel: () -> Float = { 0f },
 ) {
     // Material You: on the accent band, the words and the play glyph colour flipped.
-    val fill = LocalYtAccent.current.takeIf { it.isSpecified && isMaterialYouPlayer() }?.let(::materialYouTabFill)
+    val dark = materialYouDark()
+    val fill = LocalYtAccent.current.takeIf { it.isSpecified && isMaterialYouPlayer() }?.let { materialYouTabFill(it, dark) }
     val ink = fill?.let { remember(it) { tonalInk(it) } }
     CompositionLocalProvider(LocalPlayerInk provides (ink ?: LocalPlayerInk.current)) {
         YtMiniHeaderBody(song, art, isPlaying, isLoading, onPlayPause, onOpenPlayer, modifier, flight, flying, travel)
@@ -3769,7 +3777,8 @@ private fun YtSheetHeader(
     val heading = if (lyrics) stringResource(Res.string.open_lyrics) else title
     // Material You: the tab and the queue are the controls' accent, closed or
     // open, and the words on them colour flipped onto it.
-    val tabInk = if (isMaterialYouPlayer()) remember(accent) { tonalInk(materialYouTabFill(accent)) } else null
+    val tabDark = materialYouDark()
+    val tabInk = if (isMaterialYouPlayer()) remember(accent, tabDark) { tonalInk(materialYouTabFill(accent, tabDark)) } else null
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerInk provides (tabInk ?: LocalPlayerInk.current)) {
     Column(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(YT_HANDLE_STRIP), contentAlignment = Alignment.Center) {

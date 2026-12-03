@@ -35,7 +35,8 @@ internal fun PlayerColorBackdrop(artworkUrl: String?, modifier: Modifier = Modif
     val controls = lerp(accents.accent, accents.light, CONTROLS_LIGHT_SHARE)
     // Material You's dark controls get their own ground: see [controlsGround].
     val materialYou = isMaterialYouPlayer()
-    val target = remember(controls, materialYou) { controlsGround(controls, materialYou) }
+    val dark = materialYouDark()
+    val target = remember(controls, materialYou, dark) { controlsGround(controls, materialYou, dark) }
     val ground by animateColorAsState(target, tween(600, easing = FastOutSlowInEasing), label = "playerColorGround")
     Box(modifier.drawBehind { drawRect(ground) })
 }
