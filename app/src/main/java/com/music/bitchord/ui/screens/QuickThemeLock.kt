@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -24,8 +25,11 @@ fun QuickThemeLock(locked: Boolean, modifier: Modifier = Modifier, content: @Com
     val context = LocalContext.current
     val message = stringResource(R.string.quick_theme_locked)
     // One shape locked or not, so what is in it keeps its state across the change.
+    // A row is several pieces (its title, then its tabs or slider) stacked as
+    // its group's column stacks them, so they go in a column here too: in a
+    // plain box they were all laid over each other.
     Box(modifier) {
-        Box(Modifier.graphicsLayer { alpha = if (locked) QUICK_THEME_LOCKED_ALPHA else 1f }) { content() }
+        Column(Modifier.graphicsLayer { alpha = if (locked) QUICK_THEME_LOCKED_ALPHA else 1f }) { content() }
         if (locked) {
             // Over the row, so its switches, tabs and sliders under it take nothing.
             Box(
