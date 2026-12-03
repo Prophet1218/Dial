@@ -984,8 +984,9 @@ private fun RecentSectionHeader(
             if (subtitle.isNotBlank()) {
                 Text(
                     text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
+                    // In the accent, as the other sections' lines are.
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1161,7 +1162,8 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 Text(
                     text = displaySubtitle,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // The line under a section's name in the accent, as Show all is.
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
