@@ -284,7 +284,8 @@ internal fun ExpressiveLuckyDie(
 
 /** The tile's lobes, and how deep the notches between them go (a share of the radius). */
 const val TILE_LOBES = 6
-const val TILE_NOTCH_DEPTH = 0.14f
+// As shallow as the reference's: its notches come in about 7% of the radius.
+const val TILE_NOTCH_DEPTH = 0.08f
 
 /** One turn of the tile at rest, and while the die rolls, in seconds. */
 const val TILE_TURN_REST_S = 50f

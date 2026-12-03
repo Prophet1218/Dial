@@ -80,13 +80,14 @@ class ExpressiveLuckyDieTest {
         // Inside the box, touching it at the lobes, shallow notches.
         assertTrue(radii.all { it <= 1f + 1e-6f && it >= 1f - com.music.bitchord.ui.screens.TILE_NOTCH_DEPTH - 1e-6f })
         assertEquals(1f, radii.max(), 1e-4f)
-        // Six lobes: six peaks round the edge.
-        val peaks = radii.indices.count { i ->
+        // Six lobes: six notches between them round the edge (the lobes are
+        // broad and flat-topped, so the notches are what is counted).
+        val notches = radii.indices.count { i ->
             val prev = radii[(i - 1 + samples) % samples]
             val next = radii[(i + 1) % samples]
-            radii[i] > prev && radii[i] >= next
+            radii[i] < prev && radii[i] <= next && radii[i] < 1f - com.music.bitchord.ui.screens.TILE_NOTCH_DEPTH / 2f
         }
-        assertEquals(6, peaks)
+        assertEquals(6, notches)
     }
 
     @Test
