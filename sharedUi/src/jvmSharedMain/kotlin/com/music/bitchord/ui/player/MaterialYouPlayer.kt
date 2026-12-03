@@ -131,8 +131,8 @@ internal fun onColor(fill: Color): Color = if (fill.luminance() > 0.45f) Color.B
 
 /**
  * Shuffle, previous, play or pause, next and repeat, in Material You's
- * shapes: the play button in the song's [primary] accent, the other four in
- * its [secondary]. See [YtTransport] for what each does; this only dresses it.
+ * shapes: the play button in the song's [secondary] accent, the other four in
+ * its [primary]. See [YtTransport] for what each does; this only dresses it.
  */
 @Composable
 internal fun MaterialYouTransport(
@@ -164,7 +164,7 @@ internal fun MaterialYouTransport(
             control = MaterialYouControl.SHUFFLE,
             icon = BitChordIcons.Shuffle,
             contentDescription = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
-            fill = secondary,
+            fill = primary,
             on = shuffleEnabled,
             enabled = !controlsLocked,
             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
@@ -176,7 +176,7 @@ internal fun MaterialYouTransport(
             control = MaterialYouControl.PREVIOUS,
             icon = Icons.Rounded.SkipPrevious,
             contentDescription = stringResource(Res.string.widget_previous),
-            fill = secondary,
+            fill = primary,
             on = true,
             enabled = !controlsLocked,
             haptic = Haptic.SkipPrevious,
@@ -184,7 +184,7 @@ internal fun MaterialYouTransport(
             onClick = onPrevious,
         )
         MorphingPlayButton(
-            primary = primary,
+            primary = secondary,
             compact = compact,
             shownPlaying = shownPlaying,
             slowLoading = slowLoading,
@@ -197,7 +197,7 @@ internal fun MaterialYouTransport(
             control = MaterialYouControl.NEXT,
             icon = Icons.Rounded.SkipNext,
             contentDescription = stringResource(Res.string.widget_next),
-            fill = secondary,
+            fill = primary,
             on = hasNext,
             enabled = !controlsLocked && hasNext,
             haptic = Haptic.SkipNext,
@@ -215,7 +215,7 @@ internal fun MaterialYouTransport(
                         else -> Res.string.repeat_off
                     },
                 ),
-                fill = secondary,
+                fill = primary,
                 on = repeatMode != RepeatModes.OFF,
                 enabled = !controlsLocked,
                 haptic = when (repeatMode) {
