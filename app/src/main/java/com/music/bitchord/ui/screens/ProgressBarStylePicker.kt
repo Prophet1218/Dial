@@ -69,11 +69,14 @@ internal fun ProgressBarStylePicker(
     val glassDensity = rememberFrostedGlassDensity()
     val ink = MaterialTheme.colorScheme.onSurface
     val cardShape = RoundedCornerShape(14.dp)
+    // Two to a row: four or more in one row left each preview too narrow to read.
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    ProgressBarStyle.entries.chunked(CARDS_PER_ROW).forEach { rowStyles ->
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ProgressBarStyle.entries.forEach { style ->
+        rowStyles.forEach { style ->
             val isSelected = style == selected
             Column(
                 modifier = Modifier
@@ -146,6 +149,9 @@ internal fun ProgressBarStylePicker(
             }
         }
     }
+    }
+    }
 }
 
 private const val PREVIEW_PROGRESS = 0.62f
+private const val CARDS_PER_ROW = 2
