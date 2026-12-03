@@ -382,6 +382,8 @@ fun SettingsScreen(
     val keepNavBarExpanded by CustomizationSettings.keepNavBarExpanded.collectAsStateWithLifecycle()
     val miniPlayerNextButton by CustomizationSettings.miniPlayerNextButton.collectAsStateWithLifecycle()
     val progressBarStyle by CustomizationSettings.progressBarStyle.collectAsStateWithLifecycle()
+    // A Quick Theme is picked: the settings it decides are greyed until Custom.
+    val quickLocked = activeQuickTheme() != null
     val cropThumbnails by CustomizationSettings.cropThumbnails.collectAsStateWithLifecycle()
     val generatePlaylistImages by CustomizationSettings.generatePlaylistImages.collectAsStateWithLifecycle()
     val speedDials by CustomizationSettings.speedDials.collectAsStateWithLifecycle()
@@ -1056,7 +1058,8 @@ fun SettingsScreen(
             val playerLayoutTitle = stringResource(R.string.player_layout)
             row(
                 playerLayoutTitle, "player", "layout", "theme", "apple music", "yt music", "youtube music",
-                "queue", "chips", "material you", "colors", "colours", "dark", "light",
+                "queue", "chips",
+                locked = quickLocked,
             ) {
                 SettingsRow(
                     icon = Icons.Rounded.ViewDay,
@@ -1077,7 +1080,10 @@ fun SettingsScreen(
                     onSelect = { AppSettings.setPlayerLayout(PlayerLayout.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
-                // Material You's own colours slide out under it while it is picked.
+            }
+            // Material You's own colours slide out under it while it is picked;
+            // no preset decides them, so they stay free with one.
+            row(playerLayoutTitle, "material you", "colors", "colours", "dark", "light", divided = false) {
                 MaterialYouSchemeChoice(shown = playerLayout == PlayerLayout.MATERIAL_YOU, inset = ROW_INSET)
             }
             // The YT Music layout never flips: only the Apple Music one asks.
@@ -1096,7 +1102,7 @@ fun SettingsScreen(
             // What the player's buttons and panels are made of, apart from
             // the app: its own pick, or the app's style.
             val playerStyleTitle = stringResource(R.string.player_style)
-            row(playerStyleTitle, "player", "style", "glass", "frost", "solid", "blur", "liquid", "theme") {
+            row(playerStyleTitle, "player", "style", "glass", "frost", "solid", "blur", "liquid", "theme", locked = quickLocked) {
                 val chosenPlayerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
                 SettingsRow(
                     icon = Icons.Rounded.AutoAwesome,
@@ -1183,6 +1189,7 @@ fun SettingsScreen(
             row(
                 progressBarTitle, "player", "progress", "seek", "bar", "wave", "glow", "plain",
                 "one ui", "samsung", "oneplus", "oxygenos",
+                locked = quickLocked,
             ) {
                 SettingsRow(icon = Icons.Rounded.LinearScale, title = progressBarTitle)
                 ProgressBarStylePicker(
@@ -1364,7 +1371,7 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.mini_player_settings)) {
             val miniShapeTitle = stringResource(R.string.mini_player_shape)
-            row(miniShapeTitle, "mini player", "rounded", "square", "pill") {
+            row(miniShapeTitle, "mini player", "rounded", "square", "pill", locked = quickLocked) {
                 SettingsRow(icon = Icons.Rounded.CropSquare, title = miniShapeTitle)
                 SegmentedControl(
                     options = listOf(
@@ -1414,7 +1421,7 @@ fun SettingsScreen(
                 QuickThemesRow(quickThemesTitle)
             }
             val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode") {
+            row(themeTitle, "dark mode", "light mode", locked = quickLocked) {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
                 SegmentedControl(
                     options = ThemeMode.entries.map { it.localizedLabel() },
@@ -1495,7 +1502,7 @@ fun SettingsScreen(
             // Classic is SF Pro; Allo is a variable face, whose own page opens
             // from a row that slides out below the choice once it is picked.
             val fontTitle = stringResource(R.string.app_font)
-            row(fontTitle, "typeface", "allo", "classic", "weight", "roundness", "optical size", "text") {
+            row(fontTitle, "typeface", "allo", "classic", "weight", "roundness", "optical size", "text", locked = quickLocked) {
                 val appFont by CustomizationSettings.appFont.collectAsStateWithLifecycle()
                 SettingsRow(icon = Icons.Rounded.TextFields, title = fontTitle)
                 SegmentedControl(
@@ -1521,7 +1528,7 @@ fun SettingsScreen(
             // in place of the Liquid Glass and "reduce dynamic blur" switches.
             val appStyleTitle = stringResource(R.string.app_style)
             val appStyle = AppStyle.of(liquidGlass && liquidGlassSupported, reduceDynamicBlur)
-            row(appStyleTitle, "glass", "frost", "solid", "blur", "liquid", "performance") {
+            row(appStyleTitle, "glass", "frost", "solid", "blur", "liquid", "performance", locked = quickLocked) {
                 SettingsRow(icon = Icons.Rounded.AutoAwesome, title = appStyleTitle)
                 val styles = AppStyle.choices(liquidGlassSupported)
                 SegmentedControl(
@@ -1565,7 +1572,7 @@ fun SettingsScreen(
                 )
             }
             val ambientTitle = stringResource(R.string.ambient_background)
-            row(ambientTitle, "background", "colour", "color", "blobs", "gradient") {
+            row(ambientTitle, "background", "colour", "color", "blobs", "gradient", locked = quickLocked) {
                 SettingsRow(
                     icon = Icons.Rounded.BubbleChart,
                     title = ambientTitle,
@@ -1582,7 +1589,7 @@ fun SettingsScreen(
             // the coloured background on or off.
             if (ambientBackground || theme == ThemeMode.VIBRANT) {
                 val ambientArtTitle = stringResource(R.string.ambient_follows_artwork)
-                row(ambientArtTitle, "background", "album art", "artwork", "colour", "color") {
+                row(ambientArtTitle, "background", "album art", "artwork", "colour", "color", locked = quickLocked) {
                     SettingsRow(
                         icon = Icons.Rounded.Palette,
                         title = ambientArtTitle,
@@ -4039,7 +4046,7 @@ private class SettingsGroupScope(
     private val header: String?,
 ) {
     /** [shown]: null for a row that is simply there; else it slides out and away with it (see [SettingsSlide]). */
-    class Entry(val divided: Boolean, val shown: Boolean?, val content: @Composable () -> Unit)
+    class Entry(val divided: Boolean, val shown: Boolean?, val locked: Boolean, val content: @Composable () -> Unit)
 
     val entries = mutableListOf<Entry>()
 
@@ -4058,11 +4065,13 @@ private class SettingsGroupScope(
         divided: Boolean = true,
         /** Given, the row (with its divider) slides out while true and away while false. */
         shown: Boolean? = null,
+        /** A setting the picked Quick Theme decides: greyed and not to be changed (see [QuickThemeLock]). */
+        locked: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         // The header counts for every row beneath it: searching "playback"
         // should turn up the playback group entire, not nothing at all.
-        if (search.matches(header, *keywords)) entries += Entry(divided, shown, content)
+        if (search.matches(header, *keywords)) entries += Entry(divided, shown, locked, content)
     }
 }
 
@@ -4099,7 +4108,7 @@ private inline fun SearchableSettingsGroup(
                     // has nothing to sit under, so it is given that room back.
                     index == 0 && !entry.divided -> Spacer(Modifier.height(10.dp))
                 }
-                entry.content()
+                QuickThemeLock(entry.locked) { entry.content() }
             }
             val shown = entry.shown
             if (shown == null) drawn() else SettingsSlide(visible = shown) { Column { drawn() } }

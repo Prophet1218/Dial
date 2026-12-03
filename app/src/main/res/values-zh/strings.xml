@@ -1652,4 +1652,5 @@
     <string name="material_you_colors">Material You 配色</string>
     <string name="ambient_follows_artwork">动态主题</string>
     <string name="mini_player_color">颜色</string>
+    <string name="quick_theme_locked">请使用自定义主题进行编辑。</string>
 </resources>

@@ -1676,4 +1676,5 @@
     <string name="material_you_colors">Couleurs Material You</string>
     <string name="ambient_follows_artwork">Thème dynamique</string>
     <string name="mini_player_color">Couleur</string>
+    <string name="quick_theme_locked">Utilisez le thème personnalisé pour modifier.</string>
 </resources>

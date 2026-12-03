@@ -117,17 +117,20 @@ fun HomeDialMenu(
                     DialSwitch(stringResource(R.string.dial_labels_default), labels, CustomizationSettings::setDialLabels)
                     DialSwitch(stringResource(R.string.dial_pin_icon), pinIcon, CustomizationSettings::setDialPinIcon)
                     MenuHeading(stringResource(R.string.dial_tile_style))
-                    SegmentedControl(
-                        options = listOf(
-                            stringResource(R.string.dial_tile_style_none),
-                            stringResource(R.string.dial_tile_style_edge),
-                            stringResource(R.string.dial_tile_style_glass),
-                        ),
-                        selectedIndex = tileStyle.ordinal,
-                        onSelect = { CustomizationSettings.setDialTileStyle(DialTileStyle.entries[it]) },
-                        glass = true,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-                    )
+                    // A Quick Theme decides the tiles' border: greyed until Custom.
+                    com.music.bitchord.ui.screens.QuickThemeLock(com.music.bitchord.ui.screens.activeQuickTheme() != null) {
+                        SegmentedControl(
+                            options = listOf(
+                                stringResource(R.string.dial_tile_style_none),
+                                stringResource(R.string.dial_tile_style_edge),
+                                stringResource(R.string.dial_tile_style_glass),
+                            ),
+                            selectedIndex = tileStyle.ordinal,
+                            onSelect = { CustomizationSettings.setDialTileStyle(DialTileStyle.entries[it]) },
+                            glass = true,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                        )
+                    }
                 }
             }
         }

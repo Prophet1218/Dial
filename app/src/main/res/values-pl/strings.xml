@@ -1715,4 +1715,5 @@
     <string name="material_you_colors">Kolory Material You</string>
     <string name="ambient_follows_artwork">Motyw dynamiczny</string>
     <string name="mini_player_color">Kolor</string>
+    <string name="quick_theme_locked">Aby edytować, użyj motywu własnego.</string>
 </resources>

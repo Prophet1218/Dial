@@ -1632,4 +1632,5 @@
     <string name="material_you_colors">Material You Renkleri</string>
     <string name="ambient_follows_artwork">Dinamik Tema</string>
     <string name="mini_player_color">Renk</string>
+    <string name="quick_theme_locked">Düzenlemek için özel temayı kullanın.</string>
 </resources>

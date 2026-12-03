@@ -1652,4 +1652,5 @@
     <string name="material_you_colors">Warna Material You</string>
     <string name="ambient_follows_artwork">Tema Dinamis</string>
     <string name="mini_player_color">Warna</string>
+    <string name="quick_theme_locked">Gunakan tema kustom untuk mengedit.</string>
 </resources>
