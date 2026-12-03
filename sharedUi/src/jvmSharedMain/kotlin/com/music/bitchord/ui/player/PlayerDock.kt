@@ -50,6 +50,13 @@ class PlayerDock {
      */
     private var miniArt: LayoutCoordinates? = null
     private var miniArtCorner: Dp = 8.dp
+
+    /**
+     * The mini player's cover when it is cut to its turning cookie (the
+     * circular mini player), or null: the flying cover keeps that shape, still
+     * turning, for the first of the way up and the last of the way down.
+     */
+    var miniArtCookie: com.music.bitchord.ui.components.CookieArtState? = null
     private var miniArtBordered = false
 
     /**

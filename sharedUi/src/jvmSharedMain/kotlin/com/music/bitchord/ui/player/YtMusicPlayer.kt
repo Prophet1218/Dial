@@ -2230,7 +2230,15 @@ private fun YtArtwork(
         val shape: () -> Shape = remember(dock, flight) {
             {
                 val open = dock?.openFraction() ?: 1f
-                if (dock != null && flight != null && flight.flying && open < 1f) {
+                val cookie = dock?.miniArtCookie
+                if (dock != null && flight != null && flight.flying && cookie != null && open < COOKIE_FLIGHT_UNTIL) {
+                    // The mini player's turning cookie, its scallops smoothing out
+                    // as it grows, before it rounds off into the player's cover.
+                    com.music.bitchord.ui.components.CookieArtShape(
+                        cookie.depth * (1f - open / COOKIE_FLIGHT_UNTIL),
+                        cookie.angle,
+                    )
+                } else if (dock != null && flight != null && flight.flying && open < 1f) {
                     RoundedCornerShape(
                         lerp(dock.miniArtCorner(), YT_ART_CORNER, open) / flight.scale.coerceAtLeast(0.02f),
                     )
@@ -3374,6 +3382,9 @@ internal fun ytCompactShade(ground: Color, alpha: Float): Array<Pair<Float, Colo
     0.82f to ground.copy(alpha = 0.66f * alpha),
     1.00f to ground.copy(alpha = 0.75f * alpha),
 )
+/** How far up the player the flying cover keeps the mini player's cookie shape. */
+private const val COOKIE_FLIGHT_UNTIL = 0.5f
+
 /** How much of the band shows at the foot while the controls stand down, and its top's rounding. */
 private val YT_BAND_PEEK = 14.dp
 private val YT_BAND_PEEK_CORNER = 14.dp

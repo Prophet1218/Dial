@@ -443,9 +443,17 @@ private fun PanelMiniRow(
                 modifier = Modifier
                     .size(width = artWidth, height = artSize)
                     .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else dock.pillRowAlpha(PillRowPart.OTHERS) }
-                    .clip(RoundedCornerShape(artCorner))
-                    // The plain pill's cover has a hairline; so does its stand-in.
-                    .then(if (glass) Modifier else Modifier.thumbnailBorder(RoundedCornerShape(artCorner)))
+                    .then(
+                        // The circular pill's turning cookie, the same one, not a plain circle.
+                        if (!glass && dock.miniArtCookie != null && artWidth == artSize) {
+                            Modifier.cookieArt(com.music.bitchord.ui.components.MiniCookieArt.state)
+                        } else {
+                            Modifier
+                                .clip(RoundedCornerShape(artCorner))
+                                // The plain pill's cover has a hairline; so does its stand-in.
+                                .then(if (glass) Modifier else Modifier.thumbnailBorder(RoundedCornerShape(artCorner)))
+                        },
+                    )
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             Spacer(Modifier.width(if (inline) 8.dp else 10.dp))

@@ -49,17 +49,19 @@ const val COOKIE_ART_EASE_MS = 400
 fun cookieArtRadius(theta: Float, depth: Float): Float =
     1f - depth * (1f - cos(COOKIE_ART_LOBES * theta)) / 2f
 
-/** The cover's shape, scallops [depth] deep: a circle at 0. */
-class CookieArtShape(private val depth: Float) : Shape {
+/** The cover's shape, scallops [depth] deep (a circle at 0), the scallops turned [angle] degrees clockwise. */
+class CookieArtShape(private val depth: Float, private val angle: Float = 0f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val r = size.minDimension / 2f
         val cx = size.width / 2f
         val cy = size.height / 2f
         val path = Path()
         val steps = 180
+        val turn = Math.toRadians(angle.toDouble()).toFloat()
         for (i in 0..steps) {
             val theta = (2.0 * Math.PI * i / steps).toFloat()
-            val rad = r * cookieArtRadius(theta, depth)
+            // The shape turns; the picture under it does not.
+            val rad = r * cookieArtRadius(theta - turn, depth)
             val x = cx + rad * cos(theta)
             val y = cy + rad * sin(theta)
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
@@ -68,8 +70,8 @@ class CookieArtShape(private val depth: Float) : Shape {
         return Outline.Generic(path)
     }
 
-    override fun equals(other: Any?): Boolean = other is CookieArtShape && other.depth == depth
-    override fun hashCode(): Int = depth.hashCode()
+    override fun equals(other: Any?): Boolean = other is CookieArtShape && other.depth == depth && other.angle == angle
+    override fun hashCode(): Int = 31 * depth.hashCode() + angle.hashCode()
 }
 
 /** Where the cover is: how deep its scallops are and how far it has turned. */
@@ -88,7 +90,9 @@ class CookieArtState {
  */
 @Composable
 fun rememberCookieArt(playing: Boolean, animate: Boolean): CookieArtState {
-    val state = remember { CookieArtState() }
+    // One cover state for the mini player, so the pill's stand-in on the
+    // opening player and the flying cover wear the very same turn.
+    val state = MiniCookieArt.state
     val depth = remember { Animatable(if (playing) COOKIE_ART_DEPTH else 0f) }
     val speed = remember { Animatable(0f) }
     LaunchedEffect(playing, animate) {
@@ -115,9 +119,13 @@ fun rememberCookieArt(playing: Boolean, animate: Boolean): CookieArtState {
     return state
 }
 
-/** The cover cut to its cookie and turned, read in the draw phase only. */
+/** The mini player's one cover state: driven by the mini player, read by whatever stands in for its cover. */
+object MiniCookieArt {
+    val state = CookieArtState()
+}
+
+/** The cover cut to its cookie, the cookie turned and the picture upright; read in the draw phase only. */
 fun Modifier.cookieArt(state: CookieArtState): Modifier = graphicsLayer {
-    rotationZ = state.angle
-    shape = CookieArtShape(state.depth)
+    shape = CookieArtShape(state.depth, state.angle)
     clip = true
 }

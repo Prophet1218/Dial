@@ -585,6 +585,8 @@ fun MiniPlayer(
             val cookie = shapeChoice == MiniPlayerShape.CIRCULAR && !showsVideo
             val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
             val cookieArt = rememberCookieArt(playing = cookie && isPlaying, animate = !reduceMotion)
+            // The opening player flies its cover out of this cookie, and back into it.
+            androidx.compose.runtime.SideEffect { dock?.miniArtCookie = cookieArt.takeIf { cookie } }
             Box(
                 modifier = Modifier
                     .size(width = artWidth, height = 40.dp)
