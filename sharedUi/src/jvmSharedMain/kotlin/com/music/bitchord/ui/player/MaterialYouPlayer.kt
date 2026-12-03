@@ -177,12 +177,14 @@ private fun hslTriple(color: Color): Triple<Float, Float, Float> {
 }
 
 /**
- * The queue's card in Material You: a dark grey with a good share of the
- * song's [accent] in it. Lighter than the YT Music layout's near-black card,
- * and still dark enough for light words (see [tonalInk]).
+ * The queue's card in Material You: the song's [accent] hue, well saturated,
+ * at a medium-dark tone ([QUEUE_CARD_LIGHTNESS]): clearly coloured, not a
+ * grey, and still dark enough for light words (see [tonalInk]).
  */
 fun materialYouQueueCard(accent: Color): Color {
-    var card = androidx.compose.ui.graphics.lerp(Color(0xFF26242B), accent.copy(alpha = 1f), 0.30f)
+    val (h, s, _) = hslTriple(accent.copy(alpha = 1f))
+    val saturation = if (s < 0.08f) s else (s * 0.85f).coerceIn(QUEUE_CARD_MIN_SATURATION, 0.8f)
+    var card = Color.hsl(h, saturation, QUEUE_CARD_LIGHTNESS)
     // A very bright accent could lift it too far for white words: kept at 4.5:1.
     var steps = 0
     while (inkContrast(card, Color.White) < MIN_INK_CONTRAST && steps < 12) {
@@ -190,6 +192,60 @@ fun materialYouQueueCard(accent: Color): Color {
         steps++
     }
     return card
+}
+
+/** The queue card's tone, and the least saturation a coloured song gives it. */
+const val QUEUE_CARD_LIGHTNESS: Float = 0.24f
+private const val QUEUE_CARD_MIN_SATURATION = 0.4f
+
+/**
+ * The second line of words on [fill] (a menu's subtitles): the fill's own hue,
+ * a dark shade of it on a bright fill and a light one on a dark fill (as
+ * [tonalInk] picks), not grey, and still [MIN_INK_CONTRAST] from the fill.
+ */
+fun accentSubtext(fill: Color): Color {
+    val solid = fill.copy(alpha = 1f)
+    val (h, s, _) = hslTriple(solid)
+    val darkWords = tonalInk(solid).luminance() < solid.luminance()
+    val sat = if (s < 0.08f) s else s.coerceIn(0.45f, 0.85f)
+    return readableOn(Color.hsl(h, sat, if (darkWords) 0.32f else 0.80f), solid, MIN_INK_CONTRAST)
+}
+
+/**
+ * [color] moved in lightness (its hue kept) away from [fill] until the two are
+ * [min] apart: darker on a light fill, lighter on a dark one.
+ */
+fun readableOn(color: Color, fill: Color, min: Float): Color {
+    val solid = fill.copy(alpha = 1f)
+    val (h, s, l0) = hslTriple(color.copy(alpha = 1f))
+    val darker = solid.luminance() > 0.18f
+    var l = l0
+    var out = color.copy(alpha = 1f)
+    var steps = 0
+    while (inkContrast(out, solid) < min && steps < 40) {
+        l = (if (darker) l - 0.025f else l + 0.025f).coerceIn(0f, 1f)
+        out = Color.hsl(h, s, l)
+        steps++
+        if (l <= 0f || l >= 1f) break
+    }
+    return out
+}
+
+/** The least contrast for a checkmark, a switch or a button's fill against a menu's fill: 3:1. */
+const val MIN_MARK_CONTRAST: Float = 3f
+
+/**
+ * The second accent on the Material You "…" menu of [fill]: the player's own
+ * (its cover's second colour, as the play button has it), moved in lightness
+ * until it stands at least [MIN_MARK_CONTRAST] from the menu's fill, for the
+ * checkmarks and the button at the foot of a page.
+ */
+@Composable
+fun materialYouSecondaryFor(fill: Color): Color {
+    val palette = rememberArtworkColors(PlayerColorArt.url)
+    return remember(fill, palette) {
+        readableOn(squiggleSecondary(fill, palette.art + palette.colors), fill, MIN_MARK_CONTRAST)
+    }
 }
 
 /** The accent tab where the queue pulls up: the controls' accent itself, solid. */

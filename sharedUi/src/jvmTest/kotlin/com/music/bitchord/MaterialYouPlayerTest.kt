@@ -8,6 +8,9 @@ import com.music.bitchord.ui.player.tonalInk
 import com.music.bitchord.ui.player.controlRowSpans
 import com.music.bitchord.ui.player.playButtonSizeDp
 import com.music.bitchord.ui.player.materialYouQueueCard
+import com.music.bitchord.ui.player.accentSubtext
+import com.music.bitchord.ui.player.readableOn
+import com.music.bitchord.ui.player.MIN_MARK_CONTRAST
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import com.music.bitchord.ui.player.materialYouQueueInk
@@ -164,5 +167,48 @@ class MaterialYouPlayerTest {
             assertTrue("words read on $accent", inkContrast(tonalInk(card), card) >= MIN_INK_CONTRAST)
             assertTrue("white reads on $accent", inkContrast(Color.White, card) >= MIN_INK_CONTRAST)
         }
+    }
+
+    private fun saturation(c: Color): Float {
+        val mx = maxOf(c.red, c.green, c.blue)
+        val mn = minOf(c.red, c.green, c.blue)
+        val l = (mx + mn) / 2f
+        return if (mx == mn) 0f else (mx - mn) / (1f - kotlin.math.abs(2f * l - 1f))
+    }
+
+    private val accents = listOf(
+        Color(0xFFE8C46A), Color(0xFFC5CAF3), Color(0xFF7FA8FF), Color(0xFFFF7FAA),
+        Color(0xFF2E5BFF), Color(0xFF3E2723), Color(0xFF8CE6A0),
+    )
+
+    @Test
+    fun theQueueCardIsClearlyColouredNotGrey() {
+        accents.filter { saturation(it) > 0.2f }.forEach { accent ->
+            val before = lerp(Color(0xFF26242B), accent, 0.30f)
+            val card = materialYouQueueCard(accent)
+            assertTrue("more colour for $accent", saturation(card) > saturation(before))
+            assertTrue("white reads on $accent", inkContrast(Color.White, card) >= MIN_INK_CONTRAST)
+        }
+    }
+
+    @Test
+    fun subtextIsAShadeOfTheAccentThatReads() {
+        accents.forEach { fill ->
+            val sub = accentSubtext(fill)
+            assertTrue("subtext on $fill: ${inkContrast(sub, fill)}", inkContrast(sub, fill) >= MIN_INK_CONTRAST)
+            // A shade of the accent, not a grey.
+            if (saturation(fill) > 0.2f) assertTrue("coloured on $fill", saturation(sub) > 0.3f)
+        }
+    }
+
+    @Test
+    fun marksAreMovedUntilTheyStandOutFromTheMenu() {
+        val fill = Color(0xFFE8C46A)
+        val pale = Color(0xFFF2C6DA)
+        val mark = readableOn(pale, fill, MIN_MARK_CONTRAST)
+        assertTrue(inkContrast(mark, fill) >= MIN_MARK_CONTRAST)
+        // Already far enough apart: left as it is.
+        val dark = Color(0xFF2A1640)
+        assertEquals(dark, readableOn(dark, fill, MIN_MARK_CONTRAST))
     }
 }
