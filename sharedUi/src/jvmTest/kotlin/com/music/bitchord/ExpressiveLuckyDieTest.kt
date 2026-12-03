@@ -72,4 +72,35 @@ class ExpressiveLuckyDieTest {
             assertTrue("die on $fill", inkContrast(tonalInk(fill), fill) >= 4.5f)
         }
     }
-}
+
+    @Test
+    fun theTileIsASixLobedCookieInsideItsBox() {
+        val samples = 3600
+        val radii = (0 until samples).map { com.music.bitchord.ui.screens.tileCookieRadius((2 * Math.PI * it / samples).toFloat()) }
+        // Inside the box, touching it at the lobes, shallow notches.
+        assertTrue(radii.all { it <= 1f + 1e-6f && it >= 1f - com.music.bitchord.ui.screens.TILE_NOTCH_DEPTH - 1e-6f })
+        assertEquals(1f, radii.max(), 1e-4f)
+        // Six lobes: six peaks round the edge.
+        val peaks = radii.indices.count { i ->
+            val prev = radii[(i - 1 + samples) % samples]
+            val next = radii[(i + 1) % samples]
+            radii[i] > prev && radii[i] >= next
+        }
+        assertEquals(6, peaks)
+    }
+
+    @Test
+    fun theTileSpeedsUpForARollWithoutAJump() {
+        val rest = com.music.bitchord.ui.screens.tileSpinSpeed(false)
+        val roll = com.music.bitchord.ui.screens.tileSpinSpeed(true)
+        assertTrue(roll > rest * 10)
+        // Rest is a turn in about fifty seconds.
+        assertEquals(360f / 50f, rest, 0.01f)
+        val ramp = (0..100).map { com.music.bitchord.ui.screens.tileSpeedRamp(rest, roll, it / 100f) }
+        assertEquals(rest, ramp.first(), 1e-4f)
+        assertEquals(roll, ramp.last(), 1e-3f)
+        ramp.zipWithNext().forEach { (a, b) ->
+            assertTrue("only up", b >= a - 1e-4f)
+            assertTrue("no jump", b - a < (roll - rest) * 0.05f)
+        }
+    }}

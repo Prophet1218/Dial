@@ -1553,9 +1553,15 @@ private fun LuckyDiceTile(
         modifier
             .dialTileOutset()
             .tilePress(press)
-            .clip(shape)
-            .dialTileBorder(shape)
-            .background(expressiveFill ?: look.ground)
+            // The Google theme's die draws its own cookie-shaped tile; the box
+            // stays the tap target and keeps its place in the grid.
+            .then(
+                if (expressiveFill != null) {
+                    Modifier
+                } else {
+                    Modifier.clip(shape).dialTileBorder(shape).background(look.ground)
+                },
+            )
             .clickable(interactionSource = press.interactions, indication = null, onClickLabel = label) {
                 // Pressed in and let out as it starts to roll; the roll itself doesn't wait.
                 press.tap {}
@@ -1621,6 +1627,13 @@ private fun LuckyDiceTile(
         if (expressiveFill != null) {
             val reduceAnimation by com.music.bitchord.ui.player.PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
             val body = remember(expressiveFill) { com.music.bitchord.ui.player.tonalInk(expressiveFill) }
+            // The cookie turns; the die over it stays upright to the screen.
+            ExpressiveDieTile(
+                fill = expressiveFill,
+                rolling = dieRolling,
+                animate = !reduceAnimation,
+                modifier = Modifier.fillMaxSize(),
+            )
             ExpressiveLuckyDie(
                 rolling = dieRolling,
                 face = face,
@@ -1693,7 +1706,12 @@ private fun LuckyDiceTile(
                 )
             }
         }
-        DimOverlay(dim)
+        // The cookie's dim stays inside its round, not over the whole box.
+        if (expressiveFill != null) {
+            Box(Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape)) { DimOverlay(dim) }
+        } else {
+            DimOverlay(dim)
+        }
     }
 }
 

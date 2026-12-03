@@ -279,3 +279,87 @@ internal fun ExpressiveLuckyDie(
         }
     }
 }
+
+// ── The tile: a six-lobed cookie, turning ───────────────────────────────
+
+/** The tile's lobes, and how deep the notches between them go (a share of the radius). */
+const val TILE_LOBES = 6
+const val TILE_NOTCH_DEPTH = 0.14f
+
+/** One turn of the tile at rest, and while the die rolls, in seconds. */
+const val TILE_TURN_REST_S = 50f
+const val TILE_TURN_ROLL_S = 3.5f
+
+/** How long the tile takes to speed up for a roll, or slow back down after. */
+const val TILE_SPEED_RAMP_MS = 900
+
+/**
+ * The tile's edge at angle [theta] (radians), as a share of its largest
+ * radius: wide round lobes, at full radius where they touch the tile's box,
+ * and short shallow notches between them (the notch eased in by squaring, so
+ * the lobes stay broad).
+ */
+fun tileCookieRadius(theta: Float): Float {
+    val wave = (1f - kotlin.math.cos(TILE_LOBES * theta)) / 2f
+    return 1f - TILE_NOTCH_DEPTH * wave * wave
+}
+
+/** The tile's turning speed, in degrees a second, at rest or rolling. */
+fun tileSpinSpeed(rolling: Boolean): Float = 360f / if (rolling) TILE_TURN_ROLL_S else TILE_TURN_REST_S
+
+/**
+ * The speed [fraction] of the way through a ramp from [from] to [to] (degrees
+ * a second), on Material's standard ease: it only ever moves toward [to].
+ */
+fun tileSpeedRamp(from: Float, to: Float, fraction: Float): Float =
+    from + (to - from) * androidx.compose.animation.core.FastOutSlowInEasing.transform(fraction.coerceIn(0f, 1f))
+
+/**
+ * The Google theme's die tile: a six-lobed cookie of [fill] in its box,
+ * always turning very slowly clockwise, faster while [rolling], the speed
+ * eased between the two and the angle carried on from it so it never jumps.
+ * Still with [animate] off (Reduce animation).
+ */
+@Composable
+internal fun ExpressiveDieTile(fill: Color, rolling: Boolean, animate: Boolean, modifier: Modifier = Modifier) {
+    var angle by remember { mutableFloatStateOf(0f) }
+    var speed by remember { mutableFloatStateOf(tileSpinSpeed(false)) }
+    val currentRolling by rememberUpdatedState(rolling)
+    LaunchedEffect(animate) {
+        if (!animate) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        var from = speed
+        var target = tileSpinSpeed(currentRolling)
+        var rampStart = last
+        while (true) {
+            val now = withFrameNanos { it }
+            val wanted = tileSpinSpeed(currentRolling)
+            if (wanted != target) {
+                // A new speed asked for: the ramp goes on from the speed it has now.
+                from = speed
+                target = wanted
+                rampStart = now
+            }
+            val ramp = (now - rampStart) / 1_000_000f / TILE_SPEED_RAMP_MS
+            speed = tileSpeedRamp(from, target, ramp)
+            angle = (angle + speed * (now - last) / 1_000_000_000f) % 360f
+            last = now
+        }
+    }
+    val path = remember { Path() }
+    Canvas(modifier) {
+        val r = size.minDimension / 2f
+        val c = center
+        path.reset()
+        val steps = 144
+        for (i in 0..steps) {
+            val theta = (2.0 * Math.PI * i / steps).toFloat()
+            val rad = r * tileCookieRadius(theta)
+            val x = c.x + rad * kotlin.math.cos(theta)
+            val y = c.y + rad * kotlin.math.sin(theta)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        rotate(if (animate) angle else 0f, c) { drawPath(path, fill) }
+    }
+}
