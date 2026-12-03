@@ -1609,4 +1609,5 @@
     <string name="quick_themes_subtitle">Cambia l’aspetto dell’app con un tocco</string>
     <string name="lucky_die_style">Stile del dado</string>
     <string name="lucky_die_accent">Accento</string>
+    <string name="player_theme_color">Colore</string>
 </resources>

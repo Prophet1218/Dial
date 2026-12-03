@@ -2773,7 +2773,7 @@ fun NowPlayingScreen(
         inkConditions.band = inkBand
         inkConditions.panelOpen = inkPanelOpen
         inkConditions.overClip = inkOverClip
-        inkConditions.strict = ytMusicLayout || !uiFlip
+        inkConditions.strict = ytMusicLayout || !uiFlip || playerTheme == PlayerTheme.COLOR
     }
     val canvasCompact = animateFloatAsState(
         targetValue = if (canvasCompactMode) 1f else 0f,
@@ -4468,6 +4468,8 @@ fun NowPlayingScreen(
                 Modifier.graphicsLayer { alpha = fullArtworkBackdropAlpha }
             },
         )
+        // Player Blur Style's Color: one flat colour over all of that.
+        PlayerColorBackdrop(remoteArt, Modifier.matchParentSize())
 
         // Mount once, behind the controls. A known portrait aspect changes the
         // invisible view to full-player bounds before its first frame is shown.

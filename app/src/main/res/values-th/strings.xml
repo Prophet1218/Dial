@@ -1653,4 +1653,5 @@
     <string name="quick_themes_subtitle">ตั้งค่าหน้าตาแอปในแตะเดียว</string>
     <string name="lucky_die_style">สไตล์ลูกเต๋า</string>
     <string name="lucky_die_accent">สีเน้น</string>
+    <string name="player_theme_color">สี</string>
 </resources>

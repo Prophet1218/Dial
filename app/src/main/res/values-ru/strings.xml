@@ -1702,4 +1702,5 @@
     <string name="quick_themes_subtitle">Меняет вид приложения одним касанием</string>
     <string name="lucky_die_style">Стиль кубика</string>
     <string name="lucky_die_accent">Акцент</string>
+    <string name="player_theme_color">Цвет</string>
 </resources>

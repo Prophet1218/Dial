@@ -1675,4 +1675,5 @@
     <string name="quick_themes_subtitle">Muda o visual do app com um toque</string>
     <string name="lucky_die_style">Estilo do dado</string>
     <string name="lucky_die_accent">Destaque</string>
+    <string name="player_theme_color">Cor</string>
 </resources>

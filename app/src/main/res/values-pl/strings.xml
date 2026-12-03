@@ -1710,4 +1710,5 @@
     <string name="quick_themes_subtitle">Zmienia wygląd aplikacji jednym dotknięciem</string>
     <string name="lucky_die_style">Styl kostki</string>
     <string name="lucky_die_accent">Akcent</string>
+    <string name="player_theme_color">Kolor</string>
 </resources>

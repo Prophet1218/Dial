@@ -37,6 +37,9 @@ enum class PlayerTheme {
 
     /** The cover blurred across the whole screen, as the lyrics and queue are. */
     SIMPLE,
+
+    /** One flat colour: the song's accent, darkened well below its controls. */
+    COLOR,
 }
 
 /**

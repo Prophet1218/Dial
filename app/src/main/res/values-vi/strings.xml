@@ -1584,4 +1584,5 @@
     <string name="quick_themes_subtitle">Đổi giao diện ứng dụng chỉ với một chạm</string>
     <string name="lucky_die_style">Kiểu xúc xắc</string>
     <string name="lucky_die_accent">Màu nhấn</string>
+    <string name="player_theme_color">Màu</string>
 </resources>

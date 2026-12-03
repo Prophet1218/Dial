@@ -1131,6 +1131,7 @@ fun SettingsScreen(
                                 PlayerTheme.DEFAULT -> R.string.player_theme_default
                                 PlayerTheme.LEGACY -> R.string.player_theme_legacy
                                 PlayerTheme.SIMPLE -> R.string.player_theme_simple
+                                PlayerTheme.COLOR -> R.string.player_theme_color
                             },
                         )
                     },

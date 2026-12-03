@@ -1520,4 +1520,5 @@
     <string name="quick_theme_google" translatable="false">Google</string>
     <string name="lucky_die_style">Die style</string>
     <string name="lucky_die_accent">Accent</string>
+    <string name="player_theme_color">Color</string>
 </resources>

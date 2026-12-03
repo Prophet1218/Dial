@@ -1675,4 +1675,5 @@
     <string name="quick_themes_subtitle">משנה את מראה האפליקציה בהקשה אחת</string>
     <string name="lucky_die_style">סגנון הקובייה</string>
     <string name="lucky_die_accent">צבע הדגשה</string>
+    <string name="player_theme_color">צבע</string>
 </resources>

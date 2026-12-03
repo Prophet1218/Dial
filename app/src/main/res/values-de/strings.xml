@@ -1670,4 +1670,5 @@
     <string name="quick_themes_subtitle">Stellt das Aussehen der App mit einem Tippen ein</string>
     <string name="lucky_die_style">Würfelstil</string>
     <string name="lucky_die_accent">Akzent</string>
+    <string name="player_theme_color">Farbe</string>
 </resources>

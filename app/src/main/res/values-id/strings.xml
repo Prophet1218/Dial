@@ -1647,4 +1647,5 @@
     <string name="quick_themes_subtitle">Atur tampilan aplikasi dengan sekali ketuk</string>
     <string name="lucky_die_style">Gaya dadu</string>
     <string name="lucky_die_accent">Aksen</string>
+    <string name="player_theme_color">Warna</string>
 </resources>

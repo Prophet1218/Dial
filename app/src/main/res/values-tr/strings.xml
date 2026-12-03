@@ -1627,4 +1627,5 @@
     <string name="quick_themes_subtitle">Uygulamanın görünümünü tek dokunuşla ayarlar</string>
     <string name="lucky_die_style">Zar stili</string>
     <string name="lucky_die_accent">Vurgu</string>
+    <string name="player_theme_color">Renk</string>
 </resources>
