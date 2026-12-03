@@ -1741,6 +1741,8 @@ private fun rememberDiceLook(): DiceLook {
  */
 @Composable
 private fun rememberExpressiveDieFill(): Color {
+    // The song's second colour in the tone the mini player and the tab pill wear.
+    com.music.bitchord.ui.player.SongPalette.shown?.let { return com.music.bitchord.ui.player.secondaryToneForWhite(it) }
     val primary = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     return remember(primary) { com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()).copy(alpha = 1f) }
 }

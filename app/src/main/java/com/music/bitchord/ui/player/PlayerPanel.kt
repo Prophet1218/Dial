@@ -79,6 +79,10 @@ import com.music.bitchord.ui.components.surfaceEdgeColor
 import com.music.bitchord.ui.components.liquidGlass
 import com.music.bitchord.ui.components.miniPlayerProgress
 import com.music.bitchord.ui.components.pageAccent
+import com.music.bitchord.ui.components.cookieArt
+import com.music.bitchord.ui.components.miniPlayerAccentFill
+import com.music.bitchord.ui.components.PageChromeTheme
+import com.music.bitchord.ui.components.MiniPlayerAccentTheme
 import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.ui.components.rememberRemoteArtworkUrl
 import com.music.bitchord.ui.components.thumbnailBorder
@@ -145,6 +149,40 @@ fun PlayerPanel(
     overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    // The pill's own colours, the whole way: the Google theme's accent pill
+    // (and a page's colours in the Solid style), as the mini player wears them,
+    // so the panel that grows out of it and shrinks back into it is that pill
+    // from the first frame to the last, words and all.
+    val accentFill = if (glass) null else miniPlayerAccentFill(pageAccent(), song.thumbnailUrl)
+    PageChromeTheme {
+        MiniPlayerAccentTheme(accentFill) {
+            PlayerPanelBody(
+                dock, motion, song, isPlaying, isLoading, glass, hazeState, position, durationMs, scrimAlpha,
+                onLaidOut, modifier, accentFill, overlay, content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerPanelBody(
+    dock: PlayerDock,
+    motion: PlayerSheetMotion,
+    song: Song,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    glass: Boolean,
+    hazeState: HazeState,
+    position: PlaybackPosition?,
+    durationMs: Long,
+    scrimAlpha: Float,
+    onLaidOut: (IntSize) -> Unit,
+    modifier: Modifier,
+    /** The Google theme's accent pill, which the panel stays in until the player covers it. */
+    accentFill: androidx.compose.ui.graphics.Color?,
+    overlay: @Composable BoxScope.() -> Unit,
+    content: @Composable () -> Unit,
+) {
     // Whatever takes the panel away, the pill comes back with it.
     DisposableEffect(dock) {
         onDispose { dock.releasePanel() }
@@ -174,6 +212,7 @@ fun PlayerPanel(
     val material = when {
         covered || !pillVisible -> Modifier
         glass -> Modifier.liquidGlass(shape)
+        accentFill != null -> Modifier.clip(shape).background(accentFill)
         else -> Modifier.plainPillSurface(shape, hazeState)
     }
 
@@ -219,7 +258,8 @@ fun PlayerPanel(
                     Modifier
                         .matchParentSize()
                         .graphicsLayer { alpha = dock.panelFill(pillUntil) }
-                        .background(PanelFill, shape),
+                        // The accent pill keeps its colour as it grows: no dark card over it.
+                        .background(accentFill ?: PanelFill, shape),
                 )
             }
             Box(Modifier.fillMaxSize().clip(shape)) {
@@ -263,7 +303,7 @@ fun PlayerPanel(
             if (pillVisible) {
                 // The pill's playhead, along the panel's own bottom edge and
                 // round its corners as they grow, fading with the pill's row.
-                val playhead = pageAccent()
+                val playhead = com.music.bitchord.ui.player.googleSongColors()?.primary ?: pageAccent()
                 val px = LocalDensity.current.density
                 Box(
                     Modifier

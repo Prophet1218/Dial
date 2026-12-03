@@ -40,6 +40,11 @@ fun miniPlayerAccentFill(primary: Color, artworkUrl: String?): Color? {
     val choice by CustomizationSettings.miniPlayerColor.collectAsStateWithLifecycle()
     val google = activeQuickTheme() == QuickTheme.GOOGLE
     if (!google || choice != MiniPlayerColor.ACCENT) return null
+    // The player's second colour in the tone that always carries white words
+    // (the same tone the tab pill and the die wear): see [secondaryToneForWhite].
+    com.music.bitchord.ui.player.SongPalette.shown?.let {
+        return remember(it) { com.music.bitchord.ui.player.secondaryToneForWhite(it) }
+    }
     return rememberAppSecondaryAccent(primary, artworkUrl).copy(alpha = 1f)
 }
 
@@ -56,12 +61,13 @@ fun MiniPlayerAccentTheme(fill: Color?, content: @Composable () -> Unit) {
     }
     val base = MaterialTheme.colorScheme
     val scheme = remember(fill, base) {
-        val ink = tonalInk(fill)
+        // White words, always: the fill is a tone that carries them.
+        val ink = if (com.music.bitchord.ui.player.inkContrast(Color.White, fill) >= 4.5f) Color.White else tonalInk(fill)
         base.copy(
             surface = fill,
             onBackground = ink,
             onSurface = ink,
-            onSurfaceVariant = accentSubtext(fill),
+            onSurfaceVariant = androidx.compose.ui.graphics.lerp(fill, ink, 0.8f),
         )
     }
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {

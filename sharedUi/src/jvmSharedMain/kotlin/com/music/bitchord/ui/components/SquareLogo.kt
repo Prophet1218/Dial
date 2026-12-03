@@ -348,7 +348,9 @@ fun HomeStickyLogo(
         SquareLogo(
             // Wears the playing song's colour (or the colour picked for the
             // app); its own while nothing plays.
-            color = LocalLogoTint.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
+            // The Google theme: the song's first colour, as the player shows it.
+            color = com.music.bitchord.ui.player.googleSongColors()?.primary
+                ?: LocalLogoTint.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
             refreshing = refreshing,
             pullFraction = pullFraction,
             modifier = Modifier

@@ -61,7 +61,13 @@ fun M3NavigationBar(
     val scheme = MaterialTheme.colorScheme
     val accent = LocalNowPlayingTint.current ?: scheme.primary
     val dark = tonalInk(scheme.surface).let { it.red + it.green + it.blue > 1.5f }
-    val container = remember(accent, dark) { m3SecondaryContainer(squiggleSecondary(accent, emptyList()), dark) }
+    // The song's second colour in the very tone the mini player and the die
+    // wear, with white on it; m3SecondaryContainer only before a song's colours are known.
+    val song = com.music.bitchord.ui.player.SongPalette.shown
+    val container = remember(song, accent, dark) {
+        song?.let { com.music.bitchord.ui.player.secondaryToneForWhite(it) }
+            ?: m3SecondaryContainer(squiggleSecondary(accent, emptyList()), dark)
+    }
     val onContainer = remember(container) { tonalInk(container) }
     Row(
         modifier = modifier

@@ -132,6 +132,9 @@ object VibrantColors {
 @Composable
 fun rememberVibrantFill(vibrantOn: Boolean, fallback: Color): Color? {
     if (!vibrantOn) return null
+    // The Google theme: the page from the song's first colour as the player
+    // shows it, already eased with everything else (see SongPalette).
+    com.music.bitchord.ui.player.googleSongColors()?.let { return vibrantBackground(it.primary) }
     val fill by androidx.compose.animation.animateColorAsState(
         targetValue = vibrantBackground(VibrantColors.accent ?: fallback),
         animationSpec = tween(900),

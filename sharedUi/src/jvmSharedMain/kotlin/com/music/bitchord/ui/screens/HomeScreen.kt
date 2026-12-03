@@ -1148,7 +1148,8 @@ private val DIAL_CHEVRON_ROOM = 12.dp
  */
 @Composable
 internal fun sectionSubtitleColor(): Color {
-    val accent = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    val accent = com.music.bitchord.ui.player.googleSongColors()?.primary
+        ?: com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     val page = MaterialTheme.colorScheme.background
     return remember(accent, page) { sectionSubtitleTone(accent, page) }
 }
