@@ -74,13 +74,11 @@ fun M3NavigationBar(
     )
     val accent = LocalNowPlayingTint.current ?: scheme.primary
     val dark = tonalInk(scheme.surface).let { it.red + it.green + it.blue > 1.5f }
-    // The song's second colour in the very tone the mini player and the die
-    // wear, with white on it; m3SecondaryContainer only before a song's colours are known.
-    val song = com.music.bitchord.ui.player.SongPalette.shown
-    val container = remember(song, accent, dark) {
-        song?.let { com.music.bitchord.ui.player.secondaryToneForWhite(it) }
-            ?: m3SecondaryContainer(squiggleSecondary(accent, emptyList()), dark)
-    }
+    // The picked tab's pill: a darker cut into the bar, the page's own colour
+    // behind the dials on a main tab, a darker tone of the page's colour on a
+    // page in its own colours; its glyph colour flipped onto it.
+    val pageFill = LocalPageChromeFill.current
+    val container = pageFill?.let { androidx.compose.ui.graphics.lerp(it, Color.Black, M3_PILL_DARKER) } ?: scheme.background
     val onContainer = remember(container) { tonalInk(container) }
     Row(
         modifier = modifier
@@ -217,3 +215,6 @@ private const val M3_SHRINK_MS = 220
 private val M3_INDICATOR_WIDTH = 64.dp
 private val M3_INDICATOR_HEIGHT = 32.dp
 private const val M3_INDICATOR_MS = 200
+
+/** How much darker than a page-coloured bar its picked tab's pill is. */
+private const val M3_PILL_DARKER = 0.32f
