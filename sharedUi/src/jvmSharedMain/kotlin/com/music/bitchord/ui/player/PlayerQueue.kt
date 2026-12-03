@@ -902,7 +902,7 @@ private fun AutoplayHeading(hasTracks: Boolean, modifier: Modifier = Modifier) {
                     if (hasTracks) Res.string.autoplay_queue_description else Res.string.autoplay_empty_description,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
-                color = playerInk(alpha = 0.55f),
+                color = LocalQueueSubtext.current ?: playerInk(alpha = 0.55f),
             )
         }
     }
@@ -1341,7 +1341,7 @@ private fun InlineQueueRow(
             Text(
                 text = song.artist,
                 style = MaterialTheme.typography.bodyMedium,
-                color = playerInk(alpha = 0.55f),
+                color = LocalQueueSubtext.current ?: playerInk(alpha = 0.55f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
