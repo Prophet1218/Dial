@@ -1676,4 +1676,5 @@
     <string name="ambient_follows_artwork">डायनेमिक थीम</string>
     <string name="mini_player_color">रंग</string>
     <string name="quick_theme_locked">बदलने के लिए कस्टम थीम का उपयोग करें।</string>
+    <string name="skip_this_update">यह अपडेट छोड़ें</string>
 </resources>

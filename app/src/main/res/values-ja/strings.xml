@@ -1654,4 +1654,5 @@
     <string name="ambient_follows_artwork">ダイナミックテーマ</string>
     <string name="mini_player_color">色</string>
     <string name="quick_theme_locked">編集するにはカスタムテーマを使用してください。</string>
+    <string name="skip_this_update">このアップデートをスキップ</string>
 </resources>

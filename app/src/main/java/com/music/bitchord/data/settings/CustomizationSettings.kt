@@ -149,6 +149,9 @@ object CustomizationSettings {
     /** The listener's saved Custom theme, as [QuickThemes.encodeCustom] writes it; null before the first Save. */
     val customTheme = MutableStateFlow<String?>(null)
 
+    /** The update version the listener skipped; its notice does not come up by itself until a newer one is out. */
+    val skippedUpdate = MutableStateFlow<String?>(null)
+
     /** Which typeface the app is set in; [alloFont] says how Allo is drawn. */
     val appFont = MutableStateFlow(AppFont.ALLO)
     val alloFont = MutableStateFlow(AlloFontSettings.DEFAULT)
@@ -368,6 +371,7 @@ object CustomizationSettings {
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
         quickThemeSelected.value = p.getString(KEY_QUICK_THEME_SELECTED, null)
         customTheme.value = p.getString(KEY_CUSTOM_THEME, null)
+        skippedUpdate.value = p.getString(KEY_SKIPPED_UPDATE, null)
         miniPlayerColor.value = MiniPlayerColor.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_COLOR, null) } ?: MiniPlayerColor.ACCENT
         appFont.value = AppFont.entries.firstOrNull { it.name == p.getString(KEY_APP_FONT, null) } ?: AppFont.ALLO
@@ -873,6 +877,11 @@ object CustomizationSettings {
         prefs?.edit()?.putString(KEY_QUICK_THEME_SELECTED, value)?.apply()
     }
 
+    fun setSkippedUpdate(value: String) {
+        skippedUpdate.value = value
+        prefs?.edit()?.putString(KEY_SKIPPED_UPDATE, value)?.apply()
+    }
+
     fun setCustomTheme(value: String) {
         customTheme.value = value
         prefs?.edit()?.putString(KEY_CUSTOM_THEME, value)?.apply()
@@ -1039,6 +1048,7 @@ object CustomizationSettings {
     private const val KEY_MINI_PLAYER_COLOR = "custom_mini_player_color"
     private const val KEY_QUICK_THEME_SELECTED = "custom_quick_theme_selected"
     private const val KEY_CUSTOM_THEME = "custom_quick_theme_custom"
+    private const val KEY_SKIPPED_UPDATE = "custom_skipped_update"
     private const val KEY_APP_FONT = "custom_app_font"
     private const val KEY_ALLO_WEIGHT = "custom_allo_weight"
     private const val KEY_ALLO_ROUNDNESS = "custom_allo_roundness"

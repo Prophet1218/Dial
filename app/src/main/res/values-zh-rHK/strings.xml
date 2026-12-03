@@ -1653,4 +1653,5 @@
     <string name="ambient_follows_artwork">動態主題</string>
     <string name="mini_player_color">顏色</string>
     <string name="quick_theme_locked">請使用自訂主題進行編輯。</string>
+    <string name="skip_this_update">略過此更新</string>
 </resources>

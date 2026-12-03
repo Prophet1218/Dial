@@ -1633,4 +1633,5 @@
     <string name="ambient_follows_artwork">Dinamik Tema</string>
     <string name="mini_player_color">Renk</string>
     <string name="quick_theme_locked">Düzenlemek için özel temayı kullanın.</string>
+    <string name="skip_this_update">Bu Güncellemeyi Atla</string>
 </resources>

@@ -1648,4 +1648,5 @@
     <string name="ambient_follows_artwork">Tema dinámico</string>
     <string name="mini_player_color">Color</string>
     <string name="quick_theme_locked">Usa el tema personalizado para editar.</string>
+    <string name="skip_this_update">Omitir esta actualización</string>
 </resources>

@@ -1677,4 +1677,5 @@
     <string name="ambient_follows_artwork">Thème dynamique</string>
     <string name="mini_player_color">Couleur</string>
     <string name="quick_theme_locked">Utilisez le thème personnalisé pour modifier.</string>
+    <string name="skip_this_update">Ignorer cette mise à jour</string>
 </resources>

@@ -1659,4 +1659,5 @@
     <string name="ambient_follows_artwork">ธีมไดนามิก</string>
     <string name="mini_player_color">สี</string>
     <string name="quick_theme_locked">ใช้ธีมกำหนดเองเพื่อแก้ไข</string>
+    <string name="skip_this_update">ข้ามการอัปเดตนี้</string>
 </resources>

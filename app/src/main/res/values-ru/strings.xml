@@ -1708,4 +1708,5 @@
     <string name="ambient_follows_artwork">Динамическая тема</string>
     <string name="mini_player_color">Цвет</string>
     <string name="quick_theme_locked">Чтобы изменить, выберите свою тему.</string>
+    <string name="skip_this_update">Пропустить это обновление</string>
 </resources>

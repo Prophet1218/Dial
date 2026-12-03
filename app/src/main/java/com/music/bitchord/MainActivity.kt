@@ -1400,7 +1400,10 @@ private fun BitChordApp(
     val updateNotice = updateAvailable
 
     LaunchedEffect(updateNotice) {
-        if (updateNotice != null && !updateDialogShown) {
+        // Not by itself for a version the listener skipped (Settings' check still shows it).
+        if (updateNotice != null && !updateDialogShown &&
+            com.music.bitchord.data.AppUpdateChecker.noticeWanted(updateNotice.version, CustomizationSettings.skippedUpdate.value)
+        ) {
             updateDialogShown = true
             showUpdateDialog = true
         }
@@ -6550,26 +6553,7 @@ private fun BitChordApp(
                                 }
                             }
                         }
-                        // Only worth surfacing where there's room for it and it won't
-                        // be mistaken for a per-page action — Home, at rest.
-                        if (!showSettings && !showAccountScrobbling && !showSources && !showListenTogether && !showEqualizer &&
-                            detail == null && selectedTab == TAB_HOME
-                        ) {
-                            updateNotice?.let { update ->
-                                IconButton(onClick = { showUpdateDialog = true }) {
-                                    Icon(
-                                        // An arrow rising out of a bar, not the
-                                        // little phone-with-an-arrow: at 24dp the
-                                        // handset outline is mush, and the glyph
-                                        // has to read as "newer version" rather
-                                        // than as "something about your device".
-                                        Icons.Rounded.Upgrade,
-                                        contentDescription = stringResource(R.string.update_available, update.version),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            }
-                        }
+                        // No update icon on Home: the notice says it once, and Settings can check again.
                         if (!showSettings && !showAccountScrobbling) {
                             // Left of the account photo, and only on Library itself:
                             // which library the page reads, and the song history —
@@ -8976,6 +8960,11 @@ private fun BitChordApp(
                 UpdateAvailableDialog(
                     version = update.version,
                     notes = update.notes,
+                    headerImage = update.headerImage,
+                    onSkip = {
+                        com.music.bitchord.data.AppUpdateChecker.skip(update.version)
+                        showUpdateDialog = false
+                    },
                     hazeState = hazeState,
                     // A download in progress keeps running behind the closed
                     // sheet — only the sheet itself goes away. The top bar's
