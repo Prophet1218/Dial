@@ -65,6 +65,12 @@ fun rememberSquiggleColors(artworkUrl: String?): SquiggleColors {
         val songSecondary = MaterialYouSongColors.secondary ?: secondary
         return remember(controls, songSecondary) { materialYouDarkSquiggle(controls, songSecondary) }
     }
+    // Material You's light scheme: the palette's two colours as they are this frame.
+    if (isMaterialYouPlayer()) {
+        val p = MaterialYouSongColors.primary
+        val s = MaterialYouSongColors.secondary
+        if (p != null && s != null) return SquiggleColors(played = s, scrubber = p)
+    }
     // Inverted at Stephen's ask: the wave in the second accent, the playhead in the first.
     return SquiggleColors(played = secondary, scrubber = accents.accent)
 }

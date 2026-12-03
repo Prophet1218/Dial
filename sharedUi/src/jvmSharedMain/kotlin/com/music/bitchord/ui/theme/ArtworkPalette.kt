@@ -180,6 +180,16 @@ fun rememberNowPlayingTint(
 }
 
 /**
+ * The accent [rememberNowPlayingTint] eases toward for [artworkUrl], once the
+ * sleeve has been read, and null until then: not eased, never the last song's.
+ */
+@Composable
+fun rememberNowPlayingTintTarget(
+    artworkUrl: String?,
+    dark: Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f,
+): Color? = rememberArtworkSeed(artworkUrl, CARD_ART_PX)?.toPalette(dark)?.accent
+
+/**
  * Reads top-band relative luminance from the cached palette decode.
  * Returns raw artwork luminance without applying top scrim calculations.
  */

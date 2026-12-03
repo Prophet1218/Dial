@@ -3884,6 +3884,11 @@ private fun BitChordApp(
     // [LocalNowPlayingTint]. Provided around the whole app rather than handed
     // down, so the library's own pages can pick it up the same way.
     val nowPlayingTint = rememberNowPlayingTint(player.song?.thumbnailUrl)
+    // The playing song's two colours, kept in one place for the whole app (see SongPalette).
+    com.music.bitchord.ui.player.PublishSongPalette(
+        player.song?.thumbnailUrl,
+        AppSettings.reduceAnimation.collectAsStateWithLifecycle().value,
+    )
     // The colour blobs behind the pages: the app's red, Spotify's green in the
     // Spotify library, YouTube's red in the YouTube Music one, or the playing
     // song's accent when Settings asks for that. The main blob is that one

@@ -50,22 +50,27 @@ fun rememberWaveAccents(artworkUrl: String?): WaveAccents {
     // The artwork is only read when there is no tint to follow.
     val palette = rememberArtworkColors(artworkUrl.takeIf { tint == null })
     val target = remember(palette, tint) {
-        val base = tint?.toHsl()
-            ?: (palette.art + palette.colors).map { it.toHsl() }.maxByOrNull { it.s }
-            ?: Hsl(25f, 0.9f, 0.6f)
-        // A grey sleeve's tint has no hue worth saturating; its waves stay grey.
-        val s = if (base.s < GREY_SATURATION) 0f else base.s.coerceAtLeast(0.6f)
-        WaveAccents(
-            light = Color.hsl(base.h, s * 0.75f, 0.8f),
-            accent = Color.hsl(base.h, s, base.l.coerceIn(0.56f, 0.66f)),
-            dark = Color.hsl(base.h, s, 0.36f),
-        )
+        tint?.let(::waveAccentsFor)
+            ?: (palette.art + palette.colors).maxByOrNull { it.toHsl().s }?.let(::waveAccentsFor)
+            ?: waveAccentsFor(Color.hsl(25f, 0.9f, 0.6f))
     }
     val spec = tween<Color>(durationMillis = 900, easing = FastOutSlowInEasing)
     return WaveAccents(
         light = animateColorAsState(target.light, spec, label = "waveLight").value,
         accent = animateColorAsState(target.accent, spec, label = "waveAccent").value,
         dark = animateColorAsState(target.dark, spec, label = "waveDark").value,
+    )
+}
+
+/** The three waves' colours for a [base] colour: see [rememberWaveAccents]. Pure. */
+fun waveAccentsFor(base: Color): WaveAccents {
+    val hsl = base.toHsl()
+    // A grey sleeve's tint has no hue worth saturating; its waves stay grey.
+    val s = if (hsl.s < GREY_SATURATION) 0f else hsl.s.coerceAtLeast(0.6f)
+    return WaveAccents(
+        light = Color.hsl(hsl.h, s * 0.75f, 0.8f),
+        accent = Color.hsl(hsl.h, s, hsl.l.coerceIn(0.56f, 0.66f)),
+        dark = Color.hsl(hsl.h, s, 0.36f),
     )
 }
 

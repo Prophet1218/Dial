@@ -491,6 +491,11 @@ internal fun YtMusicPlayer(
      */
     clipAwaited: Boolean = false,
 ) {
+    // Material You: the song's accent as the one palette has it this frame
+    // ([SongPalette]), so the buttons, chips, queue and ground all move with
+    // the play button and the app in one ease, never on their own.
+    @Suppress("NAME_SHADOWING")
+    val accent = if (isMaterialYouPlayer()) MaterialYouSongColors.primary ?: accent else accent
     if (landscape) {
         YtMusicLandscape(
             song = song, isPlaying = isPlaying, isLoading = isLoading, queue = queue, queueIndex = queueIndex,
@@ -658,12 +663,6 @@ internal fun YtMusicPlayer(
         )
         val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-        // Material You: the song's second accent, eased as one, for every piece.
-        if (isMaterialYouPlayer()) {
-            val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-            val songSecondary = rememberSongSecondary(accent, reduceMotion)
-            SideEffect { MaterialYouSongColors.secondary = songSecondary }
-        }
         CompositionLocalProvider(
             LocalYtHaze provides haze,
             LocalYtAccent provides accent,

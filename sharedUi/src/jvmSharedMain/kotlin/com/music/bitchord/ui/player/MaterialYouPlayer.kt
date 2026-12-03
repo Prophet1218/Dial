@@ -232,7 +232,11 @@ fun materialYouSubtextFor(fill: Color): Color {
  * smooth step. Null before the player has shown.
  */
 internal object MaterialYouSongColors {
-    var secondary by androidx.compose.runtime.mutableStateOf<Color?>(null)
+    /** The song's second colour as it is on screen this frame: see [SongPalette]. */
+    val secondary: Color? get() = SongPalette.shown?.secondary
+
+    /** The song's first colour, the buttons' and chips' accent, as it is on screen this frame. */
+    val primary: Color? get() = SongPalette.shown?.primary
 }
 
 /** How long the second accent takes from one song's to the next's: as long as the accent itself. */
@@ -511,8 +515,10 @@ const val QUEUE_CHIP_TOWARD_INK: Float = 0.16f
 @Composable
 fun materialYouMenuFill(): Color? {
     if (!isMaterialYouPlayer()) return null
+    // The song's accent as the player shows it, from the one palette ([SongPalette]).
+    val shown = MaterialYouSongColors.primary
     val accents = rememberWaveAccents(null)
-    val bright = androidx.compose.ui.graphics.lerp(accents.accent, accents.light, 0.4f).copy(alpha = 1f)
+    val bright = (shown ?: androidx.compose.ui.graphics.lerp(accents.accent, accents.light, 0.4f)).copy(alpha = 1f)
     // The same fill as the controls and the queue.
     return materialYouFill(bright, materialYouDark())
 }
@@ -655,11 +661,10 @@ private fun ShapedControl(
     val squeeze by rememberBouncyPress(press, bouncy)
     val solid = fill.copy(alpha = 1f)
     val offDim = materialYouDark()
-    val background by animateColorAsState(
-        if (on) solid else solid.copy(alpha = OFF_FILL_ALPHA),
-        tween(200),
-        label = "myControlFill",
-    )
+    // The fill is the palette's as it is this frame (it eases with the song,
+    // with everything else); only on and off fade here.
+    val onShare by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, tween(200), label = "myControlOn")
+    val background = solid.copy(alpha = OFF_FILL_ALPHA + (1f - OFF_FILL_ALPHA) * onShare)
     val content by animateColorAsState(
         if (on) onColor(solid) else PlayerInk.copy(alpha = if (offDim) OFF_GLYPH_ALPHA_DARK else OFF_GLYPH_ALPHA),
         tween(200),

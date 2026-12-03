@@ -32,12 +32,16 @@ internal fun PlayerColorBackdrop(artworkUrl: String?, modifier: Modifier = Modif
     if (theme != PlayerTheme.COLOR) return
     val accents = rememberWaveAccents(artworkUrl)
     // The colour the YT Music and Material You layouts draw their controls in.
-    val controls = lerp(accents.accent, accents.light, CONTROLS_LIGHT_SHARE)
+    // Material You: the palette's accent as it is this frame ([SongPalette]).
+    val shownPrimary = if (isMaterialYouPlayer()) MaterialYouSongColors.primary else null
+    val controls = shownPrimary ?: lerp(accents.accent, accents.light, CONTROLS_LIGHT_SHARE)
     // Material You's dark controls get their own ground: see [controlsGround].
     val materialYou = isMaterialYouPlayer()
     val dark = materialYouDark()
     val target = remember(controls, materialYou, dark) { controlsGround(controls, materialYou, dark) }
-    val ground by animateColorAsState(target, tween(600, easing = FastOutSlowInEasing), label = "playerColorGround")
+    // Eased on its own only where the palette does not already ease it.
+    val eased by animateColorAsState(target, tween(600, easing = FastOutSlowInEasing), label = "playerColorGround")
+    val ground = if (shownPrimary != null) target else eased
     Box(modifier.drawBehind { drawRect(ground) })
 }
 
