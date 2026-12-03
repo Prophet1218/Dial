@@ -73,7 +73,7 @@ object LogRecorder {
 
     private fun newFile(folder: File): File {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return File(folder, "bitchord-dial-log-$stamp.txt")
+        return File(folder, "Dial-log-$stamp.txt")
     }
 
     private fun begin(file: File, append: Boolean) {

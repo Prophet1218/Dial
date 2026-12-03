@@ -162,7 +162,7 @@ object AutoBackup {
             tree,
             DocumentsContract.getTreeDocumentId(tree),
         )
-        val ours = mutableListOf<Pair<String, String>>() // name to document id
+        val ours = mutableListOf<Pair<String, String>>() // when it was made, to document id
         resolver.query(
             children,
             arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
@@ -173,10 +173,10 @@ object AutoBackup {
             while (cursor.moveToNext()) {
                 val id = cursor.getString(0) ?: continue
                 val name = cursor.getString(1) ?: continue
-                if (name.startsWith(Backup.AUTO_PREFIX) && name.endsWith(".json")) ours += name to id
+                Backup.autoStamp(name)?.let { ours += it to id }
             }
         }
-        // The names are dated yyyy-MM-dd-HHmm, so they sort oldest first.
+        // Dated yyyy-MM-dd-HHmm, so they sort oldest first, whichever name the file has.
         ours.sortedByDescending { it.first }.drop(KEEP).forEach { (_, id) ->
             runCatching {
                 DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id))

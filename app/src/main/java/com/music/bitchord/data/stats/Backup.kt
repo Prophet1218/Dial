@@ -50,10 +50,16 @@ object Backup {
     }
 
     /** A suggested filename, dated so successive exports don't collide. */
-    fun suggestedName(): String =
-        "bitchord-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
-            Instant.now().atZone(ZoneId.systemDefault()),
-        )}.json"
+    fun suggestedName(): String = manualName(
+        DateTimeFormatter.ofPattern("yyyy-MM-dd").format(Instant.now().atZone(ZoneId.systemDefault())),
+    )
+
+    /**
+     * What a backup made by hand on [date] is called. Under the app's own name,
+     * "Dial". A file under the name it had before, `bitchord-backup-…`, is read
+     * like any other: the import goes by what is in a file, not by its name.
+     */
+    internal fun manualName(date: String): String = "Dial-backup-$date.json"
 
     /**
      * Writes a backup to [target], a document the user picked.
@@ -123,7 +129,22 @@ object Backup {
         )}.json"
 
     /** Names start with this so the folder's old automatic backups can be told from anything else in it. */
-    const val AUTO_PREFIX = "bitchord-auto-backup-"
+    const val AUTO_PREFIX = "Dial-auto-backup-"
+
+    /** What they started with before the app went by "Dial": those in the folder are still the app's. */
+    private const val OLD_AUTO_PREFIX = "bitchord-auto-backup-"
+
+    /**
+     * When the automatic backup called [name] was made, as its name says it
+     * (yyyy-MM-dd-HHmm, so the stamps sort oldest first), or null for a file
+     * that is not one. Under the old name as under the new: the old ones count
+     * towards how many are kept, and are the first to go.
+     */
+    fun autoStamp(name: String): String? {
+        if (!name.endsWith(".json")) return null
+        val prefix = listOf(AUTO_PREFIX, OLD_AUTO_PREFIX).firstOrNull { name.startsWith(it) } ?: return null
+        return name.removePrefix(prefix).removeSuffix(".json")
+    }
 
     /**
      * Choices and records kept outside the main settings file: metadata fixes,
