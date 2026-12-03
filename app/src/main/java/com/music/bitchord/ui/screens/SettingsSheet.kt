@@ -1583,12 +1583,13 @@ fun SettingsScreen(
                         onClick = { CustomizationSettings.setAmbientFollowsArtwork(!ambientFollowsArtwork) },
                     )
                 }
-                // Not matching the song: the app's two colours, picked by hand.
-                if (!ambientFollowsArtwork) {
+                // Dynamic Theme off: the app's two colours, picked by hand. They
+                // slide out as it is turned off and away as it is turned on.
+                run {
                     val pickedPrimary by CustomizationSettings.appColorPrimary.collectAsStateWithLifecycle()
                     val pickedSecondary by CustomizationSettings.appColorSecondary.collectAsStateWithLifecycle()
                     val primaryTitle = stringResource(R.string.app_color_primary)
-                    row(primaryTitle, "background", "colour", "color", "primary", "accent", "theme") {
+                    row(primaryTitle, "background", "colour", "color", "primary", "accent", "theme", shown = !ambientFollowsArtwork) {
                         SettingsRow(icon = Icons.Rounded.Palette, title = primaryTitle)
                         AppColorPicker(
                             picked = pickedPrimary,
@@ -1596,7 +1597,7 @@ fun SettingsScreen(
                         )
                     }
                     val secondaryTitle = stringResource(R.string.app_color_secondary)
-                    row(secondaryTitle, "background", "colour", "color", "secondary", "accent", "theme") {
+                    row(secondaryTitle, "background", "colour", "color", "secondary", "accent", "theme", shown = !ambientFollowsArtwork) {
                         SettingsRow(icon = Icons.Rounded.Palette, title = secondaryTitle)
                         AppColorPicker(
                             picked = pickedSecondary,
