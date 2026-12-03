@@ -1645,4 +1645,5 @@
     <string name="player_theme_color">Color</string>
     <string name="player_style_locked_material_you">El diseño Material You siempre usa Sólido</string>
     <string name="material_you_colors">Colores de Material You</string>
+    <string name="ambient_follows_artwork">Tema dinámico</string>
 </resources>

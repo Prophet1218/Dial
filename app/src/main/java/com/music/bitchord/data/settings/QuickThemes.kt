@@ -17,7 +17,7 @@ data class QuickThemeValues(
     val alloFont: AlloFontSettings,
     val appStyle: AppStyle,
     val ambientBackground: Boolean,
-    /** "Match playing song", under the ambient background. */
+    /** "Dynamic Theme" (once "Match playing song"), under the ambient background. */
     val ambientFollowsArtwork: Boolean,
     val playerStyle: PlayerStyle,
     val progressBar: ProgressBarStyle,

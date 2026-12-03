@@ -1650,4 +1650,5 @@
     <string name="player_theme_color">Warna</string>
     <string name="player_style_locked_material_you">Tata letak Material You selalu memakai Solid</string>
     <string name="material_you_colors">Warna Material You</string>
+    <string name="ambient_follows_artwork">Tema Dinamis</string>
 </resources>

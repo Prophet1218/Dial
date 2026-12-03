@@ -1630,4 +1630,5 @@
     <string name="player_theme_color">Renk</string>
     <string name="player_style_locked_material_you">Material You düzeni her zaman Düz kullanır</string>
     <string name="material_you_colors">Material You Renkleri</string>
+    <string name="ambient_follows_artwork">Dinamik Tema</string>
 </resources>
