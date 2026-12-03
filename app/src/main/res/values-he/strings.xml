@@ -1676,4 +1676,5 @@
     <string name="lucky_die_style">סגנון הקובייה</string>
     <string name="lucky_die_accent">צבע הדגשה</string>
     <string name="player_theme_color">צבע</string>
+    <string name="player_style_locked_material_you">פריסת Material You תמיד משתמשת במצב אחיד</string>
 </resources>

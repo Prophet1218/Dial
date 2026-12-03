@@ -1648,4 +1648,5 @@
     <string name="lucky_die_style">骰子樣式</string>
     <string name="lucky_die_accent">強調色</string>
     <string name="player_theme_color">純色</string>
+    <string name="player_style_locked_material_you">Material You 版面一律使用純色</string>
 </resources>

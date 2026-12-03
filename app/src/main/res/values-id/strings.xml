@@ -1648,4 +1648,5 @@
     <string name="lucky_die_style">Gaya dadu</string>
     <string name="lucky_die_accent">Aksen</string>
     <string name="player_theme_color">Warna</string>
+    <string name="player_style_locked_material_you">Tata letak Material You selalu memakai Solid</string>
 </resources>

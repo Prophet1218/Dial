@@ -1610,4 +1610,5 @@
     <string name="lucky_die_style">Stile del dado</string>
     <string name="lucky_die_accent">Accento</string>
     <string name="player_theme_color">Colore</string>
+    <string name="player_style_locked_material_you">Il layout Material You usa sempre Solido</string>
 </resources>

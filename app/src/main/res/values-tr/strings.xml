@@ -1628,4 +1628,5 @@
     <string name="lucky_die_style">Zar stili</string>
     <string name="lucky_die_accent">Vurgu</string>
     <string name="player_theme_color">Renk</string>
+    <string name="player_style_locked_material_you">Material You düzeni her zaman Düz kullanır</string>
 </resources>

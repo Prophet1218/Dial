@@ -114,6 +114,8 @@ internal fun SegmentedControl(
     enabled: Boolean = true,
     /** A glass track (liquid glass when that is on, a frosted film otherwise) for over the page's backdrop. */
     glass: Boolean = false,
+    /** Options shown dimmed that cannot be picked (by tap or by dragging the thumb). */
+    disabledOptions: Set<Int> = emptySet(),
 ) {
     val haptics = rememberHaptics()
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -280,8 +282,8 @@ internal fun SegmentedControl(
                     }
                 }
                 .then(if (lens) Modifier.layerBackdrop(labels) else Modifier)
-                .pointerInput(count, stepPx, isRtl, enabled, shown >= 0) {
-                    if (!enabled || currentShown < 0 || stepPx <= 0f) return@pointerInput
+                .pointerInput(count, stepPx, isRtl, enabled, shown >= 0, disabledOptions) {
+                    if (!enabled || disabledOptions.isNotEmpty() || currentShown < 0 || stepPx <= 0f) return@pointerInput
 
                     // In option order, whichever way the row runs.
                     val direction = if (isRtl) -1f else 1f
@@ -327,15 +329,17 @@ internal fun SegmentedControl(
         ) {
             options.forEachIndexed { index, label ->
                 val chosen = index == shown
+                val optionDisabled = index in disabledOptions
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .graphicsLayer { alpha = if (optionDisabled) DISABLED_OPTION_ALPHA else 1f }
                         // No ripple: the thumb's own travel answers the tap.
                         .selectable(
                             selected = chosen,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            enabled = enabled,
+                            enabled = enabled && !optionDisabled,
                             role = Role.Tab,
                         ) {
                             if (!chosen) {
@@ -456,6 +460,9 @@ private class MagnifiedBackdrop(
 
 /** How milky the thumb's fill is while it is lifted glass: a trace, so the bead still reads as a thing. */
 private fun liftedThumbAlpha(dark: Boolean): Float = if (dark) 0.12f else 0.35f
+
+/** How strong a disabled option's label is. */
+private const val DISABLED_OPTION_ALPHA = 0.4f
 
 private val TRACK_PADDING = 4.dp
 private val SEGMENT_GAP = 2.dp

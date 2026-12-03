@@ -1671,4 +1671,5 @@
     <string name="lucky_die_style">पासे की शैली</string>
     <string name="lucky_die_accent">एक्सेंट</string>
     <string name="player_theme_color">रंग</string>
+    <string name="player_style_locked_material_you">Material You लेआउट हमेशा सॉलिड का उपयोग करता है</string>
 </resources>

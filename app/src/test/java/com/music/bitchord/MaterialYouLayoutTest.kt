@@ -3,6 +3,9 @@ package com.music.bitchord
 import com.music.bitchord.data.settings.PlayerLayout
 import com.music.bitchord.data.settings.ProgressBarStyle
 import com.music.bitchord.data.settings.switchesSquiggleOn
+import com.music.bitchord.data.settings.shownPlayerStyle
+import com.music.bitchord.data.settings.PlayerStyle
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,5 +27,13 @@ class MaterialYouLayoutTest {
     @Test
     fun squiggleIsOneOfTheStyles() {
         assertTrue(ProgressBarStyle.SQUIGGLE in ProgressBarStyle.entries)
+    }
+
+    @Test
+    fun settingsShowsSolidLockedForMaterialYouAndKeepsTheChoice() {
+        assertEquals(PlayerStyle.SOLID, shownPlayerStyle(PlayerLayout.MATERIAL_YOU, PlayerStyle.GLASS))
+        // Another layout brings the stored choice back.
+        assertEquals(PlayerStyle.GLASS, shownPlayerStyle(PlayerLayout.YT_MUSIC, PlayerStyle.GLASS))
+        assertEquals(PlayerStyle.FOLLOW_APP, shownPlayerStyle(PlayerLayout.APPLE_MUSIC, PlayerStyle.FOLLOW_APP))
     }
 }

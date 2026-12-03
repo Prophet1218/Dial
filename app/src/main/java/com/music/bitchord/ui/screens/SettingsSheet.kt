@@ -1102,6 +1102,10 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.player_style_subtitle),
                 )
                 val playerStyles = com.music.bitchord.data.settings.PlayerStyle.choices(liquidGlassSupported)
+                // Material You is always Solid: the picker shows that, and the
+                // other choices wait, dimmed, for another layout.
+                val styleLocked = playerLayout == PlayerLayout.MATERIAL_YOU
+                val shownPlayerStyle = com.music.bitchord.data.settings.shownPlayerStyle(playerLayout, chosenPlayerStyle)
                 SegmentedControl(
                     options = playerStyles.map {
                         stringResource(
@@ -1113,10 +1117,23 @@ fun SettingsScreen(
                             },
                         )
                     },
-                    selectedIndex = playerStyles.indexOf(chosenPlayerStyle).coerceAtLeast(0),
-                    onSelect = { AppSettings.setPlayerStyle(playerStyles[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    selectedIndex = playerStyles.indexOf(shownPlayerStyle).coerceAtLeast(0),
+                    onSelect = { if (!styleLocked) AppSettings.setPlayerStyle(playerStyles[it]) },
+                    disabledOptions = if (styleLocked) {
+                        playerStyles.indices.filterTo(HashSet()) { playerStyles[it] != com.music.bitchord.data.settings.PlayerStyle.SOLID }
+                    } else {
+                        emptySet()
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = if (styleLocked) 4.dp else 14.dp),
                 )
+                if (styleLocked) {
+                    Text(
+                        text = stringResource(R.string.player_style_locked_material_you),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
             }
             val playerBlurStyleTitle = stringResource(R.string.player_blur_style)
             row(playerBlurStyleTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur", "theme") {

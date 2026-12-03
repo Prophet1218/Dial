@@ -2877,3 +2877,7 @@ object AppSettings {
 /** Whether a switch of the player layout from [from] to [to] turns the Squiggle seek bar on: only into Material You. */
 internal fun switchesSquiggleOn(from: PlayerLayout, to: PlayerLayout): Boolean =
     to == PlayerLayout.MATERIAL_YOU && from != PlayerLayout.MATERIAL_YOU
+
+/** The player style Settings shows: Solid while the layout is Material You (which is always Solid), the chosen one otherwise. */
+internal fun shownPlayerStyle(layout: PlayerLayout, chosen: PlayerStyle): PlayerStyle =
+    if (layout == PlayerLayout.MATERIAL_YOU) PlayerStyle.SOLID else chosen

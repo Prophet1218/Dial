@@ -1703,4 +1703,5 @@
     <string name="lucky_die_style">Стиль кубика</string>
     <string name="lucky_die_accent">Акцент</string>
     <string name="player_theme_color">Цвет</string>
+    <string name="player_style_locked_material_you">Макет Material You всегда использует сплошной стиль</string>
 </resources>

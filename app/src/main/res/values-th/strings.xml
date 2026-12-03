@@ -1654,4 +1654,5 @@
     <string name="lucky_die_style">สไตล์ลูกเต๋า</string>
     <string name="lucky_die_accent">สีเน้น</string>
     <string name="player_theme_color">สี</string>
+    <string name="player_style_locked_material_you">เลย์เอาต์ Material You ใช้แบบทึบเสมอ</string>
 </resources>
