@@ -11,6 +11,7 @@ import com.music.bitchord.data.sources.TrackMatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -281,8 +282,30 @@ object LocalLinks {
         persist()
     }
 
+    private val writeScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+    )
+    private val writePending = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Writes the links a moment later, once for every change made meanwhile.
+     * A library scan links a song every second or so, and a store of
+     * thousands written whole for each one was megabytes a second.
+     */
     private fun persist() {
         // Before the app has loaded the store there is nowhere to write it.
+        if (prefs == null) return
+        if (!writePending.compareAndSet(false, true)) return
+        writeScope.launch {
+            kotlinx.coroutines.delay(PERSIST_DELAY_MS)
+            writePending.set(false)
+            writeNow()
+        }
+    }
+
+    private const val PERSIST_DELAY_MS = 1_500L
+
+    private fun writeNow() {
         val p = prefs ?: return
         val array = JSONArray()
         _links.value.forEach { (key, link) ->
