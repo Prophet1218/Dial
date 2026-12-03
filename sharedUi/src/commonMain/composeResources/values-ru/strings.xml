@@ -104,7 +104,7 @@
     <string name="playing_radio">Воспроизведение радио %1$s</string>
     <string name="radio_named">Радио %1$s</string>
     <string name="queue">Очередь</string>
-    <string name="remove_from_liked">Удалить из понравившейся музыки</string>
+    <string name="remove_from_liked">Убрать лайк</string>
     <string name="remove_from_queue">Удалить из очереди</string>
     <string name="repeat_all">Повтор всех</string>
     <string name="repeat_off">Повтор выключен</string>

@@ -453,7 +453,7 @@
     <string name="quality_per_track">%1$s · प्रति ट्रैक %2$s</string>
     <string name="queued">कतार में</string>
     <string name="remove">हटाएं</string>
-    <string name="remove_from_liked">पसंदीदा संगीत से हटाएं</string>
+    <string name="remove_from_liked">पसंद हटाएँ</string>
     <string name="remove_from_playlist">इस प्लेलिस्ट से हटाएं</string>
     <string name="rename_playlist">प्लेलिस्ट का नाम बदलें</string>
     <string name="reorder_songs">गानों का क्रम बदलें</string>

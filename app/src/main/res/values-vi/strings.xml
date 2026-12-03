@@ -523,7 +523,7 @@
     <string name="quality_per_track">%1$s · %2$s mỗi bài</string>
     <string name="queued">Đã thêm vào hàng đợi</string>
     <string name="remove">Xóa</string>
-    <string name="remove_from_liked">Xóa khỏi Nhạc đã thích</string>
+    <string name="remove_from_liked">Bỏ thích</string>
     <string name="remove_from_playlist">Xóa khỏi danh sách phát này</string>
     <string name="rename_playlist">Đổi tên danh sách phát</string>
     <string name="reorder_songs">Sắp xếp lại bài hát</string>

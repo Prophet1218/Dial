@@ -453,7 +453,7 @@
     <string name="quality_per_track">%1$s · %2$s pro Track</string>
     <string name="queued">In Warteschlange</string>
     <string name="remove">Entfernen</string>
-    <string name="remove_from_liked">Aus „Gefällt mir“-Musik entfernen</string>
+    <string name="remove_from_liked">Gefällt mir nicht mehr</string>
     <string name="remove_from_playlist">Aus dieser Playlist entfernen</string>
     <string name="rename_playlist">Playlist umbenennen</string>
     <string name="reorder_songs">Titel neu anordnen</string>

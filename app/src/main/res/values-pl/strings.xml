@@ -415,7 +415,7 @@
     <string name="quality_per_track">%1$s · %2$s na utwór</string>
     <string name="queued">W kolejce</string>
     <string name="remove">Usuń</string>
-    <string name="remove_from_liked">Usuń z Polubionych Utworów</string>
+    <string name="remove_from_liked">Usuń polubienie</string>
     <string name="remove_from_playlist">Usuń z tej playlisty</string>
     <string name="rename_playlist">Zmień nazwę playlisty</string>
     <string name="reorder_songs">Zmień kolejność utworów</string>

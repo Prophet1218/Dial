@@ -472,7 +472,7 @@
     <string name="quality_per_track">%1$s · %2$s за трек</string>
     <string name="queued">В очереди</string>
     <string name="remove">Удалить</string>
-    <string name="remove_from_liked">Удалить из понравившейся музыки</string>
+    <string name="remove_from_liked">Убрать лайк</string>
     <string name="remove_from_playlist">Удалить из этого плейлиста</string>
     <string name="rename_playlist">Переименовать плейлист</string>
     <string name="reorder_songs">Изменить порядок треков</string>

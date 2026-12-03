@@ -104,7 +104,7 @@
     <string name="playing_radio">מנגן רדיו %1$s</string>
     <string name="radio_named">רדיו %1$s</string>
     <string name="queue">תור ההשמעה</string>
-    <string name="remove_from_liked">הסר ממוזיקה שאהבתי</string>
+    <string name="remove_from_liked">ביטול לייק</string>
     <string name="remove_from_queue">הסר מהתור</string>
     <string name="repeat_all">חזור על הכל</string>
     <string name="repeat_off">חזרה כבויה</string>

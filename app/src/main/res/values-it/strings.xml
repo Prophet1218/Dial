@@ -514,7 +514,7 @@
     <string name="quality_per_track">%1$s · %2$s per brano</string>
     <string name="queued">In coda</string>
     <string name="remove">Rimuovi</string>
-    <string name="remove_from_liked">Rimuovi da Musica che mi piace</string>
+    <string name="remove_from_liked">Non mi piace più</string>
     <string name="remove_from_playlist">Rimuovi da questa playlist</string>
     <string name="rename_playlist">Rinomina playlist</string>
     <string name="reorder_songs">Riordina brani</string>

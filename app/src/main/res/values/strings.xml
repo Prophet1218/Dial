@@ -740,7 +740,7 @@
     <string name="quality_per_track">%1$s · %2$s per song</string>
     <string name="queued">Queued</string>
     <string name="remove">Remove</string>
-    <string name="remove_from_liked">Remove from Liked Music</string>
+    <string name="remove_from_liked">Unlike</string>
     <string name="remove_from_playlist">Remove from this playlist</string>
     <string name="rename_playlist">Rename playlist</string>
     <string name="reorder_songs">Reorder songs</string>

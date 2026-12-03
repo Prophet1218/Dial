@@ -440,7 +440,7 @@
     <string name="quality_per_track">%1$s · 每首曲目 %2$s</string>
     <string name="queued">已加入佇列</string>
     <string name="remove">移除</string>
-    <string name="remove_from_liked">從喜歡的音樂中移除</string>
+    <string name="remove_from_liked">取消喜歡</string>
     <string name="remove_from_playlist">從此播放列表中移除</string>
     <string name="rename_playlist">重新命名播放列表</string>
     <string name="reorder_songs">重新排序歌曲</string>

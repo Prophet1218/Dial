@@ -104,7 +104,7 @@
     <string name="playing_radio">กำลังเล่นวิทยุ %1$s</string>
     <string name="radio_named">วิทยุ %1$s</string>
     <string name="queue">คิว</string>
-    <string name="remove_from_liked">นำออกจากเพลงที่ถูกใจ</string>
+    <string name="remove_from_liked">เลิกถูกใจ</string>
     <string name="remove_from_queue">นำออกจากคิว</string>
     <string name="repeat_all">วนซ้ำทั้งหมด</string>
     <string name="repeat_off">ปิดวนซ้ำ</string>

@@ -104,7 +104,7 @@
     <string name="playing_radio">%1$s 라디오 재생 중</string>
     <string name="radio_named">%1$s 라디오</string>
     <string name="queue">대기열</string>
-    <string name="remove_from_liked">좋아요 표시한 음악에서 삭제</string>
+    <string name="remove_from_liked">좋아요 취소</string>
     <string name="remove_from_queue">대기열에서 삭제</string>
     <string name="repeat_all">모두 반복</string>
     <string name="repeat_off">반복 끔</string>

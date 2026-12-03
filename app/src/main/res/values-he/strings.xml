@@ -418,7 +418,7 @@
     <string name="quality_per_track">%1$s · %2$s לרצועה</string>
     <string name="queued">בתור</string>
     <string name="remove">הסר</string>
-    <string name="remove_from_liked">הסר ממוזיקה שאהבתי</string>
+    <string name="remove_from_liked">ביטול לייק</string>
     <string name="remove_from_playlist">הסר מרשימת השמעה זו</string>
     <string name="rename_playlist">שנה שם רשימת ההשמעה</string>
     <string name="reorder_songs">שנה סדר שירים</string>

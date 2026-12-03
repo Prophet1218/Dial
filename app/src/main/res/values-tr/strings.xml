@@ -496,7 +496,7 @@
     <string name="quality_per_track">%1$s · parça başına %2$s</string>
     <string name="queued">Sırada</string>
     <string name="remove">Kaldır</string>
-    <string name="remove_from_liked">Beğenilen Müzikten kaldır</string>
+    <string name="remove_from_liked">Beğenmekten vazgeç</string>
     <string name="remove_from_playlist">Bu çalma listesinden kaldır</string>
     <string name="rename_playlist">Çalma listesini yeniden adlandır</string>
     <string name="reorder_songs">Şarkıları yeniden sırala</string>

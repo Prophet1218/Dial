@@ -131,7 +131,7 @@
     <string name="playing_radio">Playing %1$s Radio</string>
     <string name="radio_named">%1$s Radio</string>
     <string name="queue">Queue</string>
-    <string name="remove_from_liked">Remove from Liked Music</string>
+    <string name="remove_from_liked">Unlike</string>
     <string name="remove_from_queue">Remove from queue</string>
     <string name="repeat_all">Repeat all</string>
     <string name="repeat_off">Repeat off</string>

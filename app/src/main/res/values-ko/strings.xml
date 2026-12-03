@@ -666,7 +666,7 @@
     <string name="quality_per_track">%1$s · 곡당 %2$s</string>
     <string name="queued">대기열에 추가함</string>
     <string name="remove">제거</string>
-    <string name="remove_from_liked">좋아요 표시한 음악에서 제거</string>
+    <string name="remove_from_liked">좋아요 취소</string>
     <string name="remove_from_playlist">이 재생목록에서 제거</string>
     <string name="rename_playlist">재생목록 이름 변경</string>
     <string name="reorder_songs">음악 순서 변경</string>

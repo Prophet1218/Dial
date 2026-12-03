@@ -104,7 +104,7 @@
     <string name="playing_radio">%1$s Radyosu çalıyor</string>
     <string name="radio_named">%1$s Radyosu</string>
     <string name="queue">Sıra</string>
-    <string name="remove_from_liked">Beğenilen Müzikten kaldır</string>
+    <string name="remove_from_liked">Beğenmekten vazgeç</string>
     <string name="remove_from_queue">Sıradan kaldır</string>
     <string name="repeat_all">Tümünü tekrarla</string>
     <string name="repeat_off">Tekrar kapalı</string>

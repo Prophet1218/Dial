@@ -454,7 +454,7 @@
     <string name="quality_per_track">%1$s · %2$s par piste</string>
     <string name="queued">En file d\'attente</string>
     <string name="remove">Retirer</string>
-    <string name="remove_from_liked">Retirer de Musique que j\'aime</string>
+    <string name="remove_from_liked">Je n’aime plus</string>
     <string name="remove_from_playlist">Retirer de cette playlist</string>
     <string name="rename_playlist">Renommer la playlist</string>
     <string name="reorder_songs">Réorganiser les titres</string>

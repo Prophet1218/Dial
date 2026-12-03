@@ -104,7 +104,7 @@
     <string name="playing_radio">Reproduciendo radio %1$s</string>
     <string name="radio_named">Radio %1$s</string>
     <string name="queue">Cola</string>
-    <string name="remove_from_liked">Quitar de canciones favoritas</string>
+    <string name="remove_from_liked">Ya no me gusta</string>
     <string name="remove_from_queue">Quitar de la cola</string>
     <string name="repeat_all">Repetir todo</string>
     <string name="repeat_off">Repetición desactivada</string>

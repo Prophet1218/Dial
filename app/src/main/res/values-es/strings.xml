@@ -480,7 +480,7 @@
     <string name="quality_per_track">%1$s · %2$s por canción</string>
     <string name="queued">En cola</string>
     <string name="remove">Quitar</string>
-    <string name="remove_from_liked">Quitar de canciones favoritas</string>
+    <string name="remove_from_liked">Ya no me gusta</string>
     <string name="remove_from_playlist">Quitar de esta playlist</string>
     <string name="rename_playlist">Cambiar nombre de la playlist</string>
     <string name="reorder_songs">Reordenar canciones</string>

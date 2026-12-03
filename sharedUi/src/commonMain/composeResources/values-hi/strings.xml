@@ -104,7 +104,7 @@
     <string name="playing_radio">%1$s रेडियो चल रहा है</string>
     <string name="radio_named">%1$s रेडियो</string>
     <string name="queue">कतार</string>
-    <string name="remove_from_liked">पसंदीदा संगीत से हटाएं</string>
+    <string name="remove_from_liked">पसंद हटाएँ</string>
     <string name="remove_from_queue">कतार से हटाएं</string>
     <string name="repeat_all">सभी दोहराएं</string>
     <string name="repeat_off">दोहराना बंद</string>
