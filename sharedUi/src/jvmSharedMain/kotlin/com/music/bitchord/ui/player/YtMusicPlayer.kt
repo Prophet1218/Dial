@@ -2555,7 +2555,7 @@ private const val YT_SLOW_LOAD_MS = 700L
 private fun materialYouChipFill(): Color {
     val accent = (LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk).copy(alpha = 1f)
     val onQueue = LocalQueueSubtext.current != null
-    return if (onQueue) remember(accent) { materialYouChipOnQueue(accent) } else accent
+    return remember(accent, onQueue) { if (onQueue) materialYouChipOnQueue(accent) else materialYouFill(accent) }
 }
 
 /**
@@ -3447,11 +3447,15 @@ private fun YtTransport(
     val shownPlaying = rememberSteadyPlaying(isPlaying, isLoading, tappedAt)
     if (isMaterialYouPlayer()) {
         val palette = rememberArtworkColors(artworkUrl)
-        val secondary = remember(accent, palette) { squiggleSecondary(accent, palette.art + palette.colors) }
+        // Both fills from the scheme's one switch: see [MATERIAL_YOU_DARK_SCHEME].
+        val primaryFill = remember(accent) { materialYouFill(accent) }
+        val secondary = remember(accent, palette, primaryFill) {
+            materialYouSecondFill(primaryFill, squiggleSecondary(accent, palette.art + palette.colors))
+        }
         val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
         MaterialYouTransport(
             compact = compact,
-            primary = accent,
+            primary = primaryFill,
             secondary = secondary,
             shownPlaying = shownPlaying,
             slowLoading = rememberSlowLoading(isLoading),
