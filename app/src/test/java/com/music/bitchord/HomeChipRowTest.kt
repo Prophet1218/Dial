@@ -1,6 +1,8 @@
 package com.music.bitchord
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -47,5 +49,32 @@ class HomeChipRowTest {
     @Test
     fun `the row never starts before the screen`() {
         assertEquals(0f, chipRowStart(besideMarkPx = 20f, leadInPx = margin, rise = 0f), 0f)
+    }
+
+    // ---- The fade where the row ends beside the mark ------------------------------------------
+
+    private val extra = 18f
+
+    @Test
+    fun `a row at its start fades only its empty lead-in`() {
+        // The first chip starts where the lead-in ends: none of it is in the fade.
+        assertEquals(margin, chipLeadFadeWidth(margin, scrolledPx = 0f, extraPx = extra), 0f)
+    }
+
+    @Test
+    fun `the fade widens over the first of the scroll and no further`() {
+        assertEquals(margin + 10f, chipLeadFadeWidth(margin, scrolledPx = 10f, extraPx = extra), 0f)
+        assertEquals(margin + extra, chipLeadFadeWidth(margin, scrolledPx = extra, extraPx = extra), 0f)
+        assertEquals(margin + extra, chipLeadFadeWidth(margin, scrolledPx = 900f, extraPx = extra), 0f)
+    }
+
+    @Test
+    fun `the fade is drawn only beside the mark and only once the row is scrolled`() {
+        // Beside the mark, scrolled: a chip is going under the row's edge.
+        assertTrue(chipLeadFadeOn(strength = 1f, scrolledPx = 4f))
+        // At rest nothing is there to fade: the row is drawn as it always was.
+        assertFalse(chipLeadFadeOn(strength = 1f, scrolledPx = 0f))
+        // With the mark up in the top bar the chips go to the screen's edge whole.
+        assertFalse(chipLeadFadeOn(strength = 0f, scrolledPx = 300f))
     }
 }

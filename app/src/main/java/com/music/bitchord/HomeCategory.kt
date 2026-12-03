@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.YtMusicRepository
@@ -367,6 +368,12 @@ private fun HomeCategoryChips(
      * chip, so at the page's edge its chips go right off the screen.
      */
     leadIn: Dp = if (floating) PAGE_GUTTER else 0.dp,
+    /**
+     * How much the chips fade out as they scroll into the lead-in, 0 to 1,
+     * or null for a row that never does: see [chipRowLeadFade]. Read as the
+     * row is drawn.
+     */
+    leadFade: (() -> Float)? = null,
 ) {
     val context = LocalContext.current
     remember(context) { HomeCategory.attach(context) }
@@ -399,7 +406,8 @@ private fun HomeCategoryChips(
         contentPadding = PaddingValues(start = leadIn, end = PAGE_GUTTER),
         modifier = Modifier
             .fillMaxWidth()
-            .onSizeChanged { HomeCategory.rowHeightPx = it.height },
+            .onSizeChanged { HomeCategory.rowHeightPx = it.height }
+            .then(if (leadFade == null) Modifier else Modifier.chipRowLeadFade(rowState, leadIn, leadFade)),
     ) {
         items(chips, key = { it.params }) { chip ->
             CategoryChip(
@@ -504,6 +512,81 @@ internal fun chipRowStart(besideMarkPx: Float, leadInPx: Float, rise: Float): Fl
     return (firstChip - leadInPx).coerceAtLeast(0f)
 }
 
+/**
+ * How wide the fade at the row's start is, in px: the lead-in before the first
+ * chip, and [extraPx] more, taken up over the first [extraPx] of the scroll.
+ * A row at its start so fades nothing but its own empty lead-in, and its first
+ * chip is whole.
+ */
+internal fun chipLeadFadeWidth(leadInPx: Float, scrolledPx: Float, extraPx: Float): Float =
+    leadInPx.coerceAtLeast(0f) + scrolledPx.coerceIn(0f, extraPx.coerceAtLeast(0f))
+
+/**
+ * Whether the fade is drawn at all: only where it is asked for ([strength]
+ * over 0) and there is a chip in the lead-in to fade (the row is scrolled).
+ */
+internal fun chipLeadFadeOn(strength: Float, scrolledPx: Float): Boolean = strength > 0f && scrolledPx > 0f
+
+/**
+ * Fades the chips out at the row's start, over its lead-in, in place of the
+ * sharp cut where the row ends: beside Home's mark the row ends at the mark's
+ * edge, and a chip scrolled that way went under a straight line there. A quick
+ * fade: [leadIn] and [CHIP_LEAD_FADE_EXTRA] wide, to nothing at the row's
+ * edge. The right end is left as it is, at the screen's edge.
+ *
+ * [strength] is how much of it there is, 0 to 1: none where the row runs to
+ * the screen's edge. Read as the row is drawn, as the row's scroll is, so a
+ * scroll only redraws the mask. The row is drawn through a layer of its own
+ * only while there is something to fade: at rest, and with no fade asked for,
+ * it is drawn as it always was. That layer is [CHIP_FADE_BLEED] taller than
+ * the row above and below, for the light the glass throws past a chip's edge.
+ */
+private fun Modifier.chipRowLeadFade(state: LazyListState, leadIn: Dp, strength: () -> Float): Modifier {
+    fun scrolled(extraPx: Float): Float =
+        if (state.firstVisibleItemIndex > 0) extraPx else state.firstVisibleItemScrollOffset.toFloat()
+    return this
+        .layout { measurable, constraints ->
+            val bleed = CHIP_FADE_BLEED.roundToPx()
+            val placeable = measurable.measure(constraints.offset(vertical = 2 * bleed))
+            layout(placeable.width, (placeable.height - 2 * bleed).coerceAtLeast(0)) { placeable.place(0, -bleed) }
+        }
+        .graphicsLayer {
+            val on = chipLeadFadeOn(strength(), scrolled(CHIP_LEAD_FADE_EXTRA.toPx()))
+            compositingStrategy = if (on) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        }
+        .drawWithContent {
+            drawContent()
+            val extra = CHIP_LEAD_FADE_EXTRA.toPx()
+            val by = strength().coerceIn(0f, 1f)
+            val scrolledPx = scrolled(extra)
+            if (!chipLeadFadeOn(by, scrolledPx)) return@drawWithContent
+            val width = chipLeadFadeWidth(leadIn.toPx(), scrolledPx, extra).coerceAtMost(size.width)
+            if (width <= 0f) return@drawWithContent
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    0f to Color.Black.copy(alpha = 1f - by),
+                    1f to Color.Black,
+                    startX = 0f,
+                    endX = width,
+                ),
+                topLeft = Offset.Zero,
+                size = Size(width, size.height),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        .layout { measurable, constraints ->
+            val bleed = CHIP_FADE_BLEED.roundToPx()
+            val placeable = measurable.measure(constraints.offset(vertical = -2 * bleed))
+            layout(placeable.width, placeable.height + 2 * bleed) { placeable.place(0, bleed) }
+        }
+}
+
+/** The fade past the lead-in, once the row is scrolled: with the page margin, 22 dp in all. */
+private val CHIP_LEAD_FADE_EXTRA = 6.dp
+
+/** Room above and below the row in the fade's layer. */
+private val CHIP_FADE_BLEED = 12.dp
+
 private val CHIP_SHAPE = RoundedCornerShape(12.dp)
 private const val CHIP_FILL_MS = 240
 private const val CHIP_GLASS_FILL = 0.86f
@@ -553,6 +636,8 @@ internal fun BoxScope.HomeCategoryFixedRow(
                     // beside the chips, and they scroll right off the screen
                     // on the left as they do on the right. The row was laid
                     // from its first chip's place, and cut them there.
+                    // Beside the mark the row ends at the mark's edge, where
+                    // its chips fade out: see [chipRowLeadFade].
                     val start = chipRowStart(besideMark.toPx(), leadIn.toPx(), rise).toInt()
                     val placeable = measurable.measure(
                         constraints.copy(
@@ -567,7 +652,15 @@ internal fun BoxScope.HomeCategoryFixedRow(
             // Held over the page as it scrolls under them: the real glass,
             // with its blur. As plain list chips they were see-through with
             // none, in the glass theme.
-            HomeCategoryChips(floating = false, overPage = true, leadIn = leadIn)
+            HomeCategoryChips(
+                floating = false,
+                overPage = true,
+                leadIn = leadIn,
+                // Beside the mark, where the row ends at the mark's edge. Up
+                // in the top bar the mark is out of the chips' way, and they
+                // go to the screen's edge whole.
+                leadFade = { 1f - com.music.bitchord.ui.components.homeMarkRise(listState, travel, rest, lift()) },
+            )
         }
     }
 }
