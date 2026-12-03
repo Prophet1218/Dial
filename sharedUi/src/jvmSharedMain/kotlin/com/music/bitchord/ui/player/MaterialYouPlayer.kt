@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -230,7 +232,7 @@ internal fun MaterialYouTransport(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        // Close together in the middle, rather than spread to the edges.
+        // Close together in the middle: see [controlRowSpans].
         horizontalArrangement = Arrangement.spacedBy(CONTROL_GAP, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -243,6 +245,7 @@ internal fun MaterialYouTransport(
             enabled = !controlsLocked,
             haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
             size = SIDE_SIZE,
+            bouncy = !reduceAnimation,
             onClick = onToggleShuffle,
             modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
         )
@@ -255,6 +258,7 @@ internal fun MaterialYouTransport(
             enabled = !controlsLocked,
             haptic = Haptic.SkipPrevious,
             size = SEEK_SIZE,
+            bouncy = !reduceAnimation,
             onClick = onPrevious,
         )
         MorphingPlayButton(
@@ -276,6 +280,7 @@ internal fun MaterialYouTransport(
             enabled = !controlsLocked && hasNext,
             haptic = Haptic.SkipNext,
             size = SEEK_SIZE,
+            bouncy = !reduceAnimation,
             onClick = onNext,
         )
         Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer { alpha = 1f - compact() }) {
@@ -298,6 +303,7 @@ internal fun MaterialYouTransport(
                     else -> Haptic.Select
                 },
                 size = SIDE_SIZE,
+                bouncy = !reduceAnimation,
                 onClick = onCycleRepeat,
                 badge = if (repeatMode == RepeatModes.ONE) "1" else null,
             )
@@ -322,9 +328,13 @@ private fun ShapedControl(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     badge: String? = null,
+    /** Squeezed under the finger and sprung back with a wobble; off with Reduce animation. */
+    bouncy: Boolean = true,
 ) {
     val haptics = rememberHaptics()
     val shape = remember(control) { materialYouCorners(control).shape() }
+    val press = remember { MutableInteractionSource() }
+    val squeeze by rememberBouncyPress(press, bouncy)
     val solid = fill.copy(alpha = 1f)
     val background by animateColorAsState(
         if (on) solid else solid.copy(alpha = OFF_FILL_ALPHA),
@@ -338,11 +348,15 @@ private fun ShapedControl(
     )
     Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = squeeze
+                scaleY = squeeze
+            }
             .size(size)
             .clip(shape)
             .background(background)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = press,
                 indication = null,
                 enabled = enabled,
             ) {
@@ -429,7 +443,15 @@ private fun MorphingPlayButton(
     val path = remember { Path() }
     Box(
         modifier = Modifier
-            .size(PLAY_SIZE)
+            // As wide as the shape is now: the squircle smaller, the cookie
+            // larger, so the buttons either side move out as it opens and back
+            // in as it closes, with the morph. Read in layout, not composition.
+            .height(PLAY_PLAYING_SIZE)
+            .layout { measurable, constraints ->
+                val side = playButtonSizeDp(morph.value).dp.roundToPx()
+                val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(side, PLAY_PLAYING_SIZE.roundToPx()))
+                layout(side, placeable.height) { placeable.place(0, 0) }
+            }
             .drawBehind {
                 val shown = 1f - compact()
                 if (shown <= 0f) return@drawBehind
@@ -486,7 +508,65 @@ private const val OUTLINE_POINTS = 144
 private const val SQUARE_CORNER = 28
 private const val OFF_FILL_ALPHA = 0.28f
 private const val OFF_GLYPH_ALPHA = 0.85f
-private val CONTROL_GAP = 10.dp
-private val PLAY_SIZE = 80.dp
-private val SEEK_SIZE = 56.dp
-private val SIDE_SIZE = 48.dp
+private val CONTROL_GAP = CONTROL_GAP_DP.dp
+private val PLAY_PLAYING_SIZE = PLAY_PLAYING_DP.dp
+private val SEEK_SIZE = SEEK_DP.dp
+private val SIDE_SIZE = SIDE_DP.dp
+
+/** The row's sizes, in dp: the gap, the side and seek buttons, the play button paused and playing. */
+const val CONTROL_GAP_DP: Float = 4f
+const val SIDE_DP: Float = 48f
+const val SEEK_DP: Float = 56f
+const val PLAY_PAUSED_DP: Float = 70f
+const val PLAY_PLAYING_DP: Float = 86f
+
+/** How wide the play button is at [morph] (0 paused, 1 playing), in dp. */
+fun playButtonSizeDp(morph: Float): Float = PLAY_PAUSED_DP + (PLAY_PLAYING_DP - PLAY_PAUSED_DP) * morph.coerceIn(0f, 1f)
+
+/**
+ * Where each of the five buttons stands at [morph], in dp, centred on 0:
+ * shuffle, previous, play, next, repeat. The play button grows with the
+ * morph and the others move out by half its growth each side.
+ */
+fun controlRowSpans(morph: Float): List<ClosedFloatingPointRange<Float>> {
+    val widths = listOf(SIDE_DP, SEEK_DP, playButtonSizeDp(morph), SEEK_DP, SIDE_DP)
+    val total = widths.sum() + CONTROL_GAP_DP * (widths.size - 1)
+    var x = -total / 2f
+    return widths.map { w -> (x..(x + w)).also { x += w + CONTROL_GAP_DP } }
+}
+
+/** A press that squeezes to [BOUNCE_PRESSED] and springs back past rest with a wobble. */
+@Composable
+private fun rememberBouncyPress(press: MutableInteractionSource, enabled: Boolean): androidx.compose.runtime.State<Float> {
+    val scale = remember { Animatable(1f) }
+    LaunchedEffect(press, enabled) {
+        if (!enabled) {
+            scale.snapTo(1f)
+            return@LaunchedEffect
+        }
+        var down: kotlinx.coroutines.Job? = null
+        press.interactions.collect { interaction ->
+            when (interaction) {
+                is androidx.compose.foundation.interaction.PressInteraction.Press ->
+                    down = launch { scale.animateTo(BOUNCE_PRESSED, tween(90)) }
+                is androidx.compose.foundation.interaction.PressInteraction.Release,
+                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> {
+                    val inward = down
+                    launch {
+                        // A quick tap still shows the whole squeeze before the spring.
+                        inward?.join()
+                        scale.animateTo(
+                            1f,
+                            androidx.compose.animation.core.spring(dampingRatio = BOUNCE_DAMPING, stiffness = BOUNCE_STIFFNESS),
+                        )
+                    }
+                }
+            }
+        }
+    }
+    return scale.asState()
+}
+
+private const val BOUNCE_PRESSED = 0.82f
+private const val BOUNCE_DAMPING = 0.3f
+private const val BOUNCE_STIFFNESS = 380f

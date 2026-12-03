@@ -5,6 +5,8 @@ import com.music.bitchord.data.settings.PlayerLayout
 import com.music.bitchord.ui.player.MIN_INK_CONTRAST
 import com.music.bitchord.ui.player.inkContrast
 import com.music.bitchord.ui.player.tonalInk
+import com.music.bitchord.ui.player.controlRowSpans
+import com.music.bitchord.ui.player.playButtonSizeDp
 import com.music.bitchord.ui.player.materialYouQueueInk
 import com.music.bitchord.ui.player.MaterialYouControl
 import com.music.bitchord.ui.player.SPIN_DEGREES_PER_SECOND
@@ -123,5 +125,19 @@ class MaterialYouPlayerTest {
         // Closed on the bright tab the words are dark; open on the card, light.
         assertTrue(inkContrast(materialYouQueueInk(tab, card, 0f), tab) >= MIN_INK_CONTRAST)
         assertTrue(inkContrast(materialYouQueueInk(tab, card, 1f), card) >= MIN_INK_CONTRAST)
+    }
+
+    @Test
+    fun theButtonsMoveOutAsThePlayButtonGrowsAndNeverOverlap() {
+        assertTrue(playButtonSizeDp(1f) > playButtonSizeDp(0f))
+        listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { morph ->
+            val spans = controlRowSpans(morph)
+            spans.zipWithNext().forEach { (a, b) -> assertTrue("overlap at $morph", a.endInclusive <= b.start) }
+            // Every button is at least 48 dp to tap.
+            spans.forEach { assertTrue(it.endInclusive - it.start >= 48f) }
+        }
+        // Playing, previous and next stand further out than paused.
+        assertTrue(controlRowSpans(1f)[1].start < controlRowSpans(0f)[1].start)
+        assertTrue(controlRowSpans(1f)[3].endInclusive > controlRowSpans(0f)[3].endInclusive)
     }
 }
