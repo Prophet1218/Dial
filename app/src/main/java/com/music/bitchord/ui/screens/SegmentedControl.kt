@@ -122,6 +122,8 @@ internal fun SegmentedControl(
     // The lens is liquid glass's own, and its shader needs Android 13.
     val lens = LocalLiquidGlassEnabled.current && isGlassSupported() && appStyle() == AppStyle.GLASS &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    // Solid: the track and the thumb are each one flat colour, no sheen, rim or shadow.
+    val solid = appStyle() == AppStyle.SOLID
 
     val count = options.size
     // Nothing is marked when the choice is not one of the options.
@@ -202,13 +204,13 @@ internal fun SegmentedControl(
             Modifier
                 .matchParentSize()
                 .then(
-                    if (glass) {
+                    if (glass && !solid) {
                         Modifier.lightweightLiquidGlass(
                             shape = TrackShape,
                             fallbackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                         )
                     } else {
-                        Modifier.frostedGlassFill(frostedTrackTint(dark, glassDensity), TrackShape, dark)
+                        Modifier.frostedGlassFill(frostedTrackTint(dark, glassDensity), TrackShape, dark, solid)
                     },
                 ),
         )
@@ -222,11 +224,15 @@ internal fun SegmentedControl(
                         center = { centerInRow(pill.position) + Offset(padPx, padPx) },
                         size = { pill.liveSize(restSize, liftedSize) },
                     )
-                    .then(thumbShadow)
+                    .then(if (solid) Modifier else thumbShadow)
                     .drawBehind {
+                        val radius = CornerRadius(THUMB_CORNER.toPx())
+                        if (solid) {
+                            drawRoundRect(color = Color.White, cornerRadius = radius)
+                            return@drawBehind
+                        }
                         val lifted = if (lens) pill.material else 0f
                         val rest = thumbAlpha(dark)
-                        val radius = CornerRadius(THUMB_CORNER.toPx())
                         drawRoundRect(
                             color = Color.White.copy(alpha = rest + (liftedThumbAlpha(dark) - rest) * lifted),
                             cornerRadius = radius,

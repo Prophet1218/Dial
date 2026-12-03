@@ -418,11 +418,13 @@ internal fun Modifier.styleSurfaceWithoutBackdrop(shape: CornerBasedShape, carri
 @Composable
 fun Modifier.glassSheen(shape: CornerBasedShape): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported() && appStyle() == AppStyle.GLASS
+    // Solid: the fill alone, no sheen.
+    val solid = appStyle() == AppStyle.SOLID
     val shapeProvider = ShapeProvider { shape }
     return clip(shape)
         .drawWithContent {
             drawContent()
-            drawRect(GLASS_SHEEN)
+            if (!solid) drawRect(GLASS_SHEEN)
         }
         .then(
             if (useGlass) {
@@ -461,10 +463,12 @@ fun Modifier.glassAccentFill(shape: CornerBasedShape, fill: Color): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported() && appStyle() == AppStyle.GLASS
     val highlight = remember(strength) { Highlight.Default.copy(alpha = strength) }
     val shapeProvider = remember(shape) { ShapeProvider { shape } }
+    // Solid: the chosen chip is its colour alone, no sheen.
+    val solid = appStyle() == AppStyle.SOLID
     return drawBehind {
         val outline = shape.createOutline(size, layoutDirection, this)
         drawOutline(outline, fill)
-        drawOutline(outline, GLASS_SHEEN, alpha = strength)
+        if (!solid) drawOutline(outline, GLASS_SHEEN, alpha = strength)
     }
         .then(
             if (useGlass) {

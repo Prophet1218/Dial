@@ -81,7 +81,13 @@ internal fun ProgressBarStylePicker(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(64.dp)
-                        .frostedGlassFill(frostedTrackTint(dark, glassDensity), cardShape, dark)
+                        .frostedGlassFill(
+                            frostedTrackTint(dark, glassDensity),
+                            cardShape,
+                            dark,
+                            solid = com.music.bitchord.ui.components.appStyle() ==
+                                com.music.bitchord.data.settings.AppStyle.SOLID,
+                        )
                         .then(
                             if (isSelected) {
                                 Modifier.border(2.dp, MaterialTheme.colorScheme.primary, cardShape)

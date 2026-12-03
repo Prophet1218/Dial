@@ -80,6 +80,8 @@ fun IosSwitch(
     val pressed by interaction.collectIsPressedAsState()
 
     val density = rememberFrostedGlassDensity()
+    // Solid: one flat colour for each piece, no sheen, rim or shadow.
+    val solid = appStyle() == AppStyle.SOLID
 
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
@@ -98,13 +100,14 @@ fun IosSwitch(
     )
     val track by animateColorAsState(
         targetValue = when {
+            checked && solid -> frostedOnTint(dark, density, LocalNowPlayingTint.current).copy(alpha = 1f)
             checked -> frostedOnTint(dark, density, LocalNowPlayingTint.current)
             else -> frostedTrackTint(dark, density)
         },
         label = "iosSwitchTrack",
     )
     val trackRim = if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f)
-    val thumbFill = Color.White.copy(alpha = thumbAlpha(dark) * thumbClarity)
+    val thumbFill = if (solid) Color.White else Color.White.copy(alpha = thumbAlpha(dark) * thumbClarity)
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
 
     val haptics = rememberHaptics()
@@ -136,9 +139,9 @@ fun IosSwitch(
             .drawBehind {
                 val radius = CornerRadius(size.height / 2f)
                 drawRoundRect(color = track, cornerRadius = radius)
-                drawRoundRect(brush = TRACK_SHEEN, cornerRadius = radius)
+                if (!solid) drawRoundRect(brush = TRACK_SHEEN, cornerRadius = radius)
             }
-            .border(GLASS_EDGE_WIDTH, trackRim, CircleShape),
+            .then(if (solid) Modifier else Modifier.border(GLASS_EDGE_WIDTH, trackRim, CircleShape)),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
@@ -153,13 +156,13 @@ fun IosSwitch(
                     scaleX = stretch
                 }
                 .size(ThumbWidth, ThumbHeight)
-                .shadow(1.5.dp, CircleShape, clip = false)
+                .then(if (solid) Modifier else Modifier.shadow(1.5.dp, CircleShape, clip = false))
                 .drawBehind {
                     val radius = CornerRadius(size.height / 2f)
                     drawRoundRect(color = thumbFill, cornerRadius = radius)
-                    drawRoundRect(brush = THUMB_SHEEN, cornerRadius = radius)
+                    if (!solid) drawRoundRect(brush = THUMB_SHEEN, cornerRadius = radius)
                 }
-                .border(GLASS_EDGE_WIDTH, THUMB_RIM, CircleShape),
+                .then(if (solid) Modifier else Modifier.border(GLASS_EDGE_WIDTH, THUMB_RIM, CircleShape)),
         )
     }
 }
@@ -187,12 +190,17 @@ internal fun rememberFrostedGlassDensity(): Float {
  * across the top and a light rim. Plain drawing, no backdrop capture, so a
  * page full of them costs nothing extra per scroll frame.
  */
-internal fun Modifier.frostedGlassFill(tint: Color, shape: Shape, dark: Boolean): Modifier =
-    this
-        .clip(shape)
-        .background(tint, shape)
-        .background(TRACK_SHEEN, shape)
-        .border(GLASS_EDGE_WIDTH, if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f), shape)
+internal fun Modifier.frostedGlassFill(tint: Color, shape: Shape, dark: Boolean, solid: Boolean = false): Modifier =
+    if (solid) {
+        // The Solid style: the tint alone, one flat colour.
+        this.clip(shape).background(tint, shape)
+    } else {
+        this
+            .clip(shape)
+            .background(tint, shape)
+            .background(TRACK_SHEEN, shape)
+            .border(GLASS_EDGE_WIDTH, if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f), shape)
+    }
 
 /** How milky the thumb is at rest; the segmented selector's thumb is made the same. */
 internal fun thumbAlpha(dark: Boolean): Float = if (dark) 0.84f else 0.9f
