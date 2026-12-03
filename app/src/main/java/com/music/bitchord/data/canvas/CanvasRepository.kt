@@ -148,6 +148,11 @@ object CanvasRepository {
      * motion artwork off the album, so asking for it directly is both fewer
      * requests and a better match than picking a song and hoping it sits on
      * the right edition.
+     *
+     * A downloaded album's saved animated cover comes first, with a network
+     * or without: it is the one in the album's folder, and nothing is asked
+     * or fetched for it. The services are asked only for an album with none
+     * saved.
      */
     suspend fun canvasForAlbum(album: String, artist: String): CanvasArtwork? {
         val name = album.cleaned()
@@ -155,7 +160,11 @@ object CanvasRepository {
         if (name.isBlank() || credit.isBlank()) return null
 
         val kinds = AppSettings.animatedArt.value.clipOrder
-        val lookedUp = resolve(cacheKey("album|$name|$credit", kinds), withAlbum = true, best = kinds.firstOrNull()) {
+        if (AnimatedArtKind.ANIMATED_COVER in kinds) {
+            // By the names as they were given: the downloads compare them their own way.
+            CanvasDownloads.storedAlbumCanvas(album, artist)?.let { return it }
+        }
+        return resolve(cacheKey("album|$name|$credit", kinds), withAlbum = true, best = kinds.firstOrNull()) {
             firstHit(
                 *kinds.flatMap<AnimatedArtKind, suspend () -> CanvasArtwork?> { kind ->
                     when (kind) {
@@ -170,11 +179,6 @@ object CanvasRepository {
                 }.toTypedArray(),
             ) { it.matches(name, credit, name) }
         }
-        // Nothing found, or no network to ask: a downloaded album still has
-        // the animated cover that was saved with its songs.
-        // By the names as they were given: the downloads compare them their own way.
-        return lookedUp ?: CanvasDownloads.storedAlbumCanvas(album, artist)
-            ?.takeIf { AnimatedArtKind.ANIMATED_COVER in kinds }
     }
 
     /**

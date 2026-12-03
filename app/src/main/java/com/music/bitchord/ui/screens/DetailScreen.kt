@@ -154,6 +154,7 @@ import com.music.bitchord.data.canvas.keyColors
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import com.music.bitchord.data.canvas.CanvasArtwork
+import com.music.bitchord.data.canvas.CanvasDownloads
 import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.DetailPage
@@ -2810,15 +2811,26 @@ private fun PageBackground(
             // running: unlike the player's sleeve there is no transport here
             // to follow, and the page is only up while it's being read.
             canvas?.let { clip ->
+                // A downloaded album's clip is its saved one, the tall cut the
+                // player runs under the whole screen. Drawn in until the square
+                // in the middle of it fills the banner, it is the picture the
+                // square cut gives here: see [savedClipZoom].
+                val savedClip = remember(clip.url) { CanvasDownloads.isSavedClip(clip.url) }
+                var clipAspect by remember(clip.url) { mutableFloatStateOf(0f) }
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = true,
+                    onAspectRatioChanged = { clipAspect = it },
                     presentationAlpha = { clipIn.value },
                     onRenderedChanged = { clipRendered = it },
                     // Read again as it plays, so the controls over it follow it.
                     onFrameCaptured = { frame -> clipTone?.luminance = frame.topBandLuminance(CLIP_TOP_BAND) },
                     refreshFrameEveryMs = if (clipTone != null) CLIP_TONE_REFRESH_MS else null,
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.matchParentSize().graphicsLayer {
+                        val zoom = if (savedClip) savedClipZoom(size.width, size.height, clipAspect) else 1f
+                        scaleX = zoom
+                        scaleY = zoom
+                    },
                 )
             }
 

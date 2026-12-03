@@ -165,7 +165,8 @@ object CanvasDownloads {
      * The animated cover saved for the album [album] by [artist], off its
      * downloaded songs: the one most of them share, not the clip one song has
      * of its own (see [SongFolderLayout.albumClip]). It is the clip in the
-     * album's folder, and what the album's page shows with no network to ask.
+     * album's folder, and what the album's page shows, with a network or
+     * without: see [CanvasRepository.canvasForAlbum].
      */
     fun storedAlbumCanvas(album: String, artist: String): CanvasArtwork? {
         val index = _index.value
@@ -177,6 +178,14 @@ object CanvasDownloads {
         val stored = covers.first { it.url == url }
         return CanvasArtwork(url = stored.url, title = stored.title, artist = stored.artist, album = stored.album)
     }
+
+    /**
+     * Whether the clip at [url] is one saved with a download. A saved clip is
+     * the rendition the phone player mounts (see [saveClip]): for an Apple
+     * animated cover the tall 3:4 one, where a page asking the services gets
+     * the square one.
+     */
+    fun isSavedClip(url: String): Boolean = _index.value.values.any { it.url == url && it.musicVideoId == null }
 
     /** Whether anything is saved as [videoId]'s Canvas. */
     fun has(videoId: String): Boolean = videoId in _index.value
