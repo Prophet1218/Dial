@@ -41,6 +41,13 @@ object DialSettings {
     val luckyDieStyle = MutableStateFlow(LuckyDieStyle.CLASSIC)
 
     /**
+     * Whether the die is drawn as Material 3 Expressive's loading die, in the
+     * second accent: while the Google quick theme is the app's. Not stored:
+     * the app keeps it in step with its Quick Theme.
+     */
+    val expressiveDie = MutableStateFlow(false)
+
+    /**
      * A page to the left of the speed dial's first page, of mixes dealt at
      * random from YouTube Music and, while signed in, Spotify.
      */

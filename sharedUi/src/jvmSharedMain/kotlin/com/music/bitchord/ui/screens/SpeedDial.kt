@@ -1543,20 +1543,25 @@ private fun LuckyDiceTile(
     val spin = remember { Animatable(0f) }
     val settle = remember { Animatable(1f) }
     var rolling by remember { mutableStateOf(false) }
+    // The Google theme's die: rolling from the tap until it lands on its face.
+    val expressive by com.music.bitchord.data.settings.DialSettings.expressiveDie.collectAsStateWithLifecycle()
+    var dieRolling by remember { mutableStateOf(false) }
     val press = rememberTilePress()
     val look = rememberDiceLook()
+    val expressiveFill = if (expressive) rememberExpressiveDieFill() else null
     Box(
         modifier
             .dialTileOutset()
             .tilePress(press)
             .clip(shape)
             .dialTileBorder(shape)
-            .background(look.ground)
+            .background(expressiveFill ?: look.ground)
             .clickable(interactionSource = press.interactions, indication = null, onClickLabel = label) {
                 // Pressed in and let out as it starts to roll; the roll itself doesn't wait.
                 press.tap {}
                 if (rolling) return@clickable
                 rolling = true
+                dieRolling = true
                 val sounding = CompletableDeferred<Unit>()
                 onRoll { sounding.complete(Unit) }
                 scope.launch {
@@ -1602,16 +1607,29 @@ private fun LuckyDiceTile(
                             block = tick,
                         )
                         face = (1..6).random()
+                        dieRolling = false
                         // And the landing on a face.
                         haptics.play(Haptic.Select)
                         settle.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium))
                     } finally {
                         rolling = false
+                        dieRolling = false
                     }
                 }
             },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
+        if (expressiveFill != null) {
+            val reduceAnimation by com.music.bitchord.ui.player.PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+            val body = remember(expressiveFill) { com.music.bitchord.ui.player.tonalInk(expressiveFill) }
+            ExpressiveLuckyDie(
+                rolling = dieRolling,
+                face = face,
+                body = body,
+                pip = expressiveFill,
+                animate = !reduceAnimation,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             // The washes: crimson in from the upper left, violet from the
@@ -1697,6 +1715,16 @@ private fun rememberDiceLook(): DiceLook {
         val colors = accentDieColors(primary, com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()))
         DiceLook(ground = colors.ground, unlit = colors.unlit, lit = colors.lit, glow = 0f, washStrength = 0f)
     }
+}
+
+/**
+ * The Google theme's die's tile: the second accent, the same as the Accent
+ * die's ground (the accent turned round the colour wheel by the player's rule).
+ */
+@Composable
+private fun rememberExpressiveDieFill(): Color {
+    val primary = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    return remember(primary) { com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()).copy(alpha = 1f) }
 }
 
 /** A soft wash of colour on the die's ground: where (as fractions of the tile), how big, how strong. */

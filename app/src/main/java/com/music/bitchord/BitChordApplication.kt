@@ -146,6 +146,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        // The speed dial's die follows the Quick Theme (the Google theme's die).
+        com.music.bitchord.data.settings.QuickThemeWatcher.start()
         com.music.bitchord.widget.WidgetSettings.init(this)
         // Monochrome sign-in and the like sync; polls while the app is in front.
         com.music.bitchord.data.monochrome.MonochromeSync.init(this)
