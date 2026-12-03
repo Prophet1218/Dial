@@ -1672,4 +1672,5 @@
     <string name="lucky_die_accent">Akzent</string>
     <string name="player_theme_color">Farbe</string>
     <string name="player_style_locked_material_you">Das Material-You-Layout ist immer Einfarbig</string>
+    <string name="material_you_colors">Material-You-Farben</string>
 </resources>

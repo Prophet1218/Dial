@@ -1644,4 +1644,5 @@
     <string name="lucky_die_accent">Acento</string>
     <string name="player_theme_color">Color</string>
     <string name="player_style_locked_material_you">El diseño Material You siempre usa Sólido</string>
+    <string name="material_you_colors">Colores de Material You</string>
 </resources>

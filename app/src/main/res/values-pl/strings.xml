@@ -1712,4 +1712,5 @@
     <string name="lucky_die_accent">Akcent</string>
     <string name="player_theme_color">Kolor</string>
     <string name="player_style_locked_material_you">Układ Material You zawsze używa trybu jednolitego</string>
+    <string name="material_you_colors">Kolory Material You</string>
 </resources>

@@ -1522,4 +1522,5 @@
     <string name="lucky_die_accent">Accent</string>
     <string name="player_theme_color">Color</string>
     <string name="player_style_locked_material_you">The Material You layout always uses Solid</string>
+    <string name="material_you_colors">Material You Colors</string>
 </resources>

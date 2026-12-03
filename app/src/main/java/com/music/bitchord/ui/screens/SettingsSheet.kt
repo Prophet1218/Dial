@@ -1056,7 +1056,7 @@ fun SettingsScreen(
             val playerLayoutTitle = stringResource(R.string.player_layout)
             row(
                 playerLayoutTitle, "player", "layout", "theme", "apple music", "yt music", "youtube music",
-                "queue", "chips",
+                "queue", "chips", "material you", "colors", "colours", "dark", "light",
             ) {
                 SettingsRow(
                     icon = Icons.Rounded.ViewDay,
@@ -1077,6 +1077,8 @@ fun SettingsScreen(
                     onSelect = { AppSettings.setPlayerLayout(PlayerLayout.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
+                // Material You's own colours slide out under it while it is picked.
+                MaterialYouSchemeChoice(shown = playerLayout == PlayerLayout.MATERIAL_YOU, inset = ROW_INSET)
             }
             // The YT Music layout never flips: only the Apple Music one asks.
             if (playerLayout == PlayerLayout.APPLE_MUSIC) {
