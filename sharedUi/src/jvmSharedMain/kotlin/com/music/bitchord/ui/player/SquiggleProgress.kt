@@ -224,7 +224,11 @@ internal fun SquiggleTrack(
             val amplitude = SQUIGGLE_AMPLITUDE.toPx() * motion.amplitude.value * factor
             val wavelength = SQUIGGLE_WAVELENGTH.toPx()
             path.reset()
-            path.moveTo(inset, mid + squiggleY(0f, wavelength, amplitude, motion.phase))
+            // From the baseline: the wave is eased in from nothing over its
+            // first half wavelength, so its round start stays put. Started at
+            // the wave's full height, the start cap jumped up and down with
+            // the phase while the line dropped back to the baseline from it.
+            path.moveTo(inset, mid)
             var x = 0f
             val step = SQUIGGLE_STEP.toPx()
             val length = waveEnd - inset
