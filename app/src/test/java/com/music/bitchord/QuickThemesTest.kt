@@ -42,7 +42,7 @@ class QuickThemesTest {
         assertEquals(ThemeMode.SYSTEM, v.themeMode)
         assertEquals(AppFont.CLASSIC, v.appFont)
         assertEquals(AppStyle.GLASS, v.appStyle)
-        assertFalse(v.ambientBackground)
+        assertTrue(v.ambientBackground)
         assertTrue(v.ambientFollowsArtwork)
         assertEquals(PlayerStyle.FOLLOW_APP, v.playerStyle)
         assertEquals(ProgressBarStyle.PLAIN, v.progressBar)
@@ -64,7 +64,7 @@ class QuickThemesTest {
         assertEquals(ProgressBarStyle.SQUIGGLE, v.progressBar)
         assertEquals(MiniPlayerShape.SQUARED, v.miniPlayerShape)
         assertEquals(DialTileStyle.NONE, v.dialTileStyle)
-        assertEquals(PlayerLayout.YT_MUSIC, v.playerLayout)
+        assertEquals(PlayerLayout.MATERIAL_YOU, v.playerLayout)
     }
 
     @Test

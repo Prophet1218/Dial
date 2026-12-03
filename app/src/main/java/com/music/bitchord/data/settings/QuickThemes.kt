@@ -46,8 +46,7 @@ object QuickThemes {
             appFont = AppFont.CLASSIC,
             alloFont = AlloFontSettings.DEFAULT,
             appStyle = AppStyle.GLASS,
-            // The Apple list says Disabled, over the "Enabled for all three" line.
-            ambientBackground = false,
+            ambientBackground = true,
             ambientFollowsArtwork = true,
             playerStyle = PlayerStyle.FOLLOW_APP,
             // "Solid" progress bar: the Plain style, a solid line.
@@ -67,7 +66,7 @@ object QuickThemes {
             progressBar = ProgressBarStyle.SQUIGGLE,
             miniPlayerShape = MiniPlayerShape.SQUARED,
             dialTileStyle = DialTileStyle.NONE,
-            playerLayout = PlayerLayout.YT_MUSIC,
+            playerLayout = PlayerLayout.MATERIAL_YOU,
         )
     }
 
