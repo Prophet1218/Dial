@@ -1915,6 +1915,8 @@ class PlaybackService : MediaLibraryService() {
         )
             .setId(SESSION_ID)
             .setSessionActivity(sessionActivity())
+            // Plex covers need the server's token; see PlexAwareBitmapLoader.
+            .setBitmapLoader(PlexAwareBitmapLoader.create(this))
             .build()
         refreshCustomLayouts()
 

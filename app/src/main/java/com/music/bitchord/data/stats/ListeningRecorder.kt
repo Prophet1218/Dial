@@ -95,6 +95,8 @@ object ListeningRecorder {
             playCounted = true
             // The listener's "Played in Dial" playlist on Spotify, when they keep one.
             com.music.bitchord.data.spotify.SpotifyPlayedSync.onPlayed(song)
+            // A Plex song counts on the server too.
+            com.music.bitchord.data.plex.PlexPlays.onPlayed(song)
         }
 
         ListeningStats.record(enriched(song), step, counts)
