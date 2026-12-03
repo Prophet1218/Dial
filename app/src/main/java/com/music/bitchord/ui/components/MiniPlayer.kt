@@ -579,12 +579,22 @@ fun MiniPlayer(
                 targetValue = if (showsVideo) VIDEO_ART_WIDTH else 40.dp,
                 label = "miniArtWidth",
             )
+            // A round bar's cover is a scalloped cookie, turning while the song
+            // plays and smoothing to a circle when it is paused (see [rememberCookieArt]).
+            val cookie = shapeChoice == MiniPlayerShape.CIRCULAR && !showsVideo
+            val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+            val cookieArt = rememberCookieArt(playing = cookie && isPlaying, animate = !reduceMotion)
             Box(
                 modifier = Modifier
                     .size(width = artWidth, height = 40.dp)
                     .playerDockArt(dock, artCorner, bordered = true)
-                    .clip(RoundedCornerShape(artCorner))
-                    .thumbnailBorder(RoundedCornerShape(artCorner))
+                    .then(
+                        if (cookie) {
+                            Modifier.cookieArt(cookieArt)
+                        } else {
+                            Modifier.clip(RoundedCornerShape(artCorner)).thumbnailBorder(RoundedCornerShape(artCorner))
+                        },
+                    )
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 MiniPlayerCover(
