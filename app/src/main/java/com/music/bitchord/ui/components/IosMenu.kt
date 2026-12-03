@@ -122,12 +122,15 @@ val LocalMenuFill = androidx.compose.runtime.staticCompositionLocalOf<Color?> { 
 /** The panel colours for the theme in force, or for [LocalMenuFill] where one is set. */
 @Composable
 fun iosMenuColors(): IosMenuColors {
-    LocalMenuFill.current?.let { fill -> return remember(fill) { accentMenuColors(fill) } }
+    LocalMenuFill.current?.let { fill ->
+        val sub = com.music.bitchord.ui.player.materialYouSubtextFor(fill.copy(alpha = 1f))
+        return remember(fill, sub) { accentMenuColors(fill, sub) }
+    }
     return if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DarkMenu else LightMenu
 }
 
 /** A menu panel filled with [fill]: its words, lines and pressed rows in [fill]'s colour-flipped ink. */
-fun accentMenuColors(fill: Color): IosMenuColors {
+fun accentMenuColors(fill: Color, subtext: Color = com.music.bitchord.ui.player.accentSubtext(fill.copy(alpha = 1f))): IosMenuColors {
     val solid = fill.copy(alpha = 1f)
     val ink = com.music.bitchord.ui.player.tonalInk(solid)
     return IosMenuColors(
@@ -135,7 +138,7 @@ fun accentMenuColors(fill: Color): IosMenuColors {
         fill = solid,
         rim = ink.copy(alpha = 0.14f),
         label = ink,
-        secondaryLabel = com.music.bitchord.ui.player.accentSubtext(solid),
+        secondaryLabel = subtext,
         separator = ink.copy(alpha = 0.16f),
         pressed = ink.copy(alpha = 0.10f),
     )

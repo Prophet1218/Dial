@@ -7,7 +7,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import com.music.bitchord.ui.player.accentSubtext
 import com.music.bitchord.ui.player.materialYouSecondaryFor
 import com.music.bitchord.ui.player.tonalInk
 import com.music.bitchord.ui.theme.LocalNowPlayingTint
@@ -15,19 +14,20 @@ import com.music.bitchord.ui.theme.LocalNowPlayingTint
 /**
  * The Material You player's "…" menu and every page it opens (Add to
  * playlist, Song fixes and the rest) on its accent [fill]: the words colour
- * flipped ([tonalInk]), the second lines a dark (or light) shade of the
- * accent ([accentSubtext]) in place of grey, and the checkmarks, switches and
+ * flipped ([tonalInk]), the second lines in the player's second accent made
+ * to read on the fill, in place of grey, and the checkmarks, switches and
  * the button at the foot of a page in the player's second accent. Done as a
  * colour scheme, so the pages take it without each being told.
  */
 @Composable
 fun AccentMenuTheme(fill: Color, content: @Composable () -> Unit) {
     val secondary = materialYouSecondaryFor(fill)
+    // The second lines in the second accent, made to read on the fill.
+    val sub = com.music.bitchord.ui.player.materialYouSubtextFor(fill.copy(alpha = 1f))
     val base = MaterialTheme.colorScheme
-    val scheme = remember(fill, secondary, base) {
+    val scheme = remember(fill, secondary, sub, base) {
         val solid = fill.copy(alpha = 1f)
         val ink = tonalInk(solid)
-        val sub = accentSubtext(solid)
         val onSecondary = tonalInk(secondary)
         val raised = lerp(solid, ink, 0.10f)
         base.copy(
