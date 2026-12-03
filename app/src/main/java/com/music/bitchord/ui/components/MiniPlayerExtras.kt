@@ -129,6 +129,17 @@ fun Modifier.miniPlayerProgress(
     val fraction = (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
     if (fraction <= 0f) return@drawWithContent
     val end = size.width * fraction
+    // The Solid style: a plain line of the one colour along the bottom, no
+    // glow and no brightening. Read here, while drawing: the bar is redrawn
+    // twice a second anyway, and every mini player draws through this.
+    if (com.music.bitchord.data.settings.AppSettings.reduceDynamicBlur.value) {
+        val h = PLAIN_LINE.toPx()
+        val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
+        clipPath(outline) {
+            drawRect(color, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+        }
+        return@drawWithContent
+    }
     val light = lerp(color, Color.White, 0.45f)
     val line = Brush.horizontalGradient(listOf(color, light), startX = 0f, endX = end.coerceAtLeast(1f))
     val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
