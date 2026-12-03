@@ -220,6 +220,8 @@ fun AccountAndScrobblingScreen(
 
         MonochromeSection(hideUserInfo = hideUserInfo)
 
+        PlexSection()
+
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
         ) {

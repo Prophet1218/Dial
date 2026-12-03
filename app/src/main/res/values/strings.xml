@@ -1485,4 +1485,29 @@
     <string name="widget_align_left">Left</string>
     <string name="widget_align_center">Center</string>
     <string name="widget_align_right">Right</string>
+    <string name="plex" translatable="false">Plex</string>
+    <string name="plex_empty">No songs found in the Plex library. Check the server in Settings › Accounts.</string>
+    <string name="plex_playlist_empty">This Plex playlist is empty.</string>
+    <string name="plex_library_subtitle">Music on your Plex server</string>
+    <string name="plex_waiting">Sign in on the Plex page in your browser, then come back. Tap to cancel.</string>
+    <string name="plex_working">Connecting to Plex…</string>
+    <string name="plex_server">Plex server</string>
+    <string name="plex_choose_server">Choose a Plex server</string>
+    <string name="plex_choose_library">Choose a music library</string>
+    <string name="plex_no_servers">No Plex Media Server was found on this account.</string>
+    <string name="plex_no_music">%1$s has no music library.</string>
+    <string name="plex_failed">Couldn’t reach Plex: %1$s</string>
+    <string name="plex_match">Match Plex songs to YouTube Music</string>
+    <string name="plex_match_subtitle">Links each Plex song to its YouTube Music song, for lyrics, likes and radio</string>
+    <string name="plex_match_result">%1$d matched · %2$d with no match</string>
+    <string name="plex_match_no_library">Couldn’t read the Plex library. Check the server.</string>
+    <string name="plex_match_none">Nothing left to check. Each song has a match or is in the list below.</string>
+    <string name="plex_matched_count">%1$d of %2$d songs matched · tap to scan</string>
+    <string name="plex_unmatched">Songs with no match</string>
+    <string name="plex_unmatched_about">Tap a song to search YouTube Music and pick its match.</string>
+    <string name="plex_unmatched_retry">Check these songs again</string>
+    <string name="plex_unmatched_empty">Every song has a match.</string>
+    <string name="plex_pick_title">Pick the YouTube Music song</string>
+    <string name="plex_search_hint">Search YouTube Music</string>
+    <string name="plex_search_none">YouTube Music found nothing. Try other words.</string>
 </resources>
