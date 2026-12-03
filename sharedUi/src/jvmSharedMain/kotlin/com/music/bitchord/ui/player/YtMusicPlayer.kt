@@ -3286,7 +3286,8 @@ private fun YtControlsBlur(
 @Composable
 private fun YtControlsColorBand(top: () -> Float, shown: () -> Float, compact: () -> Float) {
     val controls = LocalYtAccent.current.takeIf { it.isSpecified } ?: return
-    val ground = remember(controls) { playerColorBackground(controls) }
+    val materialYou = isMaterialYouPlayer()
+    val ground = remember(controls, materialYou) { controlsGround(controls, materialYou) }
     Box(
         Modifier
             .fillMaxSize()
