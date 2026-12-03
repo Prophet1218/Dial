@@ -127,10 +127,13 @@ fun ThinSlider(
      * phase, so its moving recomposes nothing. Null draws [value].
      */
     drawnValue: (() -> Float)? = null,
+    /** Material You's squiggle instead: see [SquiggleTrack]. Wins over [waves]; [glow] wins over it. */
+    squiggle: SquiggleColors? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
     val drawn = drawnValue ?: { value }
-    val waveStyle = rememberUpdatedState(waves != null)
+    val waveStyle = rememberUpdatedState(waves != null && squiggle == null)
+    val squiggleStyle = rememberUpdatedState(squiggle != null && glow == null)
     val glowStyle = glow != null
     // Where the bar is drawn, which is where a relative drag starts from.
     val currentDrawn = rememberUpdatedState(drawn)
@@ -230,7 +233,11 @@ fun ThinSlider(
                     if (scrubbing || tapped) onValueChangeFinished?.invoke()
                 } else awaitEachGesture {
                     // The wave style's line is inset for its bead; map the finger onto it.
-                    val inset = if (waveStyle.value) THUMB_INSET.toPx() else 0f
+                    val inset = when {
+                        squiggleStyle.value -> SQUIGGLE_INSET.toPx()
+                        waveStyle.value -> THUMB_INSET.toPx()
+                        else -> 0f
+                    }
                     fun at(x: Float) = ((x - inset) / (size.width - inset * 2f)).coerceIn(0f, 1f)
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
@@ -264,6 +271,19 @@ fun ThinSlider(
                 mixPulse = mixPulse,
                 transitionWindow = transitionWindow,
                 accents = glow,
+                playing = wavesPlaying,
+                animate = animateWaves,
+                inactiveColor = inactiveColor,
+                markerColor = markerColor,
+            )
+        } else if (squiggle != null) {
+            SquiggleTrack(
+                value = drawn,
+                dragging = dragging,
+                fillFactor = { fillFactor },
+                mixPulse = mixPulse,
+                transitionWindow = transitionWindow,
+                colors = squiggle,
                 playing = wavesPlaying,
                 animate = animateWaves,
                 inactiveColor = inactiveColor,

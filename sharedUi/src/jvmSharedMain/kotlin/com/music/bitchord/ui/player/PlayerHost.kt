@@ -251,6 +251,8 @@ interface PlayerSettingsSource {
     val wavyProgressBar: StateFlow<Boolean> get() = WavyProgressBarDefault
     /** The OnePlus-style glow progress bar on the player's seek bar; wins over [wavyProgressBar]. */
     val glowProgressBar: StateFlow<Boolean> get() = GlowProgressBarDefault
+    /** Material You's squiggle on the player's seek bar: a wave in the accent, flat while paused. */
+    val squiggleProgressBar: StateFlow<Boolean> get() = SettingOff
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     /** What the main player stands on below the artwork — see [PlayerTheme]. */
     val playerTheme: StateFlow<PlayerTheme>

@@ -72,6 +72,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             get() = com.music.bitchord.data.settings.CustomizationSettings.wavyProgressBar
         override val glowProgressBar
             get() = com.music.bitchord.data.settings.CustomizationSettings.glowProgressBar
+        override val squiggleProgressBar
+            get() = com.music.bitchord.data.settings.CustomizationSettings.squiggleProgressBar
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
         override val outputIcons
             get() = com.music.bitchord.data.settings.CustomizationSettings.outputIcons

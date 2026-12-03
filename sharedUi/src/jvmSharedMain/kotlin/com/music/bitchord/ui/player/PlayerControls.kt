@@ -258,8 +258,12 @@ internal fun PlayerScrubber(
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     // Read here rather than in the player around the bar: the accent crossfades on every skip.
+    // The Squiggle style is read here, not passed down: every layout's bar is this one.
+    val squiggleOn by PlayerSettings.squiggleProgressBar.collectAsStateWithLifecycle()
+    val squiggle = squiggleOn && !glow
     val accented = waves || glow
     val accents = rememberWaveAccents(waveArtwork.takeIf { accented }).takeIf { accented }
+    val squiggleColors = if (squiggle) rememberSquiggleColors(waveArtwork) else null
     val glowLean = remember { GlowLean() }
     // The bar is drawn where the song is now, not where the last reading left
     // it: read in its draw, so the glide between two readings recomposes nothing.
@@ -285,6 +289,7 @@ internal fun PlayerScrubber(
             animateWaves = !reduceAnimation,
             glow = accents.takeIf { glow },
             glowLean = glowLean.takeIf { glow && !reduceAnimation },
+            squiggle = squiggleColors,
             // The plain bar wears the player's own ink, like the times and controls around it.
             activeColor = playerInk(alpha = 0.92f),
             inactiveColor = unplayedAlpha?.let { PlayerInk.copy(alpha = it) } ?: playerInk(alpha = 0.26f),

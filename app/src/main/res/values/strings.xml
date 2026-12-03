@@ -1512,4 +1512,6 @@
     <string name="plex_section" translatable="false">Plex (Beta)</string>
     <string name="plex_rescan">Rescan</string>
     <string name="plex_rescan_stop">Stop</string>
+    <string name="progress_bar_squiggle" translatable="false">Squiggle</string>
+    <string name="player_layout_material_you" translatable="false">Material You</string>
 </resources>

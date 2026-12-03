@@ -148,6 +148,9 @@ object CustomizationSettings {
     /** The OnePlus-style glow bar on the player's seek bar; follows [progressBarStyle]. */
     val glowProgressBar = MutableStateFlow(true)
 
+    /** Material You's squiggle on the player's seek bar; follows [progressBarStyle]. */
+    val squiggleProgressBar = MutableStateFlow(false)
+
     /**
      * Icons the listener gave audio outputs from the player's output button, by the
      * player's output key ("BLUETOOTH:Pixel Buds Pro"), each an AudioOutputIcon name.
@@ -804,6 +807,7 @@ object CustomizationSettings {
         progressBarStyle.value = style
         wavyProgressBar.value = style == ProgressBarStyle.WAVE
         glowProgressBar.value = style == ProgressBarStyle.GLOW
+        squiggleProgressBar.value = style == ProgressBarStyle.SQUIGGLE
     }
 
     fun setOutputIcon(key: String, icon: String?) {
@@ -1028,7 +1032,7 @@ object LastPlayed {
 }
 
 /** The player's seek bar styles, offered in Settings with a preview of each. */
-enum class ProgressBarStyle { GLOW, WAVE, PLAIN }
+enum class ProgressBarStyle { GLOW, WAVE, PLAIN, SQUIGGLE }
 
 /**
  * The parts of Home that can be hidden in Settings › Layout. The dials have

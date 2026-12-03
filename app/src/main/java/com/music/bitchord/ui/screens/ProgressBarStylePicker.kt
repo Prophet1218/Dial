@@ -59,6 +59,12 @@ internal fun ProgressBarStylePicker(
             dark = lerp(primary, Color.Black, 0.4f),
         )
     }
+    val squiggle = remember(primary) {
+        com.music.bitchord.ui.player.SquiggleColors(
+            played = primary,
+            scrubber = com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()),
+        )
+    }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val glassDensity = rememberFrostedGlassDensity()
     val ink = MaterialTheme.colorScheme.onSurface
@@ -106,6 +112,7 @@ internal fun ProgressBarStylePicker(
                         markerColor = ink.copy(alpha = 0.5f),
                         waves = accents.takeIf { style == ProgressBarStyle.WAVE },
                         glow = accents.takeIf { style == ProgressBarStyle.GLOW },
+                        squiggle = squiggle.takeIf { style == ProgressBarStyle.SQUIGGLE },
                         wavesPlaying = true,
                         animateWaves = !reduceAnimation,
                     )
@@ -125,6 +132,7 @@ internal fun ProgressBarStylePicker(
                             ProgressBarStyle.GLOW -> R.string.progress_bar_glow
                             ProgressBarStyle.WAVE -> R.string.progress_bar_wave
                             ProgressBarStyle.PLAIN -> R.string.progress_bar_plain
+                            ProgressBarStyle.SQUIGGLE -> R.string.progress_bar_squiggle
                         },
                     ),
                     textAlign = TextAlign.Center,
