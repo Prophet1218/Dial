@@ -1665,9 +1665,10 @@
     <string name="plex_matched_count">%1$d מתוך %2$d שירים הותאמו · הקש לסריקה</string>
     <string name="plex_unmatched">שירים ללא התאמה</string>
     <string name="plex_unmatched_about">הקש על שיר כדי לחפש ב-YT Music ולבחור את ההתאמה שלו.</string>
-    <string name="plex_unmatched_retry">בדוק את השירים האלה שוב</string>
     <string name="plex_unmatched_empty">לכל שיר יש התאמה.</string>
     <string name="plex_pick_title">בחר את השיר ב-YT Music</string>
     <string name="plex_search_hint">חיפוש ב-YT Music</string>
     <string name="plex_search_none">YT Music לא מצא כלום. נסה מילים אחרות.</string>
+    <string name="plex_rescan">סריקה חוזרת</string>
+    <string name="plex_rescan_stop">עצירה</string>
 </resources>

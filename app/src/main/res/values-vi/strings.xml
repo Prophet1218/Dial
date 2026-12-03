@@ -1574,9 +1574,10 @@
     <string name="plex_matched_count">Đã ghép %1$d/%2$d bài hát · nhấn để quét</string>
     <string name="plex_unmatched">Bài hát không có kết quả</string>
     <string name="plex_unmatched_about">Nhấn vào một bài hát để tìm trên YT Music và chọn bài khớp.</string>
-    <string name="plex_unmatched_retry">Kiểm tra lại các bài hát này</string>
     <string name="plex_unmatched_empty">Mọi bài hát đều đã được ghép.</string>
     <string name="plex_pick_title">Chọn bài hát trên YT Music</string>
     <string name="plex_search_hint">Tìm trên YT Music</string>
     <string name="plex_search_none">YT Music không tìm thấy gì. Hãy thử từ khác.</string>
+    <string name="plex_rescan">Quét lại</string>
+    <string name="plex_rescan_stop">Dừng</string>
 </resources>

@@ -3,6 +3,7 @@ package com.music.bitchord.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -55,14 +56,37 @@ fun PlexUnmatchedSheet(onPick: (Song) -> Unit) {
     val shown = remember(items, links) { items.filter { it.k !in links } }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(start = PAGE_GUTTER, end = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.plex_unmatched),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            // Looks up only the songs on this list again; Stop while it runs.
+            if (shown.isNotEmpty() || scan.running) {
+                Text(
+                    text = stringResource(if (scan.running) R.string.plex_rescan_stop else R.string.plex_rescan),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = accent,
+                    modifier = Modifier
+                        .clickable {
+                            if (scan.running) PlexMatchScan.stop() else PlexMatchScan.rescanUnmatched()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+            }
+        }
         Text(
-            text = stringResource(R.string.plex_unmatched),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = PAGE_GUTTER),
-        )
-        Text(
-            text = stringResource(if (shown.isEmpty()) R.string.plex_unmatched_empty else R.string.plex_unmatched_about),
+            text = when {
+                scan.running && scan.total > 0 ->
+                    stringResource(R.string.match_files_progress, scan.checked, scan.total)
+                shown.isEmpty() -> stringResource(R.string.plex_unmatched_empty)
+                else -> stringResource(R.string.plex_unmatched_about)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 4.dp, bottom = 12.dp),
@@ -78,19 +102,6 @@ fun PlexUnmatchedSheet(onPick: (Song) -> Unit) {
                         rowBackground = Color.Transparent,
                     )
                 }
-            }
-            if (!scan.running) {
-                Text(
-                    text = stringResource(R.string.plex_unmatched_retry),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = accent,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .clickable { PlexMatchScan.retryUnmatched() }
-                        .padding(vertical = 14.dp),
-                )
             }
         }
     }

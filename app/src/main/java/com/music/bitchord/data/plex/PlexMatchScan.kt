@@ -50,6 +50,8 @@ object PlexMatchScan {
         val failed: Boolean = false,
         /** The scan could not read the Plex library. */
         val noLibrary: Boolean = false,
+        /** This scan is a rescan of the no-match list only. */
+        val rescan: Boolean = false,
     )
 
     /** One song with no match, as the list shows it and a link needs it. */
@@ -119,10 +121,30 @@ object PlexMatchScan {
             key != null && key !in linked && key !in listed
         }
 
-    /** Starts a scan. Does nothing while one runs. */
-    fun start() {
+    /**
+     * The songs a rescan of the no-match list looks up: those of [songs] on
+     * the list ([listed]) that are still without a match.
+     */
+    fun toRescan(songs: List<Song>, linked: Set<String>, listed: Set<String>): List<Song> =
+        songs.filter { song ->
+            val key = LocalLinks.keyOf(song)
+            key != null && key in listed && key !in linked
+        }
+
+    /** Starts a scan of the songs not yet tried. Does nothing while one runs. */
+    fun start() = launchScan(rescan = false)
+
+    /**
+     * Looks up only the songs on the no-match list again, the same way (albums
+     * first, the shared pace and back-off). A song matched now leaves the
+     * list; one still without a match stays; one not reached (the scan was
+     * stopped) stays too, for the next rescan.
+     */
+    fun rescanUnmatched() = launchScan(rescan = true)
+
+    private fun launchScan(rescan: Boolean) {
         if (job?.isActive == true) return
-        _state.value = State(running = true)
+        _state.value = State(running = true, rescan = rescan)
         job = scope.launch {
             var failed = false
             var noLibrary = false
@@ -133,8 +155,12 @@ object PlexMatchScan {
                     return@launch
                 }
                 val listed = _unmatched.value.mapTo(HashSet()) { it.k }
-                val files = toCheck(songs, LocalLinks.links.value.keys, listed)
-                _state.value = State(running = true, total = files.size)
+                val files = if (rescan) {
+                    toRescan(songs, LocalLinks.links.value.keys, listed)
+                } else {
+                    toCheck(songs, LocalLinks.links.value.keys, listed)
+                }
+                _state.value = State(running = true, total = files.size, rescan = rescan)
                 val batches = PlexAlbumMatch.group(files) { PlexLibrary.albumArtistOf(it) }
                 val lock = Mutex()
                 var checked = 0
@@ -145,18 +171,29 @@ object PlexMatchScan {
                     val key = LocalLinks.keyOf(song) ?: return@run
                     lock.withLock {
                         checked++
+                        val onList = _unmatched.value.any { it.k == key }
                         when (outcome) {
-                            MatchEngine.Outcome.MATCHED -> matched++
+                            MatchEngine.Outcome.MATCHED -> {
+                                matched++
+                                // Rescanned and found: off the list.
+                                if (onList) {
+                                    _unmatched.value = _unmatched.value.filterNot { it.k == key }
+                                    unsaved++
+                                }
+                            }
                             MatchEngine.Outcome.NO_MATCH -> {
                                 noMatch++
-                                _unmatched.value = _unmatched.value + Entry.of(key, song)
-                                if (++unsaved >= SAVE_EVERY) {
-                                    save()
-                                    unsaved = 0
+                                if (!onList) {
+                                    _unmatched.value = _unmatched.value + Entry.of(key, song)
+                                    unsaved++
                                 }
                             }
                             // Not listed: asked again by the next scan.
                             MatchEngine.Outcome.FAILED -> Unit
+                        }
+                        if (unsaved >= SAVE_EVERY) {
+                            save()
+                            unsaved = 0
                         }
                         _state.value = State(
                             running = true,
@@ -164,6 +201,7 @@ object PlexMatchScan {
                             total = files.size,
                             matched = matched,
                             noMatch = noMatch,
+                            rescan = rescan,
                         )
                     }
                 }
@@ -179,14 +217,6 @@ object PlexMatchScan {
                 )
             }
         }
-    }
-
-    /** Takes every song off the list and scans them again. */
-    fun retryUnmatched() {
-        if (job?.isActive == true) return
-        _unmatched.value = emptyList()
-        save()
-        start()
     }
 
     /** Stops the scan. What it matched and listed so far stays. */

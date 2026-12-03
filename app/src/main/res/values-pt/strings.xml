@@ -1665,9 +1665,10 @@
     <string name="plex_matched_count">%1$d de %2$d músicas combinadas · toque para verificar</string>
     <string name="plex_unmatched">Músicas sem correspondência</string>
     <string name="plex_unmatched_about">Toque numa música para pesquisar no YT Music e escolher a correspondência.</string>
-    <string name="plex_unmatched_retry">Verificar estas músicas de novo</string>
     <string name="plex_unmatched_empty">Todas as músicas têm correspondência.</string>
     <string name="plex_pick_title">Escolha a música do YT Music</string>
     <string name="plex_search_hint">Pesquisar no YT Music</string>
     <string name="plex_search_none">O YT Music não encontrou nada. Tente outras palavras.</string>
+    <string name="plex_rescan">Verificar de novo</string>
+    <string name="plex_rescan_stop">Parar</string>
 </resources>

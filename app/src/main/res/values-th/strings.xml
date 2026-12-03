@@ -1643,9 +1643,10 @@
     <string name="plex_matched_count">จับคู่แล้ว %1$d จาก %2$d เพลง · แตะเพื่อสแกน</string>
     <string name="plex_unmatched">เพลงที่ไม่พบคู่</string>
     <string name="plex_unmatched_about">แตะเพลงเพื่อค้นหาใน YT Music และเลือกคู่ของเพลงนั้น</string>
-    <string name="plex_unmatched_retry">ตรวจเพลงเหล่านี้อีกครั้ง</string>
     <string name="plex_unmatched_empty">ทุกเพลงจับคู่แล้ว</string>
     <string name="plex_pick_title">เลือกเพลงใน YT Music</string>
     <string name="plex_search_hint">ค้นหาใน YT Music</string>
     <string name="plex_search_none">YT Music ไม่พบอะไรเลย ลองใช้คำอื่น</string>
+    <string name="plex_rescan">สแกนใหม่</string>
+    <string name="plex_rescan_stop">หยุด</string>
 </resources>

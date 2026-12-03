@@ -1638,9 +1638,10 @@
     <string name="plex_matched_count">%2$d 曲中 %1$d 曲が一致 · タップしてスキャン</string>
     <string name="plex_unmatched">一致しなかった曲</string>
     <string name="plex_unmatched_about">曲をタップして YT Music で検索し、一致する曲を選んでください。</string>
-    <string name="plex_unmatched_retry">これらの曲をもう一度確認</string>
     <string name="plex_unmatched_empty">すべての曲が一致しています。</string>
     <string name="plex_pick_title">YT Music の曲を選択</string>
     <string name="plex_search_hint">YT Music で検索</string>
     <string name="plex_search_none">YT Music で見つかりませんでした。別の言葉で試してください。</string>
+    <string name="plex_rescan">再スキャン</string>
+    <string name="plex_rescan_stop">停止</string>
 </resources>

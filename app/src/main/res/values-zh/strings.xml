@@ -1637,9 +1637,10 @@
     <string name="plex_matched_count">已匹配 %1$d / %2$d 首 · 点按开始扫描</string>
     <string name="plex_unmatched">无匹配的歌曲</string>
     <string name="plex_unmatched_about">点按歌曲即可在 YT Music 中搜索并选择匹配项。</string>
-    <string name="plex_unmatched_retry">重新检查这些歌曲</string>
     <string name="plex_unmatched_empty">每首歌曲都已匹配。</string>
     <string name="plex_pick_title">选择 YT Music 歌曲</string>
     <string name="plex_search_hint">搜索 YT Music</string>
     <string name="plex_search_none">YT Music 没有找到结果。请换个说法试试。</string>
+    <string name="plex_rescan">重新扫描</string>
+    <string name="plex_rescan_stop">停止</string>
 </resources>

@@ -1599,9 +1599,10 @@
     <string name="plex_matched_count">%1$d brani su %2$d abbinati · tocca per analizzare</string>
     <string name="plex_unmatched">Brani senza corrispondenza</string>
     <string name="plex_unmatched_about">Tocca un brano per cercare su YT Music e scegliere la corrispondenza.</string>
-    <string name="plex_unmatched_retry">Controlla di nuovo questi brani</string>
     <string name="plex_unmatched_empty">Ogni brano ha una corrispondenza.</string>
     <string name="plex_pick_title">Scegli il brano su YT Music</string>
     <string name="plex_search_hint">Cerca su YT Music</string>
     <string name="plex_search_none">YT Music non ha trovato nulla. Prova altre parole.</string>
+    <string name="plex_rescan">Rianalizza</string>
+    <string name="plex_rescan_stop">Interrompi</string>
 </resources>

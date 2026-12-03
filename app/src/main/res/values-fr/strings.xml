@@ -1661,9 +1661,10 @@
     <string name="plex_matched_count">%1$d titres associés sur %2$d · appuyez pour analyser</string>
     <string name="plex_unmatched">Titres sans correspondance</string>
     <string name="plex_unmatched_about">Appuyez sur un titre pour chercher sur YT Music et choisir sa correspondance.</string>
-    <string name="plex_unmatched_retry">Vérifier à nouveau ces titres</string>
     <string name="plex_unmatched_empty">Chaque titre a une correspondance.</string>
     <string name="plex_pick_title">Choisir le titre YT Music</string>
     <string name="plex_search_hint">Rechercher sur YT Music</string>
     <string name="plex_search_none">YT Music n’a rien trouvé. Essayez d’autres mots.</string>
+    <string name="plex_rescan">Réanalyser</string>
+    <string name="plex_rescan_stop">Arrêter</string>
 </resources>

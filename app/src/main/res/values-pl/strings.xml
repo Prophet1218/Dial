@@ -1700,9 +1700,10 @@
     <string name="plex_matched_count">Dopasowano %1$d z %2$d utworów · dotknij, aby skanować</string>
     <string name="plex_unmatched">Utwory bez dopasowania</string>
     <string name="plex_unmatched_about">Dotknij utworu, aby wyszukać w YT Music i wybrać dopasowanie.</string>
-    <string name="plex_unmatched_retry">Sprawdź te utwory ponownie</string>
     <string name="plex_unmatched_empty">Każdy utwór jest dopasowany.</string>
     <string name="plex_pick_title">Wybierz utwór z YT Music</string>
     <string name="plex_search_hint">Szukaj w YT Music</string>
     <string name="plex_search_none">YT Music nic nie znalazło. Spróbuj innych słów.</string>
+    <string name="plex_rescan">Skanuj ponownie</string>
+    <string name="plex_rescan_stop">Zatrzymaj</string>
 </resources>

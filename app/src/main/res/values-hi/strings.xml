@@ -1660,9 +1660,10 @@
     <string name="plex_matched_count">%2$d में से %1$d गाने मिले · स्कैन के लिए टैप करें</string>
     <string name="plex_unmatched">बिना मेल वाले गाने</string>
     <string name="plex_unmatched_about">YT Music में खोजने और उसका मेल चुनने के लिए किसी गाने पर टैप करें।</string>
-    <string name="plex_unmatched_retry">इन गानों को फिर से जाँचें</string>
     <string name="plex_unmatched_empty">हर गाने का मेल है।</string>
     <string name="plex_pick_title">YT Music गाना चुनें</string>
     <string name="plex_search_hint">YT Music में खोजें</string>
     <string name="plex_search_none">YT Music को कुछ नहीं मिला। दूसरे शब्द आज़माएँ।</string>
+    <string name="plex_rescan">फिर से स्कैन करें</string>
+    <string name="plex_rescan_stop">रोकें</string>
 </resources>

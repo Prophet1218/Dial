@@ -1425,9 +1425,10 @@
     <string name="plex_matched_count">%2$d곡 중 %1$d곡 매칭 · 탭하여 스캔</string>
     <string name="plex_unmatched">일치하는 곡이 없는 노래</string>
     <string name="plex_unmatched_about">노래를 탭해 YT Music에서 검색하고 일치하는 곡을 고르세요.</string>
-    <string name="plex_unmatched_retry">이 노래들 다시 확인</string>
     <string name="plex_unmatched_empty">모든 노래가 매칭되었습니다.</string>
     <string name="plex_pick_title">YT Music 노래 선택</string>
     <string name="plex_search_hint">YT Music 검색</string>
     <string name="plex_search_none">YT Music에서 찾지 못했습니다. 다른 단어로 시도하세요.</string>
+    <string name="plex_rescan">다시 스캔</string>
+    <string name="plex_rescan_stop">중지</string>
 </resources>

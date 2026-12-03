@@ -245,6 +245,15 @@ class PlexTest {
     }
 
     @Test
+    fun rescanLooksUpOnlyTheNoMatchList() {
+        val songs = (1..5).map { PlexJson.songOf(PlexTrack("r$it", "Song $it", "Artist"), server) }
+        val listed = setOf(songs[1].localUri!!, songs[2].localUri!!, songs[3].localUri!!)
+        // Matched by hand since it was listed: not looked up again.
+        val linked = setOf(songs[3].localUri!!)
+        val again = PlexMatchScan.toRescan(songs, linked, listed)
+        assertEquals(listOf("r2", "r3"), again.map { PlexConfig.parseUri(it.localUri!!)!!.second })
+    }
+    @Test
     fun noMatchListEntryRebuildsTheSongItsKeyIsFor() {
         val song = PlexJson.songOf(PlexJson.parseTracks(TRACKS).items.first(), server)
         val entry = PlexMatchScan.Entry.of(song.localUri!!, song)

@@ -1617,9 +1617,10 @@
     <string name="plex_matched_count">%2$d şarkıdan %1$d tanesi eşleşti · taramak için dokun</string>
     <string name="plex_unmatched">Eşleşmesi olmayan şarkılar</string>
     <string name="plex_unmatched_about">YT Music’te aramak ve eşini seçmek için bir şarkıya dokun.</string>
-    <string name="plex_unmatched_retry">Bu şarkıları tekrar kontrol et</string>
     <string name="plex_unmatched_empty">Her şarkının bir eşi var.</string>
     <string name="plex_pick_title">YT Music şarkısını seç</string>
     <string name="plex_search_hint">YT Music’te ara</string>
     <string name="plex_search_none">YT Music bir şey bulamadı. Başka kelimeler dene.</string>
+    <string name="plex_rescan">Yeniden tara</string>
+    <string name="plex_rescan_stop">Durdur</string>
 </resources>

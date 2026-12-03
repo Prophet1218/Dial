@@ -1632,9 +1632,10 @@
     <string name="plex_matched_count">%1$d de %2$d canciones emparejadas · toca para escanear</string>
     <string name="plex_unmatched">Canciones sin coincidencia</string>
     <string name="plex_unmatched_about">Toca una canción para buscar en YT Music y elegir su coincidencia.</string>
-    <string name="plex_unmatched_retry">Revisar estas canciones otra vez</string>
     <string name="plex_unmatched_empty">Todas las canciones tienen coincidencia.</string>
     <string name="plex_pick_title">Elige la canción de YT Music</string>
     <string name="plex_search_hint">Buscar en YT Music</string>
     <string name="plex_search_none">YT Music no encontró nada. Prueba con otras palabras.</string>
+    <string name="plex_rescan">Volver a buscar</string>
+    <string name="plex_rescan_stop">Detener</string>
 </resources>

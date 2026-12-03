@@ -1692,9 +1692,10 @@
     <string name="plex_matched_count">Сопоставлено %1$d из %2$d треков · нажмите для сканирования</string>
     <string name="plex_unmatched">Треки без совпадений</string>
     <string name="plex_unmatched_about">Нажмите на трек, чтобы найти его в YT Music и выбрать совпадение.</string>
-    <string name="plex_unmatched_retry">Проверить эти треки снова</string>
     <string name="plex_unmatched_empty">У каждого трека есть совпадение.</string>
     <string name="plex_pick_title">Выберите трек в YT Music</string>
     <string name="plex_search_hint">Поиск в YT Music</string>
     <string name="plex_search_none">YT Music ничего не нашёл. Попробуйте другие слова.</string>
+    <string name="plex_rescan">Повторить поиск</string>
+    <string name="plex_rescan_stop">Остановить</string>
 </resources>

@@ -1660,9 +1660,10 @@
     <string name="plex_matched_count">%1$d von %2$d Songs zugeordnet · tippen zum Scannen</string>
     <string name="plex_unmatched">Songs ohne Treffer</string>
     <string name="plex_unmatched_about">Tippe auf einen Song, um YT Music zu durchsuchen und den passenden auszuwählen.</string>
-    <string name="plex_unmatched_retry">Diese Songs erneut prüfen</string>
     <string name="plex_unmatched_empty">Jeder Song hat einen Treffer.</string>
     <string name="plex_pick_title">YT-Music-Song auswählen</string>
     <string name="plex_search_hint">YT Music durchsuchen</string>
     <string name="plex_search_none">YT Music hat nichts gefunden. Versuche andere Wörter.</string>
+    <string name="plex_rescan">Erneut prüfen</string>
+    <string name="plex_rescan_stop">Stopp</string>
 </resources>

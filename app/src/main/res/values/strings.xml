@@ -1505,9 +1505,11 @@
     <string name="plex_matched_count">%1$d of %2$d songs matched · tap to scan</string>
     <string name="plex_unmatched">Songs with no match</string>
     <string name="plex_unmatched_about">Tap a song to search YouTube Music and pick its match.</string>
-    <string name="plex_unmatched_retry">Check these songs again</string>
     <string name="plex_unmatched_empty">Every song has a match.</string>
     <string name="plex_pick_title">Pick the YouTube Music song</string>
     <string name="plex_search_hint">Search YouTube Music</string>
     <string name="plex_search_none">YouTube Music found nothing. Try other words.</string>
+    <string name="plex_section" translatable="false">Plex (Beta)</string>
+    <string name="plex_rescan">Rescan</string>
+    <string name="plex_rescan_stop">Stop</string>
 </resources>
