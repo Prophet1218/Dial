@@ -381,7 +381,8 @@ const val MIN_HEADER_STEP: Float = 1.15f
 
 /**
  * The top of the queue when it is fully open (the small header with the song
- * and play or pause, and the queue's own heading): [body], the queue's fill,
+ * and play or pause, and the band behind it; the queue's own heading, its
+ * name and repeat, stays on the queue's fill): [body], the queue's fill,
  * [QUEUE_HEADER_DARKER] lower in lightness, its hue and saturation kept, and
  * darker still until it is [MIN_HEADER_STEP] from the body. A body too near
  * black for that gets a lighter top instead. Its words are its own

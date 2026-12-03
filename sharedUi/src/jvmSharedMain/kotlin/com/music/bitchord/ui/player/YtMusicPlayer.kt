@@ -3790,30 +3790,11 @@ private fun YtSheetHeader(
     val heading = if (lyrics) stringResource(Res.string.open_lyrics) else title
     // Material You: the tab and the queue are the controls' accent, closed or
     // open, and the words on them colour flipped onto it.
-    // Fully open, the heading is the queue's darker top (as the band above it
-    // is), blended in as the sheet goes from its half rest to full.
+    // The heading (the queue's name, repeat) is on the queue's own fill,
+    // open or closed: only the small header above the open sheet is darker.
     val tabDark = materialYouDark()
-    val myBody = if (isMaterialYouPlayer()) remember(accent, tabDark) { materialYouTabFill(accent, tabDark) } else null
-    val myTop = myBody?.let { remember(it) { materialYouQueueHeaderFill(it) } }
-    val bodyInk = myBody?.let { remember(it) { tonalInk(it) } }
-    val topInk = myTop?.let { remember(it) { tonalInk(it) } }
-    val currentFull by androidx.compose.runtime.rememberUpdatedState(full)
-    val nearTop by remember { derivedStateOf { currentFull() > 0.5f } }
-    val tabInk = when {
-        bodyInk == null || topInk == null || myBody == null -> null
-        // One ink that reads on both: no switch on the way.
-        inkContrast(topInk, myBody) >= MIN_INK_CONTRAST -> topInk
-        nearTop -> topInk
-        else -> bodyInk
-    }
-    val headingGround = if (myBody != null && myTop != null) {
-        Modifier.drawBehind {
-            val ground = androidx.compose.ui.graphics.lerp(myBody, myTop, currentFull())
-            drawOutline(YtSheetShape.createOutline(size, layoutDirection, this), ground)
-        }
-    } else {
-        Modifier
-    }
+    val tabInk = if (isMaterialYouPlayer()) remember(accent, tabDark) { tonalInk(materialYouTabFill(accent, tabDark)) } else null
+    val headingGround = Modifier
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerInk provides (tabInk ?: LocalPlayerInk.current)) {
     Column(modifier.fillMaxWidth().then(headingGround)) {
         Box(Modifier.fillMaxWidth().height(YT_HANDLE_STRIP), contentAlignment = Alignment.Center) {
