@@ -2421,10 +2421,10 @@ private const val YT_CREDITS_COVER_MS = 420
 @Composable
 private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
     // Material You: the chips and round buttons are solid, in the song's
-    // accent (deepened only as far as their white glyphs need).
+    // accent as it is; their glyphs and words are colour flipped onto it
+    // (see [ytChipInk]).
     if (isMaterialYouPlayer()) {
-        val solidAccent = LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk
-        return clip(shape).background(deepenedForWhite(solidAccent).copy(alpha = 1f))
+        return clip(shape).background(materialYouChipFill())
     }
     val glass = LocalPlayerGlass.current
     val haze = LocalYtHaze.current
@@ -2535,6 +2535,25 @@ private const val YT_SLOW_LOAD_MS = 700L
 
 /** The app's Frost surfaces: see [ytSurface]. */
 
+/** Material You's chip fill: the song's accent, solid. */
+@Composable
+private fun materialYouChipFill(): Color =
+    (LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk).copy(alpha = 1f)
+
+/**
+ * The ink of a chip's glyph and word: the player's, or in Material You the
+ * colour-flipped ink of the chip's accent fill ([tonalInk]): dark on a bright
+ * accent, light on a dark one.
+ */
+@Composable
+private fun ytChipInk(): Color =
+    if (isMaterialYouPlayer()) {
+        val fill = materialYouChipFill()
+        remember(fill) { tonalInk(fill) }
+    } else {
+        PlayerInk
+    }
+
 /** Whether [ytSurface] is a plain fill here: the app is solid, or blur is reduced. */
 @Composable
 private fun ytSurfaceIsPlain(): Boolean {
@@ -2623,7 +2642,7 @@ private fun YtChip(
             }
         }
     }
-    val ink = PlayerInk
+    val ink = ytChipInk()
     val onInk = inkContrast(ink)
     val fill by animateFloatAsState(if (selected && !loading) 1f else 0f, tween(220), label = "ytChipFill")
     // The glyph and the word change colour with the fill, not ahead of it.
@@ -2856,7 +2875,7 @@ private fun YtRatingChip(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    val ink = PlayerInk
+    val ink = ytChipInk()
     // The same burst as the like button of the Apple Music layout.
     val likeAnimation = com.music.bitchord.ui.components.rememberLikeAnimation()
     // Pushed in by a tap on either half, as one.

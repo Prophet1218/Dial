@@ -1,6 +1,10 @@
 package com.music.bitchord
 
+import androidx.compose.ui.graphics.Color
 import com.music.bitchord.data.settings.PlayerLayout
+import com.music.bitchord.ui.player.MIN_INK_CONTRAST
+import com.music.bitchord.ui.player.inkContrast
+import com.music.bitchord.ui.player.tonalInk
 import com.music.bitchord.ui.player.MaterialYouControl
 import com.music.bitchord.ui.player.SPIN_DEGREES_PER_SECOND
 import com.music.bitchord.ui.player.cookieRadius
@@ -80,5 +84,26 @@ class MaterialYouPlayerTest {
         assertTrue(PlayerLayout.MATERIAL_YOU.ytBased)
         assertTrue(PlayerLayout.YT_MUSIC.ytBased)
         assertFalse(PlayerLayout.APPLE_MUSIC.ytBased)
+    }
+
+    @Test
+    fun inkIsColourFlippedAndAlwaysReadable() {
+        val fills = listOf(
+            Color(0xFFC5CAF3), Color(0xFFFFD8B0), Color(0xFFFFF59D), Color(0xFFB2F5EA), // bright
+            Color(0xFF8A9BE8), Color(0xFFE07A5F), Color(0xFF4CAF50), Color(0xFF9E9E9E), // mid
+            Color(0xFF1A237E), Color(0xFF3E2723), Color(0xFF263238), Color(0xFF101010), // dark
+        )
+        fills.forEach { fill ->
+            val ink = tonalInk(fill)
+            assertTrue("ink on $fill: ${inkContrast(ink, fill)}", inkContrast(ink, fill) >= MIN_INK_CONTRAST)
+        }
+        // A bright lavender, as the Pause button: a dark ink of its own hue, not white.
+        val lavender = Color(0xFFC5CAF3)
+        val ink = tonalInk(lavender)
+        assertTrue(ink.red + ink.green + ink.blue < 1f)
+        assertTrue(ink.blue > ink.red)
+        // A dark fill gets a light ink.
+        val onDark = tonalInk(Color(0xFF1A237E))
+        assertTrue(onDark.red + onDark.green + onDark.blue > 2f)
     }
 }

@@ -124,8 +124,58 @@ fun materialYouCorners(control: MaterialYouControl): ControlCorners = when (cont
     MaterialYouControl.REPEAT -> ControlCorners(SQUARE_CORNER, 50, 50, SQUARE_CORNER)
 }
 
-/** Black or white, whichever reads on [fill]. */
-internal fun onColor(fill: Color): Color = if (fill.luminance() > 0.45f) Color.Black else Color.White
+/**
+ * The ink for a glyph or a word on [fill], "colour flipped": the fill's own
+ * hue, very dark on a light fill and very light on a dark one (whichever of
+ * the two stands further from the fill), pushed on toward black or white
+ * until it is at least [MIN_INK_CONTRAST] from the fill.
+ */
+fun tonalInk(fill: Color): Color {
+    val solid = fill.copy(alpha = 1f)
+    val (h, s, _) = hslTriple(solid)
+    val dark = Color.hsl(h, (s * 0.8f).coerceIn(0f, 0.7f), 0.15f)
+    val light = Color.hsl(h, (s * 0.5f).coerceIn(0f, 0.6f), 0.94f)
+    val darkWins = inkContrast(dark, solid) >= inkContrast(light, solid)
+    var ink = if (darkWins) dark else light
+    val pole = if (darkWins) Color.Black else Color.White
+    var steps = 0
+    while (inkContrast(ink, solid) < MIN_INK_CONTRAST && steps < 10) {
+        ink = androidx.compose.ui.graphics.lerp(ink, pole, 0.35f)
+        steps++
+    }
+    return ink
+}
+
+/** The least contrast between a control's fill and its glyph or word: WCAG's 4.5:1 for text. */
+const val MIN_INK_CONTRAST: Float = 4.5f
+
+/** WCAG's contrast ratio between [a] and [b]. */
+fun inkContrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
+}
+
+private fun hslTriple(color: Color): Triple<Float, Float, Float> {
+    val r = color.red
+    val g = color.green
+    val b = color.blue
+    val mx = maxOf(r, g, b)
+    val mn = minOf(r, g, b)
+    val l = (mx + mn) / 2f
+    val d = mx - mn
+    if (d == 0f) return Triple(0f, 0f, l)
+    val s = (d / (1f - abs(2f * l - 1f))).coerceIn(0f, 1f)
+    val h = when (mx) {
+        r -> 60f * (((g - b) / d) % 6f)
+        g -> 60f * ((b - r) / d + 2f)
+        else -> 60f * ((r - g) / d + 4f)
+    }
+    return Triple((h + 360f) % 360f, s, l)
+}
+
+/** The ink on [fill]: see [tonalInk]. */
+internal fun onColor(fill: Color): Color = tonalInk(fill)
 
 // ── The transport ────────────────────────────────────────────────────────
 
