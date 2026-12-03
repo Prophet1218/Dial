@@ -1715,8 +1715,9 @@ private fun DrillDownActionRow(
             modifier = Modifier
                 .size(50.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-                .border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                .background(com.music.bitchord.ui.components.googleSurfaceHigh() ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                // No rim in the Google theme.
+                .then(if (com.music.bitchord.ui.components.googleTheme()) Modifier else Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape))
                 .clickable { if (songs.isNotEmpty()) onShuffle(songs) },
             contentAlignment = Alignment.Center,
         ) {
@@ -1731,8 +1732,9 @@ private fun DrillDownActionRow(
             modifier = Modifier
                 .height(50.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-                .border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                .background(com.music.bitchord.ui.components.googleSurfaceHigh() ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                // No rim in the Google theme.
+                .then(if (com.music.bitchord.ui.components.googleTheme()) Modifier else Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape))
                 .clickable { if (songs.isNotEmpty()) onSongClick(songs, 0) }
                 .padding(horizontal = 32.dp),
             verticalAlignment = Alignment.CenterVertically,

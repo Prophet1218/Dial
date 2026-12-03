@@ -71,15 +71,18 @@ private fun LibraryFloatingButton(
         MaterialTheme.colorScheme.onSurface
     }
 
+    // The Google theme: the flat fill a step off the page, no rim, no shadow.
+    val googleFill = googleSurfaceHigh()
     Box(
         modifier = modifier
             .size(size)
             // The glass draws its own shadow; the other two need one to lift
             // off the page they float over.
-            .then(if (useLiquidGlass) Modifier else Modifier.shadow(6.dp, shape))
+            .then(if (useLiquidGlass || googleFill != null) Modifier else Modifier.shadow(6.dp, shape))
             .clip(shape)
             .then(
                 when {
+                    googleFill != null -> Modifier.background(googleFill)
                     useLiquidGlass -> Modifier.liquidGlass(shape)
                     reduceDynamicBlur || hazeState == null -> Modifier.background(container)
                     else -> Modifier.optimizedHazeEffect(
@@ -88,7 +91,7 @@ private fun LibraryFloatingButton(
                     )
                 },
             )
-            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape),
+            .then(if (googleFill != null) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)),
         contentAlignment = Alignment.Center,
     ) {
         IconButton(onClick = onClick, modifier = Modifier.size(size)) {

@@ -200,6 +200,8 @@ private val POPUP_CORNER_HINT = 28.dp
 fun Modifier.popupSurface(shape: CornerBasedShape, hazeState: HazeState): Modifier {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    // The Google theme: the flat fill a step off the page, no rim.
+    googleSurfaceHigh()?.let { return clip(shape).background(it) }
     return clip(shape).then(
         when {
             // Glass, frost or solid, as the app style has it; see [liquidGlass].

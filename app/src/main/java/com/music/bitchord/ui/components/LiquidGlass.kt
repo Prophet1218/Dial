@@ -385,7 +385,8 @@ fun Modifier.lightweightLiquidGlass(
                 Modifier
             },
         )
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+        // No rim in the Google theme.
+        .then(if (googleTheme()) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
 }
 
 /**
@@ -441,7 +442,8 @@ fun Modifier.glassSheen(shape: CornerBasedShape): Modifier {
                 Modifier
             },
         )
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+        // No rim in the Google theme.
+        .then(if (googleTheme()) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
 }
 
 /** The light a glass button catches across its top half. */
