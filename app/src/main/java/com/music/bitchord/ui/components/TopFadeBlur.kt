@@ -101,8 +101,10 @@ fun TopFadeBlur(
     // over it, and the strip's own foot faded out so it ends on no line.
     // The material and the scrim this drew before turned the blur's sampling
     // into visible blocks of flat colour.
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    if (reduceDynamicBlur) return
+    // Kept in the Solid style too (which is "Reduce dynamic blur"): the header's
+    // fade is part of the page's look, not one of the glass surfaces Solid
+    // flattens. Settings › Performance's "Blur under the top bar" still
+    // turns it off.
     Box(
         modifier = modifier
             .fillMaxWidth()
