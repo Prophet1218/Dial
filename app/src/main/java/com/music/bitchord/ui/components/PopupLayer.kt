@@ -85,7 +85,11 @@ fun PopupLayer(
         progress.runMenuMorph(visible, menuAnchor, reduceMotion)
         if (!visible) closed = true
     }
-    BackHandler(enabled = visible, onBack = onDismiss)
+    // Back folds the card back toward its pill as the swipe goes, as the
+    // player's menus do: see [menuPredictiveBack]. Every card opened through
+    // here (the profile card, Home's and Library's menus, the sort menus, the
+    // downloads card) answers back this way.
+    menuPredictiveBack(visible, reduceMotion, progress, menuAnchor, onDismiss)
 
     val geometry = remember { MenuMorphGeometry() }
     val insets = WindowInsets.safeDrawing

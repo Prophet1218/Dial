@@ -621,4 +621,5 @@ fun <T : Any> IosMenuPopover(
 }
 
 /** How much of its opening a menu gives up over a whole back swipe, before letting go finishes the fold. */
-private const val MENU_BACK_FOLD = 0.75f
+/** How far a menu folds back toward its button by the end of a predictive back swipe. */
+internal const val MENU_BACK_FOLD = 0.75f
