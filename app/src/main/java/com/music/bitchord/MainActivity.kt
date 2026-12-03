@@ -8130,6 +8130,9 @@ private fun BitChordApp(
             MenuNav.settingsSection = com.music.bitchord.ui.screens.SettingsCategory.YOUR_DATA
         }
 
+        // ---- Updated to 1.8.7: a larger update comes next week (once) ----
+        com.music.bitchord.ui.components.UpcomingUpdateNoticeHost(hazeState)
+
         // ---- First launch: the tour, over Home and then the Library ----
         com.music.bitchord.ui.components.OnboardingHost(hazeState) { library ->
             selectedTab = if (library) TAB_LIBRARY else TAB_HOME
