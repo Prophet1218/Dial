@@ -1,0 +1,417 @@
+package com.music.bitchord.ui.player
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.PlayerLayout
+import com.music.bitchord.sharedui.resources.*
+import com.music.bitchord.ui.components.PlayPauseGlyph
+import com.music.bitchord.ui.haptics.Haptic
+import com.music.bitchord.ui.haptics.rememberHaptics
+import com.music.bitchord.ui.icons.BitChordIcons
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+
+// The Material You player: the YT Music layout with these differences. The
+// layout reads [isMaterialYouPlayer] where it differs, so nothing is copied.
+
+/** Whether the player is in its Material You layout. */
+@Composable
+internal fun isMaterialYouPlayer(): Boolean {
+    val layout by PlayerSettings.playerLayout.collectAsStateWithLifecycle()
+    return layout == PlayerLayout.MATERIAL_YOU
+}
+
+// ── The play button's two shapes ─────────────────────────────────────────
+
+/**
+ * A squircle's radius at [theta] (radians), 1 across its flat sides: the
+ * superellipse |x|^n + |y|^n = 1. [n] 4 gives the soft, continuous corners of
+ * Material You's rounded square.
+ */
+fun squircleRadius(theta: Float, n: Float = SQUIRCLE_POWER): Float {
+    val c = abs(cos(theta)).pow(n)
+    val s = abs(sin(theta)).pow(n)
+    return 1f / (c + s).pow(1f / n)
+}
+
+/**
+ * The 12-sided cookie's radius at [theta]: round lobes and round valleys,
+ * [depth] of the radius deep, peaking at 1.
+ */
+fun cookieRadius(theta: Float, lobes: Int = COOKIE_LOBES, depth: Float = COOKIE_DEPTH): Float =
+    1f - depth * (0.5f - 0.5f * cos(lobes * theta))
+
+/**
+ * The play button's outline at [theta], [morph] of the way from the squircle
+ * (0, paused) to the cookie (1, playing). The squircle is scaled to sit
+ * inside the cookie's lobes, so the morph neither grows nor shrinks much.
+ */
+fun playShapeRadius(theta: Float, morph: Float): Float {
+    val t = morph.coerceIn(0f, 1f)
+    val square = squircleRadius(theta) * SQUIRCLE_SCALE
+    return square + (cookieRadius(theta) - square) * t
+}
+
+/**
+ * Where a spin stops when the music does: the next upright angle on the way
+ * round (clockwise), a quarter turn at most, so the squircle lands square.
+ */
+fun uprightAfter(degrees: Float): Float = ceil(degrees / 90f) * 90f
+
+/** How far the cookie turns while playing, in degrees per second: one turn in [SPIN_SECONDS]. */
+const val SPIN_DEGREES_PER_SECOND: Float = 360f / 14f
+
+/** The corners of the four shaped controls, as percents: top start, top end, bottom end, bottom start. */
+data class ControlCorners(val topStart: Int, val topEnd: Int, val bottomEnd: Int, val bottomStart: Int) {
+    fun shape(): RoundedCornerShape = RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
+}
+
+enum class MaterialYouControl { SHUFFLE, PREVIOUS, NEXT, REPEAT }
+
+/**
+ * Each control's corners: previous and next are rounded squares; shuffle and
+ * repeat are too, with their outer side (shuffle's start, repeat's end)
+ * rounded all the way, so the row reads as a pair of pills round the middle.
+ */
+fun materialYouCorners(control: MaterialYouControl): ControlCorners = when (control) {
+    MaterialYouControl.PREVIOUS, MaterialYouControl.NEXT ->
+        ControlCorners(SQUARE_CORNER, SQUARE_CORNER, SQUARE_CORNER, SQUARE_CORNER)
+    MaterialYouControl.SHUFFLE -> ControlCorners(50, SQUARE_CORNER, SQUARE_CORNER, 50)
+    MaterialYouControl.REPEAT -> ControlCorners(SQUARE_CORNER, 50, 50, SQUARE_CORNER)
+}
+
+/** Black or white, whichever reads on [fill]. */
+internal fun onColor(fill: Color): Color = if (fill.luminance() > 0.45f) Color.Black else Color.White
+
+// ── The transport ────────────────────────────────────────────────────────
+
+/**
+ * Shuffle, previous, play or pause, next and repeat, in Material You's
+ * shapes: the play button in the song's [primary] accent, the other four in
+ * its [secondary]. See [YtTransport] for what each does; this only dresses it.
+ */
+@Composable
+internal fun MaterialYouTransport(
+    compact: () -> Float,
+    primary: Color,
+    secondary: Color,
+    shownPlaying: Boolean,
+    slowLoading: Boolean,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    hasNext: Boolean,
+    repeatMode: Int,
+    shuffleEnabled: Boolean,
+    controlsLocked: Boolean,
+    reduceAnimation: Boolean,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShapedControl(
+            control = MaterialYouControl.SHUFFLE,
+            icon = BitChordIcons.Shuffle,
+            contentDescription = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
+            fill = secondary,
+            on = shuffleEnabled,
+            enabled = !controlsLocked,
+            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            size = SIDE_SIZE,
+            onClick = onToggleShuffle,
+            modifier = Modifier.graphicsLayer { alpha = 1f - compact() },
+        )
+        ShapedControl(
+            control = MaterialYouControl.PREVIOUS,
+            icon = Icons.Rounded.SkipPrevious,
+            contentDescription = stringResource(Res.string.widget_previous),
+            fill = secondary,
+            on = true,
+            enabled = !controlsLocked,
+            haptic = Haptic.SkipPrevious,
+            size = SEEK_SIZE,
+            onClick = onPrevious,
+        )
+        MorphingPlayButton(
+            primary = primary,
+            compact = compact,
+            shownPlaying = shownPlaying,
+            slowLoading = slowLoading,
+            isPlaying = isPlaying,
+            isLoading = isLoading,
+            reduceAnimation = reduceAnimation,
+            onPlayPause = onPlayPause,
+        )
+        ShapedControl(
+            control = MaterialYouControl.NEXT,
+            icon = Icons.Rounded.SkipNext,
+            contentDescription = stringResource(Res.string.widget_next),
+            fill = secondary,
+            on = hasNext,
+            enabled = !controlsLocked && hasNext,
+            haptic = Haptic.SkipNext,
+            size = SEEK_SIZE,
+            onClick = onNext,
+        )
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.graphicsLayer { alpha = 1f - compact() }) {
+            ShapedControl(
+                control = MaterialYouControl.REPEAT,
+                icon = BitChordIcons.Repeat,
+                contentDescription = stringResource(
+                    when (repeatMode) {
+                        RepeatModes.ONE -> Res.string.repeat_one
+                        RepeatModes.ALL -> Res.string.repeat_all
+                        else -> Res.string.repeat_off
+                    },
+                ),
+                fill = secondary,
+                on = repeatMode != RepeatModes.OFF,
+                enabled = !controlsLocked,
+                haptic = when (repeatMode) {
+                    RepeatModes.OFF -> Haptic.ToggleOn
+                    RepeatModes.ONE -> Haptic.ToggleOff
+                    else -> Haptic.Select
+                },
+                size = SIDE_SIZE,
+                onClick = onCycleRepeat,
+                badge = if (repeatMode == RepeatModes.ONE) "1" else null,
+            )
+        }
+    }
+}
+
+/**
+ * One of the four shaped controls: filled with [fill] while [on], a pale
+ * tone of it while off (shuffle and repeat off, next with nothing next).
+ */
+@Composable
+private fun ShapedControl(
+    control: MaterialYouControl,
+    icon: ImageVector,
+    contentDescription: String,
+    fill: Color,
+    on: Boolean,
+    enabled: Boolean,
+    haptic: Haptic,
+    size: Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: String? = null,
+) {
+    val haptics = rememberHaptics()
+    val shape = remember(control) { materialYouCorners(control).shape() }
+    val solid = fill.copy(alpha = 1f)
+    val background by animateColorAsState(
+        if (on) solid else solid.copy(alpha = OFF_FILL_ALPHA),
+        tween(200),
+        label = "myControlFill",
+    )
+    val content by animateColorAsState(
+        if (on) onColor(solid) else PlayerInk.copy(alpha = OFF_GLYPH_ALPHA),
+        tween(200),
+        label = "myControlGlyph",
+    )
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(background)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = enabled,
+            ) {
+                haptics.play(haptic)
+                onClick()
+            }
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = contentDescription, tint = content, modifier = Modifier.size(size * 0.5f))
+        if (badge != null) {
+            androidx.compose.material3.Text(
+                text = badge,
+                style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                color = content,
+                modifier = Modifier.align(Alignment.TopEnd).graphicsLayer {
+                    translationX = -(size.toPx() * 0.16f)
+                    translationY = size.toPx() * 0.1f
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Play and pause: a squircle while paused, a 12-sided cookie while playing,
+ * turning slowly clockwise. The shape morphs between the two; the glyph in
+ * it stays upright. The spin runs only while the music plays and the player
+ * is open, and is read in the draw phase.
+ */
+@Composable
+private fun MorphingPlayButton(
+    primary: Color,
+    compact: () -> Float,
+    shownPlaying: Boolean,
+    slowLoading: Boolean,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    reduceAnimation: Boolean,
+    onPlayPause: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val morph = remember { Animatable(if (shownPlaying) 1f else 0f) }
+    val spin = remember { Animatable(0f) }
+    val dock = LocalPlayerDock.current
+    val playingNow by rememberUpdatedState(shownPlaying)
+    LaunchedEffect(shownPlaying, reduceAnimation) {
+        val target = if (shownPlaying) 1f else 0f
+        if (reduceAnimation) {
+            morph.snapTo(target)
+            spin.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (!shownPlaying) {
+            // Back to upright on the way round, with the morph.
+            val stop = uprightAfter(spin.value)
+            coroutineScope {
+                launch { morph.animateTo(0f, tween(MORPH_MS, easing = FastOutSlowInEasing)) }
+                spin.animateTo(stop, tween(MORPH_MS, easing = FastOutSlowInEasing))
+            }
+            spin.snapTo(spin.value % 360f)
+            return@LaunchedEffect
+        }
+        coroutineScope {
+            launch { morph.animateTo(1f, tween(MORPH_MS, easing = FastOutSlowInEasing)) }
+            // Only while the player is open: a closed player costs no frames.
+            snapshotFlow { (dock?.openFraction() ?: 1f) > 0.01f }.collectLatest { open ->
+                if (!open || !playingNow) return@collectLatest
+                var last = System.nanoTime()
+                while (true) {
+                    val dt = withFrameNanos {
+                        val now = System.nanoTime()
+                        val elapsed = (now - last).coerceIn(0L, 100_000_000L) / 1_000_000_000f
+                        last = now
+                        elapsed
+                    }
+                    spin.snapTo((spin.value + dt * SPIN_DEGREES_PER_SECOND) % 360f)
+                }
+            }
+        }
+    }
+    val fill = primary.copy(alpha = 1f)
+    val glyph = onColor(fill)
+    val path = remember { Path() }
+    Box(
+        modifier = Modifier
+            .size(PLAY_SIZE)
+            .drawBehind {
+                val shown = 1f - compact()
+                if (shown <= 0f) return@drawBehind
+                val r = size.minDimension / 2f
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                path.reset()
+                for (i in 0..OUTLINE_POINTS) {
+                    val theta = (i.toFloat() / OUTLINE_POINTS) * 2f * PI.toFloat()
+                    val radius = r * playShapeRadius(theta, morph.value)
+                    val x = cx + radius * cos(theta)
+                    val y = cy + radius * sin(theta)
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+                rotate(spin.value) { drawPath(path, fill.copy(alpha = shown)) }
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = !isLoading,
+            ) {
+                haptics.play(if (shownPlaying) Haptic.Pause else Haptic.Resume)
+                onPlayPause()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (slowLoading) {
+            CircularProgressIndicator(color = glyph, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
+        } else {
+            PlayPauseGlyph(
+                isPlaying = shownPlaying,
+                tint = glyph,
+                contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                modifier = Modifier.size(40.dp).graphicsLayer { alpha = 1f - compact() },
+            )
+            // Stood down, the glyph alone in the player's ink.
+            PlayPauseGlyph(
+                isPlaying = shownPlaying,
+                tint = PlayerInk,
+                contentDescription = null,
+                modifier = Modifier.size(46.dp).graphicsLayer { alpha = compact() },
+            )
+        }
+    }
+}
+
+private const val SQUIRCLE_POWER = 4f
+private const val SQUIRCLE_SCALE = 0.86f
+private const val COOKIE_LOBES = 12
+private const val COOKIE_DEPTH = 0.13f
+private const val MORPH_MS = 350
+private const val OUTLINE_POINTS = 144
+private const val SQUARE_CORNER = 28
+private const val OFF_FILL_ALPHA = 0.28f
+private const val OFF_GLYPH_ALPHA = 0.85f
+private val PLAY_SIZE = 80.dp
+private val SEEK_SIZE = 56.dp
+private val SIDE_SIZE = 48.dp

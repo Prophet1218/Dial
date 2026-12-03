@@ -987,6 +987,7 @@ internal fun YtMusicPlayer(
                     onToggleShuffle = onToggleShuffle,
                     onCycleRepeat = onCycleRepeat,
                     modifier = Modifier.padding(horizontal = YT_GUTTER - 12.dp),
+                    artworkUrl = song.thumbnailUrl,
                 )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -1111,11 +1112,14 @@ internal fun YtMusicPlayer(
             // the label are. It comes in as the sheet is pulled up.
             // No card at the half rest, as YouTube Music has it: the list
             // stands on the player. It comes in on the way to full.
-            val cardShown = { ((sheet.value - YT_SHEET_HALF) / (YT_SHEET_FULL - YT_SHEET_HALF)).coerceIn(0f, 1f) }
+            // Solid and Material You: the card comes in as soon as the sheet is
+            // pulled, so the queue is never laid over the player see-through.
+            val cardShown = ytSheetCardShown { sheet.value }
             YtSheetSurface(
                 haze = haze,
                 accent = accent,
                 shown = cardShown,
+                open = { (sheet.value / YT_SHEET_HALF).coerceIn(0f, 1f) },
             )
             Column(
                 modifier = Modifier
@@ -1546,6 +1550,7 @@ private fun YtMusicLandscape(
                     onToggleShuffle = onToggleShuffle,
                     onCycleRepeat = onCycleRepeat,
                     modifier = Modifier.padding(horizontal = YT_GUTTER - 12.dp),
+                    artworkUrl = song.thumbnailUrl,
                 )
                 }
                 Spacer(Modifier.height(6.dp))
@@ -1850,7 +1855,8 @@ private fun Modifier.ytDarkFrost(haze: HazeState, accent: Color): Modifier {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val wash = ytDarkWash(accent)
     return if (reduceDynamicBlur || !renderEffectBlurSupported) {
-        background(wash.copy(alpha = 0.94f))
+        // Opaque: nothing of the player shows through the queue.
+        background(wash)
     } else {
         optimizedHazeEffect(
             state = haze,
@@ -2414,6 +2420,12 @@ private const val YT_CREDITS_COVER_MS = 420
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 private fun Modifier.ytSurface(shape: CornerBasedShape): Modifier {
+    // Material You: the chips and round buttons are solid, in the song's
+    // accent (deepened only as far as their white glyphs need).
+    if (isMaterialYouPlayer()) {
+        val solidAccent = LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk
+        return clip(shape).background(deepenedForWhite(solidAccent).copy(alpha = 1f))
+    }
     val glass = LocalPlayerGlass.current
     val haze = LocalYtHaze.current
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -3225,7 +3237,19 @@ private fun YtControlsBlur(
  * it is drawn, and the sheet is in the player, so it sampled itself.
  */
 @Composable
-private fun BoxScope.YtSheetSurface(haze: HazeState, accent: Color, shown: () -> Float) {
+private fun BoxScope.YtSheetSurface(
+    haze: HazeState,
+    accent: Color,
+    shown: () -> Float,
+    /** 0 with the sheet closed, 1 from the half rest up. */
+    open: () -> Float = { 1f },
+) {
+    // Material You: a tab in the song's accent peeks up from the foot of the
+    // player, and darkens to the queue's card as it is pulled up.
+    if (isMaterialYouPlayer()) {
+        MaterialYouSheetSurface(accent, ytDarkWash(accent), open)
+        return
+    }
     // Run on past the foot of the screen, as the player's drawers do, so the
     // round corners of the card show at its top only.
     Box(
@@ -3248,6 +3272,55 @@ private fun BoxScope.YtSheetSurface(haze: HazeState, accent: Color, shown: () ->
     )
 }
 
+/**
+ * How much of the queue's card is there at [sheetValue]. YouTube Music's own
+ * way: none at the half rest (the list stands on the player), coming in on
+ * the way to full. In the Solid style the card comes in over the first part of
+ * the pull instead, so the queue is never over the player see-through; in
+ * Material You it is always there (closed, it is the accent tab).
+ */
+@Composable
+private fun ytSheetCardShown(sheetValue: () -> Float): () -> Float {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val materialYou = isMaterialYouPlayer()
+    return remember(reduceDynamicBlur, materialYou) {
+        when {
+            materialYou -> { { 1f } }
+            reduceDynamicBlur -> { { (sheetValue() / (YT_SHEET_HALF * YT_SOLID_CARD_BY)).coerceIn(0f, 1f) } }
+            else -> { { ((sheetValue() - YT_SHEET_HALF) / (YT_SHEET_FULL - YT_SHEET_HALF)).coerceIn(0f, 1f) } }
+        }
+    }
+}
+
+/** How far toward the half rest the Solid style's card is all there. */
+private const val YT_SOLID_CARD_BY = 0.4f
+
+/**
+ * Material You's queue card: solid, opaque, a tab in the song's [accent]
+ * (deepened for its white label) while closed, turning to the queue's dark
+ * [card] as it opens. Runs on past the foot of the screen, as the other does.
+ */
+@Composable
+private fun BoxScope.MaterialYouSheetSurface(accent: Color, card: Color, open: () -> Float) {
+    val tab = remember(accent) { deepenedForWhite(accent).copy(alpha = 1f) }
+    Box(
+        Modifier
+            .matchParentSize()
+            .layout { measurable, constraints ->
+                val overhang = YT_SHEET_OVERHANG.roundToPx()
+                val placeable = measurable.measure(
+                    constraints.copy(
+                        minHeight = constraints.minHeight + overhang,
+                        maxHeight = constraints.maxHeight + overhang,
+                    ),
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+            }
+            .clip(YtSheetShape)
+            .drawBehind { drawRect(androidx.compose.ui.graphics.lerp(tab, card.copy(alpha = 1f), open())) },
+    )
+}
+
 /** Shuffle, previous, play or pause, next and repeat, as YouTube Music has them. */
 @Composable
 private fun YtTransport(
@@ -3267,12 +3340,43 @@ private fun YtTransport(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The cover, for Material You's second accent: see [MaterialYouTransport]. */
+    artworkUrl: String? = null,
 ) {
     val haptics = rememberHaptics()
     // Play or pause as the music is, held through the moment between two
     // songs: see [rememberSteadyPlaying].
     val tappedAt = remember { longArrayOf(0L) }
     val shownPlaying = rememberSteadyPlaying(isPlaying, isLoading, tappedAt)
+    if (isMaterialYouPlayer()) {
+        val palette = rememberArtworkColors(artworkUrl)
+        val secondary = remember(accent, palette) { squiggleSecondary(accent, palette.art + palette.colors) }
+        val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+        MaterialYouTransport(
+            compact = compact,
+            primary = accent,
+            secondary = secondary,
+            shownPlaying = shownPlaying,
+            slowLoading = rememberSlowLoading(isLoading),
+            isPlaying = isPlaying,
+            isLoading = isLoading,
+            hasNext = hasNext,
+            repeatMode = repeatMode,
+            shuffleEnabled = shuffleEnabled,
+            controlsLocked = controlsLocked,
+            reduceAnimation = reduceAnimation,
+            onPlayPause = {
+                tappedAt[0] = System.currentTimeMillis()
+                onPlayPause()
+            },
+            onNext = onNext,
+            onPrevious = onPrevious,
+            onToggleShuffle = onToggleShuffle,
+            onCycleRepeat = onCycleRepeat,
+            modifier = modifier,
+        )
+        return
+    }
     val ink = accent
     // In the app's style: on glass or frost the play button is a glass or
     // frosted circle with a wash of the accent, and its glyph is in the ink;
