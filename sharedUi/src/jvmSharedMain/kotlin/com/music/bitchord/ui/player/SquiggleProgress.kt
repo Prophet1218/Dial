@@ -35,8 +35,8 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * The Squiggle style's two colours: [played], the song's primary accent, for
- * the wave over the part that has played; [scrubber], its secondary accent,
+ * The Squiggle style's two colours: [played], the song's secondary accent,
+ * for the wave over the part that has played; [scrubber], its primary accent,
  * for the upright bar at the playhead.
  */
 data class SquiggleColors(val played: Color, val scrubber: Color)
@@ -57,7 +57,8 @@ fun rememberSquiggleColors(artworkUrl: String?): SquiggleColors {
         squiggleSecondary(accents.accent, palette.art + palette.colors)
     }
     val secondary by animateColorAsState(target, tween(900, easing = FastOutSlowInEasing), label = "squiggleSecondary")
-    return SquiggleColors(played = accents.accent, scrubber = secondary)
+    // Inverted at Stephen's ask: the wave in the second accent, the playhead in the first.
+    return SquiggleColors(played = secondary, scrubber = accents.accent)
 }
 
 /** See [rememberSquiggleColors]. Pure, for the tests. */

@@ -61,8 +61,8 @@ internal fun ProgressBarStylePicker(
     }
     val squiggle = remember(primary) {
         com.music.bitchord.ui.player.SquiggleColors(
-            played = primary,
-            scrubber = com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()),
+            played = com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()),
+            scrubber = primary,
         )
     }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
