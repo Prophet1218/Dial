@@ -289,7 +289,8 @@ const val TILE_NOTCH_DEPTH = 0.08f
 
 /** One turn of the tile at rest, and while the die rolls, in seconds. */
 const val TILE_TURN_REST_S = 50f
-const val TILE_TURN_ROLL_S = 3.5f
+// 75% faster than the first 3.5 s a turn.
+const val TILE_TURN_ROLL_S = 3.5f / 1.75f
 
 /** How long the tile takes to speed up for a roll, or slow back down after. */
 const val TILE_SPEED_RAMP_MS = 900
