@@ -1828,11 +1828,16 @@ private fun BoxScope.YtPaneSurface(haze: HazeState, accent: Color) {
 @Suppress("UNUSED_PARAMETER")
 @Composable
 private fun Modifier.ytFrostedBand(haze: HazeState, accent: Color): Modifier = background(
-    androidx.compose.ui.graphics.lerp(
-        accent.copy(alpha = 1f),
-        if (LocalPlayerInkDark.current) Color.White else Color.Black,
-        YT_BAND_DEPTH,
-    ),
+    // Material You: the queue's own accent, as the card under it is.
+    if (isMaterialYouPlayer()) {
+        materialYouTabFill(accent)
+    } else {
+        androidx.compose.ui.graphics.lerp(
+            accent.copy(alpha = 1f),
+            if (LocalPlayerInkDark.current) Color.White else Color.Black,
+            YT_BAND_DEPTH,
+        )
+    },
 )
 
 /** How far the band's colour is from the accent: 85% of the way to black. */
@@ -1908,8 +1913,14 @@ private fun YtDarkSurfaceInk(
     content: @Composable () -> Unit,
 ) {
     val light = remember(accent) { androidx.compose.ui.graphics.lerp(Color.White, accent, 0.10f) }
+    // Material You: the queue is on the controls' accent, so its words are
+    // colour flipped onto that, and their second lines are the second accent.
+    val materialYou = isMaterialYouPlayer()
+    val myFill = materialYouTabFill(accent)
+    val myInk = if (materialYou) remember(myFill) { tonalInk(myFill) } else null
+    val mySub = if (materialYou) materialYouSubtextFor(myFill) else null
     val ink by androidx.compose.animation.animateColorAsState(
-        targetValue = if (onCard) light else PlayerInk,
+        targetValue = myInk ?: if (onCard) light else PlayerInk,
         animationSpec = tween(260),
         label = "ytSurfaceInk",
     )
@@ -1921,7 +1932,8 @@ private fun YtDarkSurfaceInk(
     CompositionLocalProvider(
         LocalYtCardWash provides wash,
         LocalPlayerInk provides ink,
-        LocalPlayerInkDark provides (if (onCard) false else LocalPlayerInkDark.current),
+        LocalQueueSubtext provides mySub,
+        LocalPlayerInkDark provides (myInk?.let { it.luminance() < 0.5f } ?: if (onCard) false else LocalPlayerInkDark.current),
         LocalPlayerInkLift provides (if (onCard) 0f else LocalPlayerInkLift.current),
         LocalPlayerInkVeil provides (if (onCard) 0f else LocalPlayerInkVeil.current),
         LocalPlayerControlsScrim provides (if (onCard) 0f else LocalPlayerControlsScrim.current),
@@ -2535,10 +2547,16 @@ private const val YT_SLOW_LOAD_MS = 700L
 
 /** The app's Frost surfaces: see [ytSurface]. */
 
-/** Material You's chip fill: the song's accent, solid. */
+/**
+ * Material You's chip fill: the song's accent, solid. On the queue, which is
+ * that accent too, a step toward its ink, so a chip still shows its edge.
+ */
 @Composable
-private fun materialYouChipFill(): Color =
-    (LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk).copy(alpha = 1f)
+private fun materialYouChipFill(): Color {
+    val accent = (LocalYtAccent.current.takeIf { it.isSpecified } ?: PlayerInk).copy(alpha = 1f)
+    val onQueue = LocalQueueSubtext.current != null
+    return if (onQueue) remember(accent) { materialYouChipOnQueue(accent) } else accent
+}
 
 /**
  * The ink of a chip's glyph and word: the player's, or in Material You the
@@ -3324,9 +3342,9 @@ private fun BoxScope.YtSheetSurface(
     open: () -> Float = { 1f },
 ) {
     // Material You: a tab in the song's accent peeks up from the foot of the
-    // player, and darkens to the queue's card as it is pulled up.
+    // player, and stays that colour as it is pulled up.
     if (isMaterialYouPlayer()) {
-        MaterialYouSheetSurface(accent, materialYouQueueCard(accent), open)
+        MaterialYouSheetSurface(accent)
         return
     }
     // Run on past the foot of the screen, as the player's drawers do, so the
@@ -3375,12 +3393,12 @@ private fun ytSheetCardShown(sheetValue: () -> Float): () -> Float {
 private const val YT_SOLID_CARD_BY = 0.4f
 
 /**
- * Material You's queue card: solid, opaque, a tab in the song's [accent]
- * (deepened for its white label) while closed, turning to the queue's dark
- * [card] as it opens. Runs on past the foot of the screen, as the other does.
+ * Material You's queue card: solid, opaque, in the controls' [accent], the
+ * same peeking up closed as pulled up open. Runs on past the foot of the
+ * screen, as the other does.
  */
 @Composable
-private fun BoxScope.MaterialYouSheetSurface(accent: Color, card: Color, open: () -> Float) {
+private fun BoxScope.MaterialYouSheetSurface(accent: Color) {
     val tab = remember(accent) { materialYouTabFill(accent) }
     Box(
         Modifier
@@ -3396,7 +3414,7 @@ private fun BoxScope.MaterialYouSheetSurface(accent: Color, card: Color, open: (
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
             }
             .clip(YtSheetShape)
-            .drawBehind { drawRect(androidx.compose.ui.graphics.lerp(tab, card.copy(alpha = 1f), open())) },
+            .drawBehind { drawRect(tab) },
     )
 }
 
@@ -3614,6 +3632,28 @@ private fun YtMiniHeader(
     onPlayPause: () -> Unit,
     onOpenPlayer: () -> Unit,
     modifier: Modifier = Modifier,
+    flight: YtQueueFlight? = null,
+    flying: () -> Boolean = { false },
+    travel: () -> Float = { 0f },
+) {
+    // Material You: on the accent band, the words and the play glyph colour flipped.
+    val fill = LocalYtAccent.current.takeIf { it.isSpecified && isMaterialYouPlayer() }?.let(::materialYouTabFill)
+    val ink = fill?.let { remember(it) { tonalInk(it) } }
+    CompositionLocalProvider(LocalPlayerInk provides (ink ?: LocalPlayerInk.current)) {
+        YtMiniHeaderBody(song, art, isPlaying, isLoading, onPlayPause, onOpenPlayer, modifier, flight, flying, travel)
+    }
+}
+
+/** See [YtMiniHeader]. */
+@Composable
+private fun YtMiniHeaderBody(
+    song: Song,
+    art: PlayerArtwork,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    onPlayPause: () -> Unit,
+    onOpenPlayer: () -> Unit,
+    modifier: Modifier = Modifier,
     /** Where the cover and the words are told, for their copies on the way: see [YtQueueFlier]. */
     flight: YtQueueFlight? = null,
     /** Whether the copies are on screen in place of this cover and these words. */
@@ -3722,9 +3762,9 @@ private fun YtSheetHeader(
     modifier: Modifier = Modifier,
 ) {
     val heading = if (lyrics) stringResource(Res.string.open_lyrics) else title
-    // Material You: on the accent tab the words are colour flipped, and turn
-    // back to light ink as the sheet opens onto the dark card.
-    val tabInk = if (isMaterialYouPlayer()) materialYouQueueInk(materialYouTabFill(accent), materialYouQueueCard(accent), open()) else null
+    // Material You: the tab and the queue are the controls' accent, closed or
+    // open, and the words on them colour flipped onto it.
+    val tabInk = if (isMaterialYouPlayer()) remember(accent) { tonalInk(materialYouTabFill(accent)) } else null
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerInk provides (tabInk ?: LocalPlayerInk.current)) {
     Column(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(YT_HANDLE_STRIP), contentAlignment = Alignment.Center) {

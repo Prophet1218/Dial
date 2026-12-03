@@ -7,13 +7,13 @@ import com.music.bitchord.ui.player.inkContrast
 import com.music.bitchord.ui.player.tonalInk
 import com.music.bitchord.ui.player.controlRowSpans
 import com.music.bitchord.ui.player.playButtonSizeDp
-import com.music.bitchord.ui.player.materialYouQueueCard
+import com.music.bitchord.ui.player.secondAccentSubtext
+import com.music.bitchord.ui.player.materialYouTabFill
+import com.music.bitchord.ui.player.materialYouChipOnQueue
+import com.music.bitchord.ui.player.squiggleSecondary
 import com.music.bitchord.ui.player.accentSubtext
 import com.music.bitchord.ui.player.readableOn
 import com.music.bitchord.ui.player.MIN_MARK_CONTRAST
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.lerp
-import com.music.bitchord.ui.player.materialYouQueueInk
 import com.music.bitchord.ui.player.MaterialYouControl
 import com.music.bitchord.ui.player.SPIN_DEGREES_PER_SECOND
 import com.music.bitchord.ui.player.cookieRadius
@@ -117,23 +117,6 @@ class MaterialYouPlayerTest {
     }
 
     @Test
-    fun theQueueTabsWordsTurnFromFlippedToLightAsItOpens() {
-        val tab = Color(0xFFE8C46A)
-        val card = Color(0xFF16130D)
-        assertEquals(tonalInk(tab), materialYouQueueInk(tab, card, 0f))
-        assertEquals(tonalInk(card), materialYouQueueInk(tab, card, 1f))
-        // Halfway, halfway between the two inks.
-        val half = materialYouQueueInk(tab, card, 0.5f)
-        val dark = tonalInk(tab)
-        val light = tonalInk(card)
-        // (blended in a perceptual colour space, so between the two, not their plain average)
-        assertTrue(half.red > minOf(dark.red, light.red) && half.red < maxOf(dark.red, light.red))
-        // Closed on the bright tab the words are dark; open on the card, light.
-        assertTrue(inkContrast(materialYouQueueInk(tab, card, 0f), tab) >= MIN_INK_CONTRAST)
-        assertTrue(inkContrast(materialYouQueueInk(tab, card, 1f), card) >= MIN_INK_CONTRAST)
-    }
-
-    @Test
     fun theButtonsMoveOutAsThePlayButtonGrowsAndNeverOverlap() {
         assertTrue(playButtonSizeDp(1f) > playButtonSizeDp(0f))
         listOf(0f, 0.25f, 0.5f, 0.75f, 1f).forEach { morph ->
@@ -158,17 +141,6 @@ class MaterialYouPlayerTest {
         }
     }
 
-    @Test
-    fun theQueueCardIsLighterThanBeforeAndKeepsLightWordsReadable() {
-        listOf(Color(0xFFE8C46A), Color(0xFF7FA8FF), Color(0xFFFF7FAA), Color(0xFFFFF59D), Color(0xFF2E5BFF)).forEach { accent ->
-            val before = lerp(Color(0xFF0B0B0D), accent, 0.20f)
-            val card = materialYouQueueCard(accent)
-            assertTrue("lighter for $accent", card.luminance() > before.luminance())
-            assertTrue("words read on $accent", inkContrast(tonalInk(card), card) >= MIN_INK_CONTRAST)
-            assertTrue("white reads on $accent", inkContrast(Color.White, card) >= MIN_INK_CONTRAST)
-        }
-    }
-
     private fun saturation(c: Color): Float {
         val mx = maxOf(c.red, c.green, c.blue)
         val mn = minOf(c.red, c.green, c.blue)
@@ -182,13 +154,45 @@ class MaterialYouPlayerTest {
     )
 
     @Test
-    fun theQueueCardIsClearlyColouredNotGrey() {
-        accents.filter { saturation(it) > 0.2f }.forEach { accent ->
-            val before = lerp(Color(0xFF26242B), accent, 0.30f)
-            val card = materialYouQueueCard(accent)
-            assertTrue("more colour for $accent", saturation(card) > saturation(before))
-            assertTrue("white reads on $accent", inkContrast(Color.White, card) >= MIN_INK_CONTRAST)
+    fun theQueueIsTheControlsOwnAccentWithFlippedWords() {
+        accents.forEach { accent ->
+            // The controls are filled with the accent itself; the queue, open or closed, the same.
+            assertEquals(accent.copy(alpha = 1f), materialYouTabFill(accent))
+            assertEquals(materialYouTabFill(accent), materialYouTabFill(accent.copy(alpha = 0.6f)))
+            val fill = materialYouTabFill(accent)
+            assertTrue("words on $accent", inkContrast(tonalInk(fill), fill) >= MIN_INK_CONTRAST)
+            // A chip on it stands apart, and its own words still read.
+            val chip = materialYouChipOnQueue(accent)
+            assertTrue("chip edge on $accent", inkContrast(chip, fill) > 1.1f)
+            assertTrue("chip words on $accent", inkContrast(tonalInk(chip), chip) >= MIN_INK_CONTRAST)
         }
+    }
+
+    @Test
+    fun queueSubtextIsTheSecondAccentAndReads() {
+        val covers = listOf(emptyList(), listOf(Color(0xFF2E5BFF), Color(0xFFFF7FAA)), listOf(Color(0xFF8CE6A0)))
+        accents.forEach { fill ->
+            covers.forEach { swatches ->
+                val sub = secondAccentSubtext(fill, swatches)
+                assertTrue("subtext on $fill: ${inkContrast(sub, fill)}", inkContrast(sub, fill) >= MIN_INK_CONTRAST)
+                // The second accent's hue, moved only in lightness.
+                val second = squiggleSecondary(fill, swatches)
+                if (saturation(sub) > 0.1f) assertEquals(hue(second), hue(sub), 2f)
+            }
+        }
+    }
+
+    private fun hue(c: Color): Float {
+        val mx = maxOf(c.red, c.green, c.blue)
+        val mn = minOf(c.red, c.green, c.blue)
+        val d = mx - mn
+        if (d == 0f) return 0f
+        val h = when (mx) {
+            c.red -> 60f * (((c.green - c.blue) / d) % 6f)
+            c.green -> 60f * ((c.blue - c.red) / d + 2f)
+            else -> 60f * ((c.red - c.green) / d + 4f)
+        }
+        return (h + 360f) % 360f
     }
 
     @Test

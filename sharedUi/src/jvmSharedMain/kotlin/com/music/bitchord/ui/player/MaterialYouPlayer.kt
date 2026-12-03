@@ -177,28 +177,6 @@ private fun hslTriple(color: Color): Triple<Float, Float, Float> {
 }
 
 /**
- * The queue's card in Material You: the song's [accent] hue, well saturated,
- * at a medium-dark tone ([QUEUE_CARD_LIGHTNESS]): clearly coloured, not a
- * grey, and still dark enough for light words (see [tonalInk]).
- */
-fun materialYouQueueCard(accent: Color): Color {
-    val (h, s, _) = hslTriple(accent.copy(alpha = 1f))
-    val saturation = if (s < 0.08f) s else (s * 0.85f).coerceIn(QUEUE_CARD_MIN_SATURATION, 0.8f)
-    var card = Color.hsl(h, saturation, QUEUE_CARD_LIGHTNESS)
-    // A very bright accent could lift it too far for white words: kept at 4.5:1.
-    var steps = 0
-    while (inkContrast(card, Color.White) < MIN_INK_CONTRAST && steps < 12) {
-        card = androidx.compose.ui.graphics.lerp(card, Color.Black, 0.12f)
-        steps++
-    }
-    return card
-}
-
-/** The queue card's tone, and the least saturation a coloured song gives it. */
-const val QUEUE_CARD_LIGHTNESS: Float = 0.24f
-private const val QUEUE_CARD_MIN_SATURATION = 0.4f
-
-/**
  * The second line of words on [fill] (a menu's subtitles): the fill's own hue,
  * a dark shade of it on a bright fill and a light one on a dark fill (as
  * [tonalInk] picks), not grey, and still [MIN_INK_CONTRAST] from the fill.
@@ -231,6 +209,25 @@ fun readableOn(color: Color, fill: Color, min: Float): Color {
     return out
 }
 
+/**
+ * The second lines of words (an artist, a count, a caption) on [fill] in
+ * Material You: the player's second accent, moved in lightness (its hue
+ * kept) until it reads at [MIN_INK_CONTRAST] on the fill. For the queue and
+ * the "…" menu's pages.
+ */
+@Composable
+fun materialYouSubtextFor(fill: Color): Color {
+    val palette = rememberArtworkColors(PlayerColorArt.url)
+    return remember(fill, palette) { secondAccentSubtext(fill, palette.art + palette.colors) }
+}
+
+/** See [materialYouSubtextFor]. Pure, for the tests: [swatches] are the cover's colours. */
+fun secondAccentSubtext(fill: Color, swatches: List<Color>): Color =
+    readableOn(squiggleSecondary(fill, swatches), fill, MIN_INK_CONTRAST)
+
+/** The queue's second lines, where a layout sets them (Material You); null keeps the player's faded ink. */
+internal val LocalQueueSubtext = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
 /** The least contrast for a checkmark, a switch or a button's fill against a menu's fill: 3:1. */
 const val MIN_MARK_CONTRAST: Float = 3f
 
@@ -251,13 +248,14 @@ fun materialYouSecondaryFor(fill: Color): Color {
 /** The accent tab where the queue pulls up: the controls' accent itself, solid. */
 fun materialYouTabFill(accent: Color): Color = accent.copy(alpha = 1f)
 
-/**
- * The ink of the words on the queue's tab at [open] (0 closed, 1 open): the
- * colour-flipped ink of the accent [tab] while closed, blended smoothly into
- * the light ink of the dark [card] as the sheet is pulled up.
- */
-fun materialYouQueueInk(tab: Color, card: Color, open: Float): Color =
-    androidx.compose.ui.graphics.lerp(tonalInk(tab), tonalInk(card), open.coerceIn(0f, 1f))
+/** A chip on the queue, which is [accent] too: a step toward the queue's ink, so its edge shows. */
+fun materialYouChipOnQueue(accent: Color): Color {
+    val fill = materialYouTabFill(accent)
+    return androidx.compose.ui.graphics.lerp(fill, tonalInk(fill), QUEUE_CHIP_TOWARD_INK)
+}
+
+/** How far a chip on the queue moves from the queue's accent toward its ink. */
+const val QUEUE_CHIP_TOWARD_INK: Float = 0.16f
 
 /**
  * The fill of the player's "…" menu in the Material You layout: the controls'
