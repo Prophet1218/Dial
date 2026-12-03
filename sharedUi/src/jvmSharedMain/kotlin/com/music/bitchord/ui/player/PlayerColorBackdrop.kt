@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -35,6 +36,18 @@ internal fun PlayerColorBackdrop(artworkUrl: String?, modifier: Modifier = Modif
     val target = remember(controls) { playerColorBackground(controls) }
     val ground by animateColorAsState(target, tween(600, easing = FastOutSlowInEasing), label = "playerColorGround")
     Box(modifier.drawBehind { drawRect(ground) })
+}
+
+/** What the player's full-screen ground is drawn as. */
+enum class FullBackdropLayer { ARTWORK_BLUR, FLAT_COLOR }
+
+/** The full-screen ground for [theme]: the blurred cover, or for Color one flat colour and nothing of the cover. */
+fun fullBackdropLayer(theme: PlayerTheme): FullBackdropLayer =
+    if (theme == PlayerTheme.COLOR) FullBackdropLayer.FLAT_COLOR else FullBackdropLayer.ARTWORK_BLUR
+
+/** The cover the player is showing, as its backdrop was last asked for: what the Color ground takes its accent from. */
+internal object PlayerColorArt {
+    var url by androidx.compose.runtime.mutableStateOf<String?>(null)
 }
 
 /**

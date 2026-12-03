@@ -2,8 +2,12 @@ package com.music.bitchord
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.music.bitchord.data.settings.PlayerTheme
+import com.music.bitchord.ui.player.FullBackdropLayer
 import com.music.bitchord.ui.player.MIN_TEXT_CONTRAST
+import com.music.bitchord.ui.player.fullBackdropLayer
 import com.music.bitchord.ui.player.playerColorBackground
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.max
@@ -46,5 +50,15 @@ class PlayerColorBackdropTest {
         assertTrue(blue.blue > blue.red)
         val orange = playerColorBackground(Color(0xFFFFB074))
         assertTrue(orange.red > orange.blue)
+    }
+
+    @Test
+    fun colorDrawsNoCoverUnderAnyLayout() {
+        // The YT Music and Material You layouts draw this ground as their whole
+        // backdrop: with Color it must be the flat colour, not the blurred cover.
+        assertEquals(FullBackdropLayer.FLAT_COLOR, fullBackdropLayer(PlayerTheme.COLOR))
+        PlayerTheme.entries.filter { it != PlayerTheme.COLOR }.forEach {
+            assertEquals(FullBackdropLayer.ARTWORK_BLUR, fullBackdropLayer(it))
+        }
     }
 }
