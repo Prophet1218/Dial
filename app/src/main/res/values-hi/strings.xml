@@ -1666,4 +1666,6 @@
     <string name="plex_search_none">YT Music को कुछ नहीं मिला। दूसरे शब्द आज़माएँ।</string>
     <string name="plex_rescan">फिर से स्कैन करें</string>
     <string name="plex_rescan_stop">रोकें</string>
+    <string name="quick_themes">क्विक थीम</string>
+    <string name="quick_themes_subtitle">एक टैप में ऐप का रूप बदलें</string>
 </resources>

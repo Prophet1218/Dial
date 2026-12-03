@@ -1514,4 +1514,8 @@
     <string name="plex_rescan_stop">Stop</string>
     <string name="progress_bar_squiggle" translatable="false">Squiggle</string>
     <string name="player_layout_material_you" translatable="false">Material You</string>
+    <string name="quick_themes">Quick Themes</string>
+    <string name="quick_themes_subtitle">Sets the app\'s look in one tap</string>
+    <string name="quick_theme_apple" translatable="false">Apple</string>
+    <string name="quick_theme_google" translatable="false">Google</string>
 </resources>

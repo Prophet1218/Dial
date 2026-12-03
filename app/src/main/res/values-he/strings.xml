@@ -1671,4 +1671,6 @@
     <string name="plex_search_none">YT Music לא מצא כלום. נסה מילים אחרות.</string>
     <string name="plex_rescan">סריקה חוזרת</string>
     <string name="plex_rescan_stop">עצירה</string>
+    <string name="quick_themes">ערכות נושא מהירות</string>
+    <string name="quick_themes_subtitle">משנה את מראה האפליקציה בהקשה אחת</string>
 </resources>

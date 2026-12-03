@@ -1431,4 +1431,6 @@
     <string name="plex_search_none">YT Music에서 찾지 못했습니다. 다른 단어로 시도하세요.</string>
     <string name="plex_rescan">다시 스캔</string>
     <string name="plex_rescan_stop">중지</string>
+    <string name="quick_themes">빠른 테마</string>
+    <string name="quick_themes_subtitle">한 번의 탭으로 앱의 모양을 설정</string>
 </resources>

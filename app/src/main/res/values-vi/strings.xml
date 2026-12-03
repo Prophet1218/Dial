@@ -1580,4 +1580,6 @@
     <string name="plex_search_none">YT Music không tìm thấy gì. Hãy thử từ khác.</string>
     <string name="plex_rescan">Quét lại</string>
     <string name="plex_rescan_stop">Dừng</string>
+    <string name="quick_themes">Chủ đề nhanh</string>
+    <string name="quick_themes_subtitle">Đổi giao diện ứng dụng chỉ với một chạm</string>
 </resources>

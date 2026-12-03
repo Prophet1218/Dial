@@ -1643,4 +1643,6 @@
     <string name="plex_search_none">YT Music tidak menemukan apa pun. Coba kata lain.</string>
     <string name="plex_rescan">Pindai ulang</string>
     <string name="plex_rescan_stop">Hentikan</string>
+    <string name="quick_themes">Tema cepat</string>
+    <string name="quick_themes_subtitle">Atur tampilan aplikasi dengan sekali ketuk</string>
 </resources>

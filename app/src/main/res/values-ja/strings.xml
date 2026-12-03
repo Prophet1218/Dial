@@ -1644,4 +1644,6 @@
     <string name="plex_search_none">YT Music で見つかりませんでした。別の言葉で試してください。</string>
     <string name="plex_rescan">再スキャン</string>
     <string name="plex_rescan_stop">停止</string>
+    <string name="quick_themes">クイックテーマ</string>
+    <string name="quick_themes_subtitle">ワンタップでアプリの見た目を設定</string>
 </resources>

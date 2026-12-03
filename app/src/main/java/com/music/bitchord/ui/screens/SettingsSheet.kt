@@ -1376,6 +1376,10 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+            val quickThemesTitle = stringResource(R.string.quick_themes)
+            row(quickThemesTitle, "preset", "default", "apple", "google", "look") {
+                QuickThemesRow(quickThemesTitle)
+            }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)

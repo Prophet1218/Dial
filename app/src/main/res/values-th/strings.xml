@@ -1649,4 +1649,6 @@
     <string name="plex_search_none">YT Music ไม่พบอะไรเลย ลองใช้คำอื่น</string>
     <string name="plex_rescan">สแกนใหม่</string>
     <string name="plex_rescan_stop">หยุด</string>
+    <string name="quick_themes">ธีมด่วน</string>
+    <string name="quick_themes_subtitle">ตั้งค่าหน้าตาแอปในแตะเดียว</string>
 </resources>

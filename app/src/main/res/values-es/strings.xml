@@ -1638,4 +1638,6 @@
     <string name="plex_search_none">YT Music no encontró nada. Prueba con otras palabras.</string>
     <string name="plex_rescan">Volver a buscar</string>
     <string name="plex_rescan_stop">Detener</string>
+    <string name="quick_themes">Temas rápidos</string>
+    <string name="quick_themes_subtitle">Cambia el aspecto de la app con un toque</string>
 </resources>

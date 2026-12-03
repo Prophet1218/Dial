@@ -1643,4 +1643,6 @@
     <string name="plex_search_none">YT Music 找不到結果。請換個說法試試。</string>
     <string name="plex_rescan">重新掃描</string>
     <string name="plex_rescan_stop">停止</string>
+    <string name="quick_themes">快速主題</string>
+    <string name="quick_themes_subtitle">一鍵設定 App 外觀</string>
 </resources>

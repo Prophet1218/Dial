@@ -1698,4 +1698,6 @@
     <string name="plex_search_none">YT Music ничего не нашёл. Попробуйте другие слова.</string>
     <string name="plex_rescan">Повторить поиск</string>
     <string name="plex_rescan_stop">Остановить</string>
+    <string name="quick_themes">Быстрые темы</string>
+    <string name="quick_themes_subtitle">Меняет вид приложения одним касанием</string>
 </resources>
