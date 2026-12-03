@@ -1582,4 +1582,6 @@
     <string name="plex_rescan_stop">Dừng</string>
     <string name="quick_themes">Chủ đề nhanh</string>
     <string name="quick_themes_subtitle">Đổi giao diện ứng dụng chỉ với một chạm</string>
+    <string name="lucky_die_style">Kiểu xúc xắc</string>
+    <string name="lucky_die_accent">Màu nhấn</string>
 </resources>

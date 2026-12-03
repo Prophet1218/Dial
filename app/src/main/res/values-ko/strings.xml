@@ -1433,4 +1433,6 @@
     <string name="plex_rescan_stop">중지</string>
     <string name="quick_themes">빠른 테마</string>
     <string name="quick_themes_subtitle">한 번의 탭으로 앱의 모양을 설정</string>
+    <string name="lucky_die_style">주사위 스타일</string>
+    <string name="lucky_die_accent">강조 색상</string>
 </resources>

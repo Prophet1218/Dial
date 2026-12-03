@@ -1646,4 +1646,6 @@
     <string name="plex_rescan_stop">停止</string>
     <string name="quick_themes">クイックテーマ</string>
     <string name="quick_themes_subtitle">ワンタップでアプリの見た目を設定</string>
+    <string name="lucky_die_style">サイコロのスタイル</string>
+    <string name="lucky_die_accent">アクセント</string>
 </resources>

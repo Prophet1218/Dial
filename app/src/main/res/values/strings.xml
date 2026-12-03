@@ -1518,4 +1518,6 @@
     <string name="quick_themes_subtitle">Sets the app\'s look in one tap</string>
     <string name="quick_theme_apple" translatable="false">Apple</string>
     <string name="quick_theme_google" translatable="false">Google</string>
+    <string name="lucky_die_style">Die style</string>
+    <string name="lucky_die_accent">Accent</string>
 </resources>

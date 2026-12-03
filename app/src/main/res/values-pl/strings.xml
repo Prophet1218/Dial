@@ -1708,4 +1708,6 @@
     <string name="plex_rescan_stop">Zatrzymaj</string>
     <string name="quick_themes">Szybkie motywy</string>
     <string name="quick_themes_subtitle">Zmienia wygląd aplikacji jednym dotknięciem</string>
+    <string name="lucky_die_style">Styl kostki</string>
+    <string name="lucky_die_accent">Akcent</string>
 </resources>

@@ -1673,4 +1673,6 @@
     <string name="plex_rescan_stop">Parar</string>
     <string name="quick_themes">Temas rápidos</string>
     <string name="quick_themes_subtitle">Muda o visual do app com um toque</string>
+    <string name="lucky_die_style">Estilo do dado</string>
+    <string name="lucky_die_accent">Destaque</string>
 </resources>

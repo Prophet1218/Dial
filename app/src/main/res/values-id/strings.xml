@@ -1645,4 +1645,6 @@
     <string name="plex_rescan_stop">Hentikan</string>
     <string name="quick_themes">Tema cepat</string>
     <string name="quick_themes_subtitle">Atur tampilan aplikasi dengan sekali ketuk</string>
+    <string name="lucky_die_style">Gaya dadu</string>
+    <string name="lucky_die_accent">Aksen</string>
 </resources>

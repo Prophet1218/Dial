@@ -107,6 +107,13 @@ fun HomeDialMenu(
                     DialSwitch(stringResource(R.string.artist_dial), artistDial, CustomizationSettings::setArtistDial)
                     DialSwitch(stringResource(R.string.mixes_dial), mixesDial, CustomizationSettings::setMixesDial)
                     DialSwitch(stringResource(R.string.feeling_lucky_setting), feelingLucky, CustomizationSettings::setFeelingLucky)
+                    if (feelingLucky) {
+                        MenuHeading(stringResource(R.string.lucky_die_style))
+                        com.music.bitchord.ui.screens.LuckyDieStyleChoice(
+                            glass = true,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                        )
+                    }
                     DialSwitch(stringResource(R.string.dial_labels_default), labels, CustomizationSettings::setDialLabels)
                     DialSwitch(stringResource(R.string.dial_pin_icon), pinIcon, CustomizationSettings::setDialPinIcon)
                     MenuHeading(stringResource(R.string.dial_tile_style))

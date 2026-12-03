@@ -1668,4 +1668,6 @@
     <string name="plex_rescan_stop">रोकें</string>
     <string name="quick_themes">क्विक थीम</string>
     <string name="quick_themes_subtitle">एक टैप में ऐप का रूप बदलें</string>
+    <string name="lucky_die_style">पासे की शैली</string>
+    <string name="lucky_die_accent">एक्सेंट</string>
 </resources>

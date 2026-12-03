@@ -1625,4 +1625,6 @@
     <string name="plex_rescan_stop">Durdur</string>
     <string name="quick_themes">Hızlı temalar</string>
     <string name="quick_themes_subtitle">Uygulamanın görünümünü tek dokunuşla ayarlar</string>
+    <string name="lucky_die_style">Zar stili</string>
+    <string name="lucky_die_accent">Vurgu</string>
 </resources>

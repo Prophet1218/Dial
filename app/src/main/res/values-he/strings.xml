@@ -1673,4 +1673,6 @@
     <string name="plex_rescan_stop">עצירה</string>
     <string name="quick_themes">ערכות נושא מהירות</string>
     <string name="quick_themes_subtitle">משנה את מראה האפליקציה בהקשה אחת</string>
+    <string name="lucky_die_style">סגנון הקובייה</string>
+    <string name="lucky_die_accent">צבע הדגשה</string>
 </resources>

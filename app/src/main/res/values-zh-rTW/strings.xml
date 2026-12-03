@@ -1645,4 +1645,6 @@
     <string name="plex_rescan_stop">停止</string>
     <string name="quick_themes">快速主題</string>
     <string name="quick_themes_subtitle">一鍵設定 App 外觀</string>
+    <string name="lucky_die_style">骰子樣式</string>
+    <string name="lucky_die_accent">強調色</string>
 </resources>

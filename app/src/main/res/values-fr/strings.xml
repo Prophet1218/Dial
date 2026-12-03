@@ -1669,4 +1669,6 @@
     <string name="plex_rescan_stop">Arrêter</string>
     <string name="quick_themes">Thèmes rapides</string>
     <string name="quick_themes_subtitle">Change l’apparence de l’app en un geste</string>
+    <string name="lucky_die_style">Style du dé</string>
+    <string name="lucky_die_accent">Accent</string>
 </resources>
