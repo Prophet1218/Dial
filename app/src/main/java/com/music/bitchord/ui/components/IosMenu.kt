@@ -185,6 +185,14 @@ fun Modifier.iosMenuPanel(
                 ),
             )
             .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(), IosMenuShape)
+        // Solid: the theme's own surface, as the Home and Library "…" menus
+        // ([popupSurface]) are filled. That surface carries the accent colour
+        // when it is on; the charcoal slab never did, so the player's "…"
+        // menu stayed grey in the Solid style.
+        reduceDynamicBlur -> shadowed
+            .clip(IosMenuShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(), IosMenuShape)
         else -> shadowed
             .clip(IosMenuShape)
             .background(colors.fill)
