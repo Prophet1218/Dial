@@ -715,7 +715,7 @@ internal fun YtMusicPlayer(
         }
         // Over a clip, the blur behind the controls, as the Apple Music layout has.
         // Inside what the glass records, but not what it samples itself from.
-        if (clipDimOn) YtControlsBlur(haze = haze, top = { artFoot.floatValue }, shown = { clipDim.value })
+        if (clipDimOn) YtControlsBlur(haze = haze, top = { artFoot.floatValue }, shown = { clipDim.value }, compact = compact)
         }
 
         // The foot of the main column: the top of the sheet, down to the half
@@ -3207,6 +3207,8 @@ private fun YtControlsBlur(
     top: () -> Float,
     /** 0 to 1: how far the blur has come in. It comes and goes with the clip. */
     shown: () -> Float = { 1f },
+    /** How far the controls have stood down over the clip: see [YtMusicPlayer]'s compact. */
+    compact: () -> Float = { 0f },
 ) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur || !renderEffectBlurSupported) {
@@ -3216,7 +3218,7 @@ private fun YtControlsBlur(
         // controls when they shrink to the foot over a Canvas.
         val theme by PlayerSettings.playerTheme.collectAsStateWithLifecycle()
         if (isMaterialYouPlayer() || theme == com.music.bitchord.data.settings.PlayerTheme.COLOR) {
-            YtControlsColorBand(top, shown)
+            YtControlsColorBand(top, shown, compact)
         }
         return
     }
@@ -3264,35 +3266,48 @@ private fun YtControlsBlur(
  * above [top] (faded in over its first part) to the foot of the screen.
  */
 @Composable
-private fun YtControlsColorBand(top: () -> Float, shown: () -> Float) {
+private fun YtControlsColorBand(top: () -> Float, shown: () -> Float, compact: () -> Float) {
     val controls = LocalYtAccent.current.takeIf { it.isSpecified } ?: return
     val ground = remember(controls) { playerColorBackground(controls) }
     Box(
         Modifier
             .fillMaxSize()
             .drawBehind {
-                val from = (top() - YT_CONTROLS_BLUR_LEAD.toPx()).coerceIn(0f, size.height)
-                val fade = (size.height - from) * 0.25f
                 val alpha = shown()
+                val small = compact().coerceIn(0f, 1f)
+                // Standing down over the clip, the band goes down to a strip
+                // just peeking out at the foot, with a round top.
+                val full = (top() - YT_CONTROLS_BLUR_LEAD.toPx()).coerceIn(0f, size.height)
+                val from = androidx.compose.ui.util.lerp(full, size.height - YT_BAND_PEEK.toPx(), small)
                 if (alpha <= 0f || from >= size.height) return@drawBehind
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        0f to ground.copy(alpha = 0f),
-                        1f to ground.copy(alpha = alpha),
-                        startY = from,
-                        endY = from + fade,
-                    ),
-                    topLeft = androidx.compose.ui.geometry.Offset(0f, from),
-                    size = androidx.compose.ui.geometry.Size(size.width, fade),
-                )
-                drawRect(
+                val fade = (size.height - from) * 0.25f * (1f - small)
+                if (fade > 0.5f) {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to ground.copy(alpha = 0f),
+                            1f to ground.copy(alpha = alpha),
+                            startY = from,
+                            endY = from + fade,
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, from),
+                        size = androidx.compose.ui.geometry.Size(size.width, fade),
+                    )
+                }
+                val corner = YT_BAND_PEEK_CORNER.toPx() * small
+                drawRoundRect(
                     color = ground.copy(alpha = alpha),
                     topLeft = androidx.compose.ui.geometry.Offset(0f, from + fade),
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height - from - fade),
+                    // Past the foot, so only the top corners show round.
+                    size = androidx.compose.ui.geometry.Size(size.width, size.height - from - fade + corner),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner),
                 )
             },
     )
 }
+
+/** How much of the band shows at the foot while the controls stand down, and its top's rounding. */
+private val YT_BAND_PEEK = 14.dp
+private val YT_BAND_PEEK_CORNER = 14.dp
 
 /**
  * The card of the queue sheet, shown by [shown] (0 to 1): the dark frost of
