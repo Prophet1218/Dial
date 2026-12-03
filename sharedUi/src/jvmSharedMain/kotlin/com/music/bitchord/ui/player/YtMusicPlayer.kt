@@ -3326,7 +3326,7 @@ private fun BoxScope.YtSheetSurface(
     // Material You: a tab in the song's accent peeks up from the foot of the
     // player, and darkens to the queue's card as it is pulled up.
     if (isMaterialYouPlayer()) {
-        MaterialYouSheetSurface(accent, ytDarkWash(accent), open)
+        MaterialYouSheetSurface(accent, materialYouQueueCard(accent), open)
         return
     }
     // Run on past the foot of the screen, as the player's drawers do, so the
@@ -3724,7 +3724,7 @@ private fun YtSheetHeader(
     val heading = if (lyrics) stringResource(Res.string.open_lyrics) else title
     // Material You: on the accent tab the words are colour flipped, and turn
     // back to light ink as the sheet opens onto the dark card.
-    val tabInk = if (isMaterialYouPlayer()) materialYouQueueInk(materialYouTabFill(accent), ytDarkWash(accent), open()) else null
+    val tabInk = if (isMaterialYouPlayer()) materialYouQueueInk(materialYouTabFill(accent), materialYouQueueCard(accent), open()) else null
     androidx.compose.runtime.CompositionLocalProvider(LocalPlayerInk provides (tabInk ?: LocalPlayerInk.current)) {
     Column(modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().height(YT_HANDLE_STRIP), contentAlignment = Alignment.Center) {

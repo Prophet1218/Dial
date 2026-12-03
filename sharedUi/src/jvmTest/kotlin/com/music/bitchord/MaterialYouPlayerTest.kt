@@ -7,6 +7,9 @@ import com.music.bitchord.ui.player.inkContrast
 import com.music.bitchord.ui.player.tonalInk
 import com.music.bitchord.ui.player.controlRowSpans
 import com.music.bitchord.ui.player.playButtonSizeDp
+import com.music.bitchord.ui.player.materialYouQueueCard
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import com.music.bitchord.ui.player.materialYouQueueInk
 import com.music.bitchord.ui.player.MaterialYouControl
 import com.music.bitchord.ui.player.SPIN_DEGREES_PER_SECOND
@@ -48,7 +51,7 @@ class MaterialYouPlayerTest {
     @Test
     fun theMorphRunsFromSquircleToCookie() {
         val at = 0.3f
-        assertEquals(squircleRadius(at) * 0.86f, playShapeRadius(at, 0f), 0.0001f)
+        assertEquals(squircleRadius(at), playShapeRadius(at, 0f), 0.0001f)
         assertEquals(cookieRadius(at), playShapeRadius(at, 1f), 0.0001f)
         // Halfway is between the two.
         val mid = playShapeRadius(at, 0.5f)
@@ -139,5 +142,27 @@ class MaterialYouPlayerTest {
         // Playing, previous and next stand further out than paused.
         assertTrue(controlRowSpans(1f)[1].start < controlRowSpans(0f)[1].start)
         assertTrue(controlRowSpans(1f)[3].endInclusive > controlRowSpans(0f)[3].endInclusive)
+    }
+
+    @Test
+    fun theGapsBetweenTheDrawnButtonsAreAllEqualPausedAndPlaying() {
+        // The paused squircle fills its own box (its flat sides touch the box's
+        // edges), so a gap between boxes is the gap between the drawn shapes.
+        assertEquals(1f, squircleRadius(0f), 0.0001f)
+        listOf(0f, 1f).forEach { morph ->
+            val gaps = controlRowSpans(morph).zipWithNext { a, b -> b.start - a.endInclusive }
+            gaps.forEach { assertEquals(gaps.first(), it, 0.001f) }
+        }
+    }
+
+    @Test
+    fun theQueueCardIsLighterThanBeforeAndKeepsLightWordsReadable() {
+        listOf(Color(0xFFE8C46A), Color(0xFF7FA8FF), Color(0xFFFF7FAA), Color(0xFFFFF59D), Color(0xFF2E5BFF)).forEach { accent ->
+            val before = lerp(Color(0xFF0B0B0D), accent, 0.20f)
+            val card = materialYouQueueCard(accent)
+            assertTrue("lighter for $accent", card.luminance() > before.luminance())
+            assertTrue("words read on $accent", inkContrast(tonalInk(card), card) >= MIN_INK_CONTRAST)
+            assertTrue("white reads on $accent", inkContrast(Color.White, card) >= MIN_INK_CONTRAST)
+        }
     }
 }

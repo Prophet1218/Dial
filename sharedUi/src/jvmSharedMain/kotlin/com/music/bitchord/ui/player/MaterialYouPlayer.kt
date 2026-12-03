@@ -89,8 +89,8 @@ fun cookieRadius(theta: Float, lobes: Int = COOKIE_LOBES, depth: Float = COOKIE_
 
 /**
  * The play button's outline at [theta], [morph] of the way from the squircle
- * (0, paused) to the cookie (1, playing). The squircle is scaled to sit
- * inside the cookie's lobes, so the morph neither grows nor shrinks much.
+ * (0, paused) to the cookie (1, playing), as a share of half its box. Each
+ * fills its box (the box itself grows with the morph: see [playButtonSizeDp]).
  */
 fun playShapeRadius(theta: Float, morph: Float): Float {
     val t = morph.coerceIn(0f, 1f)
@@ -174,6 +174,22 @@ private fun hslTriple(color: Color): Triple<Float, Float, Float> {
         else -> 60f * ((r - g) / d + 4f)
     }
     return Triple((h + 360f) % 360f, s, l)
+}
+
+/**
+ * The queue's card in Material You: a dark grey with a good share of the
+ * song's [accent] in it. Lighter than the YT Music layout's near-black card,
+ * and still dark enough for light words (see [tonalInk]).
+ */
+fun materialYouQueueCard(accent: Color): Color {
+    var card = androidx.compose.ui.graphics.lerp(Color(0xFF26242B), accent.copy(alpha = 1f), 0.30f)
+    // A very bright accent could lift it too far for white words: kept at 4.5:1.
+    var steps = 0
+    while (inkContrast(card, Color.White) < MIN_INK_CONTRAST && steps < 12) {
+        card = androidx.compose.ui.graphics.lerp(card, Color.Black, 0.12f)
+        steps++
+    }
+    return card
 }
 
 /** The accent tab where the queue pulls up: the controls' accent itself, solid. */
@@ -500,7 +516,8 @@ private fun MorphingPlayButton(
 }
 
 private const val SQUIRCLE_POWER = 4f
-private const val SQUIRCLE_SCALE = 0.86f
+/** The paused squircle fills its own box, edge to edge, so its gaps match the other buttons'. */
+private const val SQUIRCLE_SCALE = 1f
 private const val COOKIE_LOBES = 12
 private const val COOKIE_DEPTH = 0.13f
 private const val MORPH_MS = 350
