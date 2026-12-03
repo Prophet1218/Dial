@@ -383,7 +383,8 @@ fun SettingsScreen(
     val miniPlayerNextButton by CustomizationSettings.miniPlayerNextButton.collectAsStateWithLifecycle()
     val progressBarStyle by CustomizationSettings.progressBarStyle.collectAsStateWithLifecycle()
     // A Quick Theme is picked: the settings it decides are greyed until Custom.
-    val quickLocked = activeQuickTheme() != null
+    val quickTheme = activeQuickTheme()
+    val quickLocked = quickTheme != null
     val cropThumbnails by CustomizationSettings.cropThumbnails.collectAsStateWithLifecycle()
     val generatePlaylistImages by CustomizationSettings.generatePlaylistImages.collectAsStateWithLifecycle()
     val speedDials by CustomizationSettings.speedDials.collectAsStateWithLifecycle()
@@ -1371,7 +1372,9 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.mini_player_settings)) {
             val miniShapeTitle = stringResource(R.string.mini_player_shape)
-            row(miniShapeTitle, "mini player", "rounded", "square", "pill", locked = quickLocked) {
+            // Google sets its circle but leaves the shape free.
+            val miniShapeLocked = quickTheme != null && com.music.bitchord.data.settings.QuickThemes.heldMiniShape(quickTheme)
+            row(miniShapeTitle, "mini player", "rounded", "square", "pill", locked = miniShapeLocked) {
                 SettingsRow(icon = Icons.Rounded.CropSquare, title = miniShapeTitle)
                 SegmentedControl(
                     options = listOf(

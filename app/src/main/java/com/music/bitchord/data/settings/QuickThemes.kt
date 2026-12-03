@@ -65,7 +65,8 @@ object QuickThemes {
             ambientFollowsArtwork = true,
             playerStyle = PlayerStyle.FOLLOW_APP,
             progressBar = ProgressBarStyle.SQUIGGLE,
-            miniPlayerShape = MiniPlayerShape.SQUARED,
+            // A default the theme sets, not one it holds: see [heldMiniShape].
+            miniPlayerShape = MiniPlayerShape.CIRCULAR,
             dialTileStyle = DialTileStyle.NONE,
             playerLayout = PlayerLayout.MATERIAL_YOU,
         )
@@ -91,7 +92,21 @@ object QuickThemes {
      * axes count only while Allo is the font: with Classic they are unused.
      */
     fun matching(now: QuickThemeValues): QuickTheme? =
-        QuickTheme.entries.firstOrNull { theme -> matches(values(theme), now) }
+        QuickTheme.entries.firstOrNull { theme -> matchesTheme(theme, now) }
+
+    /**
+     * Whether [theme] holds its Mini Player Shape: Default and Apple do;
+     * Google only sets its circle when picked, and the shape can be changed
+     * after without leaving it (nor is it greyed with it).
+     */
+    fun heldMiniShape(theme: QuickTheme): Boolean = theme != QuickTheme.GOOGLE
+
+    /** Whether the settings [now] are [theme]'s, its free defaults ([heldMiniShape]) aside. */
+    fun matchesTheme(theme: QuickTheme, now: QuickThemeValues): Boolean {
+        val preset = values(theme)
+        val seen = if (heldMiniShape(theme)) now else now.copy(miniPlayerShape = preset.miniPlayerShape)
+        return matches(preset, seen)
+    }
 
     internal fun matches(preset: QuickThemeValues, now: QuickThemeValues): Boolean {
         val fontsMatch = preset.appFont == now.appFont &&
@@ -130,7 +145,7 @@ object QuickThemes {
     fun active(stored: String?, now: QuickThemeValues): QuickTheme? = when (stored) {
         null -> matching(now)
         CUSTOM -> null
-        else -> QuickTheme.entries.firstOrNull { it.name == stored }?.takeIf { matches(values(it), now) }
+        else -> QuickTheme.entries.firstOrNull { it.name == stored }?.takeIf { matchesTheme(it, now) }
     }
 
     /** Picks [theme]: applies it and remembers the pick. The saved Custom theme is left as it is. */

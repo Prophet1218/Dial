@@ -62,7 +62,7 @@ class QuickThemesTest {
         assertFalse(v.ambientBackground)
         assertTrue(v.ambientFollowsArtwork)
         assertEquals(ProgressBarStyle.SQUIGGLE, v.progressBar)
-        assertEquals(MiniPlayerShape.SQUARED, v.miniPlayerShape)
+        assertEquals(MiniPlayerShape.CIRCULAR, v.miniPlayerShape)
         assertEquals(DialTileStyle.NONE, v.dialTileStyle)
         assertEquals(PlayerLayout.MATERIAL_YOU, v.playerLayout)
     }
@@ -110,4 +110,18 @@ class QuickThemesTest {
             miniPlayerColor = com.music.bitchord.data.settings.MiniPlayerColor.DEFAULT,
         )
         assertEquals(custom, QuickThemes.decodeCustom(QuickThemes.encodeCustom(custom)))
+    }
+
+    @Test
+    fun googleSetsTheCircleButLeavesTheShapeFree() {
+        val google = QuickThemes.values(QuickTheme.GOOGLE)
+        val squared = google.copy(miniPlayerShape = MiniPlayerShape.SQUARED)
+        // Changed after: still Google.
+        assertEquals(QuickTheme.GOOGLE, QuickThemes.active("GOOGLE", squared))
+        assertEquals(QuickTheme.GOOGLE, QuickThemes.matching(squared))
+        assertFalse(QuickThemes.heldMiniShape(QuickTheme.GOOGLE))
+        // Default and Apple hold theirs.
+        assertTrue(QuickThemes.heldMiniShape(QuickTheme.APPLE))
+        val apple = QuickThemes.values(QuickTheme.APPLE)
+        assertNull(QuickThemes.active("APPLE", apple.copy(miniPlayerShape = MiniPlayerShape.SQUARED)))
     }}
