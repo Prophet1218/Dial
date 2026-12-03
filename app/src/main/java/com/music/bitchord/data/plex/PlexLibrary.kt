@@ -50,6 +50,7 @@ object PlexLibrary {
 
     @Volatile private var held: Held? = null
     private var refreshing: Job? = null
+    @Volatile private var playlistsAsked = false
 
     /** ratingKey to the file's part key, for [com.music.bitchord.playback.PlexDataSource]. */
     private val partKeys = ConcurrentHashMap<String, String>()
@@ -79,16 +80,20 @@ object PlexLibrary {
      * the server when there is neither. A stale copy is answered at once and
      * read again behind it.
      */
-    suspend fun songs(): List<Song> {
-        val choice = PlexStore.choice.value ?: return emptyList()
+    suspend fun songs(): List<Song> = withContext(Dispatchers.IO) {
+        // Off the main thread: the disk copy of a big library is megabytes of JSON.
+        val choice = PlexStore.choice.value ?: return@withContext emptyList()
         val current = mutex.withLock {
             held?.takeIf { it.serverId == choice.serverId && it.sectionKey == choice.sectionKey }
                 ?: readDisk(choice)?.also { held = it }
                 ?: fetch(choice).also { held = it }
         }
         if (System.currentTimeMillis() - current.loadedAt > STALE_MS) refreshInBackground()
-        if (_playlists.value.isEmpty()) scope.launch { runCatching { loadPlaylists() } }
-        return current.songs
+        if (!playlistsAsked) {
+            playlistsAsked = true
+            scope.launch { runCatching { loadPlaylists() } }
+        }
+        current.songs
     }
 
     /** Reads the library from the server again now, behind whatever is shown. */
@@ -131,6 +136,7 @@ object PlexLibrary {
         held = null
         partKeys.clear()
         _playlists.value = emptyList()
+        playlistsAsked = false
         runCatching { dir?.let { File(it, FILE).delete() } }
         _version.value += 1
     }
