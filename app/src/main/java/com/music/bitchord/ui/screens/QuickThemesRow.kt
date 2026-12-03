@@ -9,9 +9,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -57,15 +54,12 @@ internal fun QuickThemesRow(title: String) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            FilterChip(
-                selected = active == null,
-                onClick = { QuickThemes.selectCustom() },
-                label = { Text(stringResource(R.string.eq_preset_custom)) },
-                shape = RoundedCornerShape(50),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+            // The same control as the tabs above, with one option: its track,
+            // its thumb when Custom is the theme, its words.
+            SegmentedControl(
+                options = listOf(stringResource(R.string.eq_preset_custom)),
+                selectedIndex = if (active == null) 0 else -1,
+                onSelect = { QuickThemes.selectCustom() },
                 modifier = Modifier.weight(1f),
             )
             // Saves while Custom is the theme; with a preset there is nothing of the listener's to keep.
