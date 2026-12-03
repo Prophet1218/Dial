@@ -82,6 +82,9 @@ fun playerStyle(): AppStyle {
     val chosen by AppSettings.playerStyle.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val layout by AppSettings.playerLayout.collectAsStateWithLifecycle()
+    // The Material You layout is always solid, whatever the app and the player style say.
+    if (layout == com.music.bitchord.data.settings.PlayerLayout.MATERIAL_YOU) return AppStyle.SOLID
     return chosen.resolve(AppStyle.of(liquidGlass, reduceDynamicBlur), isGlassSupported())
 }
 

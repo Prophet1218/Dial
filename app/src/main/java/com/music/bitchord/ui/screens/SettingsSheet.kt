@@ -1069,6 +1069,7 @@ fun SettingsScreen(
                             when (it) {
                                 PlayerLayout.APPLE_MUSIC -> R.string.player_layout_apple_music
                                 PlayerLayout.YT_MUSIC -> R.string.player_layout_yt_music
+                                PlayerLayout.MATERIAL_YOU -> R.string.player_layout_material_you
                             },
                         )
                     },

@@ -3401,7 +3401,7 @@ private fun BitChordApp(
         // its title, and the AutoPlay styles in the queue. The Apple Music
         // layout has neither, so nothing is made for it.
         val playerLayout by AppSettings.playerLayout.collectAsStateWithLifecycle()
-        val ytMusicLayout = playerLayout == PlayerLayout.YT_MUSIC
+        val ytMusicLayout = playerLayout.ytBased
         val quickActions = if (ytMusicLayout) {
             // A file matched to its song on YouTube Music is saved, shared,
             // rated and has its radio started as that song. It is still not

@@ -56,6 +56,18 @@ enum class PlayerLayout {
      * queue in a sheet at the foot of the screen that opens in two steps.
      */
     YT_MUSIC,
+
+    /**
+     * The YT Music layout in Material You's dress: solid surfaces only, the
+     * chips filled with the song's accent, a squircle play button that turns
+     * into a slowly spinning cookie while the music plays, shaped controls in
+     * the song's second accent, and an accent tab where the queue pulls up.
+     */
+    MATERIAL_YOU,
+    ;
+
+    /** Laid out as the YT Music layout is: [YT_MUSIC] and [MATERIAL_YOU]. */
+    val ytBased: Boolean get() = this != APPLE_MUSIC
 }
 
 /** The surface that was last open inside the expanded player. */

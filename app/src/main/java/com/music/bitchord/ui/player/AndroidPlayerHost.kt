@@ -99,19 +99,25 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val animatedArt get() = AppSettings.animatedArt
         override val reduceAnimation get() = AppSettings.reduceAnimation
         // The player's own style where one is chosen for it, else the app's.
+        // The Material You layout is always the Solid style.
         override val reduceDynamicBlur = combine(
             AppSettings.liquidGlass,
             AppSettings.reduceDynamicBlur,
             AppSettings.playerStyle,
-        ) { glass, reduce, style -> playerReducesBlur(glass, reduce, style) }
+            AppSettings.playerLayout,
+        ) { glass, reduce, style, layout ->
+            layout == com.music.bitchord.data.settings.PlayerLayout.MATERIAL_YOU ||
+                playerReducesBlur(glass, reduce, style)
+        }
             .stateIn(
                 scope,
                 SharingStarted.Eagerly,
-                playerReducesBlur(
-                    AppSettings.liquidGlass.value,
-                    AppSettings.reduceDynamicBlur.value,
-                    AppSettings.playerStyle.value,
-                ),
+                AppSettings.playerLayout.value == com.music.bitchord.data.settings.PlayerLayout.MATERIAL_YOU ||
+                    playerReducesBlur(
+                        AppSettings.liquidGlass.value,
+                        AppSettings.reduceDynamicBlur.value,
+                        AppSettings.playerStyle.value,
+                    ),
             )
         override val showNerdStats get() = AppSettings.showNerdStats
         override val showListenTogetherButton get() = AppSettings.showListenTogetherButton

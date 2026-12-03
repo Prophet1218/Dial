@@ -2155,6 +2155,11 @@ object AppSettings {
     }
 
     fun setPlayerLayout(value: PlayerLayout) {
+        // Switching Material You on puts the seek bar in its Squiggle, once:
+        // it can be changed afterwards, and leaving the layout keeps it.
+        if (switchesSquiggleOn(from = playerLayout.value, to = value)) {
+            CustomizationSettings.setProgressBarStyle(ProgressBarStyle.SQUIGGLE)
+        }
         playerLayout.value = value
         prefs.edit().putString(KEY_PLAYER_LAYOUT, value.name).apply()
     }
@@ -2869,5 +2874,6 @@ object AppSettings {
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
 }
 
-
-
+/** Whether a switch of the player layout from [from] to [to] turns the Squiggle seek bar on: only into Material You. */
+internal fun switchesSquiggleOn(from: PlayerLayout, to: PlayerLayout): Boolean =
+    to == PlayerLayout.MATERIAL_YOU && from != PlayerLayout.MATERIAL_YOU

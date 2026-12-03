@@ -1651,7 +1651,7 @@ fun NowPlayingScreen(
     val inkConditions = remember {
         PlayerInkConditions().apply {
             // Known before the first frame: see the SideEffect that keeps it.
-            strict = PlayerSettings.playerLayout.value == PlayerLayout.YT_MUSIC || !PlayerSettings.uiFlip.value
+            strict = PlayerSettings.playerLayout.value.ytBased || !PlayerSettings.uiFlip.value
         }
     }
     ProvidePlayerInk(artLuminance = inkArtLuminance, conditions = inkConditions) {
@@ -1800,7 +1800,7 @@ fun NowPlayingScreen(
     // The YT Music layout has a shape of its own sideways too: YouTube
     // Music's tablet player — see YtMusicLandscape.
     val playerLayout by PlayerSettings.playerLayout.collectAsStateWithLifecycle()
-    val ytMusicLayout = playerLayout == PlayerLayout.YT_MUSIC
+    val ytMusicLayout = playerLayout.ytBased
     // Sideways with the lyrics open, a music video is not the whole screen
     // but the left of it, with the lyrics on the right: it runs as the clip
     // behind the landscape player, which draws it aside for them — see
