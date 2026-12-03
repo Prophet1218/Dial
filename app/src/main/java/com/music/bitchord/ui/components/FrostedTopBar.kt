@@ -890,6 +890,7 @@ private val AVATAR_SIZE = 28.dp
 @Composable
 private fun TopChrome(dark: Boolean, glassFollowsOptions: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalGlassFollowsOptions provides glassFollowsOptions) {
-        ChromeTheme(dark = dark, content = content)
+        // In the Solid style, over a page in its own colours, those colours.
+        ChromeTheme(dark = dark) { PageChromeTheme(content) }
     }
 }

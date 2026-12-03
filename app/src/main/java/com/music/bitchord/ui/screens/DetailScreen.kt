@@ -1209,6 +1209,10 @@ fun DetailScreen(
                     }.collect { TopChromeTone.set(toneOwner, it) }
                 }
                 DisposableEffect(toneOwner) { onDispose { TopChromeTone.clear(toneOwner) } }
+                // The Solid style's bars take on the page's accent while it is up.
+                val pageAccent = palette.accent
+                LaunchedEffect(toneOwner, pageAccent) { com.music.bitchord.ui.components.PageChromeAccent.set(toneOwner, pageAccent) }
+                DisposableEffect(toneOwner) { onDispose { com.music.bitchord.ui.components.PageChromeAccent.clear(toneOwner) } }
 
                 Box(
                     Modifier
@@ -2029,6 +2033,8 @@ private fun ReleaseActions(
         label = "releaseActions",
         modifier = modifier,
     ) { ready ->
+      // In the Solid style, Shuffle and save in a darker tone of the page's accent.
+      com.music.bitchord.ui.components.ProvideDetailButtonColors(palette.accent) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2128,6 +2134,7 @@ private fun ReleaseActions(
                 },
             )
         }
+      }
     }
 }
 
@@ -2219,7 +2226,7 @@ private fun SaveCircle(
             LibraryCheck(
                 saved = saved,
                 animation = burst,
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = com.music.bitchord.ui.components.LocalDetailButtonColors.current?.ink ?: MaterialTheme.colorScheme.onSurface,
                 size = 22.dp,
                 contentDescription = description,
             )
@@ -2249,7 +2256,7 @@ private fun StarCircle(starred: Boolean, onToggle: () -> Unit, enabled: Boolean,
         LikeHeart(
             liked = starred,
             animation = burst,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = com.music.bitchord.ui.components.LocalDetailButtonColors.current?.ink ?: MaterialTheme.colorScheme.onSurface,
             size = 22.dp,
             contentDescription = stringResource(if (starred) R.string.unsubscribe else R.string.subscribe),
             filledIcon = Icons.Rounded.Star,
@@ -2310,6 +2317,8 @@ private const val RELEASE_PLAY_FILL_ALPHA = 0.70f
 /** The glass the header's buttons are made of, in any [shape]. */
 @Composable
 private fun Modifier.headerGlass(shape: androidx.compose.foundation.shape.CornerBasedShape): Modifier {
+    // The Solid style: one solid darker tone of the page's accent, no gradient.
+    com.music.bitchord.ui.components.LocalDetailButtonColors.current?.let { return this.background(it.fill, shape) }
     val glass = LocalDetailGlass.current
     return if (glass != null) {
         // The real thing, as on the bars: the page under the button, blurred
@@ -2362,7 +2371,7 @@ private fun GlassPill(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tint = MaterialTheme.colorScheme.onSurface
+        val tint = com.music.bitchord.ui.components.LocalDetailButtonColors.current?.ink ?: MaterialTheme.colorScheme.onSurface
         val iconSize = when {
             label == null -> 22.dp
             compact -> 16.dp

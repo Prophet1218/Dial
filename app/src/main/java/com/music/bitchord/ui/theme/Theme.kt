@@ -73,6 +73,9 @@ private fun vibrantColors(background: Color) = DarkColors.copy(
     outline = lerp(background, Color.White, 0.18f),
 )
 
+/** The Vibrant theme's colours for an [accent]: its page, surfaces and text, as the theme draws them. */
+fun vibrantScheme(accent: Color): androidx.compose.material3.ColorScheme = vibrantColors(vibrantBackground(accent))
+
 /**
  * The Vibrant theme's background for an [accent]: the accent's own hue, a
  * little darker, so the page is plainly that colour and white text still

@@ -485,6 +485,9 @@ fun MiniPlayer(
     // With the Google quick theme, the bar in the app's second accent (Settings
     // › Mini-player › Color); its words and glyphs flipped onto it.
     val accentFill = miniPlayerAccentFill(progressColor, artUrl)
+    // In the Solid style, over a page in its own colours, those colours
+    // (the Google theme's accent, where it is on, still wins).
+    PageChromeTheme {
     MiniPlayerAccentTheme(accentFill) {
     Box(
         modifier = modifier
@@ -675,6 +678,7 @@ fun MiniPlayer(
                 }
             }
         }
+    }
     }
     }
 }
