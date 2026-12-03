@@ -55,6 +55,9 @@ object PlexLibrary {
     /** ratingKey to the file's part key, for [com.music.bitchord.playback.PlexDataSource]. */
     private val partKeys = ConcurrentHashMap<String, String>()
 
+    /** ratingKey to the album's own artist, for the match scan's album batches. */
+    private val albumArtists = ConcurrentHashMap<String, String>()
+
     private val _version = MutableStateFlow(0)
 
     /** Moves each time a fresh listing replaces the one held. */
@@ -112,6 +115,10 @@ object PlexLibrary {
 
     fun partKey(ratingKey: String): String? = partKeys[ratingKey]
 
+    /** The album artist of the Plex song [song], where the library says. */
+    fun albumArtistOf(song: Song): String? =
+        song.localUri?.let(PlexConfig::parseUri)?.let { albumArtists[it.second] }
+
     fun rememberPartKey(ratingKey: String, partKey: String) {
         partKeys[ratingKey] = partKey
     }
@@ -135,6 +142,7 @@ object PlexLibrary {
         refreshing?.cancel()
         held = null
         partKeys.clear()
+        albumArtists.clear()
         _playlists.value = emptyList()
         playlistsAsked = false
         runCatching { dir?.let { File(it, FILE).delete() } }
@@ -168,7 +176,10 @@ object PlexLibrary {
     }
 
     private fun held(choice: PlexStore.Choice, at: Long, tracks: List<PlexTrack>): Held {
-        tracks.forEach { t -> t.partKey?.let { partKeys[t.ratingKey] = it } }
+        tracks.forEach { t ->
+            t.partKey?.let { partKeys[t.ratingKey] = it }
+            t.albumArtist?.let { albumArtists[t.ratingKey] = it }
+        }
         return Held(choice.serverId, choice.sectionKey, at, tracks.map { PlexJson.songOf(it, choice.serverId) })
     }
 

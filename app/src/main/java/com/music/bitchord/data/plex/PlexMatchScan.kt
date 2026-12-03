@@ -7,12 +7,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
@@ -30,8 +31,9 @@ import java.io.File
  * A song with no match, or whose nearest song has a part in doubt, goes on
  * the [unmatched] list, kept on disk, for the listener to pick by hand.
  * Resumable: a later scan skips songs already matched and songs already on
- * the list. One song at a time with a pause between, so YouTube Music is
- * not asked hundreds of times in a second.
+ * the list. Albums are matched whole (one album search, one read of its
+ * tracks), three requests at a time under one shared limit with a back-off,
+ * signed out: see [MatchEngine].
  */
 object PlexMatchScan {
     data class State(
@@ -85,9 +87,6 @@ object PlexMatchScan {
     }
 
     private const val FILE = "unmatched.json"
-    private const val PAUSE_MS = 250L
-    private const val FAILURE_PAUSE_MS = 5_000L
-    private const val FAILURES_TO_STOP = 5
     private const val SAVE_EVERY = 25
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -136,42 +135,40 @@ object PlexMatchScan {
                 val listed = _unmatched.value.mapTo(HashSet()) { it.k }
                 val files = toCheck(songs, LocalLinks.links.value.keys, listed)
                 _state.value = State(running = true, total = files.size)
+                val batches = PlexAlbumMatch.group(files) { PlexLibrary.albumArtistOf(it) }
+                val lock = Mutex()
+                var checked = 0
                 var matched = 0
                 var noMatch = 0
-                var failuresInARow = 0
                 var unsaved = 0
-                for ((index, song) in files.withIndex()) {
-                    val key = LocalLinks.keyOf(song) ?: continue
-                    when (LocalLinks.lookUp(song)) {
-                        is LocalLinks.Lookup.Matched -> {
-                            matched++
-                            failuresInARow = 0
-                        }
-                        is LocalLinks.Lookup.Unsure, LocalLinks.Lookup.None -> {
-                            noMatch++
-                            failuresInARow = 0
-                            _unmatched.value = _unmatched.value + Entry.of(key, song)
-                            if (++unsaved >= SAVE_EVERY) {
-                                save()
-                                unsaved = 0
+                val finished = MatchEngine().run(batches) { song, outcome ->
+                    val key = LocalLinks.keyOf(song) ?: return@run
+                    lock.withLock {
+                        checked++
+                        when (outcome) {
+                            MatchEngine.Outcome.MATCHED -> matched++
+                            MatchEngine.Outcome.NO_MATCH -> {
+                                noMatch++
+                                _unmatched.value = _unmatched.value + Entry.of(key, song)
+                                if (++unsaved >= SAVE_EVERY) {
+                                    save()
+                                    unsaved = 0
+                                }
                             }
+                            // Not listed: asked again by the next scan.
+                            MatchEngine.Outcome.FAILED -> Unit
                         }
-                        LocalLinks.Lookup.Failed -> failuresInARow++
+                        _state.value = State(
+                            running = true,
+                            checked = checked,
+                            total = files.size,
+                            matched = matched,
+                            noMatch = noMatch,
+                        )
                     }
-                    ensureActive()
-                    _state.value = State(
-                        running = true,
-                        checked = index + 1,
-                        total = files.size,
-                        matched = matched,
-                        noMatch = noMatch,
-                    )
-                    if (failuresInARow >= FAILURES_TO_STOP) {
-                        failed = true
-                        break
-                    }
-                    delay(if (failuresInARow > 0) FAILURE_PAUSE_MS else PAUSE_MS)
                 }
+                ensureActive()
+                failed = !finished
             } finally {
                 save()
                 _state.value = _state.value.copy(
