@@ -3314,36 +3314,67 @@ private fun YtControlsColorBand(top: () -> Float, shown: () -> Float, compact: (
             .drawBehind {
                 val alpha = shown()
                 val small = compact().coerceIn(0f, 1f)
-                // Standing down over the clip, the band goes down to a strip
-                // just peeking out at the foot, with a round top.
+                if (alpha <= 0f) return@drawBehind
+                // Standing down over the clip, the band slides down and turns
+                // into a soft shade behind the song's name at the foot (see
+                // [ytCompactShade]): the solid band fades out as the shade fades in.
                 val full = (top() - YT_CONTROLS_BLUR_LEAD.toPx()).coerceIn(0f, size.height)
-                val from = androidx.compose.ui.util.lerp(full, size.height - YT_BAND_PEEK.toPx(), small)
-                if (alpha <= 0f || from >= size.height) return@drawBehind
-                val fade = (size.height - from) * 0.25f * (1f - small)
-                if (fade > 0.5f) {
+                val shadeTop = size.height * (1f - YT_COMPACT_SHADE_SHARE)
+                val from = androidx.compose.ui.util.lerp(full, shadeTop, small)
+                if (from >= size.height) return@drawBehind
+                val bandAlpha = alpha * (1f - small)
+                if (bandAlpha > 0f) {
+                    val fade = (size.height - from) * 0.25f
+                    if (fade > 0.5f) {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to ground.copy(alpha = 0f),
+                                1f to ground.copy(alpha = bandAlpha),
+                                startY = from,
+                                endY = from + fade,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, from),
+                            size = androidx.compose.ui.geometry.Size(size.width, fade),
+                        )
+                    }
                     drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to ground.copy(alpha = 0f),
-                            1f to ground.copy(alpha = alpha),
-                            startY = from,
-                            endY = from + fade,
-                        ),
-                        topLeft = androidx.compose.ui.geometry.Offset(0f, from),
-                        size = androidx.compose.ui.geometry.Size(size.width, fade),
+                        color = ground.copy(alpha = bandAlpha),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, from + fade),
+                        size = androidx.compose.ui.geometry.Size(size.width, size.height - from - fade),
                     )
                 }
-                val corner = YT_BAND_PEEK_CORNER.toPx() * small
-                drawRoundRect(
-                    color = ground.copy(alpha = alpha),
-                    topLeft = androidx.compose.ui.geometry.Offset(0f, from + fade),
-                    // Past the foot, so only the top corners show round.
-                    size = androidx.compose.ui.geometry.Size(size.width, size.height - from - fade + corner),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner),
-                )
+                val shadeAlpha = alpha * small
+                if (shadeAlpha > 0f) {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colorStops = ytCompactShade(ground, shadeAlpha),
+                            startY = from,
+                            endY = size.height,
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, from),
+                        size = androidx.compose.ui.geometry.Size(size.width, size.height - from),
+                    )
+                }
             },
     )
 }
 
+/** How much of the player''s height the shade behind the stood-down controls takes. */
+private const val YT_COMPACT_SHADE_SHARE = 0.20f
+
+/**
+ * The shade behind the song''s name while the controls stand down over a
+ * clip: the Color ground, top to foot, from clear to 75% (the stops of
+ * Stephen''s figure: 0, 8, 24, 46, 66 and 75%), all times [alpha].
+ */
+internal fun ytCompactShade(ground: Color, alpha: Float): Array<Pair<Float, Color>> = arrayOf(
+    0.00f to ground.copy(alpha = 0.00f * alpha),
+    0.20f to ground.copy(alpha = 0.08f * alpha),
+    0.40f to ground.copy(alpha = 0.24f * alpha),
+    0.62f to ground.copy(alpha = 0.46f * alpha),
+    0.82f to ground.copy(alpha = 0.66f * alpha),
+    1.00f to ground.copy(alpha = 0.75f * alpha),
+)
 /** How much of the band shows at the foot while the controls stand down, and its top's rounding. */
 private val YT_BAND_PEEK = 14.dp
 private val YT_BAND_PEEK_CORNER = 14.dp
