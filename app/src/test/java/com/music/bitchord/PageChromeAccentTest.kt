@@ -32,14 +32,24 @@ class PageChromeAccentTest {
     }
 
     @Test
-    fun theButtonsAreADarkerSolidToneWithWordsThatRead() {
+    fun theButtonsAreTheAccentAsPlayWoreItAndPlayIsWhite() {
+        val wash = Color(0xFF2A2A18)
         listOf(
             Color(0xFFB5B060), Color(0xFFE8C46A), Color(0xFF7FA8FF), Color(0xFFFF7FAA),
             Color(0xFF2E5BFF), Color(0xFF3E2723), Color(0xFF8CE6A0),
         ).forEach { accent ->
-            val fill = detailButtonFill(accent)
-            assertTrue("darker than $accent", fill.luminance() <= accent.luminance())
-            assertTrue("glyph on $accent", inkContrast(tonalInk(fill), fill) >= 4.5f)
+            val colors = com.music.bitchord.ui.components.detailButtonColors(accent, wash)
+            // The accent at Play's strength over the page, solid.
+            assertEquals(1f, colors.fill.alpha, 0f)
+            assertEquals(detailButtonFill(accent, wash), colors.fill)
+            assertTrue("glyph on $accent", inkContrast(colors.ink, colors.fill) >= 4.5f)
+            // Play: white, its word in the accent made to read.
+            assertEquals(Color.White, colors.playFill)
+            assertTrue("play word on $accent", inkContrast(colors.playInk, Color.White) >= 4.5f)
+            // The bars: the same fill, their words flipped.
+            val bar = com.music.bitchord.ui.components.accentBarScheme(androidx.compose.material3.darkColorScheme(), colors.fill)
+            assertEquals(colors.fill, bar.surface)
+            assertTrue("bar words on $accent", inkContrast(bar.onSurface, bar.surface) >= 4.5f)
         }
     }
 }

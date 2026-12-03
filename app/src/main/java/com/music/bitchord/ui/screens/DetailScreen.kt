@@ -1210,7 +1210,7 @@ fun DetailScreen(
                 }
                 DisposableEffect(toneOwner) { onDispose { TopChromeTone.clear(toneOwner) } }
                 // The Solid style's bars take on the page's accent while it is up.
-                val pageAccent = palette.accent
+                val pageAccent = com.music.bitchord.ui.components.detailButtonFill(palette.accent, palette.wash)
                 LaunchedEffect(toneOwner, pageAccent) { com.music.bitchord.ui.components.PageChromeAccent.set(toneOwner, pageAccent) }
                 DisposableEffect(toneOwner) { onDispose { com.music.bitchord.ui.components.PageChromeAccent.clear(toneOwner) } }
 
@@ -2034,7 +2034,7 @@ private fun ReleaseActions(
         modifier = modifier,
     ) { ready ->
       // In the Solid style, Shuffle and save in a darker tone of the page's accent.
-      com.music.bitchord.ui.components.ProvideDetailButtonColors(palette.accent) {
+      com.music.bitchord.ui.components.ProvideDetailButtonColors(palette.accent, palette.wash) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3157,8 +3157,11 @@ private fun PlayPill(
     /** White whatever the fill: the release row's Play, on the page's accent. */
     lightContent: Boolean = false,
 ) {
+    // The Solid style's page: Play white, its word and glyph in the accent.
+    val solidButtons = com.music.bitchord.ui.components.LocalDetailButtonColors.current.takeIf { lightContent }
     // Black on the light fills Apple picks, white on the rare dark one.
-    val contentColor = if (!lightContent && containerColor.luminance() > 0.35f) Color.Black else Color.White
+    val contentColor = solidButtons?.playInk
+        ?: if (!lightContent && containerColor.luminance() > 0.35f) Color.Black else Color.White
     // Resume rather than a flat tap: this button starts a queue, and the rising
     // pair says so.
     val haptics = rememberHaptics()
@@ -3166,7 +3169,7 @@ private fun PlayPill(
     val glass = LocalDetailGlass.current
     // Slightly see-through, so the page shows faintly through it as it does
     // through the glass circles beside it; on glass, over that glass.
-    val fill = containerColor.copy(alpha = containerColor.alpha * fillAlpha)
+    val fill = solidButtons?.playFill ?: containerColor.copy(alpha = containerColor.alpha * fillAlpha)
     // Glass under the fill where real glass is on, else the sheen and rim
     // that stand in for it.
     val surface = if (glass != null) {
@@ -3231,11 +3234,12 @@ private fun PlayPill(
             .pressSink(dent)
             .clip(CircleShape)
             .then(
-                if (glass != null) {
-                    surface.background(fill)
-                } else {
+                when {
+                    // Solid: one flat colour, no sheen.
+                    solidButtons != null -> Modifier.background(fill)
+                    glass != null -> surface.background(fill)
                     // The glass buttons' light and rim beside it, over its own colour.
-                    Modifier.background(fill).glassSheen(CircleShape)
+                    else -> Modifier.background(fill).glassSheen(CircleShape)
                 },
             )
             .pressShade(dent)
