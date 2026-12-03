@@ -189,6 +189,134 @@ class SongFolderLayoutTest {
         assertTrue(File(disk.root, "Music/$root").isDirectory)
     }
 
+    // ---- The album's art goes only when no other song uses it ----------------------------------
+
+    /** An album folder with its cover and Canvas, and a song folder whose audio file was just deleted. */
+    private fun albumWithDeletedSong(): Pair<File, File> {
+        val deleted = songFolder(song = "Deleted")
+        val album = deleted.parentFile!!
+        album.put(SongFolderLayout.COVER)
+        album.put("Canvas.mp4")
+        deleted.put(SongFolderLayout.LYRICS)
+        return album to deleted
+    }
+
+    @Test
+    fun `a song with its own cover and Canvas does not keep the album's`() {
+        val (album, deleted) = albumWithDeletedSong()
+        val other = songFolder(song = "Other")
+        other.put("Artist - Other.flac")
+        other.put(SongFolderLayout.COVER, "its own")
+        other.put("Canvas.webm", "its own")
+
+        SongFolderLayout.removeLeftBehind(deleted, root, listOf(SongFolderLayout.Other(other, ownCanvas = true)))
+
+        assertFalse(File(album, SongFolderLayout.COVER).exists())
+        assertFalse(File(album, "Canvas.mp4").exists())
+        // The other song, and what is its own, is as it was.
+        assertEquals(setOf("Artist - Other.flac", SongFolderLayout.COVER, "Canvas.webm"), other.list()!!.toSet())
+        assertEquals(listOf("Other"), album.list()!!.toList())
+    }
+
+    @Test
+    fun `the cover and the Canvas are each kept for the songs that use that one`() {
+        val (album, deleted) = albumWithDeletedSong()
+        // Its own cover, the album's Canvas.
+        val other = songFolder(song = "Other")
+        other.put("Artist - Other.flac")
+        other.put(SongFolderLayout.COVER, "its own")
+
+        SongFolderLayout.removeLeftBehind(deleted, root, listOf(SongFolderLayout.Other(other, ownCanvas = false)))
+
+        assertFalse(File(album, SongFolderLayout.COVER).exists())
+        assertTrue(File(album, "Canvas.mp4").isFile)
+    }
+
+    @Test
+    fun `a song whose saved clip is known to be another does not keep the album's Canvas`() {
+        val (album, deleted) = albumWithDeletedSong()
+        val other = songFolder(song = "Other")
+        other.put("Artist - Other.flac")
+
+        SongFolderLayout.removeLeftBehind(deleted, root, listOf(SongFolderLayout.Other(other, ownCanvas = true)))
+
+        assertTrue(File(album, SongFolderLayout.COVER).isFile)
+        assertFalse(File(album, "Canvas.mp4").exists())
+    }
+
+    @Test
+    fun `a recorded song keeps the album's art whatever is in its folder`() {
+        val (album, deleted) = albumWithDeletedSong()
+        // The records say it is a downloaded song of the album; its folder has only its lyrics to show.
+        val other = songFolder(song = "Other")
+        other.put(SongFolderLayout.LYRICS)
+
+        SongFolderLayout.removeLeftBehind(deleted, root, listOf(SongFolderLayout.Other(other, ownCanvas = false)))
+
+        assertTrue(File(album, SongFolderLayout.COVER).isFile)
+        assertTrue(File(album, "Canvas.mp4").isFile)
+    }
+
+    @Test
+    fun `an audio file the records don't know keeps the album's art`() {
+        val (album, deleted) = albumWithDeletedSong()
+        songFolder(song = "Other").put("Artist - Other.flac")
+
+        SongFolderLayout.removeLeftBehind(deleted, root, emptyList())
+
+        assertTrue(File(album, SongFolderLayout.COVER).isFile)
+        assertTrue(File(album, "Canvas.mp4").isFile)
+    }
+
+    @Test
+    fun `a folder with no song in it and no record keeps nothing`() {
+        val (album, deleted) = albumWithDeletedSong()
+        // What an older build left of a song deleted long ago.
+        val leftover = songFolder(song = "Leftover")
+        leftover.put(SongFolderLayout.LYRICS)
+
+        SongFolderLayout.removeLeftBehind(deleted, root, emptyList())
+
+        assertFalse(File(album, SongFolderLayout.COVER).exists())
+        assertFalse(File(album, "Canvas.mp4").exists())
+        // Not Dial's to clear: the folder stays, and so the album's folder.
+        assertTrue(File(leftover, SongFolderLayout.LYRICS).isFile)
+    }
+
+    @Test
+    fun `a song of another album keeps nothing here`() {
+        val (album, deleted) = albumWithDeletedSong()
+        val elsewhere = songFolder(album = "Another", song = "Other").also { it.put("Artist - Other.flac") }
+
+        SongFolderLayout.removeLeftBehind(deleted, root, listOf(SongFolderLayout.Other(elsewhere, ownCanvas = false)))
+
+        assertFalse(album.exists())
+        assertTrue(File(elsewhere, "Artist - Other.flac").isFile)
+    }
+
+    @Test
+    fun `the deleted song's own record does not keep the art`() {
+        val (album, deleted) = albumWithDeletedSong()
+
+        SongFolderLayout.removeLeftBehind(deleted, root, listOf(SongFolderLayout.Other(deleted, ownCanvas = false)))
+
+        assertFalse(album.exists())
+    }
+
+    @Test
+    fun `a saved clip is a song's own when it is not the album folder's`() {
+        // A Spotify Canvas or a music video: always the song's.
+        assertTrue(SongFolderLayout.ownCanvas("https://canvas/a.mp4", ofTheAlbum = false, albumUrl = "https://apple/album.m3u8"))
+        assertTrue(SongFolderLayout.ownCanvas("https://canvas/a.mp4", ofTheAlbum = false, albumUrl = null))
+        // An animated cover that is not the one in the album's folder.
+        assertTrue(SongFolderLayout.ownCanvas("https://apple/deluxe.m3u8", ofTheAlbum = true, albumUrl = "https://apple/album.m3u8"))
+        // The album's.
+        assertFalse(SongFolderLayout.ownCanvas("https://apple/album.m3u8", ofTheAlbum = true, albumUrl = "https://apple/album.m3u8"))
+        // Not known which clip the folder holds, or no clip saved: the album's is left for it.
+        assertFalse(SongFolderLayout.ownCanvas("https://apple/album.m3u8", ofTheAlbum = true, albumUrl = null))
+        assertFalse(SongFolderLayout.ownCanvas(null, ofTheAlbum = false, albumUrl = "https://apple/album.m3u8"))
+    }
+
     @Test
     fun `an artist's other album keeps the artist's folder`() {
         val only = songFolder(album = "One")

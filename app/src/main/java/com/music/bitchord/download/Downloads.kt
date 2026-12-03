@@ -405,19 +405,25 @@ object Downloads {
 
     /**
      * Delete the file saved for [videoId] and forget it. What was saved beside
-     * it in its folder goes too (its cover, lyrics and Canvas), and with an
-     * album's last song the album's cover and Canvas: see
+     * it in its folder goes too (its cover, lyrics and Canvas). The album's
+     * cover and Canvas, in the album's folder, go only when no other downloaded
+     * song of the album uses them: see
      * [com.music.bitchord.data.canvas.SongFolderLayout.removeLeftBehind].
      */
     suspend fun delete(context: Context, videoId: String): Boolean = withContext(Dispatchers.IO) {
         val recorded = _saved.value[videoId] ?: return@withContext false
-        // Asked before the file goes: afterwards nothing says where it was.
+        // Asked before the file goes: afterwards nothing says where it was,
+        // nor which album it was a song of.
         val folder = com.music.bitchord.data.canvas.SongFolderExtras.takeIf { it.allowed() }
             ?.folderOf(context, recorded)
+        val album = albumOf(videoId)
         val deleted = DownloadStore.delete(context, recorded.toUri())
         forget(videoId)
         if (deleted && folder != null) {
-            com.music.bitchord.data.canvas.SongFolderExtras.removeLeftBehind(context, folder)
+            // The album's other songs, as the records have them now. A song
+            // filed with no album is its own release: nothing else is in it.
+            val others = album?.let { savedIdsOfAlbum(it, "") }.orEmpty()
+            com.music.bitchord.data.canvas.SongFolderExtras.removeLeftBehind(context, folder, others, _saved.value)
         }
         deleted
     }

@@ -109,17 +109,49 @@ internal object SongFolderLayout {
     private fun isSongExtra(file: File): Boolean = isAlbumArt(file) || (file.isFile && file.name == LYRICS)
 
     /**
+     * Another downloaded song, as the downloads record it: the [folder] its
+     * audio file is in, and whether the Canvas saved for it is known to be its
+     * own ([ownCanvas]) and so not the one in the album's folder.
+     */
+    class Other(val folder: File, val ownCanvas: Boolean)
+
+    /**
+     * Whether the clip saved for a song is its own and not the album folder's:
+     * a Spotify Canvas or a music video always is ([ofTheAlbum] false), and so
+     * is an animated cover that is not the one the album's folder holds
+     * ([albumUrl], as far as is known). A song with no clip saved ([url] null),
+     * and one whose album folder's clip is not known, has no clip of its own
+     * that anybody knows of: the album's is left for it.
+     */
+    fun ownCanvas(url: String?, ofTheAlbum: Boolean, albumUrl: String?): Boolean =
+        url != null && (!ofTheAlbum || (albumUrl != null && url != albumUrl))
+
+    /** Whether [folder] has something that is not a song's cover, lyrics or Canvas: an audio file, by all likelihood. */
+    private fun holdsASong(folder: File): Boolean = folder.listFiles()?.any { !isSongExtra(it) } == true
+
+    /**
      * A song's audio file was deleted out of [songFolder]: takes away what was
-     * saved beside it (its cover, lyrics and Canvas) and the folder, and, when
-     * that was the album's last song, the album's cover and Canvas and its
-     * folder too, and then the artist's when nothing is left in it. The album's
-     * art stays for as long as another of its songs is there.
+     * saved beside it (its cover, lyrics and Canvas) and the folder. The
+     * album's cover and Canvas go only when no other downloaded song uses them,
+     * each for itself; then the album's folder when nothing is left in it, and
+     * then the artist's.
+     *
+     * Who uses the album's art: every other song of the album that the
+     * downloads record ([others]) and whose folder is there, and any folder
+     * beside it that still holds an audio file the records don't know. Not a
+     * song that has that art of its own: one with a `Cover.jpg` in its folder
+     * does not use the album's cover, and one with a Canvas in its folder, or
+     * whose saved clip is known to be another ([Other.ownCanvas]), does not use
+     * the album's Canvas. A folder with nothing but a cover, lyrics or a Canvas
+     * left in it, and no record, is no song at all.
      *
      * Only under `<root>/Artist/Album/Song`, only the files Dial writes there by
-     * name, and nothing at all while the folder has anything else in it: another
-     * song's audio file, or a file somebody put there. Returns what was deleted.
+     * name, and nothing at all while the song's folder has anything else in it:
+     * another song's audio file, or a file somebody put there. A file somebody
+     * put in the album's folder keeps the album's art there too. Returns what
+     * was deleted.
      */
-    fun removeLeftBehind(songFolder: File, root: String): List<File> {
+    fun removeLeftBehind(songFolder: File, root: String, others: Collection<Other> = emptyList()): List<File> {
         val album = songFolder.parentFile ?: return emptyList()
         val artist = album.parentFile ?: return emptyList()
         if (artist.parentFile?.name != root) return emptyList()
@@ -129,8 +161,18 @@ internal object SongFolderLayout {
         inSong.forEach { if (it.delete()) removed += it }
         if (!songFolder.delete()) return removed
         val inAlbum = album.listFiles() ?: return removed
-        if (inAlbum.any { !isAlbumArt(it) }) return removed
-        inAlbum.forEach { if (it.delete()) removed += it }
+        if (inAlbum.any { it.isFile && !isAlbumArt(it) }) return removed
+        val recorded = others
+            .filter { it.folder.parentFile?.absoluteFile == album.absoluteFile }
+            .associateBy { it.folder.name }
+        val songs = inAlbum.filter { it.isDirectory && (it.name in recorded || holdsASong(it)) }
+        val coverUsed = songs.any { !File(it, COVER).isFile }
+        val canvasUsed = songs.any { canvasIn(it) == null && recorded[it.name]?.ownCanvas != true }
+        inAlbum.filter { it.isFile }.forEach { art ->
+            val used = if (art.name == COVER) coverUsed else canvasUsed
+            if (!used && art.delete()) removed += art
+        }
+        // Neither goes while anything is left in it.
         if (album.delete() && artist.list()?.isEmpty() == true) artist.delete()
         return removed
     }

@@ -139,14 +139,55 @@ internal object SongFolderExtras {
     }
 
     /**
-     * The song saved in [songFolder] was deleted: its cover, lyrics and Canvas
-     * go with it, and with an album's last song the album's cover and Canvas.
-     * See [SongFolderLayout.removeLeftBehind] for what is never touched.
+     * The other downloaded songs filed in the album folder [songFolder] is in,
+     * off the downloads' records ([saved]: a song's id to where its file is),
+     * each with whether the Canvas saved for it is its own. [ids] narrows the
+     * records to the ones worth asking where they are: the album's.
      */
-    fun removeLeftBehind(context: Context, songFolder: File) {
+    private fun othersIn(
+        context: Context,
+        songFolder: File,
+        ids: Collection<String>,
+        saved: Map<String, String>,
+    ): List<SongFolderLayout.Other> {
+        val album = songFolder.parentFile?.absoluteFile ?: return emptyList()
+        val albumUrl = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(album.absolutePath, null)
+        val clips = CanvasDownloads.index.value
+        return ids.mapNotNull { id ->
+            val folder = runCatching { folderOf(context, saved[id]) }.getOrNull() ?: return@mapNotNull null
+            if (folder.parentFile?.absoluteFile != album || folder.absoluteFile == songFolder.absoluteFile) {
+                return@mapNotNull null
+            }
+            val clip = clips[id]
+            SongFolderLayout.Other(
+                folder = folder,
+                ownCanvas = SongFolderLayout.ownCanvas(
+                    url = clip?.url,
+                    ofTheAlbum = clip != null && clip.musicVideoId == null && !clip.spotify,
+                    albumUrl = albumUrl,
+                ),
+            )
+        }
+    }
+
+    /**
+     * The song saved in [songFolder] was deleted: its cover, lyrics and Canvas
+     * go with it. The album's cover and Canvas go only when no other downloaded
+     * song uses them: [ids] are the album's other songs and [saved] where each
+     * one's file is, as the downloads have them now, with the deleted song out.
+     * See [SongFolderLayout.removeLeftBehind] for who uses what, and for what
+     * is never touched.
+     */
+    fun removeLeftBehind(context: Context, songFolder: File, ids: Collection<String>, saved: Map<String, String>) {
         runCatching {
             val removed = synchronized(coverLock) {
-                synchronized(canvasLock) { SongFolderLayout.removeLeftBehind(songFolder, DownloadStore.FOLDER) }
+                synchronized(canvasLock) {
+                    SongFolderLayout.removeLeftBehind(
+                        songFolder,
+                        DownloadStore.FOLDER,
+                        othersIn(context, songFolder, ids, saved),
+                    )
+                }
             }
             if (removed.isEmpty()) return@runCatching
             // An album folder that is gone has no Canvas to be the same as.
