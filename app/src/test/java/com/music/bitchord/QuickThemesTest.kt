@@ -59,7 +59,7 @@ class QuickThemesTest {
         assertEquals(100, v.alloFont.roundness)
         assertEquals(AlloFontSettings.DEFAULT.weight, v.alloFont.weight)
         assertEquals(AppStyle.SOLID, v.appStyle)
-        assertTrue(v.ambientBackground)
+        assertFalse(v.ambientBackground)
         assertTrue(v.ambientFollowsArtwork)
         assertEquals(ProgressBarStyle.SQUIGGLE, v.progressBar)
         assertEquals(MiniPlayerShape.SQUARED, v.miniPlayerShape)

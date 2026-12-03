@@ -60,7 +60,8 @@ object QuickThemes {
             appFont = AppFont.ALLO,
             alloFont = AlloFontSettings.DEFAULT.copy(roundness = GOOGLE_ROUNDNESS),
             appStyle = AppStyle.SOLID,
-            ambientBackground = true,
+            // Off: the Google look is the flat page, not the coloured blobs.
+            ambientBackground = false,
             ambientFollowsArtwork = true,
             playerStyle = PlayerStyle.FOLLOW_APP,
             progressBar = ProgressBarStyle.SQUIGGLE,
