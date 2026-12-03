@@ -1923,6 +1923,9 @@ private fun YtDarkSurfaceInk(
     val myFill = remember(accent, myDark) { materialYouTabFill(accent, myDark) }
     val myInk = if (materialYou) remember(myFill) { tonalInk(myFill) } else null
     val mySub = if (materialYou) materialYouSubtextFor(myFill) else null
+    // The playing song's row a lighter tone of the queue: see [materialYouPlayingFill].
+    val myPlaying = if (myInk != null) remember(myFill, myInk) { materialYouPlayingFill(myFill, myInk) } else null
+    val myPlayingSub = if (myPlaying != null && mySub != null) remember(mySub, myPlaying) { materialYouPlayingSubtext(mySub, myPlaying) } else null
     val ink by androidx.compose.animation.animateColorAsState(
         targetValue = myInk ?: if (onCard) light else PlayerInk,
         animationSpec = tween(260),
@@ -1937,6 +1940,9 @@ private fun YtDarkSurfaceInk(
         LocalYtCardWash provides wash,
         LocalPlayerInk provides ink,
         LocalQueueSubtext provides mySub,
+        LocalQueuePlayingFill provides myPlaying,
+        LocalQueuePlayingSubtext provides myPlayingSub,
+        LocalQueuePlayingInk provides myPlaying?.let { remember(it) { tonalInk(it) } },
         LocalPlayerInkDark provides (myInk?.let { it.luminance() < 0.5f } ?: if (onCard) false else LocalPlayerInkDark.current),
         LocalPlayerInkLift provides (if (onCard) 0f else LocalPlayerInkLift.current),
         LocalPlayerInkVeil provides (if (onCard) 0f else LocalPlayerInkVeil.current),

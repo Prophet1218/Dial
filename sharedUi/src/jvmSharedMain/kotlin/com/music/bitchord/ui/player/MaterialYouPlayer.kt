@@ -409,6 +409,63 @@ fun materialYouQueueHeaderFill(body: Color): Color {
 /** Whether the words on a top of [fill] (its [tonalInk]) read there. */
 private fun headerReads(fill: Color): Boolean = inkContrast(tonalInk(fill), fill) >= MIN_INK_CONTRAST
 
+/** How much higher in lightness the playing song's row may go than the queue. */
+const val PLAYING_ROW_LIGHTER: Float = 0.14f
+
+/** The least step the playing song's row should stand from the queue. */
+const val MIN_PLAYING_STEP: Float = 1.1f
+
+/**
+ * The playing song's row on the queue's [body]: a LIGHTER tone of it (its
+ * hue and saturation kept), [PLAYING_ROW_LIGHTER] higher in lightness, on
+ * toward white for a pale queue that needs more to show, as far as words of
+ * the queue's kind ([ink]: dark or light) still read on it at
+ * [MIN_INK_CONTRAST]. The row's words are its own [tonalInk], and its second
+ * lines their own shade ([materialYouPlayingSubtext]). Where no lighter
+ * tone both shows and reads (light words already at the edge of a dark
+ * queue, or a queue all but white), a darker tone instead, so the playing
+ * song always stands out.
+ */
+fun materialYouPlayingFill(body: Color, ink: Color): Color {
+    val solid = body.copy(alpha = 1f)
+    val (h, s, l0) = hslTriple(solid)
+    val lightWords = ink.luminance() > solid.luminance()
+    fun reads(fill: Color): Boolean {
+        val own = tonalInk(fill)
+        return (own.luminance() > fill.luminance()) == lightWords && inkContrast(own, fill) >= MIN_INK_CONTRAST
+    }
+    var best = solid
+    var l = l0
+    val top = (l0 + PLAYING_ROW_LIGHTER).coerceAtMost(1f)
+    while (l < 1f) {
+        l = (l + 0.01f).coerceAtMost(1f)
+        val lighter = Color.hsl(h, s, l)
+        if (!reads(lighter)) break
+        best = lighter
+        if (l >= top && inkContrast(best, solid) >= MIN_PLAYING_STEP) break
+    }
+    if (inkContrast(best, solid) >= MIN_PLAYING_STEP) return best
+    l = l0
+    while (l > 0f) {
+        l = (l - 0.01f).coerceAtLeast(0f)
+        val darker = Color.hsl(h, s, l)
+        if (inkContrast(darker, solid) >= MIN_PLAYING_STEP && reads(darker)) return darker
+    }
+    return best
+}
+
+/** The playing row's second lines: the queue's [subtext], moved in lightness until it reads on [row] at 4.5:1. */
+fun materialYouPlayingSubtext(subtext: Color, row: Color): Color = readableOn(subtext, row, MIN_INK_CONTRAST)
+
+/** The playing row's words, where a layout sets them (Material You): the [tonalInk] of its fill. */
+internal val LocalQueuePlayingInk = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
+/** The playing row's second lines, where a layout sets them (Material You). */
+internal val LocalQueuePlayingSubtext = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
+/** The playing song's row in the queue, where a layout sets it (Material You); null keeps the queue's own. */
+internal val LocalQueuePlayingFill = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
 /** How far a chip on the queue moves from the queue's accent toward its ink. */
 const val QUEUE_CHIP_TOWARD_INK: Float = 0.16f
 

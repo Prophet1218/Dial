@@ -546,7 +546,11 @@ internal fun InlineQueue(
     // On the YT Music layout's dark queue, the playing song stands on a dark
     // tone of the accent, near solid, for the light text on it. Elsewhere,
     // the accent at a third.
-    val playingAccent = if (swipeRows) {
+    // Material You sets its own: a lighter tone of its queue (see [materialYouPlayingFill]).
+    val myPlaying = LocalQueuePlayingFill.current
+    val playingAccent = if (myPlaying != null) {
+        myPlaying
+    } else if (swipeRows) {
         androidx.compose.ui.graphics.lerp(accentTint, Color.Black, 0.62f).copy(alpha = playingBandAlpha ?: 0.92f)
     } else {
         accentTint.copy(alpha = playingBandAlpha ?: 0.32f)
@@ -1336,12 +1340,14 @@ private fun InlineQueueRow(
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) PlayerInk else playerInk(alpha = 0.92f),
+                color = if (isCurrent) LocalQueuePlayingInk.current ?: PlayerInk else playerInk(alpha = 0.92f),
             )
             Text(
                 text = song.artist,
                 style = MaterialTheme.typography.bodyMedium,
-                color = LocalQueueSubtext.current ?: playerInk(alpha = 0.55f),
+                // On the playing song's own (lighter) row, its own shade that reads there.
+                color = (if (isCurrent) LocalQueuePlayingSubtext.current else null)
+                    ?: LocalQueueSubtext.current ?: playerInk(alpha = 0.55f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

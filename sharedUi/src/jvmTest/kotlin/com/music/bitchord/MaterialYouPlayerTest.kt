@@ -11,6 +11,11 @@ import com.music.bitchord.ui.player.secondAccentSubtext
 import com.music.bitchord.ui.player.materialYouTabFill
 import com.music.bitchord.ui.player.materialYouChipOnQueue
 import com.music.bitchord.ui.player.materialYouFill
+import com.music.bitchord.ui.player.materialYouQueueHeaderFill
+import com.music.bitchord.ui.player.materialYouPlayingFill
+import com.music.bitchord.ui.player.materialYouPlayingSubtext
+import com.music.bitchord.ui.player.MIN_HEADER_STEP
+import com.music.bitchord.ui.player.MIN_PLAYING_STEP
 import com.music.bitchord.ui.player.materialYouSecondFill
 import com.music.bitchord.ui.player.materialYouGround
 import com.music.bitchord.ui.player.controlsGround
@@ -174,6 +179,37 @@ class MaterialYouPlayerTest {
             val chip = materialYouChipOnQueue(accent, dark)
             assertTrue("chip edge on $accent ($dark)", inkContrast(chip, fill) > 1.1f)
             assertTrue("chip words on $accent ($dark)", inkContrast(tonalInk(chip), chip) >= MIN_INK_CONTRAST)
+        }
+    }
+
+    @Test
+    fun theOpenQueuesTopIsADarkerToneWithItsOwnWords() {
+        for (dark in listOf(true, false)) songColours.forEach { accent ->
+            val body = materialYouTabFill(accent, dark)
+            val top = materialYouQueueHeaderFill(body)
+            assertTrue("step on $accent ($dark): ${inkContrast(top, body)}", inkContrast(top, body) >= MIN_HEADER_STEP)
+            assertTrue("words on top for $accent ($dark)", inkContrast(tonalInk(top), top) >= MIN_INK_CONTRAST)
+            // Darker, but for a queue already next to black.
+            if (body.luminance() > 0.01f) assertTrue("darker for $accent ($dark)", top.luminance() < body.luminance())
+        }
+    }
+
+    @Test
+    fun thePlayingRowIsLighterAndItsWordsRead() {
+        for (dark in listOf(true, false)) songColours.forEach { accent ->
+            val body = materialYouTabFill(accent, dark)
+            val ink = tonalInk(body)
+            val sub = secondAccentSubtext(body, emptyList())
+            val row = materialYouPlayingFill(body, ink)
+            assertTrue("seen on $accent ($dark): ${inkContrast(row, body)}", inkContrast(row, body) >= MIN_PLAYING_STEP)
+            assertTrue("words on $accent ($dark)", inkContrast(tonalInk(row), row) >= MIN_INK_CONTRAST)
+            // Words of the same kind as the queue's, dark or light.
+            assertEquals("same words on $accent ($dark)", ink.luminance() > body.luminance(), tonalInk(row).luminance() > row.luminance())
+            val lighter = row.luminance() > body.luminance()
+            val rowSub = materialYouPlayingSubtext(sub, row)
+            assertTrue("second lines on $accent ($dark)", inkContrast(rowSub, row) >= MIN_INK_CONTRAST)
+            // Lighter in both schemes, no longer darkened (but for a queue all but white).
+            if (body.luminance() < 0.85f) assertTrue("lighter on $accent ($dark)", lighter)
         }
     }
 
