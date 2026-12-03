@@ -1012,7 +1012,9 @@ private fun BitChordApp(
     // The folding bar, with Search apart from the other tabs, is the animated
     // navigation bar, in every app style. With that setting off the tabs sit
     // together on one bar under the mini player.
-    val foldingNavBar = glassActive && !keepNavBarExpanded
+    // The Google quick theme has Material 3's flat bar, never the folding glass one.
+    val foldingNavBar = glassActive && !keepNavBarExpanded &&
+        com.music.bitchord.ui.screens.activeQuickTheme() != com.music.bitchord.data.settings.QuickTheme.GOOGLE
     val navBarScroll = rememberFloatingTabBarScrollConnection(
         inlineBehavior = if (keepNavBarExpanded) {
             FloatingTabBarInlineBehavior.Never

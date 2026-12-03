@@ -160,7 +160,12 @@ fun FloatingBottomBar(
 ) {
     // In the Solid style, over a page in its own colours, those colours.
     PageChromeTheme {
-        FloatingBottomBarBody(tabs, selectedIndex, onTabSelected, hazeState, modifier)
+        // The Google quick theme: Material 3's own navigation bar.
+        if (com.music.bitchord.ui.screens.activeQuickTheme() == com.music.bitchord.data.settings.QuickTheme.GOOGLE) {
+            M3NavigationBar(tabs, selectedIndex, onTabSelected, modifier)
+        } else {
+            FloatingBottomBarBody(tabs, selectedIndex, onTabSelected, hazeState, modifier)
+        }
     }
 }
 
