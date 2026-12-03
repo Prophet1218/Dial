@@ -61,12 +61,25 @@ internal fun Modifier.pressSink(dent: PressDent): Modifier = graphicsLayer {
     scaleY = s
 }
 
-/** The light turning over: put it inside the button's clip, over its surface and under its glyph. */
-internal fun Modifier.pressShade(dent: PressDent): Modifier = drawBehind {
-    val p = dent.depth.value.coerceIn(0f, 1f)
-    val top = lerp(Color.White.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.26f), p)
-    val foot = lerp(Color.Black.copy(alpha = 0.10f), Color.White.copy(alpha = 0.14f), p)
-    drawRect(Brush.verticalGradient(listOf(top, Color.Transparent, foot)))
+/**
+ * The light turning over: put it inside the button's clip, over its surface
+ * and under its glyph. In the Solid style there is no light to turn: the
+ * button is one flat colour at rest, and only darkens a little, flat, while
+ * pressed (the gradient made a solid button look glossy).
+ */
+@androidx.compose.runtime.Composable
+internal fun Modifier.pressShade(dent: PressDent): Modifier {
+    val solid = com.music.bitchord.ui.components.appStyle() == com.music.bitchord.data.settings.AppStyle.SOLID
+    return drawBehind {
+        val p = dent.depth.value.coerceIn(0f, 1f)
+        if (solid) {
+            if (p > 0f) drawRect(Color.Black.copy(alpha = 0.16f * p))
+            return@drawBehind
+        }
+        val top = lerp(Color.White.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.26f), p)
+        val foot = lerp(Color.Black.copy(alpha = 0.10f), Color.White.copy(alpha = 0.14f), p)
+        drawRect(Brush.verticalGradient(listOf(top, Color.Transparent, foot)))
+    }
 }
 
 private const val PRESS_IN_MS = 90
