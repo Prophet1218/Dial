@@ -540,6 +540,34 @@ object YtMusicRepository {
     suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> =
         searchPage(query, filter).map { it.rows }
 
+    // ---- Signed out, for library match scans ------------------------------
+    //
+    // No cookie and the scans' own visitor id (see Innertube.searchSignedOut),
+    // and no session refresh on a 403: a refusal is the scan's to back off
+    // from, and it must never touch the account to "fix" it. The failure is
+    // returned as it came, so the scan can tell a 429 from a dropped socket.
+
+    suspend fun searchSignedOut(query: String, filter: SearchFilter): Result<List<SearchResult>> = signedOut {
+        InnertubeParser.parseSearchPage(Innertube.searchSignedOut(query, filter.params), includeVideos = false)
+            .rows.distinctBy { it.identityKey() }
+    }
+
+    /** An album's rows from its own page (one request), for matching a library's album to it. */
+    suspend fun albumTracksSignedOut(browseId: String): Result<List<Song>> = signedOut {
+        pageOf(Innertube.browseSignedOut(browseId)).songs
+    }
+
+    /** As [trackLinks], signed out. */
+    suspend fun trackLinksSignedOut(videoId: String): Result<Song> = signedOut {
+        InnertubeParser.parseWatchQueue(Innertube.nextSignedOut(videoId))
+            .firstOrNull { it.videoId == videoId }
+            ?: error("no watch entry for $videoId")
+    }
+
+    private suspend fun <T> signedOut(block: suspend () -> T): Result<T> = withContext(Dispatchers.IO) {
+        runCatching { block() }.onFailure { if (it is CancellationException) throw it }
+    }
+
     private fun SearchResult.identityKey(): String = when (this) {
         is SearchResult.TopTrack -> "v:${song.videoId}"
         is SearchResult.Track -> "v:${song.videoId}"

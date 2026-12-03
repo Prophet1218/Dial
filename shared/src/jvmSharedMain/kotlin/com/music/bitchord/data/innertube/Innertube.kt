@@ -691,6 +691,45 @@ object Innertube {
             put("query", query)
         }
 
+    // ---- Signed out, for library match scans --------------------------------
+    //
+    // A scan of a big library asks YouTube Music thousands of times. These
+    // calls carry no cookie and their own visitor id, minted for them, never
+    // the session's: if YouTube slows them down or asks for a captcha, that
+    // lands on this throwaway id and the network, not on the listener's
+    // account or the id their own listening uses.
+
+    @Volatile
+    private var scanVisitorData: String? = null
+
+    /** The scans' own visitor id; [refresh] mints a new one (after a block). */
+    suspend fun scanVisitorId(refresh: Boolean = false): String? {
+        if (!refresh) scanVisitorData?.let { return it }
+        runCatching { fetchVisitorData() }
+            .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+            .getOrNull()
+            ?.let { scanVisitorData = it }
+        return scanVisitorData
+    }
+
+    suspend fun searchSignedOut(query: String, params: String? = null): JsonObject =
+        postMusicAnonymous("search", visitor = scanVisitorId()) {
+            put("query", query)
+            params?.let { put("params", it) }
+        }
+
+    suspend fun browseSignedOut(browseId: String): JsonObject =
+        postMusicAnonymous("browse", visitor = scanVisitorId()) {
+            put("browseId", browseId)
+        }
+
+    suspend fun nextSignedOut(videoId: String): JsonObject =
+        postMusicAnonymous("next", visitor = scanVisitorId()) {
+            put("videoId", videoId)
+            put("playlistId", "RDAMVM$videoId")
+            put("isAudioOnly", true)
+        }
+
     /** The stats endpoints a player response nominates for one playback. */
     data class PlaybackTracking(
         val playbackUrl: String,
@@ -1256,8 +1295,10 @@ object Innertube {
      */
     private suspend fun postMusicAnonymous(
         endpoint: String,
+        visitor: String? = visitorData,
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
+        val visitorData = visitor
         val clientVersion = webRemixVersion
         return withRetry {
             client.post("$MUSIC_BASE/$endpoint") {
