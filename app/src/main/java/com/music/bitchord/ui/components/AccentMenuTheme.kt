@@ -29,7 +29,10 @@ fun AccentMenuTheme(fill: Color, content: @Composable () -> Unit) {
         val solid = fill.copy(alpha = 1f)
         val ink = tonalInk(solid)
         val onSecondary = tonalInk(secondary)
-        val raised = lerp(solid, ink, 0.10f)
+        // Containers on the menu's pages (a field, a picked row, a playlist's
+        // row): a step darker than the panel, as its grouped rows are, not
+        // lifted toward the ink, which read brighter than the panel.
+        val raised = segmentContainerTone(solid)
         base.copy(
             primary = secondary,
             onPrimary = onSecondary,

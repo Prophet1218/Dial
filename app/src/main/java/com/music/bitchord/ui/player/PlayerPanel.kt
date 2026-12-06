@@ -154,7 +154,10 @@ fun PlayerPanel(
     // so the panel that grows out of it and shrinks back into it is that pill
     // from the first frame to the last, words and all.
     val accentFill = if (glass) null else miniPlayerAccentFill(pageAccent(), song.thumbnailUrl)
-    PageChromeTheme {
+    PageChromeTheme(
+        restTone = com.music.bitchord.ui.components.solidBarRest(),
+        followPage = !com.music.bitchord.ui.components.googleTheme(),
+    ) {
         MiniPlayerAccentTheme(accentFill) {
             PlayerPanelBody(
                 dock, motion, song, isPlaying, isLoading, glass, hazeState, position, durationMs, scrimAlpha,
@@ -211,7 +214,12 @@ private fun PlayerPanelBody(
     }
     val material = when {
         covered || !pillVisible -> Modifier
-        glass -> Modifier.liquidGlass(shape)
+        // The glass bar's pill casts no shadow: the tab bar clips its
+        // accessory to its shape before the glass is drawn. The panel's glass,
+        // unclipped, cast its full shadow from the first frame of a pull to the
+        // last of a close, so it popped on and off. It comes in as the panel
+        // grows instead, and goes as it shrinks back into the pill.
+        glass -> Modifier.liquidGlass(shape, shadowFade = { panelShadowFade(dock.openFraction()) })
         accentFill != null -> Modifier.clip(shape).background(accentFill)
         else -> Modifier.plainPillSurface(shape, hazeState)
     }
@@ -320,6 +328,7 @@ private fun PlayerPanelBody(
                             corner = { _ ->
                                 if (glass) dock.panelCornerPx(SHEET_CORNER.value * px, px) else 0f
                             },
+                            roundEnd = com.music.bitchord.ui.components.googleTheme(),
                         ),
                 )
             }
@@ -580,3 +589,13 @@ internal fun Modifier.playerPullDown(motion: PlayerSheetMotion): Modifier {
             onDragStopped = { velocity -> motion.releasePull(velocity) },
         )
 }
+
+/**
+ * How much of the glass panel's own drop shadow is cast when the player is
+ * [open] of the way up: none on the pill (which casts none), all of it a
+ * quarter of the way, in step with the pull either way. Pure, for the tests.
+ */
+fun panelShadowFade(open: Float): Float = (open / PANEL_SHADOW_RAMP).coerceIn(0f, 1f)
+
+/** How far up the player is when the glass panel's shadow is all in. */
+const val PANEL_SHADOW_RAMP = 0.25f

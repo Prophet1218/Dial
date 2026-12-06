@@ -33,6 +33,7 @@ import kotlin.math.abs
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -698,23 +699,21 @@ internal fun InlineQueue(
                 // old ones had, so the list does not jump up to fill it.
                 if ((showLoadingMore && onNearEnd != null) || autoplayStyleLoading) {
                     item(key = "loading-more") {
+                        // AutoPlay just switched on, none of its songs in yet:
+                        // the spinner sits in the middle of the room they will fill.
+                        val firstAutoplay = autoplayEnabled && tracks.autoplay.isEmpty() && !autoplayStyleLoading
                         Box(
                             Modifier
                                 .fillMaxWidth()
                                 .then(if (autoplayStyleLoading) Modifier.fillParentMaxHeight(0.8f) else Modifier)
+                                .then(if (firstAutoplay) Modifier.heightIn(min = QUEUE_AUTOPLAY_LOADING_ROOM) else Modifier)
                                 .padding(vertical = 18.dp)
                                 .then(queueMotion(swipeRows)),
-                            contentAlignment = Alignment.TopCenter,
+                            contentAlignment = if (firstAutoplay) Alignment.Center else Alignment.TopCenter,
                         ) {
                             // No spinner while a chip's songs are on their
                             // way: the chip itself shows that it is loading.
-                            if (!autoplayStyleLoading) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    color = playerInk(alpha = 0.7f),
-                                    strokeWidth = 2.5.dp,
-                                    modifier = Modifier.size(26.dp),
-                                )
-                            }
+                            if (!autoplayStyleLoading) QueueLoadingSpinner()
                         }
                     }
                 }
@@ -1225,7 +1224,7 @@ private fun InlineQueueRow(
     /** How far the copy is lifted, 0 to 1: its card fades in and out with it. */
     liftAmount: Float = if (lifted) 1f else 0f,
     /**
-     * The YT Music layout's row: the handle at the end. In either layout a
+     * The YT Music layout's row: no ripple, a brighter handle. In either layout a
      * swipe to the side removes the row.
      */
     swipeToRemove: Boolean = false,
@@ -1291,16 +1290,6 @@ private fun InlineQueueRow(
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (draggable && !swipeToRemove) {
-            handle(
-                handleDrag
-                    .size(20.dp)
-                    // The glyph sits well inset in its own box; this pulls it
-                    // back to the row's edge.
-                    .offset(x = (-4).dp),
-            )
-            Spacer(Modifier.width(4.dp))
-        }
         Box(contentAlignment = Alignment.Center) {
             AsyncImage(
                 model = rememberRemoteArtworkUrl(song),
@@ -1352,9 +1341,9 @@ private fun InlineQueueRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (swipeToRemove) {
-            // The swipe removes the row, so the end of the row is the handle's.
-            // It goes as the row is swiped, as YouTube Music's does.
+        // In every layout the handle is at the end of the row, as YouTube
+        // Music's is; it goes as the row is swiped.
+        run {
             if (draggable) {
                 // The drag is taken on the whole end of the row, as tall as
                 // the cover and well wider than the icon: on the icon's own
@@ -1445,6 +1434,32 @@ private fun PlayingBars(playing: Boolean, contentDescription: String) {
         }
     }
 }
+
+/**
+ * The queue's spinner: Material 3's contained loading indicator in the Google
+ * theme (in the second accent's tone, as its mini player wears it), else the
+ * plain ring in the player's ink.
+ */
+@Composable
+private fun QueueLoadingSpinner() {
+    val google by com.music.bitchord.data.settings.DialSettings.googleTheme.collectAsState()
+    if (google) {
+        val container = com.music.bitchord.ui.player.rememberSecondaryAccentTone()
+        com.music.bitchord.ui.components.ContainedLoadingIndicator(
+            container = container,
+            indicator = remember(container) { androidx.compose.ui.graphics.lerp(container, Color.White, 0.85f) },
+        )
+    } else {
+        androidx.compose.material3.CircularProgressIndicator(
+            color = playerInk(alpha = 0.7f),
+            strokeWidth = 2.5.dp,
+            modifier = Modifier.size(26.dp),
+        )
+    }
+}
+
+/** The room the spinner stands in while AutoPlay's first songs load. */
+private val QUEUE_AUTOPLAY_LOADING_ROOM = 160.dp
 
 /**
  * Whether more songs are on their way to the foot of the queue: set by the

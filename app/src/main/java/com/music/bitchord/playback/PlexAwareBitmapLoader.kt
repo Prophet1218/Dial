@@ -15,8 +15,8 @@ import java.util.concurrent.Executors
 
 /**
  * The media session's cover loader (notification, lock screen, Android Auto)
- * with Plex covers added: a `plexart://` address is fetched through
- * [PlexArt], with the token in a header; everything else goes to media3's
+ * with Plex and Jellyfin covers added: a `plexart://` address is fetched
+ * through [PlexArt] and a `jellyfinart://` one through JellyfinArt; everything else goes to media3's
  * own loader, as before.
  */
 class PlexAwareBitmapLoader private constructor(private val inner: BitmapLoader) : BitmapLoader {
@@ -30,6 +30,12 @@ class PlexAwareBitmapLoader private constructor(private val inner: BitmapLoader)
         if (uri.scheme == PlexConfig.ART_SCHEME) {
             Futures.transformAsync(
                 executor.submit<ByteArray> { PlexArt.bytes(uri.toString()) },
+                { bytes -> inner.decodeBitmap(bytes) },
+                MoreExecutors.directExecutor(),
+            )
+        } else if (uri.scheme == com.music.bitchord.data.jellyfin.JellyfinConfig.ART_SCHEME) {
+            Futures.transformAsync(
+                executor.submit<ByteArray> { com.music.bitchord.data.jellyfin.JellyfinArt.bytes(uri.toString()) },
                 { bytes -> inner.decodeBitmap(bytes) },
                 MoreExecutors.directExecutor(),
             )

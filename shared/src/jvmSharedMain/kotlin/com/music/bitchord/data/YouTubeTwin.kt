@@ -17,6 +17,14 @@ object YouTubeTwin {
     var resolver: (Song) -> String? = { null }
 
     /**
+     * Changes when a file is matched to a song or let go of one (the app's
+     * links): what asks of the matched song (the counts, the comments) asks
+     * again. Set by the app.
+     */
+    @Volatile
+    var changes: kotlinx.coroutines.flow.StateFlow<Any?> = kotlinx.coroutines.flow.MutableStateFlow(null)
+
+    /**
      * The id of the song [song] is matched to (a file, or an upload of the
      * listener's), else [song]'s own YouTube Music id. Null where there is
      * neither.

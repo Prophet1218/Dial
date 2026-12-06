@@ -49,8 +49,8 @@ internal fun LyricsOffsetSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val offsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
-    val haptics = rememberHaptics()
+    // The Material You player: solid in its menu's accent (see [playerDrawerLook]).
+    val look = playerDrawerLook()
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -59,8 +59,12 @@ internal fun LyricsOffsetSheet(
         modifier = modifier,
         titleGap = 0.dp,
         handlesBack = true,
+        glassTint = if (look.fill != null) null else PlayerDrawerDefaults.GlassTint,
+        surfaceColor = look.fill ?: PlayerDrawerDefaults.Surface,
+        contentColor = look.colors.ink,
+        solid = look.fill != null,
     ) {
-        LyricsOffsetBody(Color.White)
+        if (look.fill != null) LyricsOffsetBody(look.colors.ink, look.colors) else LyricsOffsetBody(Color.White)
     }
 }
 
@@ -71,14 +75,18 @@ internal fun LyricsOffsetSheet(
  * the ink they are drawn in.
  */
 @Composable
-fun LyricsOffsetBody(contentColor: Color) {
+fun LyricsOffsetBody(contentColor: Color) = LyricsOffsetBody(contentColor, null)
+
+/** [LyricsOffsetBody] in a drawer's own [colors] (the Material You player's accent); null for [contentColor] alone. */
+@Composable
+internal fun LyricsOffsetBody(contentColor: Color, colors: DrawerColors?) {
     val offsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     Column(Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(Res.string.lyrics_offset_description),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor.copy(alpha = 0.55f),
+                    color = colors?.sub ?: contentColor.copy(alpha = 0.55f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 4.dp, top = 3.dp, bottom = 14.dp),
@@ -88,7 +96,7 @@ fun LyricsOffsetBody(contentColor: Color) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(ControlShape)
-                        .background(contentColor.copy(alpha = 0.05f))
+                        .background(colors?.row ?: contentColor.copy(alpha = 0.05f))
                         .padding(horizontal = 12.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
@@ -119,6 +127,8 @@ fun LyricsOffsetBody(contentColor: Color) {
                             onValueChange = { PlayerSettings.setLyricsOffsetMs(fractionToOffset(it)) },
                             idleHeight = 6.dp,
                             activeHeight = 10.dp,
+                            activeColor = colors?.sliderActive ?: Color.White.copy(alpha = 0.92f),
+                            inactiveColor = colors?.sliderInactive ?: Color.White.copy(alpha = 0.26f),
                             modifier = Modifier.weight(1f),
                         )
                         OffsetButton(

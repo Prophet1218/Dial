@@ -317,10 +317,13 @@ fun HomeStickyLogo(
      */
     lift: () -> Float = { 0f },
 ) {
+    // The Google theme: the top bar shows the pull (see [MarkPull]); the mark holds still.
+    val pullIndicator = MarkPull.indicator
+    val handsOff = pullIndicator != null
+    if (!handsOff) LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
     // Where the mark sits at rest, and where it ends up pinned: centred on the
     // top bar, whose content is 52dp high with TopBarContentGap (12dp) below it.
     // It rides up there with the page but never shrinks.
-    LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
     val restTop = topPadding - 20.dp
     val pinnedTop = topPadding - 12.dp - 26.dp - HOME_LOGO_LARGE / 2
     // As tall as the mark's lowest place reaches, so the mark is inside its
@@ -351,8 +354,8 @@ fun HomeStickyLogo(
             // The Google theme: the song's first colour, as the player shows it.
             color = com.music.bitchord.ui.player.googleSongColors()?.primary
                 ?: LocalLogoTint.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
-            refreshing = refreshing,
-            pullFraction = pullFraction,
+            refreshing = refreshing && !handsOff,
+            pullFraction = if (handsOff) ({ 0f }) else pullFraction,
             modifier = Modifier
                 .fillMaxHeight()
                 .then(
@@ -369,5 +372,8 @@ fun HomeStickyLogo(
         )
         trailing()
     }
+    // The Google theme: Material 3's indicator for the pull, out from under
+    // the mark's row (and the category chips beside it, drawn over this layer).
+    pullIndicator?.invoke(refreshing, pullFraction, restTop + HOME_LOGO_LARGE, Modifier.align(Alignment.TopCenter))
     }
 }

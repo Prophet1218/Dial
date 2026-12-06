@@ -38,7 +38,11 @@ class AddonSource(
     override val kind: SourceKind get() = config.kind
     override val displayName: String get() = config.displayName
 
-    private val client = AddonClient(config.baseUrl)
+    private val client = AddonClient(config.baseUrl) {
+        // The listener's quality pick for the network in use now: read on
+        // every request, so a new pick works without the source being rebuilt.
+        live.pickedQuality(com.music.bitchord.data.settings.AppSettings.meteredConnection.value)
+    }
 
     /**
      * Rows this addon has recently handed over, by their own track id.
@@ -91,7 +95,12 @@ class AddonSource(
     }
 
     private fun recordPolicy(manifest: AddonManifest) =
-        SourceRegistry.updatePolicy(config.id, manifest.downloadsAllowed, manifest.requiresLosslessOutput)
+        SourceRegistry.updatePolicy(
+            config.id,
+            manifest.downloadsAllowed,
+            manifest.requiresLosslessOutput,
+            manifest.qualityOptions,
+        )
 
     // ── Health ────────────────────────────────────────────────────────────
 

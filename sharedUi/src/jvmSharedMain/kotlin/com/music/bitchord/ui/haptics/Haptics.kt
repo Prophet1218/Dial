@@ -61,6 +61,12 @@ enum class Haptic {
 
     /** Something growing to fill the screen, e.g. the mini player opening. */
     Expand,
+
+    /**
+     * One item of a menu landing as the menu unfolds: the firm beat that ends
+     * [Expand] (the hold that opened it), a fifth lighter, once per item.
+     */
+    Unfold,
 }
 
 /**

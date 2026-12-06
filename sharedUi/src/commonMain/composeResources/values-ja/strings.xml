@@ -28,6 +28,7 @@
     <string name="start_radio">ラジオ</string>
     <string name="close_lyrics">歌詞を閉じる</string>
     <string name="comments">コメント</string>
+    <string name="comments_from_music_video">この曲のミュージックビデオから</string>
     <string name="comments_off">コメントはオフになっています</string>
     <string name="comments_unavailable">コメントを読み込めません</string>
     <string name="more_comments">コメントをもっと見る</string>
@@ -141,6 +142,10 @@
     <string name="on_device">デバイス内</string>
     <string name="personalized_recommendations">あなたに合わせたおすすめを受け取る</string>
     <string name="pinned">ピン留め済み</string>
+    <string name="pin_to_top">トップに固定</string>
+    <string name="unpin_from_top">トップへの固定を解除</string>
+    <string name="move_to_front">先頭に移動</string>
+    <string name="explore_all_categories">すべてのカテゴリ</string>
     <string name="play_next">次に再生</string>
     <string name="playlist">プレイリスト</string>
     <string name="playlist_action">プレイリスト</string>
@@ -201,4 +206,5 @@
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
     <string name="play_all">すべて再生</string>
     <string name="episode_video">動画</string>
+    <string name="fx_audio_effects">オーディオエフェクト</string>
 </resources>

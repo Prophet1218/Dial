@@ -42,6 +42,7 @@
     <string name="start_radio">Radio</string>
     <string name="close_lyrics">Close lyrics</string>
     <string name="comments">Comments</string>
+    <string name="comments_from_music_video">From the song's music video</string>
     <string name="comments_off">Comments are off</string>
     <string name="comments_unavailable">Cannot load the comments</string>
     <string name="more_comments">More comments</string>
@@ -168,6 +169,10 @@
     <string name="on_device">On Device</string>
     <string name="personalized_recommendations">Get personalized recommendations for you</string>
     <string name="pinned">Pinned</string>
+    <string name="pin_to_top">Pin to top</string>
+    <string name="unpin_from_top">Unpin from top</string>
+    <string name="move_to_front">Move to front</string>
+    <string name="explore_all_categories">All categories</string>
     <string name="play_next">Play next</string>
     <string name="playlist">playlist</string>
     <string name="playlist_action">Playlist</string>
@@ -301,4 +306,5 @@
     <string name="mix_view_bpm">%1$d bpm</string>
     <string name="play_all">Play all</string>
     <string name="episode_video">Video</string>
+    <string name="fx_audio_effects">Audio effects</string>
 </resources>

@@ -40,7 +40,15 @@ import kotlin.coroutines.resumeWithException
  * request abandoned after it has already reached somebody's server is work
  * their server did for nobody.
  */
-class AddonClient(rawBaseUrl: String) {
+class AddonClient(
+    rawBaseUrl: String,
+    /**
+     * The `quality` value the listener picked for this addon on the network in
+     * use now, or null for Automatic. Read on every request, so a new pick
+     * takes effect without the source being rebuilt.
+     */
+    private val pickedQuality: () -> String? = { null },
+) {
 
     /** Where this addon lives, with `/manifest.json` and trailing slashes off. */
     val baseUrl: String = normalizeBase(rawBaseUrl)
@@ -258,10 +266,15 @@ class AddonClient(rawBaseUrl: String) {
             val key = setting.key.takeIf { it.isNotBlank() } ?: return@forEach
             setting.defaultValue?.let { params[key] = it }
         }
-        if (tier.isNotBlank()) {
-            val options = declared.firstOrNull { it.key == QUALITY_KEY }
-                ?.options.orEmpty()
-                .mapNotNull { it.stringValue }
+        val options = declared.firstOrNull { it.key == QUALITY_KEY }
+            ?.options.orEmpty()
+            .mapNotNull { it.stringValue }
+        // The listener's own pick for this network wins, while the addon still
+        // lists it. A dropped pick falls back to Automatic.
+        val picked = pickedQuality()?.takeIf { it in options }
+        if (picked != null) {
+            params[QUALITY_KEY] = picked
+        } else if (tier.isNotBlank()) {
             params[QUALITY_KEY] = matchTier(tier, options) ?: tier
         }
         atmosHint()?.let { params.putIfAbsent(ATMOS_KEY, it) }
@@ -470,7 +483,7 @@ class AddonClient(rawBaseUrl: String) {
         const val TIER_HIGH = "HIGH"
         const val TIER_LOW = "LOW"
 
-        private const val QUALITY_KEY = "quality"
+        internal const val QUALITY_KEY = "quality"
 
         /** The spec's immersive-audio hint, and the only value BitChord ever sends for it. */
         private const val ATMOS_KEY = "atmos"

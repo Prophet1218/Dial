@@ -338,6 +338,28 @@ object Innertube {
         (channelOverride ?: return session?.pageId).pageId
 
     /**
+     * One call made as another channel of the same signed-in Google account,
+     * without switching the app to it: see [actingAs].
+     */
+    private class ActAs(val channel: ChannelSelection) :
+        kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        companion object Key : kotlin.coroutines.CoroutineContext.Key<ActAs>
+    }
+
+    /**
+     * Runs [block] with its requests made as the channel [pageId] /
+     * [dataSyncId] names, the app staying on its own. For an edit YouTube
+     * refuses the active channel but allows the channel that owns the
+     * playlist, when that channel is one of the listener's own (a brand
+     * channel of the same login).
+     */
+    suspend fun <T> actingAs(pageId: String?, dataSyncId: String?, block: suspend () -> T): T =
+        kotlinx.coroutines.withContext(ActAs(ChannelSelection(pageId, dataSyncId))) { block() }
+
+    /** The brand channel requests go out as now (null: the login's own channel). */
+    fun activePageId(): String? = pageIdFor(scope)
+
+    /**
      * The account to send as `onBehalfOfUser`, chosen one first.
      *
      * No falling back to the shell's value once a channel has been chosen: the
@@ -1111,6 +1133,18 @@ object Innertube {
             putJsonArray("actions", actions)
         }
         val status = response["status"]?.jsonPrimitive?.contentOrNull
+        // Said in the session log (Settings' "Enable logging", then Copy log),
+        // so an edit that does nothing can be told from one that was refused:
+        // the playlist (its first characters only), what YouTube answered, how
+        // many entries it reports changed, and the words it would have shown.
+        val actAs = kotlin.coroutines.coroutineContext[ActAs]?.channel
+        com.music.bitchord.data.TrackLog.i(
+            "PlaylistEdit",
+            "edit ${playlistId.removePrefix("VL").take(6)}… " +
+                "as=${if (actAs != null) "owner-channel" else "active"} status=${status ?: "none"} " +
+                "results=${(response["playlistEditResults"] as? JsonArray)?.size ?: 0} " +
+                "toast=${InnertubeParser.playlistEditToast(response) ?: "none"}",
+        )
         if (status != null && status != "STATUS_SUCCEEDED") {
             error("YouTube Music refused the edit ($status)")
         }
@@ -1226,6 +1260,8 @@ object Innertube {
         // a special case implemented by whichever screen happened to open.
         if (cookie != null) ensureSessionScope()
         val session = scope
+        // A call made as another of the listener's channels: see [actingAs].
+        val actAs = kotlin.coroutines.coroutineContext[ActAs]?.channel
         val clientVersion = webRemixVersion
         val response = withRetry {
             client.post("$MUSIC_BASE/$endpoint") {
@@ -1249,7 +1285,7 @@ object Innertube {
                     // Both were fixed at "the first one" before — see
                     // [SessionScope].
                     header("X-Goog-AuthUser", authUserFor(session))
-                    pageIdFor(session)?.let { header("X-Goog-PageId", it) }
+                    (if (actAs != null) actAs.pageId else pageIdFor(session))?.let { header("X-Goog-PageId", it) }
                     sapisidFrom(c)?.let { header("Authorization", sapisidHash(it)) }
                 }
                 setBody(
@@ -1269,7 +1305,8 @@ object Innertube {
                                 // `onBehalfOfUser` it cannot tie to the cookie
                                 // with 401, so a guess here would take the
                                 // whole app down rather than just history.
-                                dataSyncIdFor(session)?.let { put("onBehalfOfUser", it) }
+                                (if (actAs != null) actAs.dataSyncId else dataSyncIdFor(session))
+                                    ?.let { put("onBehalfOfUser", it) }
                             }
                             putJsonObject("request") { put("useSsl", true) }
                         }

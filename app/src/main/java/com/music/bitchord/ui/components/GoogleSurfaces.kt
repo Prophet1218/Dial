@@ -33,6 +33,36 @@ fun googleTheme(): Boolean =
     com.music.bitchord.data.settings.DialSettings.googleTheme.collectAsStateWithLifecycle().value
 
 /**
+ * The Google theme's second accent as its selected things wear it: the
+ * playing song's (toned for white words, as the mini player and the selected
+ * tab have it), else the theme accent's second colour; eased over the page
+ * colours' 750 ms. Null in the other themes. Shared by the selectors' thumb
+ * and the item a held menu lifts.
+ */
+@Composable
+fun googleSecondAccent(): Color? {
+    if (!googleTheme()) return null
+    val song = com.music.bitchord.ui.player.googleSongColors()
+    val accent = (com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary).copy(alpha = 1f)
+    val target = remember(song, accent) {
+        song?.let { com.music.bitchord.ui.player.secondaryToneForWhite(it) }
+            ?: com.music.bitchord.ui.player.squiggleSecondary(accent, emptyList()).copy(alpha = 1f)
+    }
+    return androidx.compose.animation.animateColorAsState(
+        target,
+        androidx.compose.animation.core.tween(GOOGLE_SECOND_ACCENT_EASE_MS),
+        label = "googleSecondAccent",
+    ).value
+}
+
+private const val GOOGLE_SECOND_ACCENT_EASE_MS = 750
+
+/** Whether the Apple quick theme is the app's: see [com.music.bitchord.data.settings.DialSettings.appleTheme]. */
+@Composable
+fun appleTheme(): Boolean =
+    com.music.bitchord.data.settings.DialSettings.appleTheme.collectAsStateWithLifecycle().value
+
+/**
  * Material 3's "surface container high" for a page of [background]: the page
  * lifted [GOOGLE_SURFACE_LIFT] toward white (toward black on a light page), so
  * a control stands out from it without a rim.

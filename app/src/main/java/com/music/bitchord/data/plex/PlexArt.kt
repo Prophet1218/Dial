@@ -1,17 +1,10 @@
 package com.music.bitchord.data.plex
 
 import coil3.ImageLoader
-import coil3.decode.ImageSource
 import coil3.fetch.FetchResult
-import coil3.fetch.SourceFetchResult
 import coil3.request.Options
-import coil3.size.Dimension
 import com.music.bitchord.data.Http
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import okhttp3.Request
-import okio.Buffer
-import okio.FileSystem
 import java.io.IOException
 
 /**
@@ -22,14 +15,17 @@ import java.io.IOException
  * change of connection does not load every cover again.
  */
 object PlexArt {
-    /** For the media session (notification, lock screen): big enough for any of them. */
+    /** For the media session (notification, lock screen), and a cover drawn at a size not known. */
     private const val SESSION_SIZE = 720
 
-    /** The scaler's sizes: rows, cards, the player. */
-    private val SIZES = intArrayOf(160, 360, 720)
+    /**
+     * The scaler's sizes: rows, cards, the player, and a page's header or a large player drawn wider than
+     * 720 pixels (a tablet's), which came out soft at 720.
+     */
+    private val SIZES = intArrayOf(160, 360, 720, 1200, 1600)
 
-    /** The smallest of [SIZES] that covers [px] (the drawn size); the largest when unknown. */
-    fun sizeFor(px: Int?): Int = if (px == null || px <= 0) SIZES.last() else SIZES.firstOrNull { it >= px } ?: SIZES.last()
+    /** The smallest of [SIZES] that covers [px] (the drawn size); [SESSION_SIZE] when unknown. */
+    fun sizeFor(px: Int?): Int = if (px == null || px <= 0) SESSION_SIZE else SIZES.firstOrNull { it >= px } ?: SIZES.last()
 
     /** What a cover of [url] at [size] is cached under: no token, no connection. */
     fun cacheKey(url: String, size: Int): String = "$url#$size"
@@ -60,32 +56,8 @@ object PlexArt {
         private val options: Options,
         private val imageLoader: ImageLoader,
     ) : coil3.fetch.Fetcher {
-        override suspend fun fetch(): FetchResult = withContext(Dispatchers.IO) {
-            val width = (options.size.width as? Dimension.Pixels)?.px
-            val height = (options.size.height as? Dimension.Pixels)?.px
-            val size = sizeFor(listOfNotNull(width, height).maxOrNull())
-            val key = cacheKey(url, size)
-            val disk = imageLoader.diskCache
-            disk?.openSnapshot(key)?.let { snapshot ->
-                return@withContext SourceFetchResult(
-                    source = ImageSource(snapshot.data, disk.fileSystem, diskCacheKey = key, closeable = snapshot),
-                    mimeType = "image/jpeg",
-                    dataSource = coil3.decode.DataSource.DISK,
-                )
-            }
-            val bytes = bytes(url, size)
-            disk?.openEditor(key)?.let { editor ->
-                runCatching {
-                    disk.fileSystem.write(editor.data) { write(bytes) }
-                    editor.commit()
-                }.onFailure { runCatching { editor.abort() } }
-            }
-            SourceFetchResult(
-                source = ImageSource(Buffer().write(bytes), FileSystem.SYSTEM),
-                mimeType = "image/jpeg",
-                dataSource = coil3.decode.DataSource.NETWORK,
-            )
-        }
+        override suspend fun fetch(): FetchResult =
+            ServerArtFetcher.fetch(url, options, imageLoader, { sizeFor(it) }, { u, s -> cacheKey(u, s) }, { u, s -> bytes(u, s) })
 
         /**
          * Coil turns a string model into a [coil3.Uri] before it asks the

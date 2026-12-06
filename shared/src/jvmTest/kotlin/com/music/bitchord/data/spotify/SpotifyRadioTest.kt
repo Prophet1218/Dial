@@ -46,7 +46,11 @@ class SpotifyRadioTest {
             ]}
         """.trimIndent()
         assertEquals(
-            listOf(SpotifyRadio.Pick("a", "Yellow", "Coldplay"), SpotifyRadio.Pick("b", "Clocks", "Coldplay")),
+            // With their artists' ids, which "Hide AI music" checks.
+            listOf(
+                SpotifyRadio.Pick("a", "Yellow", "Coldplay", listOf("x")),
+                SpotifyRadio.Pick("b", "Clocks", "Coldplay", listOf("x")),
+            ),
             SpotifyRadio.parse(body),
         )
     }

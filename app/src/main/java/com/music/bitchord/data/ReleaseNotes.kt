@@ -15,3 +15,17 @@ internal fun dialReleaseNotes(notes: String): String {
     val first = notes.substring(0, end).replaceFirst(OLD_BRAND_TITLE, "$1Dial")
     return first + notes.substring(end)
 }
+
+/** A title line that only names the release ("Dial 1.8.7", "# v1.8.7"). */
+private val VERSION_TITLE = Regex("""^\s*#*\s*(?:BitChord(?: Dial)?|Dial)?\s*v?\d+(?:\.\d+)+(?:-[\w.]+)?\s*$""", RegexOption.IGNORE_CASE)
+
+/**
+ * [notes] without their opening title line when it only names the version:
+ * the update notice already says which version it is at its head.
+ */
+internal fun withoutVersionTitle(notes: String): String {
+    val body = notes.trimStart('\n', '\r')
+    val end = body.indexOf('\n').let { if (it < 0) body.length else it }
+    if (!VERSION_TITLE.matches(body.substring(0, end).trimEnd('\r'))) return notes
+    return body.substring(end).trimStart('\n', '\r', ' ')
+}

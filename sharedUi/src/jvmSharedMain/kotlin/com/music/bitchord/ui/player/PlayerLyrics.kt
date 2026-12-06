@@ -574,7 +574,15 @@ internal fun rememberLyricLineWanted(
     // for timed ones to come. Then the line keeps the verdict the last song
     // ended on: after songs with no lyrics the controls stay down until timed
     // lyrics are confirmed, rather than rising for the look and dropping again.
-    val pending = !timed && (lines.isEmpty() && !unavailable || plainOnly && !plainSettled)
+    // Just changed song: what the lyrics say may still be the last song's for
+    // a moment (found, or none), and a verdict read off that closed the line
+    // and opened it again as the new song's answer came. Held for that moment.
+    var justChanged by remember(trackKey) { mutableStateOf(true) }
+    LaunchedEffect(trackKey) {
+        delay(LYRIC_LINE_SETTLE_MS)
+        justChanged = false
+    }
+    val pending = !timed && (justChanged || lines.isEmpty() && !unavailable || plainOnly && !plainSettled)
     var settled by remember { mutableStateOf(true) }
     val verdict = allowed &&
         lyricLineWanted(timed = timed, found = lines.isNotEmpty(), unavailable = unavailable, plainSettled = plainSettled)
@@ -582,6 +590,9 @@ internal fun rememberLyricLineWanted(
     SideEffect { if (!pending || !allowed) settled = verdict }
     return wanted
 }
+
+/** How long after a change of song the lyric line keeps the last song's verdict while the new one's lyrics are read. */
+internal const val LYRIC_LINE_SETTLE_MS = 600L
 
 /** Whether [lines] carry timing: at least one starts after zero. */
 internal fun hasTimedLines(lines: List<LyricLine>): Boolean = lines.any { it.timeMs > 0L }

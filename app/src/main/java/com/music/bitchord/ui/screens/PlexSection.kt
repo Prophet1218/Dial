@@ -68,7 +68,7 @@ internal fun PlexSection() {
 
     PlexStepAlerts(step)
 
-    SettingsGroup(header = stringResource(R.string.plex_section)) {
+    SettingsGroup(header = stringResource(R.string.plex_section), headerBadge = { BetaChip() }) {
         val busy = step is PlexAuth.Step.Waiting || step is PlexAuth.Step.Working
         if (!signedIn) {
             SettingsRow(

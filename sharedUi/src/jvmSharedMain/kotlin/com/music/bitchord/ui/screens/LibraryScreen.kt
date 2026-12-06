@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.insetRowPress
 import com.music.bitchord.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -256,11 +257,14 @@ private fun LibraryLinkList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 54.dp)
-                    .longPressMenuClickable(
+                    // The press inset from the page's sides and rounded: see [insetRowPress].
+                    .insetRowPress(
+                        press = Modifier.longPressMenuClickable(
                         onClick = { onClick(link.item) },
                         onLongClick = onLongClick?.let { { it(link.item) } },
-                    )
-                    .padding(horizontal = PAGE_GUTTER),
+                    ),
+                        gutter = PAGE_GUTTER,
+                    ),
             ) {
                 if (link.logo != null) {
                     // A mark, not a glyph: white on dark, black on light, with
@@ -405,6 +409,11 @@ fun LibraryGridPage(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onNewPlaylist: (() -> Unit)? = null,
+    /** The Playlists page's own column choice for a phone (2 or 3); null: as wide as the cards allow. */
+    columns: Int? = null,
+    /** The leading tile's words, where it is not New playlist (the podcasts' Add RSS Feed). */
+    newLabel: String? = null,
+    newSubtitle: String? = null,
 ) {
     // Re-read live rather than trusting [shelf] to already be sorted: this page
     // is opened from a snapshot (see `libraryShowAll` in MainActivity), and a
@@ -418,8 +427,9 @@ fun LibraryGridPage(
     val sortedShelf = shelf.pinnedFirst(pinnedPlaylists).sortedForLibrary(librarySort)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
+        val count = columns?.let { playlistGridColumns(it, grid.columns) } ?: grid.columns
         LazyVerticalGrid(
-            columns = GridCells.Fixed(grid.columns),
+            columns = GridCells.Fixed(count),
             state = gridState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
@@ -430,8 +440,8 @@ fun LibraryGridPage(
                 item(key = "leading") {
                     NewShelfCard(
                         icon = BitChordIcons.Plus,
-                        label = stringResource(Res.string.new_playlist),
-                        subtitle = stringResource(Res.string.saved_to_youtube_music),
+                        label = newLabel ?: stringResource(Res.string.new_playlist),
+                        subtitle = newSubtitle ?: stringResource(Res.string.saved_to_youtube_music),
                         onClick = onNewPlaylist,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -442,13 +452,21 @@ fun LibraryGridPage(
                     item = item,
                     onClick = { onItemClick(item) },
                     onLongPress = { onItemLongPress(item) },
-                    modifier = Modifier.fillMaxWidth(),
+                    // A change of columns flows the cards to their new places.
+                    modifier = Modifier.fillMaxWidth().animateItem(),
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }
         }
     }
 }
+
+/**
+ * The Playlists grid's columns: the [choice] (2 or 3) on a phone, where the
+ * cards' own width gives [widthColumns] of two; one more for each column a
+ * wider screen fits beyond that, so a tablet keeps the same proportion. Pure.
+ */
+fun playlistGridColumns(choice: Int, widthColumns: Int): Int = choice + (widthColumns - 2).coerceAtLeast(0)
 
 /**
  * Moves whichever of this shelf's cards are in [pinned] to the front, in the

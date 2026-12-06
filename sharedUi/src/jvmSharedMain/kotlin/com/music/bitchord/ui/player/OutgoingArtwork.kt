@@ -45,9 +45,23 @@ internal fun OutgoingArtwork(
     art: PlayerArtwork,
     modifier: Modifier = Modifier,
     lastCoverHidden: () -> Boolean = { false },
+    /**
+     * Read while the old cover waits: true while the new song's Canvas is on
+     * its way. The old cover stays up, whole, until the clip is up over it
+     * ([clipOver]) and then simply goes, under the clip; so the Canvas song's
+     * own still cover is never on screen between the two. A clip that is not
+     * up within [CLIP_HOLD_MS] is waited for no longer: the old cover then
+     * fades into the new one as for any song.
+     */
+    holdForClip: () -> Boolean = { false },
+    clipOver: () -> Boolean = { false },
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val history = remember { ArtworkHistory() }
+    // In a layout leading the change (see [SongChange]): the song, so the
+    // colours can start on the cover's frame.
+    val songId = LocalSongChangeId.current
+    val currentSongId by androidx.compose.runtime.rememberUpdatedState(songId)
     // Decided in composition, in the very pass that hands the sleeve its new
     // cover. A new cover that is already in memory draws in that same frame,
     // so an overlay that waited for an effect to start arrived one frame late
@@ -70,7 +84,14 @@ internal fun OutgoingArtwork(
     }
 
     LaunchedEffect(fade) {
-        if (fade.from == null) return@LaunchedEffect
+        if (fade.from == null) {
+            // Nothing to fade from: the cover is simply there once it is in.
+            if (currentSongId != null) {
+                snapshotFlow { art.loaded || art.previewLoaded }.first { it }
+                currentSongId?.let { SongChange.artInFor = it }
+            }
+            return@LaunchedEffect
+        }
         // Hold the old cover until the new full-size one is in, or failing
         // that its small copy, so the fade reveals a picture and not a tile.
         // Bounded, so a cover that never arrives doesn't pin the old one.
@@ -78,7 +99,29 @@ internal fun OutgoingArtwork(
             ?: withTimeoutOrNull(ANY_COVER_WAIT_MS) {
                 snapshotFlow { art.loaded || art.previewLoaded }.first { it }
             }
-        fade.alpha.animateTo(0f, tween(ARTWORK_FADE_MS, easing = FastOutSlowInEasing))
+        // The new song's Canvas coming: the old cover holds until it is over
+        // it, and then goes at once, out of sight.
+        if (holdForClip()) {
+            withTimeoutOrNull(CLIP_HOLD_MS) { snapshotFlow { !holdForClip() }.first { it } }
+            if (clipOver()) {
+                currentSongId?.let { SongChange.artInFor = it }
+                fade.alpha.snapTo(0f)
+                fade.done = true
+                return@LaunchedEffect
+            }
+        }
+        val led = currentSongId
+        if (led != null) {
+            // And for the song's colours, so the two start on the same frame;
+            // not for long, as the cover is in (the old one stays meanwhile).
+            withTimeoutOrNull(SONG_CHANGE_ART_WAITS_COLOURS_MS) {
+                snapshotFlow { SongChange.paletteReadyFor == currentSongId }.first { it }
+            }
+            currentSongId?.let { SongChange.artInFor = it }
+            fade.alpha.animateTo(0f, tween(SONG_CHANGE_MS, easing = SongChangeEasing))
+        } else {
+            fade.alpha.animateTo(0f, tween(ARTWORK_FADE_MS, easing = FastOutSlowInEasing))
+        }
         fade.done = true
     }
     LaunchedEffect(art) {
@@ -111,5 +154,8 @@ private class ArtworkHistory {
 }
 
 private const val FULL_COVER_WAIT_MS = 400L
+
+/** The longest the old cover waits, whole, for the new song's Canvas to come up over it. */
+private const val CLIP_HOLD_MS = 2_000L
 private const val ANY_COVER_WAIT_MS = 1600L
 private const val ARTWORK_FADE_MS = 700

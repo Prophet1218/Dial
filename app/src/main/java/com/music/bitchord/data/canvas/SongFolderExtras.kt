@@ -102,7 +102,9 @@ internal object SongFolderExtras {
             if (!folder.exists()) folder.mkdirs()
             val isHls = stored.musicVideoId == null && stored.url.substringBefore('?').lowercase().endsWith(".m3u8")
             val extension = if (isHls || stored.url.contains("mp4", ignoreCase = true)) "mp4" else "webm"
-            val target = File(folder, "Canvas.$extension")
+            // Under the hidden name while Storage's "Hide from Google Photos" is on: see [FolderArt].
+            val target = File(folder, SongFolderLayout.canvasName(extension, FolderArt.hidden))
+            File(folder, SongFolderLayout.canvasName(extension, !FolderArt.hidden)).delete()
             val part = File(folder, ".Canvas.$extension.part")
             part.outputStream().use { sink ->
                 if (isHls) copyHls(stored, read, sink) else copy(read, stored.musicVideoId?.let { "music-video:$it" }, stored.url, sink)
@@ -132,7 +134,8 @@ internal object SongFolderExtras {
                     SongFolderLayout.Place.ALBUM -> albumFolder ?: folder
                     SongFolderLayout.Place.SONG -> folder
                 }
-                File(into, SongFolderLayout.COVER).also { it.writeBytes(cover) }
+                File(into, SongFolderLayout.coverName(!FolderArt.hidden)).delete()
+                File(into, SongFolderLayout.coverName(FolderArt.hidden)).also { it.writeBytes(cover) }
             } ?: return@runCatching
             MediaScannerConnection.scanFile(context, arrayOf(written.absolutePath), null, null)
         }.onFailure { TrackLog.w(TAG, "couldn't put the cover or lyrics of '${song.title}' in ${folder.path}: ${it.message}") }

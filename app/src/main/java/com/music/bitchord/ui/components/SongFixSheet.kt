@@ -365,9 +365,17 @@ fun SongFixHost(
                     SongDetailCompare(
                         // A song fixed before is compared as it read before that.
                         initial = remember(found) {
+                            val before = SongMetadataFixes.fixOf(base)
                             SongDetailChoices.of(
-                                SongMetadataFixes.fixOf(base)?.original ?: SongMetadataFixes.Details.of(base),
+                                before?.original ?: SongMetadataFixes.Details.of(base),
                                 found,
+                            ).copy(
+                                // As it was left: a song fixed unlinked opens with the switch off.
+                                linkToFound = SongDetailChoices.linkedBefore(
+                                    fixed = before != null,
+                                    fixLinked = before?.details?.linkedVideoId != null,
+                                    linkedNow = LocalLinks.linkFor(open.song) != null,
+                                ),
                             )
                         },
                         fromFile = FileRetagger.fileOf(base) != null,
@@ -382,7 +390,10 @@ fun SongFixHost(
                             val match = runCatching { LocalLinks.withIds(found) }.getOrDefault(found)
                             val c = playing(open.song)
                             val playingNow = c?.currentMediaItem?.toSong() ?: open.song
-                            val renamed = SongMetadataFixes.fix(playingNow, choices.resolve(match)) ?: return@launch
+                            // The song it is used as is kept with the fix, whichever
+                            // details were kept: see SongMetadataFixes.Details.linkedVideoId.
+                            val linked = choices.linkToFound && LocalLinks.linkKeyOf(open.song) != null
+                            val renamed = SongMetadataFixes.fix(playingNow, choices.resolve(match), linked) ?: return@launch
                             // A file is tied to the track too, which is what its menu's
                             // Open artist and Open album follow.
                             // Or not, when the listener turned that off: a match made before is let go.
@@ -609,8 +620,13 @@ private fun SourceRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = PAGE_GUTTER, vertical = 12.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.clickable(enabled = enabled, onClick = onClick),
+                gutter = PAGE_GUTTER,
+                top = 12.dp,
+                bottom = 12.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

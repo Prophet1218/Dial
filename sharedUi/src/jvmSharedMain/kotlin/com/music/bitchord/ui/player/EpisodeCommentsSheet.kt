@@ -105,6 +105,8 @@ internal fun EpisodeCommentsSheet(
     videoId: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The comments are the song's music video's, the song having none of its own: said under the title. */
+    fromMusicVideo: Boolean = false,
 ) {
     var state by remember(videoId) { mutableStateOf(CommentsState()) }
     // The comment whose replies are open, or null for the comments.
@@ -192,6 +194,14 @@ internal fun EpisodeCommentsSheet(
             // same room, and the drawer does not change size between them.
             Column(Modifier.fillMaxWidth().heightIn(min = COMMENTS_PAGE_HEIGHT)) {
                 if (open == null) {
+                    if (fromMusicVideo) {
+                        Text(
+                            text = stringResource(Res.string.comments_from_music_video),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.subOr(0.6f),
+                            modifier = Modifier.padding(bottom = 10.dp),
+                        )
+                    }
                     CommentsPage(
                         state = state,
                         onOpenReplies = { thread = it },
@@ -259,18 +269,34 @@ private fun CommentsPage(
     // One column: the page is put in a Box on the replies page, and a Box
     // laid the list and "More comments" over each other.
     Column(Modifier.fillMaxWidth()) {
+    // The Material You player's solid drawer: each comment its own container,
+    // as Material 3's segmented list has them (see [segmentShape]).
+    val drawerFill = materialYouMenuFill()
+    val segmented = drawerFill != null
+    // A step darker than the drawer, as a menu's grouped rows are: see [segmentContainerTone].
+    val container = drawerFill?.let { remember(it) { com.music.bitchord.ui.components.segmentContainerTone(it) } }
+        ?: Color.Transparent
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (segmented) com.music.bitchord.ui.components.SEGMENT_ROW_GAP else 16.dp),
     ) {
         // The comments already on screen when a page comes in: the new ones
         // wait their turn after them, and these do not move again.
         val shown = remember { mutableSetOf<String>() }
         var order = 0
-        state.comments.forEach { comment ->
+        val count = state.comments.size
+        state.comments.forEachIndexed { index, comment ->
             key(comment.id) {
                 val delayMs = if (comment.id in shown) -1L else COMMENT_STAGGER_MS * minOf(order++, COMMENT_STAGGER_MAX)
-                CommentRow(comment, onOpenReplies, Modifier.riseIn(delayMs))
+                val box = if (segmented) {
+                    Modifier
+                        .clip(com.music.bitchord.ui.components.segmentShape(index, count))
+                        .background(container)
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                } else {
+                    Modifier
+                }
+                CommentRow(comment, onOpenReplies, Modifier.riseIn(delayMs).then(box))
             }
         }
         LaunchedEffect(state.comments) { state.comments.mapTo(shown) { it.id } }
@@ -466,3 +492,4 @@ private fun CommentCount(
         )
     }
 }
+

@@ -28,6 +28,7 @@
     <string name="start_radio">วิทยุ</string>
     <string name="close_lyrics">ปิดเนื้อเพลง</string>
     <string name="comments">ความคิดเห็น</string>
+    <string name="comments_from_music_video">จากมิวสิกวิดีโอของเพลงนี้</string>
     <string name="comments_off">ความคิดเห็นถูกปิดอยู่</string>
     <string name="comments_unavailable">โหลดความคิดเห็นไม่ได้</string>
     <string name="more_comments">ความคิดเห็นเพิ่มเติม</string>
@@ -141,6 +142,10 @@
     <string name="on_device">ในอุปกรณ์</string>
     <string name="personalized_recommendations">รับคำแนะนำที่ปรับให้เหมาะกับคุณ</string>
     <string name="pinned">ปักหมุดแล้ว</string>
+    <string name="pin_to_top">ปักหมุดไว้ด้านบน</string>
+    <string name="unpin_from_top">เลิกปักหมุดด้านบน</string>
+    <string name="move_to_front">ย้ายไปไว้หน้าสุด</string>
+    <string name="explore_all_categories">หมวดหมู่ทั้งหมด</string>
     <string name="play_next">เล่นต่อไป</string>
     <string name="playlist">เพลย์ลิสต์</string>
     <string name="playlist_action">เพลย์ลิสต์</string>
@@ -201,4 +206,5 @@
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
     <string name="play_all">เล่นทั้งหมด</string>
     <string name="episode_video">วิดีโอ</string>
+    <string name="fx_audio_effects">เอฟเฟกต์เสียง</string>
 </resources>

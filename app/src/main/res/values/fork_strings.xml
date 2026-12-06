@@ -82,6 +82,8 @@
     <string name="mini_player_next_button">Show Next Button on Mini-Player</string>
     <string name="crop_thumbnails">Crop Thumbnails</string>
     <string name="artist_local_files_only">Show only local files</string>
+    <string name="mark_artist_as_ai">Mark as AI artist</string>
+    <string name="unmark_artist_as_ai">Remove AI artist mark</string>
     <string name="artist_show_all_files">Show everything, not just local files</string>
     <string name="generate_playlist_image">Generate Playlist Artwork</string>
     <string name="generate_playlist_image_subtitle">Shows an animated collage of recently added songs on playlist pages</string>
@@ -113,7 +115,7 @@
     <string name="home_dial_menu">Dial options</string>
     <string name="check_for_updates">Check for Updates</string>
     <string name="checking_for_updates">Checking…</string>
-    <string name="update_ready">Version %1$s is available. Tap to install.</string>
+    <string name="update_ready">Update %1$s is available</string>
     <string name="up_to_date">You have the latest version (%1$s)</string>
     <string name="no_releases_yet">No releases available</string>
     <string name="update_check_failed">Could not check for updates. Tap to try again.</string>
@@ -141,7 +143,6 @@
     <string name="no_album_art_found">None of this album\'s songs carry artwork</string>
     <string name="stats">Stats</string>
     <string name="stats_more">More stats</string>
-    <string name="stats_open_replay">Open Replay</string>
     <string name="stats_plays">Plays</string>
     <string name="stats_days_listened">Days listened</string>
     <string name="stats_daily_average">Daily average</string>
@@ -158,6 +159,77 @@
         <item quantity="one">%1$s day</item>
         <item quantity="other">%1$s days</item>
     </plurals>
+    <string name="this_week">Past 7 days</string>
+    <string name="not_enough_this_week">Nothing in the past 7 days yet. Play some music and your week will fill up.</string>
+    <string name="stats_week_pulse_title">Past 7 days</string>
+    <string name="stats_week_pulse_subtitle">%1$s across %2$d active days</string>
+    <string name="stats_see_all">See all</string>
+    <string name="stats_persona_morning">Early bird</string>
+    <string name="stats_persona_afternoon">Afternoon groove</string>
+    <string name="stats_persona_evening">Evening listener</string>
+    <string name="stats_persona_night">Night owl</string>
+<!-- Dial Wrapped -->
+    <string name="dial_wrapped">Dial Wrapped</string>
+    <!-- Inside Dial Wrapped, the app's name as its wordmark: in capitals. -->
+    <string name="dial_wrapped_mark">DIAL Wrapped</string>
+    <string name="wrapped_intro_for_holder">Made for %1$s</string>
+    <string name="wrapped_intro_subtitle">Your year in sound, decoded</string>
+    <string name="wrapped_loading_stats">Crunching your listening history…</string>
+    <string name="wrapped_loading_artwork">Polishing album art &amp; artist photos…</string>
+    <string name="wrapped_loading_videos">Finding Canvas &amp; music videos…</string>
+    <string name="wrapped_loading_music">Warming up your soundtrack…</string>
+    <string name="wrapped_loading_finishing">Ready to roll…</string>
+    <string name="wrapped_total_time_kicker">You pressed play for</string>
+    <string name="wrapped_minutes_nonstop">%1$d hours · %2$s full days non-stop</string>
+    <string name="wrapped_streak_short">Streak</string>
+    <string name="wrapped_longest_session">Longest session</string>
+    <string name="wrapped_nonstop_session">Uninterrupted listening</string>
+    <string name="wrapped_top_song_kicker">YOUR #1 SONG</string>
+    <string name="wrapped_time_spent">Time spent</string>
+    <string name="wrapped_first_played">First heard %1$s</string>
+    <string name="wrapped_most_played_day">Played %1$d× on %2$s</string>
+    <string name="wrapped_top_artist_kicker">YOUR #1 ARTIST</string>
+    <string name="wrapped_artist_share_detail">Made up %1$d%% of all your listening</string>
+    <string name="wrapped_signature_song_label">YOUR TOP TRACK BY THEM</string>
+    <string name="wrapped_clock_headline">Peak vibe at %1$s</string>
+    <string name="wrapped_weekdays">Weekdays</string>
+    <string name="wrapped_weekends">Weekends</string>
+    <string name="wrapped_monthly_title">Your soundtrack by month</string>
+    <string name="wrapped_monthly_subtitle">How your top song shifted over time</string>
+    <string name="wrapped_habits_title">Your listening quirks</string>
+    <string name="wrapped_repeat_offender">REPEAT OFFENDER</string>
+    <string name="wrapped_repeat_day_callout">You played this %1$d times on %2$s</string>
+    <string name="wrapped_discovery_vs_comfort">Discovery vs. Comfort</string>
+    <string name="wrapped_discovery_pct">%1$d%% New finds</string>
+    <string name="wrapped_comfort_pct">%1$d%% Returning favorites</string>
+    <string name="wrapped_hidden_gem">HIDDEN GEM</string>
+    <string name="wrapped_hidden_gem_detail">You loved this back in %1$s</string>
+    <string name="wrapped_audio_dna_title">Your Audio DNA</string>
+    <string name="wrapped_audio_quality_label">Audio quality</string>
+    <string name="wrapped_quality_lossless">Lossless</string>
+    <string name="wrapped_quality_dolby">Dolby</string>
+    <string name="wrapped_quality_hq">HQ</string>
+    <string name="wrapped_quality_standard">Standard</string>
+    <string name="wrapped_how_you_listen">How you listen</string>
+    <string name="wrapped_source_library">Library</string>
+    <string name="wrapped_source_radio">Radio</string>
+    <string name="wrapped_source_search">Search</string>
+    <string name="wrapped_source_home">Home</string>
+    <string name="wrapped_source_explore">Explore</string>
+    <string name="wrapped_source_local">Local</string>
+    <string name="wrapped_completion_rate">Avg completion</string>
+    <string name="wrapped_never_skipped">Never skipped: %1$s</string>
+    <string name="wrapped_top_eq_label">Top EQ: %1$s</string>
+    <string name="wrapped_sound_tweaks_label">Custom speed &amp; audio tweaks</string>
+    <string name="wrapped_shortest_track">Shortest</string>
+    <string name="wrapped_longest_track">Longest</string>
+    <string name="wrapped_share_card">Share Bento Card</string>
+    <string name="wrapped_create_top50_playlist">Save Top %1$d Playlist</string>
+    <string name="wrapped_playlist_created">Saved to Your Playlists</string>
+    <string name="wrapped_top50_playlist_title">Dial Wrapped · %1$s</string>
+    <string name="wrapped_aspect_story">9:16 Story</string>
+    <string name="wrapped_aspect_square">1:1 Square</string>
+    <string name="wrapped_save_image">Save image</string>
     <string name="library_source_local">Local</string>
     <string name="library_source_all">All</string>
     <string name="library_source_youtube_music_subtitle">Your YouTube Music library</string>
@@ -200,6 +272,10 @@
     <string name="library_rediscover">Rediscover</string>
     <string name="view_song_history">View song history</string>
     <string name="library_menu">Library options</string>
+    <string name="play_count_source">Play Counts</string>
+    <string name="play_count_source_subtitle">On the top songs of an artist and the songs of an album</string>
+    <string name="play_count_plays">%1$s plays</string>
+    <string name="song_info_spotify_plays">Spotify plays</string>
     <string name="speed_dial_source">Speed Dial Picks</string>
     <string name="speed_dial_source_history">History</string>
     <string name="speed_dial_source_youtube">YouTube Music</string>
@@ -283,28 +359,66 @@
     <string name="progress_bar_wave">Wave</string>
     <string name="progress_bar_plain">Plain</string>
     <!-- First-launch tour -->
-    <string name="onboarding_welcome_title">Welcome to Dial</string>
-    <string name="onboarding_welcome_body">Your music, a tap away. A short tour shows how the dial works and where things are.</string>
-    <string name="onboarding_look_note">You can change these any time in Settings.</string>
-    <string name="onboarding_take_tour">Take a tour</string>
-    <string name="onboarding_skip">Skip tutorial</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_skip_for_now">Skip for now</string>
     <string name="onboarding_next">Next</string>
-    <string name="onboarding_finish">Finish</string>
-    <string name="onboarding_step_count">%1$d of %2$d</string>
-    <string name="onboarding_dial_title">Your speed dial</string>
-    <string name="onboarding_dial_body">Home opens on your dial: the music you come back to, ready to play. Tap a tile to play or open it, and swipe left for more pages.</string>
-    <string name="onboarding_pins_title">Pin and rearrange</string>
-    <string name="onboarding_pins_body">Hold a song, album, playlist or artist anywhere in the app and choose Add to speed dial to pin it. Pins come first on the dial: hold one, then drag it to move it.</string>
-    <string name="onboarding_settings_title">Settings</string>
-    <string name="onboarding_settings_body">The profile button at the top right leads to Settings. Hold it to go straight there.</string>
-    <string name="onboarding_mixes_title">Mixes Dial</string>
-    <string name="onboarding_mixes_body">Swipe right from the dial\'s first page for a page of mixes, from YouTube Music and from Spotify once it\'s connected. Pull down on Home for a new set.</string>
-    <string name="onboarding_dial_menu_title">Dial options</string>
-    <string name="onboarding_dial_menu_body">The ⋯ button on Home holds the dial\'s own settings: where its picks come from, tile names, the grid and more.</string>
-    <string name="onboarding_library_title">Your library</string>
-    <string name="onboarding_library_body">On the Library tab, the ⋯ button filters what you see: YouTube Music, this device, or both. Your song history is there too.</string>
-    <string name="onboarding_finish_title">That\'s the tour</string>
-    <string name="onboarding_finish_body">There is much more to make Dial your own in Settings: the look, the player, lyrics, sound quality and the services you connect.</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_finish">Start listening</string>
+
+    <!-- Step 0: YouTube Sign-In -->
+    <string name="onboarding_signin_title">Welcome to Dial</string>
+    <string name="onboarding_signin_body">Sign in to YouTube Music to bring in your library, personalized mixes, and For You picks.</string>
+    <string name="onboarding_signin_button">Sign in with YouTube Music</string>
+    <string name="onboarding_signed_in_badge">Signed in to YouTube Music</string>
+
+    <!-- Step 1: Quick Themes -->
+    <string name="onboarding_theme_title">Pick your look</string>
+    <string name="onboarding_theme_body">Tap a Quick Theme to restyle Dial right away.</string>
+    <string name="onboarding_theme_default_tag">Frost · Allo</string>
+    <string name="onboarding_theme_apple_tag">Glass · Classic</string>
+    <string name="onboarding_theme_google_tag">Vibrant · M3</string>
+    <string name="onboarding_theme_appearance_note">You can change your theme and fine-tune every detail anytime in Settings › Appearance.</string>
+
+    <!-- Step 2: Dial (Mixes swipe + Pin & reorder) -->
+    <string name="onboarding_dial_title">Meet your Dial</string>
+    <string name="onboarding_dial_mixes_body">Your favorite music sits one tap away. Swipe right on the Dial to reach your Mixes Dial.</string>
+    <string name="onboarding_dial_pins_body">Hold any song, album, playlist, or artist to pin it to your Dial — then hold and drag pinned tiles to reorder them.</string>
+    <string name="onboarding_beat_mixes">Mixes swipe</string>
+    <string name="onboarding_beat_pin_reorder">Pin &amp; reorder</string>
+    <string name="onboarding_mixes_swipe_hint">Swipe to get to the mixes dial</string>
+    <string name="onboarding_pin_reorder_hint">Hold to pin · Drag to reorder</string>
+
+    <!-- Step 3: "..." Page Settings -->
+    <string name="onboarding_dial_menu_title">Page settings (⋯)</string>
+    <string name="onboarding_dial_menu_body">Tap ⋯ to customize your Dial’s grid, sources, labels, and more. Every page in Dial has its own settings right here.</string>
+    <string name="onboarding_dial_menu_tap_hint">Opening page settings…</string>
+
+    <!-- Step 4: For You & Mood Badges -->
+    <string name="onboarding_foryou_title">For You &amp; mood badges</string>
+    <string name="onboarding_foryou_body">Scroll below your Dials to explore your For You feed, and tap any mood badge at the top to filter it instantly.</string>
+    <string name="onboarding_mood_tap_hint">Tap mood badges to filter</string>
+
+    <!-- Step 5: Navigation Bar & Hold-to-Press FAB Menu -->
+    <string name="onboarding_navbar_title">Quick-swap navigation bar</string>
+    <string name="onboarding_navbar_body">Press and hold any tab on the navigation bar to open its menu. The top options replace that item on your nav bar, while quick shortcuts sit below.</string>
+    <string name="onboarding_nav_hold_hint">Hold a tab to open its menu</string>
+
+    <!-- Step 6: Player Screen & Mini-Player Gestures -->
+    <string name="onboarding_player_title">Player controls &amp; audio</string>
+    <string name="onboarding_player_swipe_body">Swipe sideways on the mini-player to jump to the previous or next song.</string>
+    <string name="onboarding_player_expand_body">Swipe up on the mini-player anytime to expand the full player screen.</string>
+    <string name="onboarding_player_audio_body">Hold the Play button on the player screen to pop open Audio Settings — speed, pitch, reverb, and EQ.</string>
+    <string name="onboarding_player_audio_caption">Hold Play anytime for Audio Settings</string>
+    <string name="onboarding_beat_swipe_songs">Swipe songs</string>
+    <string name="onboarding_beat_expand">Expand</string>
+    <string name="onboarding_beat_audio_fx">Audio settings</string>
+    <string name="onboarding_mini_swipe_hint">Swipe mini-player to change songs</string>
+    <string name="onboarding_mini_expand_hint">Swipe up to expand player</string>
+    <string name="onboarding_play_hold_hint">Hold Play for Audio Settings</string>
+
+    <!-- Step 7: Completion -->
+    <string name="onboarding_complete_title">You’re all set!</string>
+    <string name="onboarding_complete_body">That\'s the basics! Explore the settings and customize the app to make it yours! Enjoy!</string>
     <!-- Developer options -->
     <string name="developer_options">Developer Options</string>
     <string name="developer_options_subtitle">Turn off to hide developer options and undo their changes</string>
@@ -321,4 +435,29 @@
     <string name="developer_stock_settings">Default Settings Test</string>
     <string name="developer_stock_settings_subtitle">Sets all settings to their defaults temporarily. Turn off to return to your saved settings.</string>
     <string name="developer_stock_settings_on">All settings are at their defaults. Turn off to return to your saved settings. Dial does not save changes made while this mode is on.</string>
+    <string name="nav_shortcut_mixes">Mixes</string>
+    <string name="podcast_channels">Channels</string>
+    <string name="subscriptions_no_channels">No podcast channels in your library yet</string>
+    <string name="grid_show_two_columns">Show 2 columns</string>
+    <string name="grid_show_three_columns">Show 3 columns</string>
+    <string name="saved_as_custom_theme">Saved as Custom theme</string>
+    <string name="rss_add_feed">Add RSS Feed</string>
+    <string name="rss_add_feed_line">Paste or type the address of a podcast\'s RSS feed.</string>
+    <string name="rss_add">Add</string>
+    <string name="rss_paste">Paste</string>
+    <string name="rss_label">RSS</string>
+    <string name="rss_could_not_read">Could not read this feed</string>
+    <string name="rss_no_episodes">No episodes found in this feed</string>
+    <string name="rss_network_error">Could not reach this feed. Check the address and your connection.</string>
+    <string name="rss_already_added">Already added</string>
+    <string name="rss_refresh">Refresh</string>
+    <string name="rss_copy_link">Copy feed link</string>
+    <string name="rss_remove">Remove feed</string>
+    <string name="rss_remove_title">Remove this feed?</string>
+    <!-- Settings legal footer (GPL-3.0 Appropriate Legal Notices) -->
+    <string name="legal_notice_copyright_prefix">Dial · Copyright © 2026\u0020</string>
+    <string name="legal_notice_body">Based on BitChord. Free software under the GNU GPL v3.0: you may copy, modify, and redistribute it under its terms, with no warranty.</string>
+    <string name="legal_notice_attribution_prefix">Forks must preserve this attribution.</string>
+    <string name="legal_notice_view_license">View License</string>
+    <string name="legal_notice_credits">Credits &amp; Notices</string>
 </resources>

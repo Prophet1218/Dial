@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.ROW_ART_PX
+import com.music.bitchord.data.aimusic.AiMusicFilter
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.isMatchPending
 import com.music.bitchord.data.model.isMatchMissing
@@ -392,6 +393,12 @@ fun SongRow(
      * search, where rows are alternatives to pick between.
      */
     showSourceQuality: Boolean = false,
+    /**
+     * Room kept clear at the row's end for something over the list there (the
+     * A–Z index): the words and the ⋮ stay out of it, while the row's own
+     * highlight (playing, ticked) runs on under it to the edge.
+     */
+    endInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,
@@ -416,6 +423,7 @@ fun SongRow(
             selectionMode = selectionMode,
             trailing = trailing,
             showSourceQuality = showSourceQuality,
+            endInset = endInset,
         )
     }
 }
@@ -619,6 +627,7 @@ private fun SongRowContent(
      * search, where rows are alternatives to pick between.
      */
     showSourceQuality: Boolean = false,
+    endInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val titleColor by animateColorAsState(
         targetValue = if (isCurrent) activeTint else MaterialTheme.colorScheme.onBackground,
@@ -650,10 +659,18 @@ private fun SongRowContent(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = dim }
-            .background(activeBackground)
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onMore ?: onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            // The press wash and the playing tint inset from the page's sides
+            // and rounded, as Home's rows have them: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier
+                    .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+                    .contextClick(onMore ?: onLongPress),
+                gutter = PAGE_GUTTER,
+                endGutter = PAGE_GUTTER + endInset,
+                top = 4.dp,
+                bottom = 4.dp,
+                background = Modifier.background(activeBackground),
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SelectionTick(visible = selectionMode, selected = selected, tint = activeTint, idleTint = subtitleColor)
@@ -724,12 +741,22 @@ private fun SongRowContent(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                Text(
+                // A play count's icon drawn, not a text glyph: see [PlayCountAwareText].
+                PlayCountAwareText(
                     text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    // Room is kept for the AI badge when the line is long.
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // The AI badge, after the artist, when one is marked or listed.
+                val aiFlags = rememberAiFlags()
+                AiBadgeAfterName(
+                    show = remember(song, aiFlags) { AiMusicFilter.isFlagged(song) },
+                    color = subtitleColor,
+                    fontSize = 14.sp,
                 )
             }
         }

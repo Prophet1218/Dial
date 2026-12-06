@@ -51,6 +51,9 @@ object SpotifyQueryHashes {
     const val REMOVE_FROM_PLAYLIST = "removeFromPlaylist"
     const val PROFILE_ATTRIBUTES = "profileAttributes"
     const val ACCOUNT_ATTRIBUTES = "accountAttributes"
+    const val ARTIST_OVERVIEW = "queryArtistOverview"
+    const val GET_ALBUM = "getAlbum"
+    const val GET_TRACK = "getTrack"
 
     /**
      * The last hashes known to work, read from web player 1.3.12.512 on 2026-11-22. Dial uses
@@ -73,6 +76,17 @@ object SpotifyQueryHashes {
         PROFILE_ATTRIBUTES to "08ffb4730af3746e04a8301396f20875dbbce10c75243803091a9274eacc8ac0",
         // Read on 2026-11-23, a later web player build than the others.
         ACCOUNT_ATTRIBUTES to "be4ce359daee01463ddb8e77536220e108e3d28105e12199f244d7a5954e9d14",
+    )
+
+    /**
+     * The last hashes known to work for the operations that only an optional feature uses (the
+     * Spotify play counts), read on 2026-12-03. These operations are not in [KNOWN], so a scan of
+     * the web player looks for them only after the feature asks for one.
+     */
+    val ON_DEMAND: Map<String, String> = mapOf(
+        ARTIST_OVERVIEW to "eafb1620d783ece118e72fbfede2b0064483e029d3c1aafafa1c2de0e25a89e7",
+        GET_ALBUM to "0b6ce3511e1b02e4a40fa95440f992acbe85080eb308af9194322d708fc1914f",
+        GET_TRACK to "e7b1bf4e95cb3d733d48b442f93006e9712fd504e8b88d7a82e6e3bac9306a6b",
     )
 
     /** Where the found hashes are kept between launches. Set by each app at start-up; null keeps them in memory only. */
@@ -106,12 +120,12 @@ object SpotifyQueryHashes {
     }
 
     /**
-     * The live hash of [operation], or its [KNOWN] hash. Blocks while the web player is read,
+     * The live hash of [operation], or its [KNOWN] or [ON_DEMAND] hash. Blocks while the web player is read,
      * so call it off the main thread. Set [forceRefresh] after Spotify answers
      * "PersistedQueryNotFound": the web player is then read again (at most once in ten minutes).
      */
     fun hash(operation: String, forceRefresh: Boolean = false): String =
-        finder.find(operation, forceRefresh) ?: KNOWN.getValue(operation)
+        finder.find(operation, forceRefresh) ?: KNOWN[operation] ?: ON_DEMAND.getValue(operation)
 
     /** True when a Pathfinder answer says that the hash is not known (an old hash). */
     fun isStale(body: String?): Boolean = body?.contains("PersistedQueryNotFound", ignoreCase = true) == true
@@ -181,7 +195,7 @@ object SpotifyQueryHashes {
      * Words in the names of the chunks that hold the operations Dial uses. These chunks are read
      * first, so that a scan usually stops after a few chunks.
      */
-    val LIKELY_CHUNKS = listOf("search", "playlist", "collection", "library", "home")
+    val LIKELY_CHUNKS = listOf("search", "playlist", "collection", "library", "home", "artist", "album", "track")
 
     /**
      * The lazy chunk scripts that [entryScript] (got from [entryUrl]) can load. Chunks with a

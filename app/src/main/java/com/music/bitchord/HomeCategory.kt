@@ -69,6 +69,7 @@ import com.music.bitchord.data.settings.AppStyle
 import com.music.bitchord.data.settings.CustomizationSettings
 import com.music.bitchord.ui.components.LocalAmbientAccent
 import com.music.bitchord.ui.components.PAGE_GUTTER
+import com.music.bitchord.ui.components.tourAnchor
 import com.music.bitchord.ui.components.appStyle
 import com.music.bitchord.ui.components.styleSurfaceWithoutBackdrop
 import com.music.bitchord.ui.components.lightweightLiquidGlass
@@ -409,6 +410,8 @@ private fun HomeCategoryChips(
         modifier = Modifier
             .fillMaxWidth()
             .onSizeChanged { HomeCategory.rowHeightPx = it.height }
+            // Where the mood badges are, for the onboarding tour's spotlight.
+            .tourAnchor(com.music.bitchord.data.TourTarget.MOOD_CHIPS)
             .then(if (leadFade == null) Modifier else Modifier.chipRowLeadFade(rowState, leadIn, leadFade)),
     ) {
         items(chips, key = { it.params }) { chip ->
@@ -427,8 +430,14 @@ private fun HomeCategoryChips(
 
 @Composable
 private fun CategoryChip(title: String, selected: Boolean, overPage: Boolean, onClick: () -> Unit) {
-    // The accent the tab bar's selected tab wears.
-    val accent = LocalAmbientAccent.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    // The accent the tab bar's selected tab wears; in the Google theme its
+    // second accent, in the tone the mini player and the die wear (white words).
+    val google = com.music.bitchord.ui.components.googleTheme()
+    val accent = if (google) {
+        com.music.bitchord.ui.player.rememberSecondaryAccentTone()
+    } else {
+        LocalAmbientAccent.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    }
     val style = appStyle()
     // Glass and Frost let a touch of their blur through the accent, so the
     // chosen chip reads as tinted glass and not as paint on it.
@@ -441,6 +450,7 @@ private fun CategoryChip(title: String, selected: Boolean, overPage: Boolean, on
     val ink by animateColorAsState(
         targetValue = when {
             !selected -> MaterialTheme.colorScheme.onBackground
+            google -> Color.White
             accent.luminance() > 0.5f -> Color.Black
             else -> Color.White
         },

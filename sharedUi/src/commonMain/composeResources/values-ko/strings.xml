@@ -28,6 +28,7 @@
     <string name="start_radio">라디오</string>
     <string name="close_lyrics">가사 닫기</string>
     <string name="comments">댓글</string>
+    <string name="comments_from_music_video">이 곡의 뮤직비디오에서</string>
     <string name="comments_off">댓글이 사용 중지되었습니다</string>
     <string name="comments_unavailable">댓글을 불러올 수 없습니다</string>
     <string name="more_comments">댓글 더보기</string>
@@ -142,6 +143,10 @@
     <string name="on_device">기기에 저장됨</string>
     <string name="personalized_recommendations">맞춤 추천 받기</string>
     <string name="pinned">고정됨</string>
+    <string name="pin_to_top">맨 위에 고정</string>
+    <string name="unpin_from_top">맨 위 고정 해제</string>
+    <string name="move_to_front">맨 앞으로 이동</string>
+    <string name="explore_all_categories">모든 카테고리</string>
     <string name="play_next">다음에 재생</string>
     <string name="playlist">재생목록</string>
     <string name="playlist_action">재생목록</string>
@@ -283,4 +288,5 @@
     <string name="mix_view_bpm">%1$d bpm</string>
     <string name="play_all">모두 재생</string>
     <string name="episode_video">동영상</string>
+    <string name="fx_audio_effects">오디오 효과</string>
 </resources>

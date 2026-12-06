@@ -96,13 +96,15 @@ fun rememberMediaController(): MediaController? {
     return controller
 }
 
-/** Routes the player-screen AutoPlay button through the playback service. */
-fun MediaController.toggleAutoplay() {
+/**
+ * Routes the player-screen AutoPlay button through the playback service.
+ * Answered once the songs that switching it on started loading are in.
+ */
+fun MediaController.toggleAutoplay(): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> =
     sendCustomCommand(
         SessionCommand(ACTION_TOGGLE_AUTOPLAY, Bundle.EMPTY),
         Bundle.EMPTY,
     )
-}
 
 /**
  * Selects an AutoPlay style from the queue's chips. The playback service
@@ -766,6 +768,8 @@ private fun Song.buildMediaItem(): MediaItem {
         ?: com.music.bitchord.data.LocalLinks.fileFor(videoId)?.takeUnless(Downloads::isMissingLocalFile)
     val uriString = offlineUri ?: when {
         videoId.startsWith("content://") || videoId.startsWith("file://") -> videoId
+        // A podcast episode from an RSS feed: its own audio file, as the feed gives it.
+        videoId.startsWith("https://") || videoId.startsWith("http://") -> videoId
         // Title, artist and runtime ride along in the URI because they are what
         // a cross-source match is made on, and the resolver runs on ExoPlayer's
         // loader thread with nothing but a DataSpec in hand — see

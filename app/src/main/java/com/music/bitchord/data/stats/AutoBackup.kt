@@ -3,7 +3,6 @@ package com.music.bitchord.data.stats
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
-import android.provider.DocumentsContract
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -18,7 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.TimeUnit
 
 /**
- * Writes a [Backup] into a folder the user picked, daily, weekly or monthly.
+ * Writes a [Backup] to the Cloud Sync provider, daily, weekly or monthly
+ * (before Cloud Sync, into a folder the user picked; that folder is now the
+ * "Folder on this device" provider, see [com.music.bitchord.data.sync.CloudSync]).
  *
  * Its own preference file rather than AppSettings: the folder grant belongs to
  * this device, so it must not travel in a backup or be replaced by a restore.
@@ -50,6 +51,10 @@ object AutoBackup {
     /** When the last automatic backup was written, or 0. */
     val lastBackupAt: StateFlow<Long> = _lastBackupAt.asStateFlow()
 
+    private val _keep = MutableStateFlow(DEFAULT_KEEP)
+    /** How many of this device's automatic backups are kept in the provider. */
+    val keep: StateFlow<Int> = _keep.asStateFlow()
+
     private val _lastError = MutableStateFlow<String?>(null)
     /** Why the last attempt failed, cleared by the next one that works. */
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
@@ -62,8 +67,25 @@ object AutoBackup {
             ?: Frequency.OFF
         _lastBackupAt.value = prefs.getLong(KEY_LAST, 0L)
         _lastError.value = prefs.getString(KEY_ERROR, null)
+        _keep.value = prefs.getInt(KEY_KEEP, DEFAULT_KEEP).coerceIn(1, MAX_KEEP)
+        // After the folder is read: an existing folder becomes Cloud Sync's
+        // "Folder on this device" provider.
+        com.music.bitchord.data.sync.CloudSync.init(context)
         schedule(context, replace = false)
     }
+
+    fun setKeep(context: Context, value: Int) {
+        _keep.value = value.coerceIn(1, MAX_KEEP)
+        prefs.edit().putInt(KEY_KEEP, _keep.value).apply()
+    }
+
+    /** Called when the provider or the sync switches change what the periodic check has to do. */
+    fun reschedule(context: Context) {
+        if (this::prefs.isInitialized) schedule(context, replace = true)
+    }
+
+    private val hasProvider: Boolean
+        get() = com.music.bitchord.data.sync.CloudSync.provider.value != com.music.bitchord.data.sync.SyncProvider.OFF
 
     fun setFolder(context: Context, uri: Uri) {
         val old = _folder.value
@@ -97,12 +119,12 @@ object AutoBackup {
         _frequency.value = value
         prefs.edit().putString(KEY_FREQUENCY, value.name).apply()
         schedule(context, replace = true)
-        if (wasOff && value != Frequency.OFF && _folder.value.isNotEmpty()) backUpNow(context)
+        if (wasOff && value != Frequency.OFF && hasProvider) backUpNow(context)
     }
 
     /** Queues a backup right away, whatever the schedule says. */
     fun backUpNow(context: Context) {
-        if (_folder.value.isEmpty()) return
+        if (!hasProvider) return
         val request = OneTimeWorkRequestBuilder<AutoBackupWorker>()
             .setInputData(androidx.work.workDataOf(KEY_FORCE to true))
             .build()
@@ -111,12 +133,21 @@ object AutoBackup {
 
     private fun schedule(context: Context, replace: Boolean) {
         val work = WorkManager.getInstance(context)
-        if (_frequency.value == Frequency.OFF || _folder.value.isEmpty()) {
+        val sync = com.music.bitchord.data.sync.CloudSync
+        val backups = _frequency.value != Frequency.OFF && hasProvider
+        if (!backups && !sync.autoSyncActive) {
             work.cancelUniqueWork(PERIODIC_WORK)
             return
         }
+        val constraints = Constraints.Builder().setRequiresStorageNotLow(true)
+        // A provider on the network needs one; Wi-Fi only when the user asked.
+        if (sync.provider.value.remote) {
+            constraints.setRequiredNetworkType(
+                if (sync.wifiOnly.value) androidx.work.NetworkType.UNMETERED else androidx.work.NetworkType.CONNECTED,
+            )
+        }
         val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(CHECK_HOURS, TimeUnit.HOURS)
-            .setConstraints(Constraints.Builder().setRequiresStorageNotLow(true).build())
+            .setConstraints(constraints.build())
             .build()
         work.enqueueUniquePeriodicWork(
             PERIODIC_WORK,
@@ -128,17 +159,15 @@ object AutoBackup {
     /** Writes a backup if one is due (or [force]d), and prunes old automatic ones. */
     internal suspend fun run(context: Context, force: Boolean) {
         if (!this::prefs.isInitialized) init(context)
-        val folder = _folder.value.takeIf { it.isNotEmpty() } ?: return
+        if (!hasProvider) return
         val frequency = _frequency.value
         if (!force && !isDue(frequency, _lastBackupAt.value, System.currentTimeMillis())) return
-        val tree = Uri.parse(folder)
-        Backup.exportToFolder(context, tree).fold(
+        com.music.bitchord.data.sync.CloudSync.backUp(_keep.value).fold(
             onSuccess = {
                 val now = System.currentTimeMillis()
                 _lastBackupAt.value = now
                 _lastError.value = null
                 prefs.edit().putLong(KEY_LAST, now).remove(KEY_ERROR).apply()
-                runCatching { prune(context, tree) }
             },
             onFailure = {
                 val message = it.message ?: it.javaClass.simpleName
@@ -155,37 +184,15 @@ object AutoBackup {
     internal fun isDue(frequency: Frequency, last: Long, now: Long): Boolean =
         frequency != Frequency.OFF && now - last >= frequency.millis - SLACK_MILLIS
 
-    /** Keeps the newest [KEEP] automatic backups in the folder; never touches other files. */
-    private fun prune(context: Context, tree: Uri) {
-        val resolver = context.contentResolver
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(
-            tree,
-            DocumentsContract.getTreeDocumentId(tree),
-        )
-        val ours = mutableListOf<Pair<String, String>>() // when it was made, to document id
-        resolver.query(
-            children,
-            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val id = cursor.getString(0) ?: continue
-                val name = cursor.getString(1) ?: continue
-                Backup.autoStamp(name)?.let { ours += it to id }
-            }
-        }
-        // Dated yyyy-MM-dd-HHmm, so they sort oldest first, whichever name the file has.
-        ours.sortedByDescending { it.first }.drop(KEEP).forEach { (_, id) ->
-            runCatching {
-                DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id))
-            }
-        }
-    }
+    /** How many automatic backups are kept by default. */
+    const val DEFAULT_KEEP = 10
+    const val MAX_KEEP = 30
 
-    /** How many automatic backups are kept in the folder. */
-    const val KEEP = 10
+    /** The choices offered for [keep]. */
+    val KEEP_CHOICES = listOf(3, 5, 10, 20)
+
+    /** Kept for callers that showed the old fixed number. */
+    val KEEP: Int get() = _keep.value
 
     internal const val KEY_FORCE = "force"
     private const val PREFS = "bitchord_auto_backup"
@@ -193,6 +200,7 @@ object AutoBackup {
     private const val KEY_FREQUENCY = "frequency"
     private const val KEY_LAST = "last_backup_at"
     private const val KEY_ERROR = "last_error"
+    private const val KEY_KEEP = "keep"
     private const val PERIODIC_WORK = "auto_backup"
     private const val ONE_OFF_WORK = "auto_backup_now"
     private const val CHECK_HOURS = 6L
@@ -201,7 +209,10 @@ object AutoBackup {
 
 class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        AutoBackup.run(applicationContext, inputData.getBoolean(AutoBackup.KEY_FORCE, false))
+        val force = inputData.getBoolean(AutoBackup.KEY_FORCE, false)
+        // The periodic check also runs the automatic sync; a one-off "Back up now" does not.
+        if (!force) runCatching { com.music.bitchord.data.sync.CloudSync.autoSync(onlyIfChanged = false) }
+        AutoBackup.run(applicationContext, force)
         // Never a retry: a failure is shown in settings, and the next check tries again.
         return Result.success()
     }

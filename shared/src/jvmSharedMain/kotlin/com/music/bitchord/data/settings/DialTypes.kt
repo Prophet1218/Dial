@@ -76,6 +76,6 @@ enum class LuckyDieStyle {
     /** Dark (or light) ground with soft washes of colour, glowing squares. */
     CLASSIC,
 
-    /** A solid ground in the second accent, the lit squares in the first, no glow. */
+    /** A solid ground in the first accent, the lit squares in the second, no glow. */
     ACCENT,
 }

@@ -75,7 +75,7 @@ object AppUpdateChecker {
     private const val CACHE_SUBDIR = "updates"
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/steeben/Dial/releases/latest"
+        "https://api.github.com/repos/shteeeb/Dial/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -119,7 +119,7 @@ object AppUpdateChecker {
             val notesBody = release["body"]?.jsonPrimitive?.contentOrNull
             val header = releaseHeaderImage(notesBody)
             // The picture heads the notice; the notes go on without it.
-            val notes = notesBody?.let { withoutImage(it, header) }?.let(::dialReleaseNotes)
+            val notes = notesBody?.let { withoutImage(it, header) }?.let(::dialReleaseNotes)?.let(::withoutVersionTitle)?.takeIf { it.isNotBlank() }
             val latest = tag.removePrefix("v")
             if (isNewer(latest, BuildConfig.VERSION_NAME)) {
                 _available.value = UpdateInfo(latest, url, apkUrl, notes, header)

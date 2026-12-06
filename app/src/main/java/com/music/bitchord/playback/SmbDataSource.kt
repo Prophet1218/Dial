@@ -87,7 +87,8 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
         SmbConfig.relativePath(url, com.music.bitchord.data.smb.SmbAuth.share)
 
     /**
-     * Routes `smb` to [SmbDataSource], `plex` to [PlexDataSource] and
+     * Routes `smb` to [SmbDataSource], `plex` to [PlexDataSource],
+     * `jellyfin` to [JellyfinDataSource] and
      * everything else to [downstream].
      */
     class RoutingFactory(private val downstream: DataSource.Factory) : DataSource.Factory {
@@ -96,18 +97,21 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
         private class RoutingDataSource(private val inner: DataSource) : DataSource {
             private val smb = SmbDataSource()
             private val plex = PlexDataSource()
+            private val jellyfin = JellyfinDataSource()
             private var active: DataSource = inner
 
             override fun addTransferListener(transferListener: androidx.media3.datasource.TransferListener) {
                 inner.addTransferListener(transferListener)
                 smb.addTransferListener(transferListener)
                 plex.addTransferListener(transferListener)
+                jellyfin.addTransferListener(transferListener)
             }
 
             override fun open(dataSpec: DataSpec): Long {
                 active = when (dataSpec.uri.scheme) {
                     SmbConfig.SCHEME -> smb
                     com.music.bitchord.data.plex.PlexConfig.SCHEME -> plex
+                    com.music.bitchord.data.jellyfin.JellyfinConfig.SCHEME -> jellyfin
                     else -> inner
                 }
                 return active.open(dataSpec)

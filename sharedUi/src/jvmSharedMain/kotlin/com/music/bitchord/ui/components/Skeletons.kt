@@ -32,6 +32,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -60,11 +62,21 @@ private val SubtitleWidths = listOf(0.34f, 0.44f, 0.27f, 0.38f, 0.31f)
  * all any of them needs per frame is a fresh gradient.
  */
 @Composable
-fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
-    val base = MaterialTheme.colorScheme.surfaceVariant
-    val highlight = MaterialTheme.colorScheme.onSurfaceVariant
-        .copy(alpha = 0.16f)
-        .compositeOver(base)
+fun ShimmerBox(
+    modifier: Modifier = Modifier,
+    shape: Shape = BlockShape,
+    /** The block's own colour; the theme's grey when unspecified. On a page of its own colour, a tone of that page. */
+    color: Color = Color.Unspecified,
+    /** The sweep's colour; a lighter tone of [color] when unspecified. */
+    highlightColor: Color = Color.Unspecified,
+) {
+    val tones = LocalSkeletonTones.current
+    val base = color.takeOrElse { tones?.first ?: MaterialTheme.colorScheme.surfaceVariant }
+    val highlight = highlightColor.takeOrElse {
+        tones?.second ?: MaterialTheme.colorScheme.onSurfaceVariant
+            .copy(alpha = 0.16f)
+            .compositeOver(base)
+    }
     val sweep = rememberInfiniteTransition(label = "skeleton").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -95,6 +107,12 @@ fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
             },
     )
 }
+
+/**
+ * The block and sweep colours of every placeholder under it, for a page of
+ * its own colour (an album's): null for the theme's grey.
+ */
+val LocalSkeletonTones = androidx.compose.runtime.staticCompositionLocalOf<Pair<Color, Color>?> { null }
 
 /** A placeholder for one line of text, sized as a fraction of its parent. */
 @Composable

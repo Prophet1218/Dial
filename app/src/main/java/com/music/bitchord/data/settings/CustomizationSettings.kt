@@ -25,19 +25,27 @@ enum class NavPage(val id: Int) {
 
         /** Pages that can sit in the bar's main pill. Search always has its own button at the end. */
         val pillPages = listOf(HOME, EXPLORE, PODCASTS, LIBRARY, PLAYLISTS)
-        val defaultPill = listOf(HOME, PLAYLISTS, PODCASTS, LIBRARY)
+        val defaultPill = listOf(HOME, PODCASTS, LIBRARY)
 
         /**
          * The bar's pages for a listener who has not set them: [defaultPill]
-         * in its order, then Explore, off. Home's category chips do what
+         * in its order (Home, Podcasts, Library, then Search), then Playlists
+         * and Explore, off, there to switch on or to pick from the More menu. Home's category chips do what
          * Explore's moods did. A saved choice keeps its own order and
          * switches; [pillPages] only places a page it does not have yet.
          */
-        val defaultOrder = defaultPill + EXPLORE
+        val defaultOrder = defaultPill + PLAYLISTS + EXPLORE
     }
 }
 
 enum class MiniPlayerShape { CIRCULAR, SQUARED }
+
+/**
+ * How a large window (a tablet, an open foldable) lays out the app: [SPLIT],
+ * the pages on the left and the player always open on the right; [CLASSIC],
+ * as a phone does, the pages full width under a mini player.
+ */
+enum class TabletLayout { SPLIT, CLASSIC }
 
 /**
  * The mini player's colour with the Google quick theme: [DEFAULT], the app's
@@ -80,7 +88,7 @@ data class AlloFontSettings(
  * device's (local files and downloads together), both at once, or the
  * signed-in Plex server's music library.
  */
-enum class LibrarySource { YOUTUBE_MUSIC, LOCAL, ALL, PLEX }
+enum class LibrarySource { YOUTUBE_MUSIC, LOCAL, ALL, PLEX, JELLYFIN }
 
 /** One entry in an ordered list where each entry can also be switched off. */
 data class OrderedToggle<T>(val item: T, val enabled: Boolean)
@@ -135,6 +143,19 @@ object CustomizationSettings {
     val speedDialRows get() = DialSettings.speedDialRows
 
     val miniPlayerShape = MutableStateFlow(MiniPlayerShape.SQUARED)
+
+    /** See [TabletLayout]; Split by default. Only asked on a large window. */
+    val tabletLayout = MutableStateFlow(TabletLayout.SPLIT)
+
+    /** Whether the docked player was last left grown to the whole window, from its full screen button. */
+    val tabletPlayerFullScreen = MutableStateFlow(false)
+
+    /**
+     * Settings › Appearance › Seasonal Decorations: the app's touches for the
+     * holidays (see ui/seasonal/Seasons.kt), each only in its own season. On
+     * by default; no quick theme sets it.
+     */
+    val seasonalDecorations = MutableStateFlow(true)
 
     /** See [MiniPlayerColor]; Accent by default, as the Google look has it. Used only with that theme. */
     val miniPlayerColor = MutableStateFlow(MiniPlayerColor.ACCENT)
@@ -318,6 +339,14 @@ object CustomizationSettings {
     /** Shows pinned to the Podcasts page's dial, in the order they were pinned. */
     val podcastDialPins get() = DialSettings.podcastDialPins
 
+    /** Explore categories pinned to the top of Explore, by key, in order. */
+    val exploreCategoryPins get() = DialSettings.exploreCategoryPins
+
+    fun toggleExploreCategoryPin(key: String): Boolean = DialSettings.toggleExploreCategoryPin(key)
+
+    fun reorderExploreCategoryPins(reorderedVisibleKeys: List<String>) =
+        DialSettings.reorderExploreCategoryPins(reorderedVisibleKeys)
+
     /** The Podcasts page's dial as it last showed, for the page to open on at once; see [lastSpeedDial]. */
     val lastPodcastDial = MutableStateFlow<List<ShelfItem>>(emptyList())
 
@@ -336,6 +365,12 @@ object CustomizationSettings {
      * the speed dial has its die. Off until it is asked for.
      */
     val podcastEpisodesForLater = MutableStateFlow(false)
+
+    /** The podcast RSS feeds added on the Subscriptions page, newest first: their addresses only. */
+    val rssFeeds = MutableStateFlow<List<String>>(emptyList())
+
+    /** How many columns the Playlists page's grid has on a phone: 2 or 3 (the default). */
+    val playlistsGridColumns = MutableStateFlow(DEFAULT_PLAYLISTS_GRID_COLUMNS)
 
     /** Whose recommended shows fill the Podcasts page's dial after the pins. */
     val podcastSource = MutableStateFlow(PodcastSource.YOUTUBE)
@@ -369,6 +404,10 @@ object CustomizationSettings {
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
+        tabletLayout.value = TabletLayout.entries
+            .firstOrNull { it.name == p.getString(KEY_TABLET_LAYOUT, null) } ?: TabletLayout.SPLIT
+        tabletPlayerFullScreen.value = p.getBoolean(KEY_TABLET_PLAYER_FULL_SCREEN, false)
+        seasonalDecorations.value = p.getBoolean(KEY_SEASONAL_DECORATIONS, true)
         quickThemeSelected.value = p.getString(KEY_QUICK_THEME_SELECTED, null)
         customTheme.value = p.getString(KEY_CUSTOM_THEME, null)
         skippedUpdate.value = p.getString(KEY_SKIPPED_UPDATE, null)
@@ -472,6 +511,8 @@ object CustomizationSettings {
         lastDialNewReleases.value = p.getStringSet(KEY_LAST_DIAL_NEW_RELEASES, emptySet())?.toSet().orEmpty()
         lastPodcastDial.value = readPins(p.getString(KEY_LAST_PODCAST_DIAL, null))
         podcastEpisodesForLater.value = p.getBoolean(KEY_PODCAST_EPISODES_FOR_LATER, false)
+        playlistsGridColumns.value = p.getInt(KEY_PLAYLISTS_GRID_COLUMNS, DEFAULT_PLAYLISTS_GRID_COLUMNS).coerceIn(2, 3)
+        rssFeeds.value = p.getString(KEY_RSS_FEEDS, null).orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         podcastSource.value = PodcastSource.entries
             .firstOrNull { it.name == p.getString(KEY_PODCAST_SOURCE, null) } ?: PodcastSource.YOUTUBE
         podcastShowsListener = p.getString(KEY_PODCAST_SHOWS_LISTENER, null).orEmpty()
@@ -558,6 +599,29 @@ object CustomizationSettings {
         prefs?.edit()?.putBoolean(KEY_PODCAST_EPISODES_FOR_LATER, value)?.apply()
     }
 
+    fun setRssFeeds(value: List<String>) {
+        val clean = value.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        rssFeeds.value = clean
+        if (rssFeedsUnsaved) return
+        prefs?.edit()?.putString(KEY_RSS_FEEDS, clean.joinToString("\n"))?.apply()
+    }
+
+    /** Debug builds' "rss_unsaved": feeds added and removed but not written (nor synced) until a restart. */
+    @Volatile
+    private var rssFeedsUnsaved = false
+
+    fun rssFeedsUnsaved(): Boolean = rssFeedsUnsaved
+
+    fun keepRssFeedsUnsaved(on: Boolean) {
+        rssFeedsUnsaved = on
+    }
+
+    fun setPlaylistsGridColumns(value: Int) {
+        val columns = value.coerceIn(2, 3)
+        playlistsGridColumns.value = columns
+        prefs?.edit()?.putInt(KEY_PLAYLISTS_GRID_COLUMNS, columns)?.apply()
+    }
+
     fun setFeelingLucky(value: Boolean) = DialSettings.setFeelingLucky(value)
 
     fun setSpeedDials(value: Boolean) = DialSettings.setSpeedDials(value)
@@ -618,7 +682,8 @@ object CustomizationSettings {
             recents = asPlayed(DevicePlays.withDevicePlays(shelfItems(shelves, RECENTS_TITLE))),
             forgotten = items(SpeedDialPicker::isForgottenShelf),
             quickPicks = items(SpeedDialPicker::isQuickPicksShelf),
-            size = SPEED_DIAL_SIZE,
+            // The spares past the dial's size too: the dial takes its own off the front.
+            size = SPEED_DIAL_SIZE + DialSettings.SPEED_DIAL_SPARES,
         )
     }
 
@@ -645,7 +710,18 @@ object CustomizationSettings {
     fun setNavTabs(value: List<OrderedToggle<NavPage>>) {
         val fixed = ensureOneTab(value)
         navTabs.value = fixed
+        if (navTabsUnsaved) return
         prefs?.edit()?.putString(KEY_NAV_TABS, writeOrdered(fixed) { it.name })?.apply()
+    }
+
+    /** Debug builds' "nav_unsaved": the bar's changes shown but not written (nor synced) until a restart. Off otherwise. */
+    @Volatile
+    private var navTabsUnsaved: Boolean = false
+
+    fun navTabsUnsaved(): Boolean = navTabsUnsaved
+
+    fun keepNavTabsUnsaved(on: Boolean) {
+        navTabsUnsaved = on
     }
 
     fun setStartPage(value: NavPage) {
@@ -692,7 +768,18 @@ object CustomizationSettings {
 
     fun setLibrarySource(value: LibrarySource) {
         librarySource.value = value
+        if (librarySourceUnsaved) return
         prefs?.edit()?.putString(KEY_LIBRARY_SOURCE, value.name)?.apply()
+    }
+
+    /** Debug builds' "library_unsaved": the Library's source picked but not written (nor synced) until a restart. Off otherwise. */
+    @Volatile
+    private var librarySourceUnsaved: Boolean = false
+
+    fun librarySourceUnsaved(): Boolean = librarySourceUnsaved
+
+    fun keepLibrarySourceUnsaved(on: Boolean) {
+        librarySourceUnsaved = on
     }
 
     fun setLibraryTabView(tab: Int, value: LibraryViewType) {
@@ -897,6 +984,22 @@ object CustomizationSettings {
         prefs?.edit()?.putString(KEY_MINI_PLAYER_SHAPE, value.name)?.apply()
     }
 
+    fun setTabletLayout(value: TabletLayout) {
+        tabletLayout.value = value
+        prefs?.edit()?.putString(KEY_TABLET_LAYOUT, value.name)?.apply()
+    }
+
+    fun setSeasonalDecorations(value: Boolean) {
+        seasonalDecorations.value = value
+        prefs?.edit()?.putBoolean(KEY_SEASONAL_DECORATIONS, value)?.apply()
+    }
+
+    fun setTabletPlayerFullScreen(value: Boolean) {
+        if (tabletPlayerFullScreen.value == value) return
+        tabletPlayerFullScreen.value = value
+        prefs?.edit()?.putBoolean(KEY_TABLET_PLAYER_FULL_SCREEN, value)?.apply()
+    }
+
     fun setSpeedDialSource(value: SpeedDialSource) = DialSettings.setSpeedDialSource(value)
 
     fun setSpotifyDialSeeds(value: SpotifyDialSeeds) = DialSettings.setSpotifyDialSeeds(value)
@@ -1039,12 +1142,20 @@ object CustomizationSettings {
     private const val KEY_PODCAST_SHOWS_TITLE = "custom_podcast_shows_title"
     private const val KEY_PODCAST_SHOWS_LISTENER = "custom_podcast_shows_listener"
     private const val KEY_PODCAST_EPISODES_FOR_LATER = "custom_podcast_episodes_for_later"
+    private const val KEY_PLAYLISTS_GRID_COLUMNS = "custom_playlists_grid_columns"
+    private const val KEY_RSS_FEEDS = "custom_rss_feeds"
+
+    /** The Playlists grid's columns where nothing was picked: three. */
+    const val DEFAULT_PLAYLISTS_GRID_COLUMNS = 3
     private const val KEY_PODCAST_SOURCE = "custom_podcast_source"
     private const val KEY_RETIRED_DIAL_PARALLAX = "custom_dial_parallax"
     private const val KEY_RETIRED_AMBIENT_STYLE = "custom_ambient_style"
     private const val KEY_START_PAGE = "custom_start_page"
     private const val KEY_KEEP_NAV_EXPANDED = "custom_keep_nav_expanded"
     private const val KEY_MINI_PLAYER_SHAPE = "custom_mini_player_shape"
+    private const val KEY_TABLET_LAYOUT = "custom_tablet_layout"
+    private const val KEY_TABLET_PLAYER_FULL_SCREEN = "custom_tablet_player_full_screen"
+    private const val KEY_SEASONAL_DECORATIONS = "custom_seasonal_decorations"
     private const val KEY_MINI_PLAYER_COLOR = "custom_mini_player_color"
     private const val KEY_QUICK_THEME_SELECTED = "custom_quick_theme_selected"
     private const val KEY_CUSTOM_THEME = "custom_quick_theme_custom"

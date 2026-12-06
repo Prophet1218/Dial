@@ -125,7 +125,8 @@ internal fun SegmentedControl(
     val lens = LocalLiquidGlassEnabled.current && isGlassSupported() && appStyle() == AppStyle.GLASS &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
     // Solid: the track and the thumb are each one flat colour, no sheen, rim or shadow.
-    val solid = appStyle() == AppStyle.SOLID
+    // The Apple theme's selectors are flat too, as the Google theme's are.
+    val solid = appStyle() == AppStyle.SOLID || com.music.bitchord.ui.components.appleTheme()
 
     val count = options.size
     // Nothing is marked when the choice is not one of the options.
@@ -197,6 +198,10 @@ internal fun SegmentedControl(
     }
     val labelStyle = MaterialTheme.typography.labelMedium
     val idleColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // The Google theme's thumb: the second accent (the song's, or the theme's),
+    // easing with the page's colours, its label in the ink that reads on it.
+    val googleFill = com.music.bitchord.ui.components.googleSecondAccent()
+    val chosenInk = googleFill?.let { remember(it) { com.music.bitchord.ui.player.tonalInk(it) } } ?: Color.Black.copy(alpha = 0.87f)
 
     // Not clipped: the lifted thumb stands past the track's edges.
     Box(modifier.fillMaxWidth()) {
@@ -229,6 +234,10 @@ internal fun SegmentedControl(
                     .then(if (solid) Modifier else thumbShadow)
                     .drawBehind {
                         val radius = CornerRadius(THUMB_CORNER.toPx())
+                        if (googleFill != null) {
+                            drawRoundRect(color = googleFill, cornerRadius = radius)
+                            return@drawBehind
+                        }
                         if (solid) {
                             drawRoundRect(color = Color.White, cornerRadius = radius)
                             return@drawBehind
@@ -365,8 +374,9 @@ internal fun SegmentedControl(
                     Text(
                         text = label,
                         style = labelStyle,
-                        // Dark on the white thumb, as the switch's thumb would carry it.
-                        color = Color.Black.copy(alpha = 0.87f),
+                        // Dark on the white thumb, as the switch's thumb would carry it;
+                        // the second accent's own ink in the Google theme.
+                        color = chosenInk,
                         maxLines = 1,
                         modifier = Modifier.graphicsLayer {
                             alpha = cover(index)

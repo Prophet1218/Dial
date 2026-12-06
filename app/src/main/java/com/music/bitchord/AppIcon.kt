@@ -15,6 +15,9 @@ enum class AppIconColor(val labelRes: Int) {
     Yellow(R.string.app_icon_color_yellow),
     Mono(R.string.app_icon_color_mono),
     Glass(R.string.app_icon_color_glass),
+
+    /** Material's adaptive icon in the wallpaper's colours; follows Themed icons too. */
+    Adaptive(R.string.app_icon_color_adaptive),
 }
 
 /**
@@ -42,7 +45,9 @@ enum class AppIcon(val alias: String, val iconRes: Int, val color: AppIconColor,
     MonoDark("LauncherMonoDark", R.mipmap.ic_launcher_mono_dark, AppIconColor.Mono, true),
     Mono("LauncherMono", R.mipmap.ic_launcher_mono, AppIconColor.Mono, false),
     GlassDark("LauncherGlassIconDark", R.mipmap.ic_launcher_glass_dark, AppIconColor.Glass, true),
-    Glass("LauncherGlassIcon", R.mipmap.ic_launcher_glass, AppIconColor.Glass, false);
+    Glass("LauncherGlassIcon", R.mipmap.ic_launcher_glass, AppIconColor.Glass, false),
+    AdaptiveDark("LauncherAdaptiveDark", R.mipmap.ic_launcher_adaptive_dark, AppIconColor.Adaptive, true),
+    Adaptive("LauncherAdaptive", R.mipmap.ic_launcher_adaptive, AppIconColor.Adaptive, false);
 
     // The aliases are declared against the namespace, not the flavour's
     // applicationId, so the class name is fixed while the package is not.

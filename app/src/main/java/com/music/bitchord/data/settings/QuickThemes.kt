@@ -24,6 +24,11 @@ data class QuickThemeValues(
     val miniPlayerShape: MiniPlayerShape,
     val dialTileStyle: DialTileStyle,
     val playerLayout: PlayerLayout,
+    /**
+     * The Player Blur Style a preset holds, or null where it leaves it free
+     * (Default and Apple); for the settings as they are, the one picked.
+     */
+    val playerTheme: PlayerTheme? = null,
 )
 
 object QuickThemes {
@@ -46,14 +51,15 @@ object QuickThemes {
             appFont = AppFont.CLASSIC,
             alloFont = AlloFontSettings.DEFAULT,
             appStyle = AppStyle.GLASS,
-            ambientBackground = true,
+            // Off when the theme is picked, but free: see [freeAmbient].
+            ambientBackground = false,
             ambientFollowsArtwork = true,
             playerStyle = PlayerStyle.FOLLOW_APP,
             // "Solid" progress bar: the Plain style, a solid line.
             progressBar = ProgressBarStyle.PLAIN,
             miniPlayerShape = MiniPlayerShape.CIRCULAR,
             dialTileStyle = DialTileStyle.GLASS,
-            playerLayout = PlayerLayout.YT_MUSIC,
+            playerLayout = PlayerLayout.APPLE_MUSIC,
         )
         QuickTheme.GOOGLE -> QuickThemeValues(
             themeMode = ThemeMode.VIBRANT,
@@ -69,6 +75,8 @@ object QuickThemes {
             miniPlayerShape = MiniPlayerShape.CIRCULAR,
             dialTileStyle = DialTileStyle.NONE,
             playerLayout = PlayerLayout.MATERIAL_YOU,
+            // The flat colour behind the Material You player: its only background that works.
+            playerTheme = PlayerTheme.COLOR,
         )
     }
 
@@ -85,6 +93,7 @@ object QuickThemes {
         miniPlayerShape = CustomizationSettings.miniPlayerShape.value,
         dialTileStyle = CustomizationSettings.dialTileStyle.value,
         playerLayout = AppSettings.playerLayout.value,
+        playerTheme = AppSettings.playerTheme.value,
     )
 
     /**
@@ -95,23 +104,83 @@ object QuickThemes {
         QuickTheme.entries.firstOrNull { theme -> matchesTheme(theme, now) }
 
     /**
-     * Whether [theme] holds its Mini Player Shape: Default and Apple do;
-     * Google only sets its circle when picked, and the shape can be changed
-     * after without leaving it (nor is it greyed with it).
+     * Whether [theme] holds its Mini Player Shape: Apple does; Default and
+     * Google only set theirs when picked, and the shape can be changed after
+     * without leaving them (nor is it greyed with them).
      */
-    fun heldMiniShape(theme: QuickTheme): Boolean = theme != QuickTheme.GOOGLE
+    fun heldMiniShape(theme: QuickTheme): Boolean = theme == QuickTheme.APPLE
+
+    /**
+     * Whether [theme] leaves the Player Style (glass, frost or solid in the
+     * player) free: Default sets Follow App when picked, and another can be
+     * chosen after without leaving it. Apple and Google hold theirs.
+     */
+    fun freePlayerStyle(theme: QuickTheme): Boolean = theme == QuickTheme.DEFAULT
+
+    /**
+     * Whether [theme] leaves the App Style (glass, frost or solid) free:
+     * Default sets Frost when picked, and another can be chosen after without
+     * leaving it (nor is it greyed with it). Apple and Google hold theirs.
+     */
+    fun freeAppStyle(theme: QuickTheme): Boolean = theme == QuickTheme.DEFAULT
 
     /** Whether the settings [now] are [theme]'s, its free defaults ([heldMiniShape]) aside. */
     fun matchesTheme(theme: QuickTheme, now: QuickThemeValues): Boolean {
         val preset = values(theme)
-        val seen = if (heldMiniShape(theme)) now else now.copy(miniPlayerShape = preset.miniPlayerShape)
+        var seen = if (heldMiniShape(theme)) now else now.copy(miniPlayerShape = preset.miniPlayerShape)
+        if (freeAmbient(theme)) seen = seen.copy(ambientBackground = preset.ambientBackground)
+        if (freeThemeMode(theme)) seen = seen.copy(themeMode = preset.themeMode)
+        if (freeDynamicAccent(theme)) seen = seen.copy(ambientFollowsArtwork = preset.ambientFollowsArtwork)
+        if (freePlayerLayout(theme)) seen = seen.copy(playerLayout = preset.playerLayout)
+        if (freeProgressBar(theme)) seen = seen.copy(progressBar = preset.progressBar)
+        if (freePlayerStyle(theme)) seen = seen.copy(playerStyle = preset.playerStyle)
+        if (freeAppStyle(theme)) seen = seen.copy(appStyle = preset.appStyle)
         return matches(preset, seen)
     }
+
+    /**
+     * Whether [theme] leaves the Player Layout free: Apple sets Apple Music's
+     * when picked, and any other (YouTube Music, Material You) can be chosen
+     * after without leaving the theme. Default and Google hold theirs.
+     */
+    fun freePlayerLayout(theme: QuickTheme): Boolean = theme == QuickTheme.APPLE
+
+    /**
+     * Whether [theme] leaves the Progress Bar style free: Apple sets its plain
+     * bar when picked, Google its Squiggle and Default its Glow, and another
+     * can be chosen after (or set by a layout, as Material You's squiggle is)
+     * without leaving the theme. All three now.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun freeProgressBar(theme: QuickTheme): Boolean = true
+
+    /**
+     * Whether [theme] leaves the Theme (System, Light, Dark, Vibrant) free:
+     * Default and Apple set System when picked, and another can be chosen
+     * after without leaving them. Google holds its Vibrant.
+     */
+    fun freeThemeMode(theme: QuickTheme): Boolean = theme != QuickTheme.GOOGLE
+
+    /**
+     * Whether [theme] leaves Dynamic Color Accent free: Apple turns it on when
+     * picked, and it can be turned off (for colours of one's own) without
+     * leaving the theme. Default and Google hold theirs.
+     */
+    fun freeDynamicAccent(theme: QuickTheme): Boolean = theme == QuickTheme.APPLE
+
+    /**
+     * Whether [theme] leaves the Ambient Background free: Apple sets it off
+     * when picked, and it can be turned on after without leaving the theme
+     * (nor is it greyed with it). Default and Google hold theirs.
+     */
+    fun freeAmbient(theme: QuickTheme): Boolean = theme == QuickTheme.APPLE
 
     internal fun matches(preset: QuickThemeValues, now: QuickThemeValues): Boolean {
         val fontsMatch = preset.appFont == now.appFont &&
             (preset.appFont != AppFont.ALLO || preset.alloFont == now.alloFont)
-        return fontsMatch && preset.copy(alloFont = now.alloFont, appFont = now.appFont) == now
+        // A preset that leaves the blur style free matches whichever is picked.
+        return fontsMatch &&
+            preset.copy(alloFont = now.alloFont, appFont = now.appFont, playerTheme = preset.playerTheme ?: now.playerTheme) == now
     }
 
     /** Writes every setting [theme] names, and nothing else. */
@@ -129,6 +198,31 @@ object QuickThemes {
         CustomizationSettings.setProgressBarStyle(v.progressBar)
         CustomizationSettings.setMiniPlayerShape(v.miniPlayerShape)
         CustomizationSettings.setDialTileStyle(v.dialTileStyle)
+        v.playerTheme?.let(AppSettings::setPlayerTheme)
+        startingPlayerThemeFor(theme)?.let(AppSettings::setPlayerTheme)
+        dieStyleFor(theme)?.let(DialSettings::setLuckyDieStyle)
+    }
+
+    /**
+     * The player blur style [theme] starts with, where it leaves the style
+     * free afterwards: Apple's Default (the artwork's own colours hung off its
+     * foot). Set once, when the theme is picked, like [dieStyleFor]: another
+     * blur style picked afterwards keeps the theme.
+     */
+    fun startingPlayerThemeFor(theme: QuickTheme): PlayerTheme? = when (theme) {
+        QuickTheme.APPLE -> PlayerTheme.DEFAULT
+        QuickTheme.DEFAULT, QuickTheme.GOOGLE -> null
+    }
+
+    /**
+     * The die style [theme] starts with: the Classic die for Default and Apple;
+     * the Google theme's own die is drawn on its cookie tile whatever is set.
+     * Set once, when the theme is picked, and not part of what the theme holds
+     * ([matchesTheme]): picking another die afterwards keeps the theme.
+     */
+    fun dieStyleFor(theme: QuickTheme): LuckyDieStyle? = when (theme) {
+        QuickTheme.DEFAULT, QuickTheme.APPLE -> LuckyDieStyle.CLASSIC
+        QuickTheme.GOOGLE -> null
     }
 
     private const val GOOGLE_ROUNDNESS = 100
@@ -165,11 +259,20 @@ object QuickThemes {
         CustomizationSettings.setCustomTheme(encodeCustom(currentCustom()))
     }
 
+    /**
+     * Quick Themes' Save, from any theme: everything in effect now (a
+     * preset's held settings included) kept as the Custom theme, and Custom
+     * picked, so picking it later brings back exactly this.
+     */
+    fun saveAsCustom() {
+        saveCustom()
+        CustomizationSettings.setQuickThemeSelected(CUSTOM)
+    }
+
     /** The settings as they are now, everything a Custom theme keeps. */
     fun currentCustom(): CustomThemeValues = CustomThemeValues(
         values = current(),
         materialYouScheme = AppSettings.materialYouScheme.value,
-        luckyDieStyle = DialSettings.luckyDieStyle.value,
         miniPlayerColor = CustomizationSettings.miniPlayerColor.value,
     )
 
@@ -186,8 +289,8 @@ object QuickThemes {
         CustomizationSettings.setProgressBarStyle(v.progressBar)
         CustomizationSettings.setMiniPlayerShape(v.miniPlayerShape)
         CustomizationSettings.setDialTileStyle(v.dialTileStyle)
+        v.playerTheme?.let(AppSettings::setPlayerTheme)
         AppSettings.setMaterialYouScheme(custom.materialYouScheme)
-        DialSettings.setLuckyDieStyle(custom.luckyDieStyle)
         CustomizationSettings.setMiniPlayerColor(custom.miniPlayerColor)
     }
 
@@ -206,8 +309,8 @@ object QuickThemes {
         "mini" to c.values.miniPlayerShape.name,
         "tile" to c.values.dialTileStyle.name,
         "layout" to c.values.playerLayout.name,
+        "blur" to (c.values.playerTheme?.name ?: ""),
         "my" to c.materialYouScheme.name,
-        "die" to c.luckyDieStyle.name,
         "miniColor" to c.miniPlayerColor.name,
     ).joinToString(";") { (k, v) -> "$k=$v" }
 
@@ -238,18 +341,26 @@ object QuickThemes {
                 miniPlayerShape = pick("mini", MiniPlayerShape.entries, v.miniPlayerShape),
                 dialTileStyle = pick("tile", DialTileStyle.entries, v.dialTileStyle),
                 playerLayout = pick("layout", PlayerLayout.entries, v.playerLayout),
+                playerTheme = map["blur"]?.let { name -> PlayerTheme.entries.firstOrNull { it.name == name } } ?: v.playerTheme.takeIf { "blur" !in map },
             ),
             materialYouScheme = pick("my", MaterialYouScheme.entries, now.materialYouScheme),
-            luckyDieStyle = pick("die", LuckyDieStyle.entries, now.luckyDieStyle),
             miniPlayerColor = pick("miniColor", MiniPlayerColor.entries, now.miniPlayerColor),
         )
     }
 }
 
-/** A saved Custom theme: every setting a preset writes, and the few more the listener tunes with them. */
+/**
+ * A saved Custom theme: every setting a preset writes, and the few more the
+ * listener tunes with them.
+ *
+ * Not the die style. It was kept here, and picking Custom (its tab, or Yes to
+ * "swap to the custom theme?" on a locked setting) put back the die of the
+ * moment Custom was saved: Accent, again and again, over a die set to Classic
+ * since. The die is the Die Style setting's alone now; a line saved before
+ * with `die=` in it has that part passed over.
+ */
 data class CustomThemeValues(
     val values: QuickThemeValues,
     val materialYouScheme: MaterialYouScheme,
-    val luckyDieStyle: LuckyDieStyle,
     val miniPlayerColor: MiniPlayerColor,
 )

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.player.toneForWhite
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedVisibility
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -138,7 +140,7 @@ fun LibraryFolderTabPill(
     // segment (see [splitSegmentShape]), the picked one in the song's second
     // colour with white on it and rounding out fully.
     val group = com.music.bitchord.ui.components.googleSurfaceHigh()
-    val picked = com.music.bitchord.ui.player.SongPalette.shown?.let { com.music.bitchord.ui.player.secondaryToneForWhite(it) } ?: accent
+    val picked = com.music.bitchord.ui.player.SongPalette.shown?.toneForWhite() ?: accent
 
     Row(
         modifier = modifier
@@ -148,6 +150,8 @@ fun LibraryFolderTabPill(
                 if (group != null) {
                     Modifier
                 } else {
+                    // The app's own texture, in the Apple theme too: glass, frost
+                    // or solid, as the style has it (it was always flat there).
                     Modifier.then(artworkPageSurface(shape = CircleShape, hazeState = hazeState)).padding(4.dp)
                 },
             ),

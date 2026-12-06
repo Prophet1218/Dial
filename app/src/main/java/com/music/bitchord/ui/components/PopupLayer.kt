@@ -6,11 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -94,7 +97,15 @@ fun PopupLayer(
     val geometry = remember { MenuMorphGeometry() }
     val insets = WindowInsets.safeDrawing
     val statusBar = WindowInsets.statusBars
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val fullStatusBar = WindowInsets.statusBarsIgnoringVisibility
+    val cameraCutout = WindowInsets.displayCutout
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
+    // The Google theme: the card solid in the accent (the page's colour on a
+    // release or artist page), its options in Material 3's grouped containers,
+    // as the ⋮ menus are. See [menuFill].
+    val accentFill = menuFill()
+    val segments = segmentedMenuGroups(solid = accentFill != null)
 
     Layout(
         modifier = Modifier
@@ -117,11 +128,11 @@ fun PopupLayer(
             CompositionLocalProvider(LocalGlassUnderlay provides scrim) {
                 Surface(
                     color = Color.Transparent,
-                    contentColor = contentColor,
+                    contentColor = if (accentFill != null) com.music.bitchord.ui.player.tonalInk(accentFill) else contentColor,
                     shape = shape,
                     modifier = Modifier
                         .then(if (fullWidth) Modifier else Modifier.width(IntrinsicSize.Max))
-                        .then(surface())
+                        .then(surface().let { own -> if (accentFill != null) Modifier.clip(shape).background(accentFill) else own })
                         .menuMorphRim(
                             geometry,
                             { progress.value },
@@ -129,7 +140,20 @@ fun PopupLayer(
                             reduceMotion,
                         ),
                 ) {
-                    Box(Modifier.menuMorphContent({ progress.value }, reduceMotion)) { card() }
+                    // The card is placed clear of the bars and the keyboard
+                    // (safeDrawing, below): what is in it keeps no room for them
+                    // again. A form's own imePadding added the keyboard's height
+                    // a second time, and the card was pushed up under the status bar.
+                    Box(
+                        Modifier
+                            .consumeWindowInsets(insets)
+                            .menuMorphContent({ progress.value }, reduceMotion)
+                            .segmentPanel(segments),
+                    ) {
+                        CompositionLocalProvider(LocalSegmentGroups provides segments) {
+                            if (accentFill != null) AccentMenuTheme(accentFill) { card() } else card()
+                        }
+                    }
                 }
             }
         },
@@ -137,7 +161,8 @@ fun PopupLayer(
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val margin = PAGE_GUTTER.roundToPx()
-        val top = insets.getTop(this)
+        // Below the status bar's full height and the camera even with the bar hidden: see [menuSafeTop].
+        val top = menuSafeTop(insets.getTop(this), fullStatusBar.getTop(this), cameraCutout.getTop(this))
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
         val pill = menuAnchor?.translate(-overlayOffset)
 

@@ -7,8 +7,8 @@
 
 ### Your music is calling
 
-[![Latest release](https://img.shields.io/github/v/release/steeben/Dial?style=for-the-badge&labelColor=0d1117)](https://github.com/steeben/Dial/releases)
-[![License](https://img.shields.io/github/license/steeben/Dial?style=for-the-badge&labelColor=0d1117)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/shteeeb/Dial?style=for-the-badge&labelColor=0d1117)](https://github.com/shteeeb/Dial/releases)
+[![License](https://img.shields.io/github/license/shteeeb/Dial?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
 [**Screenshots**](#screenshots) · [**Features**](#features) · [**Install**](#install-and-updates) · [**Credits**](#credits)
 
@@ -74,7 +74,7 @@ And more, on top of everything BitChord already does.
 
 ## Install and updates
 
-Download the latest APK from the [Releases](https://github.com/steeben/Dial/releases) page. Each release has four APK files:
+Download the latest APK from the [Releases](https://github.com/shteeeb/Dial/releases) page. Each release has four APK files:
 
 - **arm64-v8a.** For most phones. Try this file first.
 - **armeabi-v7a.** For phones with a 32-bit system. Many Android Go phones are in this group. Use this file if the first file does not install.
@@ -101,9 +101,15 @@ If you like BitChord, consider [supporting its author](https://github.com/kushag
 
 BitChord is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies. It does not host, upload, or store copyrighted music files, and it is provided for personal, educational and fair-use purposes. You are responsible for ensuring your use follows your local copyright laws and the YouTube Terms of Service.
 
-## License
+## License & Attribution
 
-Licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE).
+Licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+
+If you fork Dial or reuse its code, you must:
+1. Release your derivative work under **GPL-3.0** and make source code available.
+2. Keep existing copyright notices, [LICENSE](LICENSE), and [NOTICE.md](NOTICE.md) intact.
+3. Preserve attribution to **Dial** (`https://github.com/shteeeb/Dial`) in your repository and in your app's Appropriate Legal Notices UI.
+4. Use a distinct app name and icon so your fork is clearly distinguished from Dial.
 
 ---
 

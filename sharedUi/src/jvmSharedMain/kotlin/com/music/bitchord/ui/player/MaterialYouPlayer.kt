@@ -146,7 +146,17 @@ fun tonalInk(fill: Color): Color {
         ink = androidx.compose.ui.graphics.lerp(ink, pole, 0.35f)
         steps++
     }
-    return ink
+    if (inkContrast(ink, solid) >= MIN_INK_CONTRAST) return ink
+    // A fill of middling brightness can be one that only the other ink clears:
+    // pushed to its pole and still short, the first one gives way to it.
+    var other = if (darkWins) light else dark
+    val otherPole = if (darkWins) Color.White else Color.Black
+    steps = 0
+    while (inkContrast(other, solid) < MIN_INK_CONTRAST && steps < 10) {
+        other = androidx.compose.ui.graphics.lerp(other, otherPole, 0.35f)
+        steps++
+    }
+    return if (inkContrast(other, solid) > inkContrast(ink, solid)) other else ink
 }
 
 /** The least contrast between a control's fill and its glyph or word: WCAG's 4.5:1 for text. */
@@ -159,7 +169,7 @@ fun inkContrast(a: Color, b: Color): Float {
     return (maxOf(la, lb) + 0.05f) / (minOf(la, lb) + 0.05f)
 }
 
-private fun hslTriple(color: Color): Triple<Float, Float, Float> {
+internal fun hslTriple(color: Color): Triple<Float, Float, Float> {
     val r = color.red
     val g = color.green
     val b = color.blue
@@ -333,32 +343,72 @@ fun materialYouFill(accent: Color, dark: Boolean): Color =
 
 /**
  * The play button's fill, from the song's [secondary] accent, next to the
- * other buttons' [primaryFill]. In the dark scheme its dark tone, moved
- * lighter (while light words still read on it) or else darker until it is
- * [MIN_FILL_STEP] from the primary, so the two never look alike.
+ * other buttons' [primaryFill], as drawn: never the same colour at a glance.
+ * It has to stand apart from the primary by [fillsStandApart], measured
+ * on these final fills (a cover of one
+ * hue gave two dark tones of one red, a step apart in lightness and no more).
+ *
+ * Dark scheme: the secondary's dark tone, kept where it already stands apart;
+ * else lifted, lighter and a little stronger, as far as a light salmon on a
+ * dark red (its words turn dark where a light fill needs them, always at
+ * [MIN_INK_CONTRAST]); else darker. Light scheme: the secondary itself where
+ * it stands apart, else moved darker or lighter the same way. The hue is the
+ * secondary's throughout.
  */
 fun materialYouSecondFill(primaryFill: Color, secondary: Color, dark: Boolean): Color {
-    if (!dark) return secondary.copy(alpha = 1f)
     val primary = primaryFill.copy(alpha = 1f)
-    val start = materialYouDeep(secondary)
-    if (inkContrast(start, primary) >= MIN_FILL_STEP) return start
-    val (h, s, l0) = hslTriple(start)
-    var l = l0
-    while (l < 0.7f) {
-        l += 0.01f
-        val lighter = Color.hsl(h, s, l)
-        val ink = tonalInk(lighter)
-        if (ink.luminance() < lighter.luminance() || inkContrast(ink, lighter) < MIN_INK_CONTRAST) break
-        if (inkContrast(lighter, primary) >= MIN_FILL_STEP) return lighter
-    }
-    l = l0
-    while (l > 0.02f) {
-        l -= 0.01f
-        val darker = Color.hsl(h, s, l)
-        if (inkContrast(darker, primary) >= MIN_FILL_STEP) return darker
-    }
-    return start
+    val start = if (dark) materialYouDeep(secondary) else secondary.copy(alpha = 1f)
+    return fillApartFrom(start, primary, lighterFirst = dark)
 }
+
+/**
+ * [start] moved in lightness (and, lifting, a little in saturation) until it
+ * stands apart from [primary] ([fillsStandApart]) with words
+ * on it reading at [MIN_INK_CONTRAST]: [lighterFirst] or darker first, then
+ * the other way; where neither gets there, the one that comes furthest. Pure.
+ */
+fun fillApartFrom(start: Color, primary: Color, lighterFirst: Boolean): Color {
+    fun apart(c: Color): Boolean = fillsStandApart(c, primary)
+    fun reads(c: Color) = inkContrast(tonalInk(c), c) >= MIN_INK_CONTRAST
+    if (apart(start)) return start
+    val (h, s, l0) = hslTriple(start)
+    var best = start
+    var bestGap = oklabDistance(start, primary)
+    fun walk(up: Boolean): Color? {
+        var l = l0
+        while (if (up) l < 0.86f else l > 0.06f) {
+            l += if (up) 0.01f else -0.01f
+            // Lifted, a little stronger: a clear salmon, not a washed-out pink.
+            val sat = if (up && s >= 0.08f) (s + (l - l0) * 0.4f).coerceIn(s, 0.9f) else s
+            val c = Color.hsl(h, sat, l)
+            if (!reads(c)) continue
+            if (apart(c)) return c
+            val gap = oklabDistance(c, primary)
+            if (gap > bestGap) { best = c; bestGap = gap }
+        }
+        return null
+    }
+    return walk(lighterFirst) ?: walk(!lighterFirst) ?: best
+}
+
+/**
+ * Whether the play button's [fill] and the other buttons' [primary], as drawn,
+ * are two colours at a glance: a [MIN_FILL_STEP] apart in lightness, and
+ * either [MIN_FILL_DISTANCE] apart in Oklab (one hue: a light coral beside a
+ * dark brick red) or plainly two hues ([MIN_FILL_HUE_GAP] in colour alone and
+ * [SECONDARY_MIN_DISTANCE] in all).
+ */
+fun fillsStandApart(fill: Color, primary: Color): Boolean {
+    if (inkContrast(fill, primary) < MIN_FILL_STEP) return false
+    val gap = oklabDistance(fill, primary)
+    return gap >= MIN_FILL_DISTANCE || (gap >= SECONDARY_MIN_DISTANCE && oklabHueGap(fill, primary) >= MIN_FILL_HUE_GAP)
+}
+
+/** The least Oklab distance between the play button's fill and the other buttons' where they share a hue. */
+const val MIN_FILL_DISTANCE: Float = 0.28f
+
+/** The least Oklab distance in colour alone for two fills to count as two hues. */
+const val MIN_FILL_HUE_GAP: Float = 0.12f
 
 /**
  * The Color ground behind Material You's dark controls of [fill]: the same
@@ -765,6 +815,14 @@ private fun MorphingPlayButton(
     val fill = primary.copy(alpha = 1f)
     val glyph = onColor(fill)
     val path = remember { Path() }
+    // Held: Audio Effects, growing out of the button (see [PlayFxButton]).
+    PlayFxButton(
+        enabled = !isLoading,
+        onTap = {
+            haptics.play(if (shownPlaying) Haptic.Pause else Haptic.Resume)
+            onPlayPause()
+        },
+    ) { hold ->
     Box(
         modifier = Modifier
             // As wide as the shape is now: the squircle smaller, the cookie
@@ -776,6 +834,7 @@ private fun MorphingPlayButton(
                 val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(side, PLAY_PLAYING_SIZE.roundToPx()))
                 layout(side, placeable.height) { placeable.place(0, 0) }
             }
+            .then(hold)
             .drawBehind {
                 val shown = 1f - compact()
                 if (shown <= 0f) return@drawBehind
@@ -792,14 +851,6 @@ private fun MorphingPlayButton(
                 }
                 path.close()
                 rotate(spin.value) { drawPath(path, fill.copy(alpha = shown)) }
-            }
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = !isLoading,
-            ) {
-                haptics.play(if (shownPlaying) Haptic.Pause else Haptic.Resume)
-                onPlayPause()
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -820,6 +871,7 @@ private fun MorphingPlayButton(
                 modifier = Modifier.size(46.dp).graphicsLayer { alpha = compact() },
             )
         }
+    }
     }
 }
 

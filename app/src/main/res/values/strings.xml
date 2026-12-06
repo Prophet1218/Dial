@@ -260,8 +260,6 @@
     <string name="spatial_audio_subtitle">Widens stereo songs for a surround sound effect</string>
     <string name="spatial_audio_atmos_subtitle">Paused for this song — Dolby Atmos already uses spatial audio</string>
     <string name="animated_cover_cellular">Play Animated Covers on Mobile Data</string>
-    <string name="replay">Replay</string>
-    <string name="replay_subtitle">Your top songs, artists, albums, and genres</string>
     <string name="work_out_genres">Find Artist Genres</string>
     <string name="export_data">Export Data</string>
     <string name="export_data_subtitle">Saves settings, playlists, Speed Dial pins, and listening history in one JSON file</string>
@@ -677,6 +675,35 @@
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">Added to playlist</string>
     <string name="song_already_in_playlist">Already in playlist</string>
+    <string name="could_not_add_to_playlist">Couldn\'t add to %1$s</string>
+    <string name="could_not_remove_from_playlist">Couldn\'t remove from %1$s</string>
+    <string name="undo">Undo</string>
+    <string name="could_not_undo">Couldn\'t undo</string>
+    <string name="hide_folder_art">Hide from Google Photos</string>
+    <string name="hide_folder_art_subtitle">Saves Canvas videos and covers in Music/Dial under hidden names, so gallery apps such as Google Photos skip them. Your music stays visible; other players won\'t see these covers.</string>
+    <string name="hide_folder_art_needs_export">Only for exported downloads. Turn on Export Compatible Downloads first.</string>
+    <string name="logging_notification_channel">Logging</string>
+    <string name="logging_notification_title">Logging is on</string>
+    <string name="logging_notification_text">Tap Stop to end logging</string>
+    <string name="logging_stop">Stop logging</string>
+    <string name="download_from">Download from</string>
+    <string name="choose_download_source">Choose download source</string>
+    <string name="downloading_from">Downloading from %1$s</string>
+    <string name="download_source_not_keepable">%1$s · can\'t be saved on this device</string>
+    <string name="more_destinations">More destinations</string>
+    <string name="audio_effects">Audio Effects</string>
+    <string name="fx_lock_on">Keep for next songs</string>
+    <string name="fx_lock_off">This song only</string>
+    <string name="fx_speed">Speed</string>
+    <string name="fx_normal">Normal</string>
+    <string name="fx_pitch_shifted">Pitch Shifted</string>
+    <string name="fx_reverb">Reverb</string>
+    <string name="fx_muffle">Muffle</string>
+    <string name="fx_circle">8D</string>
+    <string name="fx_reset">Reset</string>
+    <string name="fx_not_on_output">Bit-perfect output plays without these effects.</string>
+    <string name="artist_cannot_be_found">Artist cannot be found</string>
+    <string name="album_cannot_be_found">Album cannot be found</string>
     <plurals name="add_to_playlists_count">
         <item quantity="one">Add to %1$d playlist</item>
         <item quantity="other">Add to %1$d playlists</item>
@@ -720,6 +747,7 @@
     <string name="min_song_duration">Minimum Song Duration</string>
     <string name="min_song_duration_subtitle">Songs shorter than this duration do not scrobble</string>
     <string name="monthly_listeners">%1$s monthly listeners</string>
+    <string name="stat_failed_to_fetch">Failed to fetch.</string>
     <string name="name">Name</string>
     <string name="no_playlists_yet">No playlists yet. Use the row above to create one.</string>
     <string name="no_tracks_here">No tracks here</string>
@@ -817,9 +845,7 @@
         <item quantity="other">%1$d minutes</item>
     </plurals>
     <string name="biggest_day_note">Your biggest day was %1$s with %2$s of listening.</string>
-    <string name="close_replay">Close Replay</string>
     <string name="couldnt_draw_picture">Could not create the picture</string>
-    <string name="default_replay_holder">Dial listener</string>
     <string name="different_albums">Different albums</string>
     <string name="genres_pending">Genres will appear as your listening history grows</string>
     <string name="hour_am">%1$d AM</string>
@@ -840,43 +866,14 @@
     <string name="minutes_listened">Minutes listened</string>
     <string name="minutes_short">%1$d min</string>
     <string name="not_enough_listening">Not enough listening yet</string>
-    <string name="not_enough_this_month">Play a few more songs this month to unlock your Replay.</string>
+    <string name="not_enough_this_month">Play a few more songs this month to fill in your stats.</string>
     <string name="pinned">Pinned</string>
-    <string name="replay_across">Across </string>
-    <string name="replay_album_end"> held your attention.</string>
-    <string name="replay_album_focus">One album</string>
-    <string name="replay_album_start">This time, </string>
-    <string name="replay_artist_end"> kept coming back.</string>
-    <string name="replay_artist_focus">One artist</string>
-    <string name="replay_artist_start">All month, </string>
-    <string name="replay_empty_description">Listen a little more and Dial will turn your history into a Replay.</string>
-    <string name="replay_genre_end"> shaped your sound.</string>
-    <string name="replay_genre_focus">Your genres</string>
-    <string name="replay_genre_start">Together, </string>
-    <string name="replay_habits_middle"> from </string>
-    <string name="replay_habits_start">You explored </string>
-    <string name="replay_hours_across">%1$s hours</string>
-    <string name="replay_intro_end"> is ready.</string>
-    <string name="replay_intro_start">Your </string>
-    <string name="replay_minutes_end"> with music.</string>
-    <string name="replay_minutes_start">You spent </string>
+    <string name="replay_empty_description">Listen a little more and Dial will turn your history into your stats.</string>
     <string name="replay_minutes_value">%1$s</string>
-    <plurals name="replay_minutes_unit">
-        <item quantity="one">%1$s minute</item>
-        <item quantity="other">%1$s minutes</item>
-    </plurals>
     <string name="replay_mostly_around">%1$s</string>
-    <string name="replay_private_counting">Built privately from your listening history on this device.</string>
-    <string name="replay_share_card_description">A polished card with your main listening highlights.</string>
-    <string name="replay_share_summary_description">A full picture with songs, artists, albums, genres, and habits.</string>
-    <string name="replay_songs_end"> filled your month.</string>
-    <string name="replay_songs_start">In total, </string>
-    <string name="replay_summary_start">Your </string>
     <string name="saved">Saved</string>
     <string name="saved_bang">Saved!</string>
-    <string name="share_my_replay">Share my Replay</string>
     <string name="share_your_lyrics">Send your lyrics card</string>
-    <string name="share_your_replay">Share your Replay</string>
     <string name="tap_share_for_picture">Tap Share to create a picture.</string>
     <string name="top_album">Top album</string>
     <string name="top_artist">Top artist</string>
@@ -886,18 +883,9 @@
     <string name="your_biggest_day">Your biggest day: %1$s</string>
     <string name="your_listening_experience">Your listening experience</string>
     <string name="your_lyrics_card">Your lyrics card</string>
-    <string name="your_replay">Your Replay</string>
-    <plurals name="replay_artist_count">
-        <item quantity="one">%1$s artist</item>
-        <item quantity="other">%1$s artists</item>
-    </plurals>
     <plurals name="replay_play_count">
         <item quantity="one">%1$s Play</item>
         <item quantity="other">%1$s Plays</item>
-    </plurals>
-    <plurals name="replay_song_count">
-        <item quantity="one">%1$s song</item>
-        <item quantity="other">%1$s songs</item>
     </plurals>
     <string name="all_audio_folders">All audio folders</string>
     <string name="local_music_folder">Local Music Folder</string>
@@ -973,7 +961,7 @@
     <string name="song_cache_large_subtitle">Keeps up to %1$s of cached audio on this device. This can use a large part of your free storage.</string>
     <string name="song_cache_limit_subtitle">Keeps cached audio on this device for fast seeking and replay</string>
     <string name="replay_genres_enabled_subtitle">Gets artist genres from Last.fm</string>
-    <string name="replay_genres_disabled_subtitle">The Replay genre chart stays hidden while this setting is off</string>
+    <string name="replay_genres_disabled_subtitle">The Stats genre chart stays hidden while this setting is off</string>
     <string name="swipe_plays_next">Swiping a song plays it next</string>
     <string name="swipe_adds_to_queue">When disabled, swiping adds the song to the end of the queue</string>
     <string name="import_backup_warning">This replaces settings, playlists, Speed Dial pins, and listening history on this device with the backup file. Export your current data first to keep a copy.</string>
@@ -990,9 +978,13 @@
         <item quantity="other">%1$d months of listening</item>
     </plurals>
     <string name="no_local_albums">Nothing here belongs to an album or playlist yet. Download a complete album or playlist and it will appear here.</string>
-    <string name="play_your_replay">Play your Replay</string>
     <string name="counted_on_device_with_bitchord">Counted on this device with Dial</string>
     <string name="this_month">This month</string>
+    <string name="stats_period_week">Week</string>
+    <string name="stats_period_month">Month</string>
+    <string name="stats_period_year">Year</string>
+    <string name="stats_period_all">All</string>
+    <string name="stats_your_stats">Your Stats</string>
     <string name="this_year">This year</string>
     <string name="all_time">All time</string>
     <string name="switch_account">Switch account</string>
@@ -1275,6 +1267,8 @@
     <string name="source_needs_lossless_bt_codec">Needs a lossless output · Bluetooth is on %1$s; use a lossless supported device</string>
     <string name="source_needs_lossless_bt_unknown">Needs a lossless output · can’t tell which Bluetooth codec is in use</string>
     <string name="source_downloads_off">Streaming only</string>
+    <string name="source_downloads_on">Downloads allowed</string>
+    <string name="addon_quality_automatic">Automatic</string>
     <string name="lossless_output_permission">Check Bluetooth codec</string>
     <string name="lossless_output_permission_denied">Nearby devices permission is off</string>
     <string name="lossless_output_permission_denied_detail">Tap to open Settings and allow Nearby devices — without it we can’t read your Bluetooth codec</string>
@@ -1485,6 +1479,15 @@
     <string name="widget_align_left">Left</string>
     <string name="widget_align_center">Center</string>
     <string name="widget_align_right">Right</string>
+    <string name="widget_controls_accent_gradient">Accent gradient behind controls</string>
+    <string name="widget_controls_accent_gradient_subtitle">Tint the gradient behind the playback buttons with the accent color</string>
+    <string name="widget_show_logo_over_art">Show logo over album art</string>
+    <string name="widget_show_logo_over_art_subtitle">Place Dial’s 3×4 logo in a corner over an accent gradient</string>
+    <string name="widget_logo_corner">Logo corner</string>
+    <string name="widget_corner_top_left">Top left</string>
+    <string name="widget_corner_top_right">Top right</string>
+    <string name="widget_corner_bottom_left">Bottom left</string>
+    <string name="widget_corner_bottom_right">Bottom right</string>
     <string name="plex" translatable="false">Plex</string>
     <string name="plex_empty">No songs found in the Plex library. Check the server in Settings › Accounts.</string>
     <string name="plex_playlist_empty">This Plex playlist is empty.</string>
@@ -1509,7 +1512,7 @@
     <string name="plex_pick_title">Pick the YouTube Music song</string>
     <string name="plex_search_hint">Search YouTube Music</string>
     <string name="plex_search_none">YouTube Music found nothing. Try other words.</string>
-    <string name="plex_section" translatable="false">Plex (Beta)</string>
+    <string name="plex_section" translatable="false">Plex</string>
     <string name="plex_rescan">Rescan</string>
     <string name="plex_rescan_stop">Stop</string>
     <string name="progress_bar_squiggle" translatable="false">Squiggle</string>
@@ -1523,8 +1526,75 @@
     <string name="player_theme_color">Color</string>
     <string name="player_style_locked_material_you">The Material You layout always uses Solid</string>
     <string name="material_you_colors">Material You Colors</string>
-    <string name="ambient_follows_artwork">Dynamic Theme</string>
+    <string name="ambient_follows_artwork">Dynamic Color Accent</string>
     <string name="mini_player_color">Color</string>
-    <string name="quick_theme_locked">Use custom theme to edit.</string>
     <string name="skip_this_update">Skip This Update</string>
+    <string name="update_new_version_body">A new version is available.</string>
+    <string name="update_changelog">Changelog</string>
+    <string name="quick_theme_locked_ask">This setting is locked while using a Quick Theme. Would you like to swap to the custom theme?</string>
+    <string name="app_icon_color_adaptive">Adaptive</string>
+    <string name="multi_select">Multi-select</string>
+    <string name="menu_artist">Artist</string>
+    <string name="menu_album">Album</string>
+    <string name="tablet_layout">Tablet layout</string>
+    <string name="tablet_layout_split">Split</string>
+    <string name="tablet_layout_classic">Classic</string>
+    <string name="tablet_layout_subtitle">On a large screen, the player stays open beside the app</string>
+    <string name="player_full_screen">Full screen player</string>
+    <string name="player_exit_full_screen">Exit full screen</string>
+    <string name="player_nothing_playing">Nothing playing</string>
+    <string name="player_nothing_playing_hint">Play a song and it shows here</string>
+    <string name="seasonal_decorations">Seasonal Decorations</string>
+    <string name="seasonal_decorations_subtitle">Special touches for the holidays, like snow in December</string>
+    <string name="jellyfin" translatable="false">Jellyfin</string>
+    <string name="jellyfin_section" translatable="false">Jellyfin</string>
+    <string name="jellyfin_empty">No songs found in the Jellyfin library. Check the server in Settings › Accounts.</string>
+    <string name="jellyfin_playlist_empty">This Jellyfin playlist is empty.</string>
+    <string name="jellyfin_library_subtitle">Music on your Jellyfin server</string>
+    <string name="jellyfin_working">Connecting to Jellyfin…</string>
+    <string name="jellyfin_sign_in_title">Sign in to Jellyfin</string>
+    <string name="jellyfin_server_address">Server address</string>
+    <string name="jellyfin_beta_note">Jellyfin support is in beta. If something does not work, please report it.</string>
+    <string name="jellyfin_report">Report a problem</string>
+    <string name="jellyfin_quick_connect">Use Quick Connect</string>
+    <string name="jellyfin_quick_connect_code">On a device that is signed in to Jellyfin, open your profile, then Quick Connect, and type this code.</string>
+    <string name="jellyfin_quick_connect_off">Quick Connect is off on this server. Sign in with your username and password.</string>
+    <string name="jellyfin_plain_title">This server address is not encrypted</string>
+    <string name="jellyfin_plain_body">Your password and your music go over the network as plain text. Continue only on a network that you trust.</string>
+    <string name="jellyfin_continue">Continue</string>
+    <string name="jellyfin_bad_address">Type a server address, for example 192.168.1.20:8096.</string>
+    <string name="jellyfin_no_server">No Jellyfin server answered at this address.</string>
+    <string name="jellyfin_bad_login">The username or password is not correct.</string>
+    <string name="jellyfin_failed">Couldn’t reach Jellyfin: %1$s</string>
+    <string name="jellyfin_expired">Signed out. Sign in again.</string>
+    <string name="jellyfin_signed_in">%1$s on %2$s</string>
+    <string name="jellyfin_libraries">Music libraries</string>
+    <string name="jellyfin_libraries_all">All</string>
+    <string name="jellyfin_no_music">This server has no music library.</string>
+    <string name="jellyfin_match">Match Jellyfin songs to YouTube Music</string>
+    <string name="jellyfin_match_no_library">Couldn’t read the Jellyfin library. Check the server.</string>
+    <string name="jellyfin_copy_log">Copy Jellyfin log</string>
+    <string name="jellyfin_log_copied">Jellyfin log copied</string>
+    <string name="jellyfin_match_subtitle">Links each Jellyfin song to its YouTube Music song, for lyrics, likes and radio</string>
+    <string name="sponsorblock" translatable="false">SponsorBlock</string>
+    <string name="sponsorblock_subtitle">Skips parts of YouTube videos that are not music, such as intros and sponsor messages. Data from the SponsorBlock community.</string>
+    <string name="sponsorblock_music_offtopic">Non-music section</string>
+    <string name="sponsorblock_sponsor">Sponsor</string>
+    <string name="sponsorblock_selfpromo">Self-promotion</string>
+    <string name="sponsorblock_interaction">Interaction reminder</string>
+    <string name="sponsorblock_intro">Intro</string>
+    <string name="sponsorblock_outro">Outro / credits</string>
+    <string name="sponsorblock_preview">Preview / recap</string>
+    <string name="sponsorblock_filler">Filler</string>
+    <string name="sponsorblock_part">Part</string>
+    <string name="sponsorblock_toast">Show a message when a part is skipped</string>
+    <string name="sponsorblock_podcasts">Use for podcasts</string>
+    <string name="sponsorblock_about">Uses the SponsorBlock API. Only a short hash of the video ID is sent.</string>
+    <string name="sponsorblock_skipped">Skipped: %1$s</string>
+    <string name="sponsorblock_attribution">Uses SponsorBlock data from</string>
+    <string name="sponsorblock_license">Data licensed under</string>
+    <string name="fx_always_song">Always for this song</string>
+    <string name="fx_always_song_and_next">Always for this song and the next songs</string>
+    <string name="fx_lock_desc">Always apply to this song</string>
+    <string name="fx_chain_desc">Keep between songs</string>
 </resources>

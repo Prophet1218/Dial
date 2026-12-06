@@ -226,6 +226,7 @@ private fun DialSwitch(label: String, checked: Boolean, onChange: (Boolean) -> U
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .groupedRow()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Switch) { onChange(!checked) }
             .padding(start = 20.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),

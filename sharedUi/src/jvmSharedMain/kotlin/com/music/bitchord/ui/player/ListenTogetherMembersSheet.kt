@@ -57,6 +57,8 @@ internal fun ListenTogetherMembersSheet(
     modifier: Modifier = Modifier,
 ) {
     val state by PlayerPlatform.host.party.collectAsStateWithLifecycle()
+    // The Material You player: solid in its menu's accent (see [playerDrawerLook]).
+    val look = playerDrawerLook()
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -64,7 +66,12 @@ internal fun ListenTogetherMembersSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         handlesBack = true,
+        glassTint = if (look.fill != null) null else PlayerDrawerDefaults.GlassTint,
+        surfaceColor = look.fill ?: PlayerDrawerDefaults.Surface,
+        contentColor = look.colors.ink,
+        solid = look.fill != null,
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalMemberColors provides look.colors) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -76,17 +83,22 @@ internal fun ListenTogetherMembersSheet(
 
         Spacer(Modifier.height(10.dp))
         ManageRow(code = state.code, onClick = onManage)
+      }
     }
 }
+
+/** The drawer's colours, for its rows: see [DrawerColors]. */
+private val LocalMemberColors = androidx.compose.runtime.staticCompositionLocalOf { DrawerColors.Glass }
 
 /** One member. The playing style mirrors [OutputRow] — a lit row for the one that's you. */
 @Composable
 private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
+    val c = LocalMemberColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (isYou) 0.10f else 0.05f))
+            .background(if (isYou) c.rowActive else c.row)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -94,7 +106,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(if (isYou) c.bubbleActive else c.bubble),
             contentAlignment = Alignment.Center,
         ) {
             if (member.avatarUrl != null) {
@@ -108,7 +120,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
                 Text(
                     text = member.displayName.take(1).uppercase(),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = if (isYou) c.inkActive else c.ink,
                 )
             }
         }
@@ -119,7 +131,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (isYou) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = Color.White.copy(alpha = if (isYou) 1f else 0.85f),
+                color = if (isYou) c.inkActive else c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -138,7 +150,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = if (isYou) c.subActive else c.sub,
                 )
             }
         }
@@ -149,11 +161,12 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
 @Composable
 private fun ManageRow(code: String?, onClick: () -> Unit) {
     val haptics = rememberHaptics()
+    val c = LocalMemberColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -168,13 +181,13 @@ private fun ManageRow(code: String?, onClick: () -> Unit) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(c.bubble),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.Settings,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = c.icon,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -183,7 +196,7 @@ private fun ManageRow(code: String?, onClick: () -> Unit) {
             Text(
                 text = stringResource(Res.string.listen_together_manage),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.85f),
+                color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -192,7 +205,7 @@ private fun ManageRow(code: String?, onClick: () -> Unit) {
                 Text(
                     text = stringResource(Res.string.listen_together_in_party, code),
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = c.sub,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -201,7 +214,7 @@ private fun ManageRow(code: String?, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.35f),
+            tint = c.chevron,
             modifier = Modifier.size(20.dp),
         )
     }

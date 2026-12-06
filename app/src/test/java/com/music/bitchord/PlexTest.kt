@@ -59,7 +59,8 @@ class PlexTest {
     fun coverSizeFollowsTheDrawnSizeAndTheCacheKeyHasNoTokenOrHost() {
         assertEquals(160, com.music.bitchord.data.plex.PlexArt.sizeFor(140))
         assertEquals(360, com.music.bitchord.data.plex.PlexArt.sizeFor(300))
-        assertEquals(720, com.music.bitchord.data.plex.PlexArt.sizeFor(1080))
+        assertEquals(1200, com.music.bitchord.data.plex.PlexArt.sizeFor(1080))
+        assertEquals(1600, com.music.bitchord.data.plex.PlexArt.sizeFor(2400))
         assertEquals(720, com.music.bitchord.data.plex.PlexArt.sizeFor(null))
         val art = PlexConfig.artUrl(server, "/library/metadata/120/thumb/1")!!
         val key = com.music.bitchord.data.plex.PlexArt.cacheKey(art, 160)
@@ -256,9 +257,9 @@ class PlexTest {
     @Test
     fun noMatchListEntryRebuildsTheSongItsKeyIsFor() {
         val song = PlexJson.songOf(PlexJson.parseTracks(TRACKS).items.first(), server)
-        val entry = PlexMatchScan.Entry.of(song.localUri!!, song)
-        val text = PlexJson.json.encodeToString(PlexMatchScan.Entry.serializer(), entry)
-        val back = PlexJson.json.decodeFromString(PlexMatchScan.Entry.serializer(), text).song()
+        val entry = com.music.bitchord.data.plex.LibraryMatchScan.Entry.of(song.localUri!!, song)
+        val text = PlexJson.json.encodeToString(com.music.bitchord.data.plex.LibraryMatchScan.Entry.serializer(), entry)
+        val back = PlexJson.json.decodeFromString(com.music.bitchord.data.plex.LibraryMatchScan.Entry.serializer(), text).song()
         assertEquals(song.videoId, back.videoId)
         assertEquals(song.localUri, back.localUri)
         assertEquals(song.title, back.title)

@@ -1,14 +1,11 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.music.bitchord.ui.components.floatingtabbar.pressBounce
@@ -65,6 +62,10 @@ import kotlin.math.roundToInt
 data class BottomTab(
     val label: String,
     val icon: ImageVector,
+    /** Held: the Search button's More menu (see [NavMoreMenu]); null for a tab with nothing on a long press. */
+    val onLongClick: (() -> Unit)? = null,
+    /** What the long press does, for TalkBack. */
+    val longClickLabel: String? = null,
 )
 
 /**
@@ -121,7 +122,7 @@ internal val TAB_ICON_LABEL_GAP = 2.dp
  * Stiffness 320 puts the whole movement at roughly a third of a second, quick
  * enough that the tap and the arrival feel like one event.
  */
-internal val GlassSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
+internal val GlassSpring = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
 
 /**
  * How far the indicator elongates along its travel, at full stride.
@@ -159,14 +160,28 @@ fun FloatingBottomBar(
     modifier: Modifier = Modifier,
     /** Whether the page has been scrolled down far enough for the bar to make itself small (Animated navigation bar). */
     compact: () -> Boolean = { false },
+    /**
+     * Tablet/foldable split mode (no miniplayer on the left side): shrink tab
+     * labels away and contract mostly vertically, only slightly horizontally,
+     * when [compact] is true.
+     */
+    compactTablet: Boolean = false,
 ) {
-    // In the Solid style, over a page in its own colours, those colours.
-    PageChromeTheme {
+    // In the Solid style, over a page in its own colours, those colours; on
+    // the tabs a dark tone of the accent (see [solidBarRest]).
+    PageChromeTheme(restTone = solidBarRest()) {
         // The Google quick theme: Material 3's own navigation bar.
         if (com.music.bitchord.ui.screens.activeQuickTheme() == com.music.bitchord.data.settings.QuickTheme.GOOGLE) {
             M3NavigationBar(tabs, selectedIndex, onTabSelected, modifier, compact)
         } else {
-            FloatingBottomBarBody(tabs, selectedIndex, onTabSelected, hazeState, modifier)
+            FloatingBottomBarBody(
+                tabs = tabs,
+                selectedIndex = selectedIndex,
+                onTabSelected = onTabSelected,
+                hazeState = hazeState,
+                compact = { compactTablet && compact() },
+                modifier = modifier,
+            )
         }
     }
 }
@@ -178,6 +193,7 @@ private fun FloatingBottomBarBody(
     selectedIndex: Int,
     onTabSelected: (Int) -> Unit,
     hazeState: HazeState,
+    compact: () -> Boolean = { false },
     modifier: Modifier = Modifier,
 ) {
     val pillShape = RoundedCornerShape(percent = 50)
@@ -189,6 +205,10 @@ private fun FloatingBottomBarBody(
     // drop — snapping both the indicator's travel and the glyph's pop to
     // their target leaves the tap itself instant rather than eased.
     val glassSpec: AnimationSpec<Float> = if (reduceAnimation) snap() else GlassSpring
+    val compactProgress by rememberTabletCompactProgress(compact(), reduceAnimation)
+    val labelShown = 1f - compactProgress
+    val pillInset = TabletNavBarCompact.pillInset(compactProgress)
+    val extraHorizontalInset = TabletNavBarCompact.horizontalInset(compactProgress)
 
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val haptics = rememberHaptics()
@@ -237,7 +257,7 @@ private fun FloatingBottomBarBody(
     Box(
         modifier = modifier
             .windowInsetsPadding(floatingBarInsets)
-            .padding(horizontal = BAR_GUTTER)
+            .padding(horizontal = BAR_GUTTER + extraHorizontalInset)
             .padding(bottom = 2.dp)
             .fillMaxWidth()
             .clip(pillShape)
@@ -254,7 +274,7 @@ private fun FloatingBottomBarBody(
                 },
             )
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
-            .padding(horizontal = PILL_INSET, vertical = PILL_INSET),
+            .padding(horizontal = pillInset, vertical = pillInset),
     ) {
         if (tabWidthPx > 0f) {
             Box(
@@ -340,6 +360,8 @@ private fun FloatingBottomBarBody(
                     // The playing song's colour when there is one.
                     selectedTint = LocalAmbientAccent.current ?: LocalNowPlayingTint.current ?: adaptiveTint,
                     unselectedTint = adaptiveTint?.copy(alpha = 0.65f),
+                    labelShown = labelShown,
+                    compactProgress = compactProgress,
                     onClick = { onTabSelected(index) },
                     modifier = Modifier.weight(1f),
                 )
@@ -358,6 +380,9 @@ private fun BottomBarItem(
     /** Overrides the theme's primary/onSurfaceVariant tint — see the glass branch above. */
     selectedTint: Color? = null,
     unselectedTint: Color? = null,
+    /** 1f expanded -> 0f minimized on tablet/foldable scroll. */
+    labelShown: Float = 1f,
+    compactProgress: Float = 0f,
 ) {
     // The same spring the indicator rides, so the glyph arriving and the glass
     // arriving are one movement rather than two that nearly agree.
@@ -367,15 +392,20 @@ private fun BottomBarItem(
         label = "tabScale",
     )
     val haptics = rememberHaptics()
-    val tint by animateColorAsState(
-        targetValue = if (selected) {
-            selectedTint ?: MaterialTheme.colorScheme.primary
-        } else {
-            unselectedTint ?: MaterialTheme.colorScheme.onSurfaceVariant
-        },
+    // Eased with the pick alone; the two colours follow the theme on the frame
+    // it moves (a song's colours), so the glyph turns with the bar, not after.
+    val picked by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
         animationSpec = tween(200),
         label = "tabTint",
     )
+    val tint = androidx.compose.ui.graphics.lerp(
+        unselectedTint ?: MaterialTheme.colorScheme.onSurfaceVariant,
+        selectedTint ?: MaterialTheme.colorScheme.primary,
+        picked,
+    )
+    val verticalPadding = TabletNavBarCompact.tabVerticalPadding(compactProgress)
+    val iconCompactScale = TabletNavBarCompact.iconScale(compactProgress)
 
     // The glass bar's press bounce, so a tap reads the same in either bar.
     val press = remember { MutableInteractionSource() }
@@ -383,14 +413,11 @@ private fun BottomBarItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clip(RoundedCornerShape(percent = 50))
-            .clickable(
-                interactionSource = press,
-                indication = null,
-            ) {
+            .navTabClickable(tab, press, indication = null) {
                 if (!selected) haptics.play(Haptic.Select)
                 onClick()
             }
-            .padding(vertical = TAB_VERTICAL_PADDING),
+            .padding(vertical = verticalPadding),
     ) {
         Icon(
             imageVector = tab.icon,
@@ -400,17 +427,21 @@ private fun BottomBarItem(
                 .size(25.dp)
                 .pressBounce(press)
                 .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
+                    val totalScale = scale * iconCompactScale
+                    scaleX = totalScale
+                    scaleY = totalScale
                 },
         )
-        Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
-        Text(
-            text = tab.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = tint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (labelShown > 0f) {
+            Spacer(Modifier.height(TAB_ICON_LABEL_GAP * labelShown))
+            Text(
+                text = tab.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.shrinkAwayVertically(labelShown),
+            )
+        }
     }
 }

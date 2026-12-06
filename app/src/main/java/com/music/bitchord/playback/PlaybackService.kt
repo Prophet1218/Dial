@@ -810,7 +810,7 @@ class PlaybackService : MediaLibraryService() {
         scope = scope,
         localPlayer = { player },
         resolve = ::resolveForCast,
-        say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
+        say = { message -> com.music.bitchord.ui.components.DialToast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
     )
 
     /**
@@ -1023,6 +1023,8 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 lastSeekAt = SystemClock.elapsedRealtime()
+                // A part sought into by hand is heard: see SponsorBlockSkipper.
+                sponsorBlock.onSeek(newPosition.positionMs)
                 installSplicedUpgrade(exoPlayer, newPosition.positionMs)
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 publishArtistSubtitle()
@@ -1054,6 +1056,11 @@ class PlaybackService : MediaLibraryService() {
                 rearmAutoplayIfSeedChanged(exoPlayer)
                 return
             }
+
+            // SponsorBlock: this play's parts start afresh; the next track's are asked for.
+            sponsorBlock.onTransition(mediaItem)
+            // Audio Effects with the lock off last for the one song.
+            resetAudioFxOnSongChange(mediaItem?.mediaId, reason)
 
             // A receiver, if it is the speaker, is put on whatever became
             // current — or it is the one that moved, and this is the phone
@@ -1854,6 +1861,10 @@ class PlaybackService : MediaLibraryService() {
         }
         if (restored) {
             publishWidgetState()
+            // The queue came back before the listener: the song it came back
+            // on is the one Audio Effects' lock is for, and its own effects
+            // (its lock closed) are heard from the start.
+            resetAudioFxOnSongChange(exoPlayer.currentMediaItem?.mediaId, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
         } else {
             MediaWidgetSnapshot.save(this, MediaWidgetSnapshot.EMPTY)
             MediaWidget.refresh(this)
@@ -1902,6 +1913,9 @@ class PlaybackService : MediaLibraryService() {
 
         reportProgress()
         watchDirectWindow()
+        sponsorBlock.start()
+        // A song fix shows on every entry of the song in the queue.
+        scope.launch { com.music.bitchord.data.SongMetadataFixes.changes.collect(::retagForChange) }
 
         val controller = createCrossfadeController()
         crossfade = controller
@@ -2355,7 +2369,7 @@ class PlaybackService : MediaLibraryService() {
             // The listener's speed, not the active player's: straight after an
             // Advanced Automix blend the active player is still easing off its
             // beatmatch stretch, and copying that would keep it for good.
-            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.setDialSpeed(AppSettings.playbackSpeed.value)
             standbyPlayer.volume = 0f
             standbyPlayer.setMediaItems(newItems, currentIndex, alignedStartPos)
             spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
@@ -2813,6 +2827,27 @@ class PlaybackService : MediaLibraryService() {
         activePlayer.replaceMediaItem(activePlayer.currentMediaItemIndex, retagged)
     }
 
+    /**
+     * A song fix picked or put back while the song is in the queue: every
+     * entry of it shows the new details (the notification and the lock
+     * screen with them), not only the playing one. The audio is untouched.
+     */
+    private fun retagForChange(change: com.music.bitchord.data.SongMetadataFixes.Change) {
+        val activePlayer = player ?: return
+        for (index in 0 until activePlayer.mediaItemCount) {
+            val item = activePlayer.getMediaItemAt(index)
+            val live = item.toSong()
+            val target = com.music.bitchord.data.SongMetadataFixes.refreshed(live, change)
+            if (target == live) continue
+            if (index == activePlayer.currentMediaItemIndex && crossfade?.isTransitioning() == true) continue
+            val metadata = target.toMediaItem().mediaMetadata
+            val retagged = item.buildUpon().setMediaMetadata(metadata).build()
+            live.queueEntryId?.let { mediaItemEntryIds[retagged] = it }
+            mediaItemTiers[retagged] = live.queueTier
+            activePlayer.replaceMediaItem(index, retagged)
+        }
+    }
+
     private fun toggleShuffleFromSession() {
         val window = boundedContextWindow
         if (window != null && !ListenTogether.state.value.inParty) {
@@ -3213,7 +3248,8 @@ class PlaybackService : MediaLibraryService() {
         )
     }
 
-    private fun toggleAutoplayFromNotification() {
+    /** Switches AutoPlay; switched on, the load it starts at once (see [autoplayLoadOnSwitchOn]), if any. */
+    private fun toggleAutoplayFromNotification(): Job? {
         val party = ListenTogether.state.value
         val enabled = if (party.inParty) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
         AppSettings.setAutoplay(enabled)
@@ -3223,8 +3259,9 @@ class PlaybackService : MediaLibraryService() {
             // election, including after the host has become unreachable.
             ListenTogether.setAutoplay(enabled)
             refreshCustomLayouts()
-            return
+            return null
         }
+        var loading: Job? = null
         if (enabled) {
             // The other half of the rule in onRepeatModeChanged: AutoPlay on
             // takes repeat-all off, or it would sit lit and do nothing.
@@ -3235,7 +3272,27 @@ class PlaybackService : MediaLibraryService() {
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
-            loadAutoplayForCurrentTrack()
+            val exoPlayer = player
+            val load = if (exoPlayer == null) {
+                AutoplaySwitchOnLoad.NONE
+            } else {
+                autoplayLoadOnSwitchOn(
+                    contextPlaying = boundedContextWindow != null,
+                    contextAutoplayEligible = boundedContextWindow != null && boundedAutoplayEligible(exoPlayer),
+                    contextFullyQueued = boundedContextFullyQueued(exoPlayer),
+                    repeatAll = exoPlayer.repeatMode == Player.REPEAT_MODE_ALL,
+                    inParty = party.inParty,
+                )
+            }
+            loading = when (load) {
+                AutoplaySwitchOnLoad.CURRENT -> {
+                    loadAutoplayForCurrentTrack()
+                    autoplayLoadJob?.takeIf { it.isActive }
+                }
+                // Mid-album: its songs go on after the last one now, not once it plays.
+                AutoplaySwitchOnLoad.AFTER_CONTEXT -> loadMoreAutoplay()
+                AutoplaySwitchOnLoad.NONE -> null
+            }
         } else {
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
@@ -3248,6 +3305,7 @@ class PlaybackService : MediaLibraryService() {
             repeatAllStashSeed = null
         }
         refreshCustomLayouts()
+        return loading
     }
 
     /**
@@ -5837,7 +5895,7 @@ class PlaybackService : MediaLibraryService() {
             standbyPlayer.skipSilenceEnabled = activePlayer.skipSilenceEnabled
             standbyPlayer.repeatMode = activePlayer.repeatMode
             standbyPlayer.shuffleModeEnabled = activePlayer.shuffleModeEnabled
-            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.setDialSpeed(AppSettings.playbackSpeed.value)
             standbyPlayer.volume = 0f
             val items = (0 until activePlayer.mediaItemCount).map { i ->
                 if (i == index) upgradedItem else activePlayer.getMediaItemAt(i)
@@ -7423,6 +7481,18 @@ class PlaybackService : MediaLibraryService() {
         warm(upcomingSongs)
     }
 
+    /** SponsorBlock's skips in what plays from YouTube; see [SponsorBlockSkipper]. */
+    private val sponsorBlock by lazy {
+        SponsorBlockSkipper(scope, { player }) { category, undo ->
+            val label = getString(com.music.bitchord.ui.screens.sponsorBlockCategoryLabel(category))
+            com.music.bitchord.ui.components.DialToasts.show(
+                text = getString(com.music.bitchord.R.string.sponsorblock_skipped, label),
+                actionLabel = getString(com.music.bitchord.R.string.undo),
+                onAction = undo,
+            )
+        }
+    }
+
     /** When the listener last seeked, so [driveDirectWindow] can tell a scrub from playback. */
     private var lastSeekAt = 0L
 
@@ -7513,7 +7583,18 @@ class PlaybackService : MediaLibraryService() {
                     // that ticks exactly while audio is coming out, which is what
                     // makes it the right place to count from.
                     player.currentMediaItem?.toSong()?.let {
-                        ListeningRecorder.onSample(it, player.duration)
+                        val params = player.playbackParameters
+                        ListeningRecorder.onSample(
+                            song = it,
+                            durationMs = player.duration,
+                            // What Dial Wrapped notes alongside: quality, source, speed, EQ.
+                            wrappedContext = com.music.bitchord.data.stats.wrappedSampleContext(
+                                it,
+                                boundedContextSource?.type,
+                                params.speed,
+                                params.pitch,
+                            ),
+                        )
                     }
                     // Only two primitive preference values, in a file of
                     // their own. Queue JSON is written from onTimelineChanged,
@@ -7740,7 +7821,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun applySettings(player: ExoPlayer) {
         player.skipSilenceEnabled = AppSettings.skipSilence.value
-        player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        player.setDialSpeed(AppSettings.playbackSpeed.value)
         // Restore persisted shuffle and repeat states on startup. Assign both
         // values: Android can destroy and recreate the service while retaining
         // this process, so QueueShuffle's process-wide object may still hold
@@ -8137,8 +8218,41 @@ class PlaybackService : MediaLibraryService() {
             // when it restores the rate, so the change still lands.
             AppSettings.playbackSpeed.collect { speed ->
                 if (crossfade?.isTransitioning() == true) return@collect
-                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
+                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setDialSpeed(speed) }
             }
+        }
+        scope.launch {
+            // The pitch alone: each player keeps the rate it has (a blend's
+            // stretch included) and takes the pitch the setting now says.
+            AppSettings.playbackPitchShift.drop(1).collect {
+                eachPlayer { it.setDialSpeed(it.playbackParameters.speed) }
+            }
+        }
+        scope.launch {
+            // Every chain reads the one target and eases its own mix to it.
+            AppSettings.playbackReverb.collect { percent ->
+                com.music.bitchord.playback.audio.ReverbProcessor.target =
+                    com.music.bitchord.playback.audio.ReverbProcessor.amountFor(percent)
+            }
+        }
+        scope.launch {
+            // The song effects are put on in: what a new song is told apart from,
+            // also where the queue came back at start with no transition of its own.
+            combine(
+                AppSettings.playbackSpeed,
+                AppSettings.playbackPitchShift,
+                AppSettings.playbackReverb,
+                AppSettings.playbackMuffle,
+                AppSettings.playbackCircle,
+            ) { _, _, _, _, _ -> AppSettings.audioFx() }.collect { fx ->
+                if (!fx.isNormal && audioFxSongId == null) audioFxSongId = player?.currentMediaItem?.mediaId
+            }
+        }
+        scope.launch {
+            AppSettings.playbackMuffle.collect { com.music.bitchord.playback.audio.FxFilterProcessor.lowPassTarget = it.coerceIn(0, 100) / 100f }
+        }
+        scope.launch {
+            AppSettings.playbackCircle.collect { com.music.bitchord.playback.audio.FxFilterProcessor.panTarget = it.coerceIn(0, 100) / 100f }
         }
         scope.launch {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
@@ -8191,6 +8305,35 @@ class PlaybackService : MediaLibraryService() {
      * the make-up attenuation walks the whole response ([EqCurve]), and the
      * audio thread is the one place that must not do that.
      */
+    /** The song Audio Effects last saw, to tell a new song from the same one again. */
+    private var audioFxSongId: String? = null
+
+    /**
+     * With Audio Effects' lock off, a new song starts back at normal: a skip,
+     * the queue moving on, a jump, a crossfade into it. The same song again
+     * (repeat one, a seek) keeps them. Each effect eases back on its own.
+     */
+    private fun resetAudioFxOnSongChange(mediaId: String?, reason: Int) {
+        val from = audioFxSongId
+        audioFxSongId = mediaId
+        com.music.bitchord.data.settings.SongAudioFx.playingId = mediaId
+        val repeat = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+        val own = com.music.bitchord.data.settings.SongAudioFx.of(mediaId)
+        val chain = AppSettings.playbackFxChain.value
+        val target = com.music.bitchord.data.settings.AudioFx.onSongStart(
+            own = own,
+            chain = chain,
+            heard = AppSettings.audioFx(),
+            carried = AppSettings.carriedAudioFx(),
+            fromId = from,
+            toId = mediaId,
+            repeat = repeat,
+        ) ?: return
+        // A song's own effects, or what the chain carries: heard, the carried
+        // ones kept as they are. Back to normal with the chain broken: kept so.
+        if (own == null && !chain) AppSettings.resetAudioFxToNormal() else AppSettings.previewAudioFx(target)
+    }
+
     private fun applyEqualizer() {
         val enabled = AppSettings.equalizerEnabled.value
         val curve = when (AppSettings.equalizerMode.value) {
@@ -9417,7 +9560,16 @@ class PlaybackService : MediaLibraryService() {
             when (customCommand.customAction) {
                 ACTION_START_BOUNDED_CONTEXT -> startBoundedContext(args)
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
-                ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
+                ACTION_TOGGLE_AUTOPLAY -> {
+                    // Answered once the songs it started loading are in, so the
+                    // queue can show that it is loading until then.
+                    val job = toggleAutoplayFromNotification()
+                    if (job != null && job.isActive) {
+                        val answer = com.google.common.util.concurrent.SettableFuture.create<SessionResult>()
+                        job.invokeOnCompletion { answer.set(SessionResult(SessionResult.RESULT_SUCCESS)) }
+                        return answer
+                    }
+                }
                 ACTION_SET_AUTOPLAY_STYLE -> {
                     // Answered once the new selection's songs are in, so the
                     // chip can show that it is loading until then.

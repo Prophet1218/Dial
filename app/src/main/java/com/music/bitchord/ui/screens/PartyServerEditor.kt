@@ -79,7 +79,7 @@ fun PartyServerEditor(hazeState: HazeState, onDismiss: () -> Unit) {
                         ServerConnectionState.Checking -> null
                     }
                     if (messageRes != null) {
-                        Toast.makeText(context, context.getString(messageRes), Toast.LENGTH_SHORT).show()
+                        com.music.bitchord.ui.components.DialToast.makeText(context, context.getString(messageRes), Toast.LENGTH_SHORT).show()
                     }
                     onDismiss()
                 }
@@ -93,7 +93,7 @@ fun PartyServerEditor(hazeState: HazeState, onDismiss: () -> Unit) {
         scope.launch {
             ListenTogether.setCustomServerUrl("")
             busy = false
-            Toast.makeText(
+            com.music.bitchord.ui.components.DialToast.makeText(
                 context,
                 context.getString(R.string.listen_together_switched_to_default),
                 Toast.LENGTH_SHORT,

@@ -41,6 +41,7 @@ object SongMetadataFixStore {
         .putOpt("artistId", artistId)
         .putOpt("thumb", thumbnailUrl)
         .putOpt("match", matchedVideoId)
+        .putOpt("linked", linkedVideoId)
 
     private fun JSONObject.toDetails() = SongMetadataFixes.Details(
         title = getString("title"),
@@ -50,6 +51,9 @@ object SongMetadataFixStore {
         artistId = optText("artistId"),
         thumbnailUrl = optText("thumb"),
         matchedVideoId = optText("match"),
+        // Not in a fix made before the link was kept with it: those have
+        // their link on the device only (LocalLinks).
+        linkedVideoId = optText("linked"),
     )
 
     private fun JSONObject.optText(name: String): String? = if (has(name) && !isNull(name)) getString(name) else null

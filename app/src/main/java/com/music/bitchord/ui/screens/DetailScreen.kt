@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.cardPress
+import com.music.bitchord.ui.components.compactRowPress
+import com.music.bitchord.ui.components.insetRowPress
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.OfflinePlaylists
 import com.music.bitchord.data.MixPaging
@@ -52,6 +55,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -71,6 +76,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -119,6 +126,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.graphics.SolidColor
@@ -159,6 +169,7 @@ import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.DetailPage
 import com.music.bitchord.data.model.PODCAST_SHOW_PREFIX
+import com.music.bitchord.data.playcount.PlayCounts
 import com.music.bitchord.data.podcasts.EpisodeProgress
 import com.music.bitchord.data.podcasts.EpisodeFilter
 import com.music.bitchord.ui.components.EpisodeFilterMenu
@@ -189,7 +200,6 @@ import com.music.bitchord.ui.components.LIBRARY_GRID_SPACING
 import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.NUMBERED_ROW_DIVIDER_INSET
-import com.music.bitchord.ui.components.RowMoreButton
 import com.music.bitchord.ui.components.ROW_DIVIDER_INSET
 import com.music.bitchord.ui.components.SHELF_CARD_WIDTH
 import com.music.bitchord.ui.components.SongRow
@@ -629,6 +639,39 @@ fun DetailScreen(
         rawSongs.withIndex().associate { (i, s) -> s.videoId to i + 1 }
     }
     val isArtist = page.type == BrowseType.ARTIST
+    // The play counts on the rows of an artist page and an album page, from
+    // the source that Settings names. A count that arrives later (Spotify's)
+    // changes the version, and the rows read it again.
+    val playCountSource = rememberPlayCountSource()
+    val playCountsVersion by PlayCounts.version.collectAsStateWithLifecycle()
+    val playsFormat = stringResource(R.string.play_count_plays)
+    val spotifyCountsLoading = SpotifyPlayCountLoader(page, rawSongs, playCountSource)
+    // One wave clock for every row whose count is still on its way.
+    val countWave = com.music.bitchord.ui.player.rememberCountWaveClock(
+        still = AppSettings.reduceAnimation.collectAsStateWithLifecycle().value,
+        running = spotifyCountsLoading,
+    )
+    // An artist's monthly listeners, from the Play Counts source: YouTube
+    // Music's own header count, or Spotify's for the artist matched there.
+    // Off, or a source with no number for the artist: none, rather than the
+    // other's. Shown as a badge under Play ("1.2M"), with the subscribers.
+    val monthlyShown: String? = if (!isArtist) {
+        null
+    } else {
+        when (playCountSource) {
+            com.music.bitchord.data.playcount.PlayCountSource.OFF -> null
+            com.music.bitchord.data.playcount.PlayCountSource.YOUTUBE ->
+                page.monthlyListenerCount?.substringBefore(' ')?.takeIf { it.isNotBlank() }
+            com.music.bitchord.data.playcount.PlayCountSource.SPOTIFY -> remember(page.title, playCountsVersion) {
+                com.music.bitchord.data.playcount.SpotifyPlayCounts.monthlyListeners(page.title)
+                    ?.let { com.music.bitchord.data.compactCount(it.toString()) }
+            }
+        }
+    }
+    // With the subscribers (always YouTube Music's), each as its badge draws
+    // it: the number, a squiggle while it is looked for, or "Failed to fetch."
+    // with a tap to look again; never taken away once up (see [StatBadgeState]).
+    val (subscriberStat, monthlyStat) = rememberArtistStats(page, playCountSource, monthlyShown, spotifyCountsLoading, rawSongs)
     // What is played of these from now on is counted, and what was counted
     // before is read, for the bar along the foot of each row.
     val episodeIds = remember(rawSongs) { rawSongs.filter { it.episode != null }.map { it.videoId } }
@@ -836,8 +879,21 @@ fun DetailScreen(
     // in place of the account photo) opens what can be done to all of them.
     // Back, or unticking the last row, ends it.
     var selectedIds by remember(page.browseId) { mutableStateOf<Set<String>>(emptySet()) }
-    val selecting = selectedIds.isNotEmpty()
-    BackHandler(enabled = selecting) { selectedIds = emptySet() }
+    // Started from the page's ⋯ menu (Multi-select), with nothing ticked yet;
+    // a hold on a row opens its menu instead, as on Home.
+    var selectMode by remember(page.browseId) { mutableStateOf(false) }
+    val selecting = selectMode || selectedIds.isNotEmpty()
+    BackHandler(enabled = selecting) {
+        selectedIds = emptySet()
+        selectMode = false
+    }
+    if (!isArtist) {
+        val startKey = remember { Any() }
+        DisposableEffect(startKey) {
+            com.music.bitchord.ui.components.ListSelection.offerStart(startKey) { selectMode = true }
+            onDispose { com.music.bitchord.ui.components.ListSelection.withdrawStart(startKey) }
+        }
+    }
     val selectionHaptics = rememberHaptics()
     val toggleSelected: (Song) -> Unit = { song ->
         selectedIds = if (song.videoId in selectedIds) selectedIds - song.videoId else selectedIds + song.videoId
@@ -849,7 +905,10 @@ fun DetailScreen(
     }
     PublishListSelection(
         selected = selectedSongs,
-        onClear = { selectedIds = emptySet() },
+        onClear = {
+            selectedIds = emptySet()
+            selectMode = false
+        },
         onSelectAll = { selectedIds = selectedIds + queue.map { it.videoId } },
     )
     val headerMore: ((List<Song>) -> Unit)? = onMore?.let { more ->
@@ -982,9 +1041,10 @@ fun DetailScreen(
             }
         }
     }
-    val controlsPinned by remember(controlsOvershoot) {
-        derivedStateOf { (controlsOvershoot() ?: -1f) >= 0f }
-    }
+    // The row is no longer held under the top bar: it scrolls away with the
+    // page, and the list runs on up under the bar's blur. (The title still
+    // moves into the bar as the row passes where it would have stopped.)
+    val controlsPinned = false
     // Where the top of the page — artwork, title and all — sits while the
     // controls are at their stop. The whole header holds there with them, and
     // only the list goes on scrolling, under it.
@@ -994,13 +1054,8 @@ fun DetailScreen(
     // How far the page scrolls before the header holds, in px — where the
     // picture behind it stops rising. Null until the sizes are known, or on a
     // page with no controls to hold.
-    val headerStopScroll: () -> Float? = {
-        if (!showsControls || controlsHeight <= 0 || controlsLead <= 0 || (isArtist && artistHeaderHeight <= 0)) {
-            null
-        } else {
-            (-headerStopTop).toFloat().coerceAtLeast(1f)
-        }
-    }
+    // Nothing holds now (see controlsPinned): the picture scrolls away with the page.
+    val headerStopScroll: () -> Float? = { null }
 
     // The page's name docks in the top bar as the header comes up to its
     // stop: it leaves its place in the header and travels in beside the back
@@ -1060,7 +1115,10 @@ fun DetailScreen(
                 songs = songs,
                 onPlay = { if (artistSongs.isNotEmpty()) onSongClick(artistSongs, 0) },
                 onShuffle = { if (artistSongs.isNotEmpty()) onShuffle(artistSongs) },
-                starPageId = page.browseId,
+                // No star on a Library artist's page of its own songs: there
+                // is no channel to subscribe to, and its place stood as a
+                // skeleton that never filled.
+                starPageId = artistStarPageId(page.browseId),
                 searching = searching,
                 playRowShown = !playRowFolded,
             )
@@ -1211,7 +1269,17 @@ fun DetailScreen(
                 DisposableEffect(toneOwner) { onDispose { TopChromeTone.clear(toneOwner) } }
                 // The Solid style's bars take on the page's accent while it is up.
                 val pageAccent = com.music.bitchord.ui.components.detailButtonFill(palette.accent, palette.wash)
-                LaunchedEffect(toneOwner, pageAccent) { com.music.bitchord.ui.components.PageChromeAccent.set(toneOwner, pageAccent) }
+                // Given back as the page starts to leave, not once it has gone:
+                // the bars turn back to the tab's colour with the page's way
+                // out, not after it.
+                val pageLeaving = com.music.bitchord.ui.screens.LocalPageLeaving.current
+                LaunchedEffect(toneOwner, pageAccent, pageLeaving) {
+                    if (pageLeaving) {
+                        com.music.bitchord.ui.components.PageChromeAccent.clear(toneOwner)
+                    } else {
+                        com.music.bitchord.ui.components.PageChromeAccent.set(toneOwner, pageAccent)
+                    }
+                }
                 DisposableEffect(toneOwner) { onDispose { com.music.bitchord.ui.components.PageChromeAccent.clear(toneOwner) } }
 
                 Box(
@@ -1237,7 +1305,13 @@ fun DetailScreen(
                         .then(if (realGlass) Modifier.layerBackdrop(artBackdrop) else Modifier),
                 )
 
-                CompositionLocalProvider(LocalDetailGlass provides artBackdrop.takeIf { realGlass }) {
+                // The placeholders on the page's own colour, not the theme's grey.
+                val skeletonTones = com.music.bitchord.ui.components.detailSkeletonColors(palette.accent, palette.wash, palette.onBackground)
+                val listClose = com.music.bitchord.ui.screens.LocalLaunchClose.current
+                CompositionLocalProvider(
+                    LocalDetailGlass provides artBackdrop.takeIf { realGlass },
+                    com.music.bitchord.ui.components.LocalSkeletonTones provides skeletonTones,
+                ) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier
@@ -1250,7 +1324,14 @@ fun DetailScreen(
                         // the held one too, so only one is ever seen.
                         // Offscreen so the cut is out of the list alone and
                         // not the artwork painted behind it.
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            // Closing onto its tile, the title, buttons and rows go
+                            // as the picture comes back to the tile's (see
+                            // [closingArtHeight]): on a page wider than tall they lay
+                            // over the picture where the tile lands.
+                            alpha = listClose.placed
+                        }
                         .drawWithContent {
                             drawContent()
                             val roomPx = artRoom.toPx()
@@ -1375,6 +1456,16 @@ fun DetailScreen(
                         true,
                     )
                 }
+                // The artist's counts, under Play: an item of its own, so it
+                // scrolls on with the page while the controls are held.
+                item(key = "artist-stats") {
+                    ArtistStatBadges(
+                        subscribers = subscriberStat,
+                        monthlyListeners = monthlyStat,
+                        palette = palette,
+                        modifier = Modifier.graphicsLayer { alpha = artistInfoAlpha },
+                    )
+                }
             }
 
             // The first release on the shelves below, pulled out as a card of its own.
@@ -1409,17 +1500,29 @@ fun DetailScreen(
             // than sitting between the action row and the songs.
             // The artist's counts close it, under the text, so a page whose blurb is
             // empty still gets the section for them.
-            val hasStats = isArtist &&
-                (page.subscriberCountText != null || page.monthlyListenerCount != null)
+            // The artist's counts are badges under Play now (see [ArtistStatBadges]).
             // The header holds Apple's logo here, so the ink goes at the foot of the page instead.
             val aboutSignature = if (isArtist && appleArt?.logoUrl != null) signature else null
             val showAbout = (!description.isNullOrBlank() &&
-                (page.type == BrowseType.ALBUM || isArtist || isShow)) || hasStats || aboutSignature != null
+                (page.type == BrowseType.ALBUM || isArtist || isShow)) || aboutSignature != null
             fun LazyListScope.aboutItem(slot: Int) {
                 if (!showAbout) return
                 item(key = "about") {
-                    // Clear of the last shelf above it.
-                    Box(Modifier.pageEntrance(slot, entrance).padding(top = if (isArtist) 28.dp else 0.dp)) {
+                    // Clear of the last shelf above it. Coming with the full page
+                    // after the rows were up, it fades in and the rows under it
+                    // move down over a moment, not in one frame.
+                    Box(
+                        Modifier
+                            .animateItem(
+                                // In once the rows have made room for it: faded in
+                                // as they moved, they passed over it for a moment.
+                                fadeInSpec = tween(HEADER_FADE_MS, delayMillis = DETAIL_LATE_MOVE_MS),
+                                placementSpec = tween(DETAIL_LATE_MOVE_MS, easing = FastOutSlowInEasing),
+                                fadeOutSpec = tween(HEADER_FADE_MS / 2),
+                            )
+                            .pageEntrance(slot, entrance)
+                            .padding(top = if (isArtist) 28.dp else 0.dp),
+                    ) {
                     AboutSection(
                         title = stringResource(
                             when {
@@ -1431,17 +1534,7 @@ fun DetailScreen(
                         text = description?.takeIf { it.isNotBlank() },
                         palette = palette,
                         horizontalPadding = if (isArtist) ARTIST_CONTENT_GUTTER else ABOUT_GUTTER,
-                        stats = if (hasStats) {
-                            {
-                                ArtistStatsRow(
-                                    subscriberCountText = page.subscriberCountText,
-                                    monthlyListenerCount = page.monthlyListenerCount,
-                                    palette = palette,
-                                )
-                            }
-                        } else {
-                            null
-                        },
+                        stats = null,
                         footer = aboutSignature?.let { sig ->
                             {
                                 AboutSignature(
@@ -1496,6 +1589,8 @@ fun DetailScreen(
                     // it pages sideways four at a time and stops at twenty. What is
                     // on the device is listed whole: it is the listener's own.
                     if (artistSongs.isNotEmpty()) item {
+                        // YouTube Music's own order, play counts or not: the counts
+                        // show on the rows, they do not reorder them.
                         val top = if (localOnly) artistSongs else artistSongs.take(MAX_ARTIST_SONGS)
                         PlaceheldEntrance(
                             slot = artistSlot,
@@ -1520,15 +1615,26 @@ fun DetailScreen(
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
                                     Column(Modifier.width(columnWidth)) {
                                         column.forEach { song ->
+                                            androidx.compose.runtime.CompositionLocalProvider(
+                                                com.music.bitchord.ui.components.LocalCountWaveClock provides countWave,
+                                            ) {
                                             CompactSongRow(
                                                 song = song,
                                                 palette = palette,
                                                 onClick = { onSongClick(top, top.indexOf(song)) },
                                                 onLongPress = { onSongLongPress(song) },
+                                                subtitle = remember(song, playCountSource, playCountsVersion, playsFormat, spotifyCountsLoading) {
+                                                    playCountSubtitle(
+                                                        playCountLabel(song.videoId, playCountSource, playsFormat, spotifyCountsLoading),
+                                                        song.artist,
+                                                        playCountSource,
+                                                    )
+                                                },
                                                 downloadedTint = downloadedTint,
                                                 isCurrent = song.isSameTrackAs(currentSong),
                                                 isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
                                             )
+                                            }
                                         }
                                     }
                                 }
@@ -1568,6 +1674,13 @@ fun DetailScreen(
                             run = entrance,
                             placeheld = placeheld && position < placeholderRows,
                             placeholder = { SongRowSkeleton(index = position) },
+                            // Moved down by what comes in late above (the About
+                            // text), over a moment rather than in one frame.
+                            modifier = Modifier.animateItem(
+                                fadeInSpec = null,
+                                placementSpec = tween(DETAIL_LATE_MOVE_MS, easing = FastOutSlowInEasing),
+                                fadeOutSpec = null,
+                            ),
                         ) {
                         // An episode's own row where its row says more than a track's
                         // does, as on its show's page. One listed among tracks (a
@@ -1585,10 +1698,14 @@ fun DetailScreen(
                                     if (selecting) toggleSelected(song) else onSongClick(queue, position)
                                 },
                                 onLongPress = {
-                                    selectionHaptics.play(Haptic.Select)
-                                    toggleSelected(song)
+                                    if (selecting) {
+                                        selectionHaptics.play(Haptic.Select)
+                                        toggleSelected(song)
+                                    } else {
+                                        onSongLongPress(song)
+                                    }
                                 },
-                                onMore = { onSongLongPress(song) },
+                                // No ⋮: the hold is the way to the menu.
                                 onSwipeToQueue = { onSongSwipe(song, it) },
                                 selected = song.videoId in selectedIds,
                                 selectionMode = selecting,
@@ -1596,9 +1713,23 @@ fun DetailScreen(
                                 isPlaying = isCurrent && isPlaying,
                             )
                         } else {
+                        // An album's row shows its play count before its artist.
+                        val playCount = if (numbered) {
+                            remember(song.videoId, playCountSource, playCountsVersion, playsFormat, spotifyCountsLoading) {
+                                playCountLabel(song.videoId, playCountSource, playsFormat, spotifyCountsLoading && song.localUri == null)
+                            }
+                        } else null
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.music.bitchord.ui.components.LocalCountWaveClock provides countWave,
+                        ) {
                         SongRow(
                             song = if (numbered) {
-                                song
+                                // A downloaded copy's format ("AAC · 131 kbps") is left off a
+                                // release's rows: the listing that replaces the copy has none, and
+                                // the line changed twice on the way, once for the count and once
+                                // for the format. Now only the count comes in, in one change.
+                                val row = albumRowSong(song, onDevicePage = page.browseId.startsWith("local:"))
+                                if (playCount == null) row else row.copy(artist = playCountSubtitle(playCount, song.artist, playCountSource))
                             } else {
                                 song.copy(
                                     thumbnailUrl = rowArt[song.videoId] ?: song.thumbnailUrl ?: page.thumbnailUrl,
@@ -1607,12 +1738,17 @@ fun DetailScreen(
                             onClick = {
                                 if (selecting) toggleSelected(song) else onSongClick(queue, position)
                             },
+                            // A hold opens the track's menu, as on Home; while picking, it ticks.
                             onLongPress = {
-                                selectionHaptics.play(Haptic.Select)
-                                toggleSelected(song)
+                                if (selecting) {
+                                    selectionHaptics.play(Haptic.Select)
+                                    toggleSelected(song)
+                                } else {
+                                    onSongLongPress(song)
+                                }
                             },
-                            // The ⋮ keeps the track's own menu now that a hold selects.
-                            onMore = { onSongLongPress(song) },
+                            // No ⋮: the hold is the way to the menu.
+                            showMore = false,
                             selected = song.videoId in selectedIds,
                             selectionMode = selecting,
                             onSwipeToQueue = { onSongSwipe(song, it) },
@@ -1627,6 +1763,7 @@ fun DetailScreen(
                             activeTint = palette.accent,
                             searchPlayingStyle = true,
                         )
+                        }
                         }
                         }
                     }
@@ -1784,22 +1921,33 @@ fun DetailScreen(
                 )
 
                 // The name in the bar: drawn over the header's own copy the
-                // whole way in, and alone once the header holds.
-                if (titleDock.anchor.isSpecified) {
-                    val edgePx = TopBarActionsEdge.startPx
-                    val rightPx = if (edgePx == Int.MAX_VALUE) {
-                        constraints.maxWidth - with(dockDensity) { BAR_GUTTER.toPx() }
-                    } else {
-                        edgePx - with(dockDensity) { DOCK_TITLE_GAP.toPx() }
+                // whole way in, and alone once it is there. Drawn by the app
+                // over the bar's blur (see [DockedTitles]): drawn here, in the
+                // page, the blur went over it with the rows.
+                val maxWidthPx = constraints.maxWidth
+                val titleInBar: @Composable () -> Unit = {
+                    if (titleDock.anchor.isSpecified) {
+                        val edgePx = TopBarActionsEdge.startPx
+                        val rightPx = if (edgePx == Int.MAX_VALUE) {
+                            maxWidthPx - with(dockDensity) { BAR_GUTTER.toPx() }
+                        } else {
+                            edgePx - with(dockDensity) { DOCK_TITLE_GAP.toPx() }
+                        }
+                        DockedTitle(
+                            title = page.title,
+                            color = palette.onBackground,
+                            dock = titleDock,
+                            slotWidthPx = (rightPx - dockLeftPx).coerceAtLeast(0f),
+                            headerTop = { headerStopTop - (controlsOvershoot() ?: 0f).coerceAtMost(0f) },
+                            shown = { 1f - searchOpen },
+                        )
                     }
-                    DockedTitle(
-                        title = page.title,
-                        color = palette.onBackground,
-                        dock = titleDock,
-                        slotWidthPx = (rightPx - dockLeftPx).coerceAtLeast(0f),
-                        headerTop = { headerStopTop - (controlsOvershoot() ?: 0f).coerceAtMost(0f) },
-                        shown = { 1f - searchOpen },
-                    )
+                }
+                val latestTitleInBar by rememberUpdatedState(titleInBar)
+                DisposableEffect(page.browseId) {
+                    val drawn: @Composable () -> Unit = { latestTitleInBar() }
+                    DockedTitles.byPage[page.browseId] = drawn
+                    onDispose { if (DockedTitles.byPage[page.browseId] === drawn) DockedTitles.byPage.remove(page.browseId) }
                 }
     }
 } else {
@@ -1850,7 +1998,10 @@ private fun ReleaseHeader(
     /** See [DetailScreen]'s own. */
     ownedByUser: Boolean = false,
 ) {
-    val (credit, meta) = page.headerLines(trackCount, songs.playtime())
+    val (listedCredit, meta) = page.headerLines(trackCount, songs.playtime())
+    // An album opened from a tile or a card that did not name its artist:
+    // the tracks already here (downloaded ones are here at once) do.
+    val credit = releaseCredit(listedCredit, page.type == BrowseType.ALBUM, songs.map { it.artist })
     // The title, credit and meta line fade away with Play and Shuffle while
     // searching, and come back with them.
     val infoAlpha by animateFloatAsState(
@@ -1900,7 +2051,41 @@ private fun ReleaseHeader(
                     }
                     .dockingName(dock, headerCoords, titleLayout, startScale = 1f) { infoAlpha },
             )
-            // Artist / credit line
+            // Artist / credit line. Its place is held from the page's first
+            // frame with a bar standing in, for a page whose credit comes only
+            // with the full page: it popped in a moment after the page opened,
+            // and the title moved up for it. Given up on after a while.
+            var creditWait by remember(page.browseId) {
+                // An album always has an artist to name; other pages may have no credit at all.
+                mutableStateOf(credit.isBlank() && page.type == BrowseType.ALBUM && !page.browseId.startsWith("local:"))
+            }
+            LaunchedEffect(page.browseId) {
+                kotlinx.coroutines.delay(CREDIT_WAIT_MS)
+                creditWait = false
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = credit.isBlank() && creditWait,
+                enter = androidx.compose.animation.EnterTransition.None,
+                // The credit taking its place: gone at once under it. Given
+                // up on: folded away over a moment.
+                exit = if (credit.isNotBlank()) {
+                    androidx.compose.animation.ExitTransition.None
+                } else {
+                    fadeOut(tween(HEADER_FADE_MS / 2)) +
+                        androidx.compose.animation.shrinkVertically(tween(DETAIL_LATE_MOVE_MS, easing = FastOutSlowInEasing))
+                },
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(2.dp))
+                    // The line's own height where the type sets one in sp; a theme's
+                    // line height in em (or none) cannot be turned into dp alone.
+                    val lineHeight = creditLineHeight(MaterialTheme.typography.titleMedium.lineHeight, LocalDensity.current)
+                    Box(Modifier.height(lineHeight), contentAlignment = Alignment.Center) {
+                        val (skeleton, skeletonSweep) = com.music.bitchord.ui.components.detailSkeletonColors(palette.accent, palette.wash, palette.onBackground)
+                        ShimmerBox(Modifier.width(CREDIT_SKELETON_WIDTH).height(lineHeight * 0.7f), RoundedCornerShape(6.dp), skeleton, skeletonSweep)
+                    }
+                }
+            }
             if (credit.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -2011,6 +2196,13 @@ private fun ReleaseActions(
     // has a placeholder as Shuffle and Play have. Not a page of this device.
     val saveMayCome = saved != null || ownedByUser ||
         (ReleaseChrome.owns(savePageId) && ReleaseChrome.canSave && savePageId?.startsWith("local:") != true)
+    // Decided from the kind of page, before anything of it is known: a release
+    // from YouTube Music (not one of this device) or an artist keeps its third
+    // button's place from the first frame. Left to the page's library state,
+    // which some pages get only with the full page, the button popped in
+    // beside Play a moment after the page opened.
+    val thirdComes = saveMayCome || starPageId != null ||
+        (savePageId != null && !savePageId.startsWith("local:"))
     // Shuffle and Play shrink away while the search is open, and pop back
     // as it closes; the row keeps its height, the field takes it over.
     val rowFold by animateFloatAsState(
@@ -2024,6 +2216,8 @@ private fun ReleaseActions(
         scaleY = k
         alpha = 1f - rowFold
     }
+    // On the page's own colour, not the theme's grey.
+    val (skeleton, skeletonSweep) = com.music.bitchord.ui.components.detailSkeletonColors(palette.accent, palette.wash, palette.onBackground)
     AnimatedContent(
         targetState = songs.isNotEmpty() || episodeFilter != null,
         transitionSpec = {
@@ -2041,20 +2235,82 @@ private fun ReleaseActions(
                 .padding(horizontal = HEADER_GUTTER)
                 .then(if (ready) Modifier else Modifier.graphicsLayer { alpha = 0.4f }),
         ) {
+            // The Google theme's Material 3 split button: one group, the outer
+            // ends round, the inner corners small, a narrow gap. Every other
+            // theme keeps Play as a pill between the Shuffle and save circles.
+            val split = com.music.bitchord.ui.components.googleTheme()
+            val gap = if (split) RELEASE_SPLIT_GAP else RELEASE_PILL_GAP
             if (!ready) {
                 ReleaseActionsRow(
-                    shuffle = { ShimmerBox(it, CircleShape) },
-                    play = { ShimmerBox(it, CircleShape) },
-                    save = if (saveMayCome || starred != null) {
-                        { ShimmerBox(it, CircleShape) }
+                    gap = gap,
+                    shuffle = { ShimmerBox(it, CircleShape, skeleton, skeletonSweep) },
+                    play = { ShimmerBox(it, CircleShape, skeleton, skeletonSweep) },
+                    save = if (thirdComes || starred != null) {
+                        { ShimmerBox(it, CircleShape, skeleton, skeletonSweep) }
                     } else {
                         null
                     },
                 )
                 return@Box
             }
-            // The round Shuffle, Play in the middle, then the round save "+".
+            val hasSave = saved != null || ownedByUser || starred != null
+            val firstShape = if (split) {
+                com.music.bitchord.ui.components.splitSegmentShape(first = true, last = false, inner = RELEASE_INNER_CORNER)
+            } else {
+                CircleShape
+            }
+            val playShape = if (split) {
+                com.music.bitchord.ui.components.splitSegmentShape(first = false, last = !hasSave, inner = RELEASE_INNER_CORNER)
+            } else {
+                CircleShape
+            }
+            val lastShape = if (split) {
+                com.music.bitchord.ui.components.splitSegmentShape(first = false, last = true, inner = RELEASE_INNER_CORNER)
+            } else {
+                CircleShape
+            }
+            // The save button's place while it is not known whether the
+            // release is saved: held by a bar, which then cross-fades into
+            // the button where it stands.
+            val waitingForSave = saved == null && !ownedByUser && starred == null && thirdComes
+            val realSave: (@Composable (Modifier) -> Unit)? = if (saved != null) {
+                {
+                    SaveCircle(
+                        saved = saved,
+                        onToggle = ReleaseChrome::toggleSave,
+                        enabled = !searching,
+                        shape = lastShape,
+                        modifier = it.then(folding),
+                    )
+                }
+            } else if (ownedByUser) {
+                {
+                    SaveCircle(
+                        saved = false,
+                        greyed = true,
+                        onToggle = {
+                            com.music.bitchord.ui.components.DialToast.makeText(context, R.string.playlist_belongs_to_you, Toast.LENGTH_SHORT).show()
+                        },
+                        enabled = !searching,
+                        shape = lastShape,
+                        modifier = it.then(folding),
+                    )
+                }
+            } else if (starred != null) {
+                {
+                    StarCircle(
+                        starred = starred,
+                        onToggle = ArtistChrome::toggleFavorite,
+                        enabled = !searching,
+                        shape = lastShape,
+                        modifier = it.then(folding),
+                    )
+                }
+            } else {
+                null
+            }
             ReleaseActionsRow(
+                gap = gap,
                 shuffle = if (episodeFilter != null) {
                     {
                         // A show's episodes are listened to in order, so its
@@ -2069,6 +2325,7 @@ private fun ReleaseActions(
                             onClick = { EpisodeFilterMenu.show(episodeFilter.filter, episodeFilter.onSelect) },
                             enabled = !searching,
                             compact = true,
+                            shape = firstShape,
                             modifier = it.then(folding).menuAnchor(),
                         )
                     }
@@ -2082,6 +2339,7 @@ private fun ReleaseActions(
                         onClick = onShuffle,
                         haptic = Haptic.Resume,
                         enabled = !searching,
+                        shape = firstShape,
                         modifier = it.then(folding),
                     )
                     }
@@ -2096,41 +2354,28 @@ private fun ReleaseActions(
                         containerColor = palette.accent,
                         fillAlpha = RELEASE_PLAY_FILL_ALPHA,
                         lightContent = true,
+                        shape = playShape,
                         modifier = it.then(folding),
                     )
                 },
-                save = if (saved != null) {
-                    {
-                        SaveCircle(
-                            saved = saved,
-                            onToggle = ReleaseChrome::toggleSave,
-                            enabled = !searching,
-                            modifier = it.then(folding),
-                        )
-                    }
-                } else if (ownedByUser) {
-                    {
-                        SaveCircle(
-                            saved = false,
-                            greyed = true,
-                            onToggle = {
-                                Toast.makeText(context, R.string.playlist_belongs_to_you, Toast.LENGTH_SHORT).show()
-                            },
-                            enabled = !searching,
-                            modifier = it.then(folding),
-                        )
-                    }
-                } else if (starred != null) {
-                    {
-                        StarCircle(
-                            starred = starred,
-                            onToggle = ArtistChrome::toggleFavorite,
-                            enabled = !searching,
-                            modifier = it.then(folding),
-                        )
-                    }
-                } else {
+                save = if (realSave == null && !waitingForSave) {
                     null
+                } else {
+                    { slot ->
+                        androidx.compose.animation.Crossfade(
+                            targetState = waitingForSave,
+                            modifier = slot,
+                            animationSpec = tween(HEADER_FADE_MS),
+                            label = "saveSlot",
+                        ) { waiting ->
+                            val fill = Modifier.fillMaxSize()
+                            if (waiting || realSave == null) {
+                                ShimmerBox(fill, CircleShape, skeleton, skeletonSweep)
+                            } else {
+                                realSave(fill)
+                            }
+                        }
+                    }
                 },
             )
         }
@@ -2147,10 +2392,13 @@ private fun ReleaseActions(
  */
 @Composable
 private fun ReleaseActionsRow(
+    gap: Dp,
     shuffle: @Composable (Modifier) -> Unit,
     play: @Composable (Modifier) -> Unit,
     save: (@Composable (Modifier) -> Unit)?,
 ) {
+    // On a tablet a narrower Play: the row's share of a wide pane was a bar.
+    val playShare = releasePlayShare(tablet = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= TABLET_SMALLEST_WIDTH_DP)
     androidx.compose.ui.layout.Layout(
         content = {
             shuffle(Modifier.height(RELEASE_PILL_HEIGHT))
@@ -2160,22 +2408,22 @@ private fun ReleaseActionsRow(
         modifier = Modifier.fillMaxWidth(),
     ) { measurables, constraints ->
         val width = constraints.maxWidth
-        val gap = RELEASE_PILL_GAP.roundToPx()
+        val gapPx = gap.roundToPx()
         val circle = RELEASE_PILL_HEIGHT.roundToPx()
-        val side = ((width - 2 * gap) / 2).coerceAtLeast(0)
-        val playWidth = (width * RELEASE_PLAY_SHARE).roundToInt()
-            .coerceIn(0, (width - 2 * (circle + gap)).coerceAtLeast(0))
+        val side = ((width - 2 * gapPx) / 2).coerceAtLeast(0)
+        val playWidth = (width * playShare).roundToInt()
+            .coerceIn(0, (width - 2 * (circle + gapPx)).coerceAtLeast(0))
         val playLeft = (width - playWidth) / 2
-        val leftRoom = (playLeft - gap).coerceAtLeast(0)
+        val leftRoom = (playLeft - gapPx).coerceAtLeast(0)
         val shuffle = measurables[0].measure(
             Constraints(minWidth = minOf(circle, leftRoom), maxWidth = minOf(side, leftRoom), minHeight = circle, maxHeight = circle),
         )
         val play = measurables[1].measure(Constraints.fixed(playWidth, circle))
         val save = measurables.getOrNull(2)?.measure(Constraints.fixed(circle, circle))
         layout(width, circle) {
-            shuffle.place(playLeft - gap - shuffle.width, 0)
+            shuffle.place(playLeft - gapPx - shuffle.width, 0)
             play.place(playLeft, 0)
-            save?.place(playLeft + playWidth + gap, 0)
+            save?.place(playLeft + playWidth + gapPx, 0)
         }
     }
 }
@@ -2192,6 +2440,8 @@ private fun SaveCircle(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     greyed: Boolean = false,
+    /** Its outline: a circle alone, a segment of the row's split button beside the others. */
+    shape: androidx.compose.foundation.shape.CornerBasedShape = CircleShape,
 ) {
     val haptics = rememberHaptics()
     val burst = rememberLikeAnimation()
@@ -2206,8 +2456,8 @@ private fun SaveCircle(
     Box(
         modifier = modifier
             .pressSink(dent)
-            .headerGlass(CircleShape)
-            .clip(CircleShape)
+            .headerGlass(shape)
+            .clip(shape)
             .pressShade(dent)
             .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled) {
                 if (greyed) {
@@ -2236,15 +2486,22 @@ private fun SaveCircle(
 
 /** The round favourite star right of an artist's Play: the star the top bar's pill had, with its burst. */
 @Composable
-private fun StarCircle(starred: Boolean, onToggle: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+private fun StarCircle(
+    starred: Boolean,
+    onToggle: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    /** Its outline: a circle alone, a segment of the row's split button beside the others. */
+    shape: androidx.compose.foundation.shape.CornerBasedShape = CircleShape,
+) {
     val haptics = rememberHaptics()
     val burst = rememberLikeAnimation()
     val dent = rememberPressDent()
     Box(
         modifier = modifier
             .pressSink(dent)
-            .headerGlass(CircleShape)
-            .clip(CircleShape)
+            .headerGlass(shape)
+            .clip(shape)
             .pressShade(dent)
             .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled) {
                 haptics.play(if (starred) Haptic.ToggleOff else Haptic.ToggleOn)
@@ -2285,8 +2542,62 @@ internal fun isOwnPlaylist(browseId: String, owned: Boolean?): Boolean =
 private val RELEASE_PILL_HEIGHT = 50.dp
 private val RELEASE_PILL_GAP = 12.dp
 
+/** The gap between the segments of the Google theme's split button. */
+private val RELEASE_SPLIT_GAP = com.music.bitchord.ui.components.SPLIT_GAP
+
+/** The release buttons' inner corners, where they meet as one split button. */
+private val RELEASE_INNER_CORNER = 8.dp
+
+/** How long a release's credit line holds its place for a credit still to come, and the width of the bar standing in. */
+private const val CREDIT_WAIT_MS = 3_000L
+private val CREDIT_SKELETON_WIDTH = 140.dp
+private val CREDIT_LINE_FALLBACK = 24.dp
+
+/**
+ * The credit line on a release: the one the page was listed with, or, on an
+ * album listed without one, the artist most of its tracks name (a feature
+ * on a track or two does not count). Blank when neither says. Pure, for the
+ * tests.
+ */
+internal fun releaseCredit(listed: String, isAlbum: Boolean, trackArtists: List<String>): String {
+    if (listed.isNotBlank() || !isAlbum) return listed
+    return trackArtists
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .groupingBy { it }
+        .eachCount()
+        .maxByOrNull { it.value }
+        ?.key
+        .orEmpty()
+}
+
+/**
+ * The credit line's height for its skeleton bar: the type's line height where
+ * it is set in sp, else [CREDIT_LINE_FALLBACK]. A line height in em (as some
+ * fonts set it) cannot be turned into dp on its own: converted anyway, it
+ * threw, and the album page crashed as it opened.
+ */
+internal fun creditLineHeight(lineHeight: androidx.compose.ui.unit.TextUnit, density: androidx.compose.ui.unit.Density): androidx.compose.ui.unit.Dp =
+    if (lineHeight.isSp) with(density) { lineHeight.toDp() } else CREDIT_LINE_FALLBACK
+
+/** How long what arrives late on a page (the About text) takes to move the rows under it. */
+private const val DETAIL_LATE_MOVE_MS = 340
+
 /** How much of the row's width Play takes, in its middle. */
 private const val RELEASE_PLAY_SHARE = 0.42f
+
+/** How much narrower Play is on a tablet: to 60% of the phone's share. */
+private const val TABLET_PLAY_FACTOR = 0.6f
+
+/** A device this wide at its narrowest is a tablet (or an open foldable). */
+internal const val TABLET_SMALLEST_WIDTH_DP = 600
+
+/** Play's share of the controls row's width: see [ReleaseActionsRow]. Pure, for the tests. */
+internal fun releasePlayShare(tablet: Boolean): Float =
+    if (tablet) RELEASE_PLAY_SHARE * TABLET_PLAY_FACTOR else RELEASE_PLAY_SHARE
+
+/** The widest the latest-release card at the top of an artist page goes on a tablet. */
+private val TOP_RELEASE_MAX_WIDTH = 460.dp
 
 /** The gap between the top bar and the controls held under it. */
 private val CONTROLS_PIN_GAP = 6.dp
@@ -2346,6 +2657,8 @@ private fun GlassPill(
     enabled: Boolean = true,
     /** Smaller icon and text, for a word that has to fit beside the Search circle. */
     compact: Boolean = false,
+    /** Its outline: a circle alone, a segment of the row's split button beside the others. */
+    shape: androidx.compose.foundation.shape.CornerBasedShape = CircleShape,
 ) {
     val haptics = rememberHaptics()
     val dent = rememberPressDent()
@@ -2353,8 +2666,8 @@ private fun GlassPill(
         modifier = modifier
             .height(RELEASE_PILL_HEIGHT)
             .pressSink(dent)
-            .headerGlass(CircleShape)
-            .clip(CircleShape)
+            .headerGlass(shape)
+            .clip(shape)
             .pressShade(dent)
             .clickable(interactionSource = dent.interactions, indication = null, enabled = enabled) {
                 haptics.play(haptic)
@@ -2567,8 +2880,35 @@ private fun ArtistHeader(
                 }
             }
         }
+        // The AI badge after the name, when this artist is marked or listed as AI: a glyph inside
+        // the same text, so the name still docks and measures as one line of text.
+        val aiFlags = com.music.bitchord.ui.components.rememberAiFlags()
+        val aiArtist = remember(page.browseId, aiFlags) {
+            com.music.bitchord.data.aimusic.AiMusicFilter.isFlaggedChannel(page.browseId)
+        }
+        val badgeFont = MaterialTheme.typography.displayLarge.fontSize * 0.45f
+        val badgeInk = palette.onBackground
+        val nameText = remember(page.title, aiArtist) {
+            if (aiArtist) buildAnnotatedString {
+                append(page.title)
+                append("  ")
+                appendInlineContent("ai", "AI")
+            } else AnnotatedString(page.title)
+        }
+        val nameInline = remember(aiArtist, badgeFont, badgeInk) {
+            if (!aiArtist) emptyMap() else mapOf(
+                "ai" to InlineTextContent(
+                    Placeholder(
+                        width = badgeFont * 1.35f,
+                        height = badgeFont * 0.9f,
+                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
+                    ),
+                ) { com.music.bitchord.ui.components.AiBadge(badgeInk, badgeFont) },
+            )
+        }
         if (logoIn < 1f) Text(
-            text = page.title,
+            text = nameText,
+            inlineContent = nameInline,
             style = MaterialTheme.typography.displayLarge,
             color = palette.onBackground,
             textAlign = TextAlign.Center,
@@ -2586,6 +2926,189 @@ private fun ArtistHeader(
         )
     }
 }
+
+/**
+ * The artist's counts under Play: "1.2M subscribers" (YouTube Music's, always)
+ * and "11.7M monthly listeners" (the Play Counts source's, none with it Off).
+ * A badge is up from the first frame with a squiggle for its number, and stays:
+ * its number fades in, or "Failed to fetch." does, a tap on which looks again.
+ * Wraps to a second line where both don't fit.
+ */
+@Composable
+private fun ArtistStatBadges(
+    subscribers: ArtistStat,
+    monthlyListeners: ArtistStat,
+    palette: ArtworkPalette,
+    modifier: Modifier = Modifier,
+) {
+    val shown = subscribers.state != StatBadgeState.GONE || monthlyListeners.state != StatBadgeState.GONE
+    Box(
+        modifier
+            .fillMaxWidth()
+            // Closer under Play than the controls' own room below them.
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val pull = STAT_ROW_PULL.roundToPx().coerceAtMost(placeable.height)
+                layout(placeable.width, placeable.height - pull) { placeable.place(0, -pull) }
+            }
+            .animateContentSize(tween(DETAIL_LATE_MOVE_MS, easing = FastOutSlowInEasing)),
+    ) {
+        if (shown) {
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = ARTIST_CONTENT_GUTTER, end = ARTIST_CONTENT_GUTTER, bottom = 14.dp)
+                    .heightIn(min = STAT_BADGE_HEIGHT),
+                // Centred under Play, as the controls are.
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                StatBadgeSlot(subscribers, R.string.subscribers, Icons.Rounded.Person, palette)
+                StatBadgeSlot(monthlyListeners, R.string.monthly_listeners, Icons.Rounded.GraphicEq, palette)
+            }
+        }
+    }
+}
+
+/**
+ * One count's badge: up from the page's first frame with its words and a
+ * squiggle for the number while that is looked for; the number fades in over
+ * the squiggle when it comes, or the words give way to "Failed to fetch.",
+ * and the pill eases to its width. A tap on a failed badge looks again.
+ */
+@Composable
+private fun StatBadgeSlot(
+    stat: ArtistStat,
+    @androidx.annotation.StringRes words: Int,
+    icon: ImageVector,
+    palette: ArtworkPalette,
+) {
+    // The number last shown, for the pill to keep while it goes.
+    val shown = remember { arrayOf<String?>(null) }
+    if (stat.value != null) shown[0] = stat.value
+    androidx.compose.animation.AnimatedVisibility(
+        visible = stat.state != StatBadgeState.GONE,
+        enter = fadeIn(tween(HEADER_FADE_MS)),
+        exit = fadeOut(tween(HEADER_FADE_MS / 2)),
+    ) {
+        StatBadge(
+            words = words,
+            number = if (stat.state == StatBadgeState.NUMBER) shown[0] else null,
+            failed = stat.state == StatBadgeState.FAILED,
+            onRetry = stat.retry,
+            icon = icon,
+            palette = palette,
+        )
+    }
+}
+
+/**
+ * A count's badge in the page's own style: the Google theme's in the page's
+ * second accent, filled, with ink that reads on it; elsewhere the page's
+ * light glass pill. [words] is the count's string ("%1$s monthly listeners"),
+ * drawn around the [number], or around a squiggle while that is null; the
+ * pill eases to the width of what it holds.
+ */
+@Composable
+private fun StatBadge(
+    @androidx.annotation.StringRes words: Int,
+    number: String?,
+    failed: Boolean,
+    onRetry: () -> Unit,
+    icon: ImageVector,
+    palette: ArtworkPalette,
+) {
+    val google = com.music.bitchord.ui.components.googleTheme()
+    val fill = if (google) {
+        remember(palette.accent) { com.music.bitchord.ui.player.squiggleSecondary(palette.accent, emptyList()) }
+    } else {
+        null
+    }
+    val ink = if (fill != null) {
+        remember(fill) { com.music.bitchord.ui.player.tonalInk(fill) }
+    } else {
+        palette.onBackgroundVariant
+    }
+    // The words either side of the number, whichever side the language puts it.
+    val template = stringResource(words, STAT_NUMBER_MARK)
+    val before = template.substringBefore(STAT_NUMBER_MARK)
+    val after = template.substringAfter(STAT_NUMBER_MARK, "")
+    val style = MaterialTheme.typography.labelMedium
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .then(
+                if (fill != null) {
+                    Modifier.clip(CircleShape).background(fill)
+                } else {
+                    Modifier.lightweightLiquidGlass(
+                        shape = CircleShape,
+                        fallbackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
+                    )
+                },
+            )
+            // A failed count looks again on a tap; taps while it looks do nothing.
+            .then(
+                if (failed) {
+                    Modifier.clickable(
+                        onClickLabel = stringResource(R.string.retry),
+                        role = androidx.compose.ui.semantics.Role.Button,
+                        onClick = onRetry,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .animateContentSize(tween(DETAIL_LATE_MOVE_MS, easing = FastOutSlowInEasing))
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = ink,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        // The count's words, or in their place "Failed to fetch.": one fades
+        // into the other while the pill eases to the new width.
+        androidx.compose.animation.AnimatedContent(
+            targetState = failed,
+            transitionSpec = { fadeIn(tween(HEADER_FADE_MS)) togetherWith fadeOut(tween(HEADER_FADE_MS / 2)) },
+            contentAlignment = Alignment.CenterStart,
+            label = "statBadgeFailed",
+        ) { isFailed ->
+            if (isFailed) {
+                Text(text = stringResource(R.string.stat_failed_to_fetch), style = style, color = ink, maxLines = 1)
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (before.isNotEmpty()) Text(text = before, style = style, color = ink, maxLines = 1)
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = number,
+                        transitionSpec = { fadeIn(tween(HEADER_FADE_MS)) togetherWith fadeOut(tween(HEADER_FADE_MS / 2)) },
+                        contentAlignment = Alignment.Center,
+                        label = "statBadgeNumber",
+                    ) { shownNumber ->
+                        if (shownNumber == null) {
+                            com.music.bitchord.ui.player.CountLoadingSquiggle(ink = ink, height = 14.dp)
+                        } else {
+                            Text(text = shownNumber, style = style, color = ink, maxLines = 1)
+                        }
+                    }
+                    if (after.isNotEmpty()) Text(text = after, style = style, color = ink, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Where the number goes in a count's string, for the words to be laid either side of it. */
+private const val STAT_NUMBER_MARK = "\u0001"
+
+/** The room a row of count badges takes, kept while a count is on its way. */
+private val STAT_BADGE_HEIGHT = 26.dp
+
+/** How much of the controls' room below them the count badges sit in. */
+private val STAT_ROW_PULL = 10.dp
 
 /**
  * Everything on a detail page that is colour rather than words: the artwork,
@@ -2645,7 +3168,12 @@ private fun PageBackground(
     // the moment a clip turned up cut the foot of the banner from soft to sharp.
     val softenFoot = !reduceDynamicBlur &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val baseArt = page.thumbnailUrl.artworkAt(HEADER_ART_PX)
+    // Asked for at the size the picture is drawn, once that is known: a
+    // tablet's page, zoomed in, draws it two or three times wider than a
+    // phone's, and the 720-pixel copy came out soft and blocky there while
+    // the player beside it was sharp. See [headerArtPxFor].
+    var shownPx by remember { mutableIntStateOf(0) }
+    val baseArt = if (shownPx == 0) null else page.thumbnailUrl.artworkAt(headerArtPxFor(shownPx))
     // An artist's Apple photo turns up after the page has opened. It fades in
     // over the picture already up rather than cutting to it.
     val heroArt = heroUrl?.takeIf { it != baseArt }
@@ -2719,10 +3247,32 @@ private fun PageBackground(
             },
         ),
     ) {
+        // Closing onto its tile, the picture goes back to how the tile shows
+        // it, whole and square at the page's width, as the page shrinks: left
+        // zoomed in (see [zoomedArt]), it came down onto the tile larger than
+        // the tile's own picture, and changed to that only as it landed.
+        val launchClose = com.music.bitchord.ui.screens.LocalLaunchClose.current
         Box(
             Modifier
+                // The picture's place as the page first lays it out (zoomed
+                // room included): a square cropped to it is as large as its
+                // longer side. Taken once, so the page's pull and its close
+                // never ask for another copy.
+                .onSizeChanged { if (shownPx == 0 && it.width > 0) shownPx = maxOf(it.width, it.height) }
                 .fillMaxWidth()
-                .height(artHeight + zoomRoom)
+                .layout { measurable, constraints ->
+                    val full = (artHeight + zoomRoom).roundToPx()
+                    val placed = launchClose.placed
+                    // The square the tile lands on: the page's width, or on a
+                    // page wider than tall its height, centred (see [landingOf]).
+                    val square = if (constraints.hasBoundedHeight) minOf(constraints.maxWidth, constraints.maxHeight) else constraints.maxWidth
+                    val height = closingArtHeight(full, square, placed)
+                    val width = closingArtHeight(constraints.maxWidth, square, placed)
+                    val placeable = measurable.measure(Constraints.fixed(width, height))
+                    layout(constraints.maxWidth, placeable.height) {
+                        placeable.place((constraints.maxWidth - width) / 2, 0)
+                    }
+                }
                 .offset {
                     IntOffset(0, listState.artTop(artHeight.toPx(), stopScroll(), zoomRoom.toPx()).roundToInt())
                 }
@@ -2730,7 +3280,7 @@ private fun PageBackground(
         ) {
         Box(
             Modifier
-                .zoomedArt(artHeight, zoomRoom) { roomPx -> listState.artGrow(roomPx) }
+                .zoomedArt(artHeight, zoomRoom, placed = { launchClose.placed }) { roomPx -> listState.artGrow(roomPx) }
                 // The blurred foot is an offscreen layer, and while the page is
                 // scaled open its bounds round outward: a row of it past the
                 // scrim showed as a thin bright line along the artwork's edge.
@@ -2993,9 +3543,15 @@ private fun LazyListState.artGrow(zoomRoomPx: Float): Float {
  * width. A scale of its layer alone: nothing in it is laid out or drawn again
  * as the page scrolls.
  */
-private fun Modifier.zoomedArt(artHeight: Dp, zoomRoom: Dp, grow: (roomPx: Float) -> Float): Modifier =
+private fun Modifier.zoomedArt(
+    artHeight: Dp,
+    zoomRoom: Dp,
+    /** See [LaunchClose.placed]: below 1, the zoom is let go of on the way back to the tile. */
+    placed: () -> Float = { 1f },
+    grow: (roomPx: Float) -> Float,
+): Modifier =
     layout { measurable, constraints ->
-        val zoom = (artHeight + zoomRoom) / artHeight
+        val zoom = closingArtZoom((artHeight + zoomRoom) / artHeight, placed())
         val wide = (constraints.maxWidth * zoom).roundToInt()
         val placeable = measurable.measure(Constraints.fixed(wide, constraints.maxHeight))
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -3009,6 +3565,23 @@ private fun Modifier.zoomedArt(artHeight: Dp, zoomRoom: Dp, grow: (roomPx: Float
         scaleY = scale
         transformOrigin = TransformOrigin(0.5f, 0f)
     }
+
+/**
+ * The banner's height on a page closing onto its tile: [full] on the page,
+ * coming to [width] (square, as the tile shows the picture) as [placed] goes
+ * from 1 to 0. Pure, for the tests.
+ */
+internal fun closingArtHeight(full: Int, width: Int, placed: Float): Int {
+    val t = placed.coerceIn(0f, 1f)
+    if (t >= 1f) return full
+    return (width + (full - width) * t).roundToInt().coerceAtLeast(0)
+}
+
+/** The banner's zoom on a closing page: [zoom] on the page, none by the time it is back. */
+internal fun closingArtZoom(zoom: Float, placed: Float): Float {
+    val t = placed.coerceIn(0f, 1f)
+    return 1f + (zoom - 1f) * t
+}
 
 /** How far down the page the zoomed picture may run, as a share of the page's height. */
 private const val HEADER_ZOOM_REACH = 0.72f
@@ -3156,6 +3729,8 @@ private fun PlayPill(
     fillAlpha: Float = PLAY_FILL_ALPHA,
     /** White whatever the fill: the release row's Play, on the page's accent. */
     lightContent: Boolean = false,
+    /** Its outline: a circle alone, a segment of the row's split button beside the others. */
+    shape: androidx.compose.foundation.shape.CornerBasedShape = CircleShape,
 ) {
     // The Solid style's page: Play white, its word and glyph in the accent.
     val solidButtons = com.music.bitchord.ui.components.LocalDetailButtonColors.current.takeIf { lightContent }
@@ -3174,7 +3749,7 @@ private fun PlayPill(
     // that stand in for it.
     val surface = if (glass != null) {
         Modifier.liquidGlass(
-            CircleShape,
+            shape,
             backdrop = glass,
             exportedBackdrop = null,
             surfaceTint = Color.Transparent,
@@ -3183,14 +3758,14 @@ private fun PlayPill(
             pageButton = true,
         )
     } else {
-        Modifier.glassSheen(CircleShape)
+        Modifier.glassSheen(shape)
     }
     if (iconOnly && cutout) {
         Box(
             modifier = modifier
                 .size(size)
                 .pressSink(dent)
-                .clip(CircleShape)
+                .clip(shape)
                 .clickable(interactionSource = dent.interactions, indication = null) {
                     haptics.play(Haptic.Resume)
                     onClick()
@@ -3232,14 +3807,14 @@ private fun PlayPill(
         modifier = modifier
             .then(if (iconOnly) Modifier.size(size) else Modifier.height(size))
             .pressSink(dent)
-            .clip(CircleShape)
+            .clip(shape)
             .then(
                 when {
                     // Solid: one flat colour, no sheen.
                     solidButtons != null -> Modifier.background(fill)
                     glass != null -> surface.background(fill)
                     // The glass buttons' light and rim beside it, over its own colour.
-                    else -> Modifier.background(fill).glassSheen(CircleShape)
+                    else -> Modifier.background(fill).glassSheen(shape)
                 },
             )
             .pressShade(dent)
@@ -3357,69 +3932,6 @@ private fun Modifier.artistVeil(shape: androidx.compose.foundation.shape.CornerB
         clip(shape)
             .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), shape)
             .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), shape)
-    }
-}
-
-/** "1.2M subscribers" and "3.4M monthly listeners", off the artist header. */
-@Composable
-private fun ArtistStatsRow(
-    subscriberCountText: String?,
-    monthlyListenerCount: String?,
-    palette: ArtworkPalette,
-) {
-    // Stacked and left-aligned with the text under it, since this now sits in
-    // the About section rather than across the header.
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = ARTIST_CONTENT_GUTTER, end = ARTIST_CONTENT_GUTTER, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        // YouTube's own count text already reads "1.2M subscribers" in full,
-        // so only the number is kept and the label re-said in the app's own
-        // words — the one way to fit both stats on one line on a narrow
-        // screen without either wrapping into two.
-        subscriberCountText?.let {
-            StatChip(
-                icon = Icons.Rounded.Person,
-                text = stringResource(R.string.subscribers, it.substringBefore(' ')),
-                palette = palette,
-            )
-        }
-        monthlyListenerCount?.let {
-            StatChip(
-                icon = Icons.Rounded.GraphicEq,
-                text = stringResource(R.string.monthly_listeners, it.substringBefore(' ')),
-                palette = palette,
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatChip(icon: ImageVector, text: String, palette: ArtworkPalette) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .lightweightLiquidGlass(
-                shape = CircleShape,
-                fallbackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-            )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = palette.onBackgroundVariant,
-            modifier = Modifier.size(15.dp),
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.onBackgroundVariant,
-        )
     }
 }
 
@@ -3611,11 +4123,14 @@ private fun CompactSongRow(
     downloadedTint: Color? = null,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
+    /** The second line: the artist, and before it the play count where the row has one. */
+    subtitle: String = song.artist,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            // Rounded, with a margin each side, as Home's rows have it.
+            .compactRowPress(Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress))
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -3639,8 +4154,8 @@ private fun CompactSongRow(
                 style = MaterialTheme.typography.titleMedium,
                 color = if (isCurrent) palette.accent else palette.onBackground,
             )
-            Text(
-                text = song.artist,
+            com.music.bitchord.ui.components.PlayCountAwareText(
+                text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.onBackgroundVariant,
                 maxLines = 1,
@@ -3650,7 +4165,6 @@ private fun CompactSongRow(
         if (downloadedTint != null) {
             DownloadedBadge(song.videoId, downloadedTint)
         }
-        RowMoreButton(onClick = onLongPress, tint = palette.onBackgroundVariant)
     }
 }
 
@@ -3675,8 +4189,13 @@ private fun SuggestedSongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            // Inset and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+                gutter = PAGE_GUTTER,
+                top = 4.dp,
+                bottom = 4.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
@@ -3800,8 +4319,12 @@ private fun TopReleaseCard(
     val coverShape = RoundedCornerShape(12.dp)
     val haptics = rememberHaptics()
     val saveBurst = rememberLikeAnimation()
+    // Held to a card's width on a tablet, at the content's left edge: across
+    // a wide pane it was a banner.
+    val tablet = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= TABLET_SMALLEST_WIDTH_DP
     Row(
         modifier = Modifier
+            .then(if (tablet) Modifier.widthIn(max = TOP_RELEASE_MAX_WIDTH + ARTIST_CONTENT_GUTTER * 2) else Modifier)
             .fillMaxWidth()
             .padding(horizontal = ARTIST_CONTENT_GUTTER)
             .padding(bottom = 22.dp)
@@ -3903,8 +4426,9 @@ private fun SectionCard(
         return
     }
     Column(
+        // The press rounded, with a margin all round: see [cardPress].
         modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+            .cardPress(Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)),
     ) {
         AsyncImage(
             model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
@@ -4115,6 +4639,14 @@ private fun Modifier.dockingName(
  * pill. It starts over the header's copy (at [headerTop], where the header
  * is now) and travels in with it, narrowing to the room the bar has.
  */
+/**
+ * Each open page's name as it docks in the top bar, by page: drawn by the app
+ * over the bar's blur, which would otherwise go over it with the rows.
+ */
+object DockedTitles {
+    val byPage = androidx.compose.runtime.mutableStateMapOf<String, @Composable () -> Unit>()
+}
+
 @Composable
 private fun DockedTitle(
     title: String,
@@ -4162,3 +4694,21 @@ private fun DockedTitle(
 /** A show's episode filter for the header: the one that is on, and what takes a new choice. */
 @Immutable
 internal class EpisodeFilterControl(val filter: EpisodeFilter, val onSelect: (EpisodeFilter) -> Unit)
+
+/**
+ * The artist page whose star stands right of Play: a YouTube Music artist's;
+ * none for a page of this device's or a server's songs (`local:`), which has
+ * no channel to subscribe to. Pure, for the tests.
+ */
+fun artistStarPageId(browseId: String): String? = browseId.takeUnless { it.startsWith("local:") }
+
+/** The sizes a page's header picture is asked for in: the player's among them, so a cover both show is one copy. */
+private val HEADER_ART_SIZES = intArrayOf(HEADER_ART_PX, com.music.bitchord.data.model.PLAYER_ART_PX, 1600, 2048)
+
+/**
+ * The size, in pixels, to ask for a page's header picture drawn [shownPx]
+ * pixels across: the smallest of [HEADER_ART_SIZES] that covers it, never more
+ * than the largest of them.
+ */
+internal fun headerArtPxFor(shownPx: Int): Int =
+    HEADER_ART_SIZES.firstOrNull { it >= shownPx } ?: HEADER_ART_SIZES.last()

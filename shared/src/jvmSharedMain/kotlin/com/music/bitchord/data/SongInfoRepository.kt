@@ -27,7 +27,39 @@ data class SongInfo(
     val likes: String? = null,
     val comments: String? = null,
     val failed: Boolean = false,
+    /**
+     * The upload [comments] belong to, for opening them: the song's own, or
+     * its music video's (see [SongInfoRepository.counts]). Null where none.
+     */
+    val commentsVideoId: String? = null,
+    /** [likes] or [comments] are its music video's, the song's own having none. */
+    val fromMusicVideo: Boolean = false,
 )
+
+/**
+ * A song's counts from its own upload ([ownId], [own]), with what that has
+ * not (no likes shown, comments turned off) taken from its music video
+ * ([videoId], [video]) where there is one. Each count is the song's own
+ * first. Null when neither was read. Pure.
+ */
+fun mergedCounts(ownId: String?, own: SongInfo?, videoId: String?, video: SongInfo?): SongInfo? {
+    val mine = own?.copy(commentsVideoId = ownId.takeIf { own.comments != null })
+    if (videoId == null || video == null || videoId == ownId) return mine
+    val likes = mine?.likes ?: video.likes
+    val comments = mine?.comments ?: video.comments
+    val likesFromVideo = mine?.likes == null && video.likes != null
+    val commentsFromVideo = mine?.comments == null && video.comments != null
+    if (!likesFromVideo && !commentsFromVideo) return mine
+    return (mine ?: SongInfo()).copy(
+        likes = likes,
+        comments = comments,
+        commentsVideoId = if (commentsFromVideo) videoId else mine?.commentsVideoId,
+        fromMusicVideo = true,
+    )
+}
+
+/** Both counts read from the song's own upload: its music video is not asked. Pure. */
+fun countsComplete(info: SongInfo?): Boolean = info?.likes != null && info.comments != null
 
 /**
  * YouTube-style short form of a raw count: 950 → "950", 1234 → "1.2K",
@@ -79,9 +111,30 @@ object SongInfoRepository {
      */
     /** The counts of [song] already read this session, or null. Does not ask. */
     fun knownCounts(song: Song): SongInfo? {
-        val id = YouTubeTwin.idOf(song) ?: return null
-        return synchronized(knownCounts) { knownCounts[id] }
+        val id = YouTubeTwin.idOf(song)
+        val own = id?.let { synchronized(knownCounts) { knownCounts[it] } }
+        if (id != null && own == null) return null
+        if (countsComplete(own)) return mergedCounts(id, own, null, null)
+        val videoId = musicVideoIdFor(song)?.takeIf { it != id } ?: return mergedCounts(id, own, null, null)
+        val video = synchronized(knownCounts) { knownCounts[videoId] } ?: return null
+        return mergedCounts(id, own, videoId, video)
     }
+
+    /**
+     * The music video found for [song], or for the song a file of it is
+     * matched to: the one the listener picked for it ("Search for music
+     * video"), else the one the player found to stand in as its Canvas (only
+     * a video that says it is the song's: see [VideoCanvases.findFor]). Not
+     * for an episode.
+     */
+    fun musicVideoIdFor(song: Song): String? {
+        if (song.isEpisode) return null
+        fun of(id: String) = CanvasAudioFixes.pairedVideo(id) ?: VideoCanvases.foundFor(id)
+        return of(song.videoId) ?: YouTubeTwin.idOf(song)?.takeIf { it != song.videoId }?.let(::of)
+    }
+
+    /** Where [song]'s comments are read from: its own upload, or its music video's. */
+    fun commentsVideoIdFor(song: Song): String? = knownCounts(song)?.commentsVideoId
 
     /**
      * [song] as YouTube Music knows it: itself, or for a file matched to a
@@ -92,13 +145,34 @@ object SongInfoRepository {
         return if (id == song.videoId && song.localUri == null) song else song.copy(videoId = id, localUri = null)
     }
 
+    /**
+     * [song]'s like and comment counts: its own upload's (or, for a file
+     * matched to a song, that song's), and where that has none of one or
+     * the other, its music video's ([musicVideoIdFor]), marked so
+     * ([SongInfo.fromMusicVideo]). Only read: nothing is rated.
+     */
     suspend fun counts(song: Song): SongInfo? = withContext(Dispatchers.IO) {
-        val known = asYouTubeSong(song) ?: return@withContext null
-        synchronized(knownCounts) { knownCounts[known.videoId] }?.let { return@withContext it }
-        val info = attempt { statistics(known) }.getOrNull() ?: return@withContext null
-        synchronized(knownCounts) { knownCounts[known.videoId] = info }
-        info
+        val known = asYouTubeSong(song)
+        val own = known?.let { statisticsOf(it) }
+        if (countsComplete(own)) return@withContext mergedCounts(known?.videoId, own, null, null)
+        val videoId = musicVideoIdFor(song)?.takeIf { it != known?.videoId }
+            ?: return@withContext mergedCounts(known?.videoId, own, null, null)
+        val video = kotlinx.coroutines.withTimeoutOrNull(MUSIC_VIDEO_COUNTS_WAIT_MS) {
+            statisticsOf(Song(videoId = videoId, title = song.title, artist = song.artist, thumbnailUrl = null))
+        }
+        mergedCounts(known?.videoId, own, videoId, video)
     }
+
+    /** One upload's counts, read once a session. */
+    private suspend fun statisticsOf(song: Song): SongInfo? {
+        synchronized(knownCounts) { knownCounts[song.videoId] }?.let { return it }
+        val info = attempt { statistics(song) }.getOrNull() ?: return null
+        synchronized(knownCounts) { knownCounts[song.videoId] = info }
+        return info
+    }
+
+    /** The longest the music video's counts are waited for, after the song's own. */
+    private const val MUSIC_VIDEO_COUNTS_WAIT_MS = 10_000L
 
     private suspend fun statistics(song: Song): SongInfo {
         val response = client.get("https://www.youtube.com/watch") {

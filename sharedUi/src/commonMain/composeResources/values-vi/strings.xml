@@ -28,6 +28,7 @@
     <string name="start_radio">Radio</string>
     <string name="close_lyrics">Đóng lời bài hát</string>
     <string name="comments">Bình luận</string>
+    <string name="comments_from_music_video">Từ video âm nhạc của bài hát</string>
     <string name="comments_off">Bình luận đã bị tắt</string>
     <string name="comments_unavailable">Không thể tải bình luận</string>
     <string name="more_comments">Thêm bình luận</string>
@@ -141,6 +142,10 @@
     <string name="on_device">Trên thiết bị</string>
     <string name="personalized_recommendations">Nhận các đề xuất dành riêng cho bạn</string>
     <string name="pinned">Đã ghim</string>
+    <string name="pin_to_top">Ghim lên đầu</string>
+    <string name="unpin_from_top">Bỏ ghim khỏi đầu</string>
+    <string name="move_to_front">Chuyển lên đầu</string>
+    <string name="explore_all_categories">Tất cả danh mục</string>
     <string name="play_next">Phát tiếp theo</string>
     <string name="playlist">danh sách phát</string>
     <string name="playlist_action">Danh sách phát</string>
@@ -201,4 +206,5 @@
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
     <string name="play_all">Phát tất cả</string>
     <string name="episode_video">Video</string>
+    <string name="fx_audio_effects">Hiệu ứng âm thanh</string>
 </resources>

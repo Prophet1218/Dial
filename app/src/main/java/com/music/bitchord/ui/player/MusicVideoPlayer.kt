@@ -181,11 +181,34 @@ object MusicVideoEngine {
 
     private var prefs: android.content.SharedPreferences? = null
 
+    /** The client that minted the loaded stream's link, when it was resolved rather than saved. */
+    private var loadedProfile: String? = null
+
     /** What the loaded stream was asked for, so a failed high one can step down once. */
     private var loadedCap = 0
 
     /** Videos whose height above 1080p did not decode here. They play at [VideoQuality.SAFE_HEIGHT]. */
     private val stepDown = HashSet<String>()
+
+    private val _pictureEnded = MutableStateFlow(false)
+
+    /**
+     * The picture has played to its end while its song goes on for a while
+     * yet (a video shorter than the song it stands in for). Its last frame is
+     * no picture of what is heard: the Canvas gives way to the cover until a
+     * seek back brings the picture back. See [musicVideoEndedEarly].
+     */
+    internal val pictureEnded: StateFlow<Boolean> = _pictureEnded.asStateFlow()
+
+    /** Each picture's tries since it last played well — see [CanvasRecovery]. */
+    private val recoveries = HashMap<String, CanvasRecovery>()
+    private var retryJob: Job? = null
+    private val progress = ProgressWatch(MUSIC_VIDEO_STALL_MS)
+
+    /** Given up on a moment ago: not asked for again until the hold is over. */
+    internal fun failedRecently(videoId: String): Boolean = CanvasFailures.failedRecently(failKey(videoId))
+
+    private fun failKey(videoId: String) = "music-video:$videoId"
 
     private val _playing = MutableStateFlow(false)
 
@@ -241,6 +264,7 @@ object MusicVideoEngine {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState != Player.STATE_ENDED) _pictureEnded.value = false
             if (playbackState == Player.STATE_READY && seekStartedAt > 0L) {
                 val took = System.currentTimeMillis() - seekStartedAt
                 seekLeadMs = ((seekLeadMs + took) / 2).coerceIn(0L, 1_500L)
@@ -250,7 +274,11 @@ object MusicVideoEngine {
 
         override fun onPlayerError(error: PlaybackException) {
             val id = loadedId ?: return
-            TrackLog.w(TAG, "video: playback failed at ${loadedCap}p (${error.errorCodeName})", about = id)
+            val status = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+            TrackLog.w(TAG, "video: playback failed at ${loadedCap}p (${error.errorCodeName}${status?.let { " $it" } ?: ""})", about = id)
+            // Refused by googlevideo: the client that minted the link is
+            // passed over for this video next time, as the audio's is.
+            if (status == 403) loadedProfile?.let { InnerTubeXResolver.exclude(id, it) }
             streams.remove(id)
             // Some phones cannot decode the video above 1080p. Try one more
             // time at 1080p or less.
@@ -258,8 +286,10 @@ object MusicVideoEngine {
                 load(id, standInSong())
                 return
             }
-            noPicture += id
-            unload()
+            // Tried again a few times, then left for a while; never for good,
+            // as a stream that failed once (an expired link, a dropped
+            // connection) plays again when asked again.
+            pictureFailed(id, canvasFailureOf(error.errorCode), "playback failed (${error.errorCodeName}${status?.let { " $it" } ?: ""})")
         }
     }
 
@@ -419,7 +449,9 @@ object MusicVideoEngine {
             // An episode set to audio only has no picture to decode.
             // The player's Video chip turns it off for a video upload too.
             if (song.isEpisode && !EpisodeVideo.on.value) return null
-            if (song.videoId !in noPicture && song.videoId !in AudioOnlyVideos && song.videoId !in stillVideos) {
+            if (song.videoId !in noPicture && !failedRecently(song.videoId) &&
+                song.videoId !in AudioOnlyVideos && song.videoId !in stillVideos
+            ) {
                 return song.videoId to null
             }
             // Its own picture is not shown (set to audio only, or a still):
@@ -430,7 +462,7 @@ object MusicVideoEngine {
         }
         val paired = CanvasAudioFixes.pairedVideo(song.videoId)
         val picture = paired ?: VideoCanvases.pictureFor(song.videoId) ?: return null
-        if (picture in noPicture) return null
+        if (picture in noPicture || failedRecently(picture)) return null
         if (videoOff && CanvasDownloads.storedVideo(picture) == null) return null
         // A still picture is no better than the backdrop — unless picked by hand.
         if (paired == null && picture in stillVideos) return null
@@ -528,6 +560,7 @@ object MusicVideoEngine {
     )
 
     private fun load(videoId: String, standInFor: Song? = null) {
+        if (videoId != loadedId) retryJob?.cancel()
         unload()
         loadedId = videoId
         loadedFor = standInFor?.videoId
@@ -586,6 +619,7 @@ object MusicVideoEngine {
                 return@launch
             }
             val exo = player ?: return@launch
+            loadedProfile = stream.profileId
             val upstream = OkHttpDataSource.Factory(Http.client)
                 .setDefaultRequestProperties(stream.headers)
             val source = ProgressiveMediaSource.Factory(ChunkedDataSource.Factory(upstream, CHUNK_BYTES))
@@ -599,6 +633,65 @@ object MusicVideoEngine {
             lastSeekAt = System.currentTimeMillis()
             seekStartedAt = lastSeekAt
             startSync()
+        }
+    }
+
+    /**
+     * The loaded picture failed or stopped moving: the cover shows (nothing is
+     * on a surface now) while it is tried again after a wait, and after the
+     * last try it is left alone for [CANVAS_FAIL_HOLD_MS].
+     */
+    private fun pictureFailed(id: String, kind: CanvasFailure, why: String) {
+        val about = loadedFor ?: id
+        streams.remove(id)
+        val recovery = recoveries.getOrPut(id) { CanvasRecovery() }
+        val step = recovery.onFailure(kind, hasFallback = false, onFallback = false)
+        unload()
+        when (step) {
+            is CanvasRecovery.Step.Retry -> {
+                // A decoder that could not take it: a lower height next time.
+                if (step.lowerVariant) stepDown += id
+                canvasHealth(
+                    "music video $id: $why; try ${recovery.attempts} of $CANVAS_MAX_RETRIES in ${step.afterMs} ms",
+                    about = about,
+                )
+                retryJob?.cancel()
+                retryJob = scope.launch {
+                    delay(step.afterMs)
+                    if (loadedId == null && surfaces.isNotEmpty() && wanted()?.first == id) load(id, standInSong())
+                }
+            }
+            CanvasRecovery.Step.GiveUp -> {
+                canvasHealth("music video $id: $why; giving up for ${CANVAS_FAIL_HOLD_MS / 1000} s, cover shown", about = about)
+                recoveries.remove(id)
+                CanvasFailures.mark(listOf(failKey(id)))
+                retryJob?.cancel()
+                retryJob = scope.launch {
+                    delay(CANVAS_FAIL_HOLD_MS + 100L)
+                    refresh()
+                }
+            }
+        }
+    }
+
+    /** See [ProgressWatch]: a picture meant to move whose position stands still. */
+    private fun watchProgress() {
+        val exo = player ?: return
+        val id = loadedId
+        if (id == null) {
+            progress.reset()
+            return
+        }
+        val state = exo.playbackState
+        val shouldPlay = controller?.isPlaying == true && exo.playWhenReady && surfaces.isNotEmpty() &&
+            (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (progress.sample(shouldPlay, exo.currentPosition, now)) {
+            pictureFailed(id, CanvasFailure.STALL, "no progress for $MUSIC_VIDEO_STALL_MS ms (state $state)")
+        } else if (progress.moving && _shownVideoId.value == id) {
+            recoveries[id]?.onPlaying(now)
+        } else {
+            recoveries[id]?.onNotPlaying()
         }
     }
 
@@ -626,6 +719,8 @@ object MusicVideoEngine {
         measureJob = null
         loadedId = null
         loadedFor = null
+        progress.reset()
+        _pictureEnded.value = false
         _shownVideoId.value = null
         _frameOn.value = null
         _quality.value = _quality.value.copy(heights = emptyList(), activeHeight = null)
@@ -641,6 +736,7 @@ object MusicVideoEngine {
         syncJob = scope.launch {
             while (isActive) {
                 sync()
+                watchProgress()
                 // About once a second, while a picture follows the sound.
                 if (++syncTicks % 4 == 0 && controller?.isPlaying == true) OutputLatency.sample()
                 delay(SYNC_EVERY_MS)
@@ -652,7 +748,20 @@ object MusicVideoEngine {
     private fun sync() {
         val audio = controller ?: return
         val exo = player ?: return
-        if (loadedId == null || exo.playbackState == Player.STATE_IDLE || exo.playbackState == Player.STATE_ENDED) return
+        if (loadedId == null || exo.playbackState == Player.STATE_IDLE) return
+        if (exo.playbackState == Player.STATE_ENDED) {
+            // Played to its end. A seek back on the song, inside the picture,
+            // sends it back to that moment: returned here unseen before, the
+            // picture stayed on its last frame for the rest of the song.
+            val pictureMs = pictureTime(audio.currentPosition)
+            val back = musicVideoShouldRestart(pictureMs, exo.duration)
+            _pictureEnded.value = !back && musicVideoEndedEarly(audio.currentPosition, audio.duration)
+            if (back && System.currentTimeMillis() - lastSeekAt > 120L) {
+                exo.playWhenReady = audio.isPlaying
+                seek(exo, pictureMs + if (audio.isPlaying) seekLeadMs else 0L)
+            }
+            return
+        }
         val speed = audio.playbackParameters.speed
         // Where the sound is: the position, and what it has fallen behind
         // the sound by when the player's clock stops (see [HeardClock]).

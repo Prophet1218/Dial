@@ -53,6 +53,10 @@ import com.music.bitchord.data.model.Song
  */
 @Stable
 internal class YtQueueFlight {
+    /** Where the player's name and artist are in their crawl: the header's copies stand at the same place. */
+    val titleMarquee = MarqueeShare()
+    val artistMarquee = MarqueeShare()
+
     var mainArt: Rect = Rect.Zero
     var mainText: Rect = Rect.Zero
     var miniArt: Rect = Rect.Zero
@@ -229,16 +233,47 @@ internal fun TextStyle.scaledBy(k: Float): TextStyle {
  */
 @Composable
 internal fun YtCreditsWords(song: Song, modifier: Modifier = Modifier, scale: Float = 1f) {
+    // Where the player's lines are in their crawl, where they crawl: these
+    // copies stand at the same place, so a name part of the way along stays
+    // part of the way along up here and back down again.
+    val flight = LocalYtQueueFlight.current
     Column(modifier) {
-        ExplicitSongTitle(song = song, style = ytCreditsTitleStyle().scaledBy(scale), color = PlayerInk)
+        if (flight != null) {
+            MarqueeText(
+                text = song.title,
+                style = ytCreditsTitleStyle().scaledBy(scale),
+                color = PlayerInk,
+                leading = if (song.isExplicit == true) {
+                    { ExplicitBadge(PlayerInk) }
+                } else {
+                    null
+                },
+                share = flight.titleMarquee,
+                follows = true,
+            )
+        } else {
+            ExplicitSongTitle(song = song, style = ytCreditsTitleStyle().scaledBy(scale), color = PlayerInk)
+        }
         Spacer(Modifier.height(2.dp * scale))
-        Text(
-            text = song.artist,
-            style = ytCreditsArtistStyle().scaledBy(scale),
-            color = PlayerInk.copy(alpha = YT_ARTIST_ALPHA),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (flight != null) {
+            ArtistCreditsMarquee(
+                text = song.artist,
+                credits = emptyList(),
+                style = ytCreditsArtistStyle().scaledBy(scale),
+                color = PlayerInk.copy(alpha = YT_ARTIST_ALPHA),
+                onOpenArtist = { _, _ -> },
+                share = flight.artistMarquee,
+                follows = true,
+            )
+        } else {
+            Text(
+                text = song.artist,
+                style = ytCreditsArtistStyle().scaledBy(scale),
+                color = PlayerInk.copy(alpha = YT_ARTIST_ALPHA),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

@@ -226,8 +226,10 @@ class MaterialYouPlayerTest {
             assertTrue("playhead on $accent", inkContrast(squiggle.scrubber, ground) >= MIN_FILL_STEP)
             if (inkContrast(play, ground) >= MIN_FILL_STEP) assertEquals(play, squiggle.played)
             if (inkContrast(primary, ground) >= MIN_FILL_STEP) assertEquals(primary, squiggle.scrubber)
-            // Far darker than the bright accents of before.
-            assertTrue("dark wave on $accent", squiggle.played.luminance() < 0.3f)
+            // The playhead far darker than the bright accents of before; the
+            // wave, lifted where it must be, a colour of its own beside it.
+            assertTrue("dark playhead on $accent", squiggle.scrubber.luminance() < 0.3f)
+            assertTrue("wave apart on $accent", com.music.bitchord.ui.player.fillsStandApart(play, primary))
         }
     }
 
@@ -250,7 +252,10 @@ class MaterialYouPlayerTest {
             assertEquals(accent.copy(alpha = 1f), materialYouFill(accent, dark = false))
             val primary = materialYouFill(accent, dark = false)
             val second = squiggleSecondary(accent, emptyList())
-            assertEquals(second, materialYouSecondFill(primary, second, dark = false))
+            // The secondary itself, unless it is too near the accent to tell apart.
+            val play = materialYouSecondFill(primary, second, dark = false)
+            if (com.music.bitchord.ui.player.fillsStandApart(second, primary)) assertEquals(second, play)
+            else assertTrue("light play apart on $accent", com.music.bitchord.ui.player.fillsStandApart(play, primary))
             // The Color ground is the Color style's own, as before.
             assertEquals(playerColorBackground(accent), controlsGround(accent, materialYou = true, dark = false))
         }

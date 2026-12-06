@@ -129,3 +129,54 @@ fun Modifier.cookieArt(state: CookieArtState): Modifier = graphicsLayer {
     shape = CookieArtShape(state.depth, state.angle)
     clip = true
 }
+
+/**
+ * The edge of a rounded rectangle [halfW] by [halfH] (from its middle) with
+ * corners [corner] round, along the ray at angle [theta] from its middle:
+ * how far out it is.
+ */
+internal fun roundRectRadius(theta: Float, halfW: Float, halfH: Float, corner: Float): Float {
+    val dx = kotlin.math.abs(cos(theta)).coerceAtLeast(1e-6f)
+    val dy = kotlin.math.abs(sin(theta)).coerceAtLeast(1e-6f)
+    val c = corner.coerceIn(0f, minOf(halfW, halfH))
+    val toBox = minOf(halfW / dx, halfH / dy)
+    val px = toBox * dx
+    val py = toBox * dy
+    if (px <= halfW - c || py <= halfH - c || c == 0f) return toBox
+    // In a corner: where the ray meets the corner's circle.
+    val cx = halfW - c
+    val cy = halfH - c
+    val along = dx * cx + dy * cy
+    val disc = along * along - (cx * cx + cy * cy) + c * c
+    return along + kotlin.math.sqrt(disc.coerceAtLeast(0f))
+}
+
+/**
+ * The mini player's cover in flight, [rect] on screen: [mix] of the way
+ * (0 at the mini player, 1 in the player) from the turning cookie of [state]
+ * (its scallops smoothing out as it goes) to a rounded rectangle of [corner].
+ * One outline all the way, so the cookie never turns into a plain circle
+ * between one frame and the next.
+ */
+fun cookieFlightPath(path: Path, rect: androidx.compose.ui.geometry.Rect, corner: Float, state: CookieArtState, mix: Float) {
+    path.rewind()
+    val m = mix.coerceIn(0f, 1f)
+    val halfW = rect.width / 2f
+    val halfH = rect.height / 2f
+    val r = minOf(halfW, halfH)
+    val depth = state.depth * (1f - m)
+    val turn = Math.toRadians(state.angle.toDouble()).toFloat()
+    val cx = rect.center.x
+    val cy = rect.center.y
+    val steps = 180
+    for (i in 0..steps) {
+        val theta = (2.0 * Math.PI * i / steps).toFloat()
+        val cookie = r * cookieArtRadius(theta - turn, depth)
+        val box = roundRectRadius(theta, halfW, halfH, corner)
+        val rad = cookie + (box - cookie) * m
+        val x = cx + rad * cos(theta)
+        val y = cy + rad * sin(theta)
+        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    }
+    path.close()
+}

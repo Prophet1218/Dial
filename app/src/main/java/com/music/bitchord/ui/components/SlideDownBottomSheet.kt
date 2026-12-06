@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.layout
@@ -86,6 +87,100 @@ fun SlideDownBottomSheet(
     // A sheet that is always the whole screen below the status bar, however
     // much it holds. Give it a [sheetState] that skips the half-open stop.
     fullScreen: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    // Over the player (its recording given as [backdrop]), the sheet is in the
+    // player's colours, not the app's: the player is dark whatever the app's
+    // theme, so with a light app the rows were dark words on the dark glass.
+    // See [playerSheetTone].
+    val myFill = if (backdrop != null) com.music.bitchord.ui.player.materialYouMenuFill()?.copy(alpha = 1f) else null
+    when (playerSheetTone(overPlayer = backdrop != null, materialYouFill = myFill)) {
+        PlayerSheetTone.APP -> SlideDownBottomSheetBody(
+            onDismissRequest, sheetState, containerColor, dragHandle, glass, backdrop, style, fullScreen, null, content,
+        )
+        PlayerSheetTone.DARK -> com.music.bitchord.ui.theme.ChromeTheme(dark = true) {
+            // The second lines a step lighter than Dark's grey: on the player's
+            // dark glass (its colours show through) that grey fell under 4.5:1.
+            val dark = MaterialTheme.colorScheme
+            val scheme = remember(dark) { dark.copy(onSurfaceVariant = PLAYER_SHEET_SUBTEXT) }
+            MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+                SlideDownBottomSheetBody(
+                    onDismissRequest, sheetState, PLAYER_SHEET_DARK_FILL, dragHandle, glass, backdrop, style, fullScreen, true, content,
+                )
+            }
+        }
+        PlayerSheetTone.ACCENT -> {
+            val fill = myFill!!
+            val base = MaterialTheme.colorScheme
+            val scheme = remember(fill, base) { playerSheetAccentScheme(base, fill) }
+            MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+                // Solid, as the Material You player's own drawers are.
+                SlideDownBottomSheetBody(
+                    onDismissRequest, sheetState, fill, dragHandle, false, null, style, fullScreen, null, content,
+                )
+            }
+        }
+    }
+}
+
+/** How a sheet is coloured: the app's theme, or over the player its dark glass or its Material You accent. */
+enum class PlayerSheetTone { APP, DARK, ACCENT }
+
+/**
+ * A sheet's colours: the app's own away from the player; over it, the
+ * Material You player's accent fill where that player is up ([materialYouFill]),
+ * else the player's dark (light words on its dark glass, as its own drawers
+ * have), whatever the app's theme. Pure, for the tests.
+ */
+fun playerSheetTone(overPlayer: Boolean, materialYouFill: Color?): PlayerSheetTone = when {
+    !overPlayer -> PlayerSheetTone.APP
+    materialYouFill != null -> PlayerSheetTone.ACCENT
+    else -> PlayerSheetTone.DARK
+}
+
+/**
+ * [base] on the Material You player's accent [fill]: its words in the ink
+ * that reads on it, the second lines a shade of the fill toward it, both at
+ * 4.5:1 or more. Pure, for the tests.
+ */
+fun playerSheetAccentScheme(base: androidx.compose.material3.ColorScheme, fill: Color): androidx.compose.material3.ColorScheme {
+    val ink = com.music.bitchord.ui.player.tonalInk(fill)
+    val sub = com.music.bitchord.ui.player.readableOn(androidx.compose.ui.graphics.lerp(fill, ink, 0.72f), fill, 4.5f)
+    return base.copy(
+        background = fill,
+        onBackground = ink,
+        surface = fill,
+        onSurface = ink,
+        surfaceVariant = androidx.compose.ui.graphics.lerp(fill, ink, 0.12f),
+        onSurfaceVariant = sub,
+        outline = androidx.compose.ui.graphics.lerp(fill, ink, 0.24f),
+        primary = ink,
+        onPrimary = fill,
+    )
+}
+
+/** The fill of a sheet over the player without glass (Solid, or glass off): the player's dark. */
+private val PLAYER_SHEET_DARK_FILL = Color(0xFF1C1C1E)
+
+/** Under the glass of a sheet over the player: the player's own drawers' dark tint, so light words always read. */
+val PLAYER_SHEET_GLASS_TINT = Color(0xFF121212).copy(alpha = 0.6f)
+
+/** The second lines on a sheet over the player. */
+val PLAYER_SHEET_SUBTEXT = Color(0xFFC8C8CE)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SlideDownBottomSheetBody(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState,
+    containerColor: Color,
+    dragHandle: @Composable (() -> Unit)?,
+    glass: Boolean,
+    backdrop: com.music.bitchord.ui.components.backdrop.Backdrop?,
+    style: com.music.bitchord.data.settings.AppStyle?,
+    fullScreen: Boolean,
+    /** The glass's tone, where it is not the app's: dark over the player. */
+    glassDark: Boolean?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -222,9 +317,9 @@ fun SlideDownBottomSheet(
                             // text doesn't come through sharp behind the rows.
                             .then(
                                 if (backdrop != null) {
-                                    Modifier.glassMenu(SheetShape, backdrop = backdrop, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
+                                    Modifier.glassMenu(SheetShape, backdrop = backdrop, underlay = if (glassDark == true) PLAYER_SHEET_GLASS_TINT.compositeOver(scrim) else scrim, minBlurDp = SHEET_MIN_BLUR_DP, dark = glassDark)
                                 } else {
-                                    Modifier.glassMenu(SheetShape, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP)
+                                    Modifier.glassMenu(SheetShape, underlay = scrim, minBlurDp = SHEET_MIN_BLUR_DP, dark = glassDark)
                                 },
                             ),
                     )

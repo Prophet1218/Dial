@@ -42,15 +42,19 @@ import com.music.bitchord.ui.theme.LocalNowPlayingTint
 import kotlinx.coroutines.launch
 
 /**
- * The Plex songs the match scan found no YouTube Music song for
+ * The Plex (or Jellyfin) songs the match scan found no YouTube Music song for
  * ([PlexMatchScan.unmatched]). A tap opens [PlexMatchPickSheet] to pick the
  * song by hand; "Check these again" scans them once more.
  */
 @Composable
-fun PlexUnmatchedSheet(onPick: (Song) -> Unit) {
-    val items by PlexMatchScan.unmatched.collectAsStateWithLifecycle()
+fun PlexUnmatchedSheet(
+    onPick: (Song) -> Unit,
+    /** Whose list: Plex's, or Jellyfin's ([com.music.bitchord.data.jellyfin.JellyfinMatchScan]). */
+    matchScan: com.music.bitchord.data.plex.LibraryMatchScan = PlexMatchScan,
+) {
+    val items by matchScan.unmatched.collectAsStateWithLifecycle()
     val links by LocalLinks.links.collectAsStateWithLifecycle()
-    val scan by PlexMatchScan.state.collectAsStateWithLifecycle()
+    val scan by matchScan.state.collectAsStateWithLifecycle()
     val accent = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     // Matched by hand from the song's own menu since: off the list too.
     val shown = remember(items, links) { items.filter { it.k !in links } }
@@ -74,7 +78,7 @@ fun PlexUnmatchedSheet(onPick: (Song) -> Unit) {
                     color = accent,
                     modifier = Modifier
                         .clickable {
-                            if (scan.running) PlexMatchScan.stop() else PlexMatchScan.rescanUnmatched()
+                            if (scan.running) matchScan.stop() else matchScan.rescanUnmatched()
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                 )
@@ -113,7 +117,11 @@ fun PlexUnmatchedSheet(onPick: (Song) -> Unit) {
  * ([LocalLinks.link]), and it leaves the no-match list.
  */
 @Composable
-fun PlexMatchPickSheet(song: Song, onDone: () -> Unit) {
+fun PlexMatchPickSheet(
+    song: Song,
+    onDone: () -> Unit,
+    matchScan: com.music.bitchord.data.plex.LibraryMatchScan = PlexMatchScan,
+) {
     val accent = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     val scope = rememberCoroutineScope()
     val first = remember(song.videoId) { listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" ") }
@@ -173,7 +181,7 @@ fun PlexMatchPickSheet(song: Song, onDone: () -> Unit) {
                             saving = true
                             scope.launch {
                                 LocalLinks.link(song, LocalLinks.withIds(track))
-                                LocalLinks.keyOf(song)?.let(PlexMatchScan::settled)
+                                LocalLinks.keyOf(song)?.let(matchScan::settled)
                                 onDone()
                             }
                         },

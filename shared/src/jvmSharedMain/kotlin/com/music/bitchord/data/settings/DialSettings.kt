@@ -3,6 +3,7 @@ package com.music.bitchord.data.settings
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.isPodcast
 import com.music.bitchord.data.model.isPodcastShow
+import com.music.bitchord.data.playcount.PlayCountSource
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -12,6 +13,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 object DialSettings {
     const val SPEED_DIAL_SIZE = 36
+
+    /**
+     * Picks kept past the dial's [SPEED_DIAL_SIZE], in the same order: a
+     * tablet's dial, its tiles sized to fill the screen, finishes its last
+     * column with them rather than leave it short (see SpeedDialShelf).
+     */
+    const val SPEED_DIAL_SPARES = 36
     const val DEFAULT_SPEED_DIAL_ROWS = 4
 
     private var store: DialStore = InMemoryDialStore()
@@ -50,6 +58,9 @@ object DialSettings {
     /** Whether the Google quick theme is the app's, for the shared screens that dress for it (Home's Top Picks carousel). Not stored. */
     val googleTheme = MutableStateFlow(false)
 
+    /** Whether the Apple quick theme is the app's: its switches and selectors dress as iOS's. Not stored. */
+    val appleTheme = MutableStateFlow(false)
+
     /**
      * A page to the left of the speed dial's first page, of mixes dealt at
      * random from YouTube Music and, while signed in, Spotify.
@@ -64,6 +75,9 @@ object DialSettings {
 
     /** Shows pinned to the Podcasts page's dial, in the order they were pinned. */
     val podcastDialPins = MutableStateFlow<List<ShelfItem>>(emptyList())
+
+    /** Canonical keys of Explore categories pinned to the top, in order. */
+    val exploreCategoryPins = MutableStateFlow<List<String>>(emptyList())
 
     /** Ids taken off the dials with "Remove from dial", kept off until pinned again. */
     val hiddenFromDial = MutableStateFlow<Set<String>>(emptySet())
@@ -85,6 +99,9 @@ object DialSettings {
 
     /** What the Spotify speed dial's picks start from; see [SpotifyDialSeeds]. */
     val spotifyDialSeeds = MutableStateFlow(SpotifyDialSeeds.PLAYS)
+
+    /** Where the play counts on song rows come from; see [PlayCountSource]. */
+    val playCountSource = MutableStateFlow(PlayCountSource.YOUTUBE)
 
     /** How many rows of three tiles the speed dial shows per page: 3 or 4. */
     val speedDialRows = MutableStateFlow(DEFAULT_SPEED_DIAL_ROWS)
@@ -109,11 +126,14 @@ object DialSettings {
             .firstOrNull { it.name == p.getString(KEY_SPEED_DIAL_SOURCE) } ?: SpeedDialSource.YOUTUBE
         spotifyDialSeeds.value = SpotifyDialSeeds.entries
             .firstOrNull { it.name == p.getString(KEY_SPOTIFY_DIAL_SEEDS) } ?: SpotifyDialSeeds.PLAYS
+        playCountSource.value = PlayCountSource.entries
+            .firstOrNull { it.name == p.getString(KEY_PLAY_COUNT_SOURCE) } ?: PlayCountSource.YOUTUBE
         speedDialRows.value = p.getInt(KEY_SPEED_DIAL_ROWS, DEFAULT_SPEED_DIAL_ROWS).takeIf { it in 3..4 }
             ?: DEFAULT_SPEED_DIAL_ROWS
         speedDialPins.value = DialPins.decode(p.getString(KEY_SPEED_DIAL_PINS))
         artistDialPins.value = DialPins.decode(p.getString(KEY_ARTIST_DIAL_PINS))
         podcastDialPins.value = DialPins.decode(p.getString(KEY_PODCAST_DIAL_PINS))
+        exploreCategoryPins.value = ExploreCategoryPins.decode(p.getString(KEY_EXPLORE_CATEGORY_PINS))
         // The artist dial used to be on unless switched off. Someone who never
         // touched the switch but pinned artists to that dial keeps it, rather
         // than having those pins left on a page that is no longer shown.
@@ -149,6 +169,36 @@ object DialSettings {
     )
 
     // ── Pins ────────────────────────────────────────────────────────────
+
+    /** Pins or unpins an Explore category key; returns true if pinned now. */
+    fun toggleExploreCategoryPin(key: String): Boolean {
+        val updated = ExploreCategoryPins.toggle(exploreCategoryPins.value, key)
+        setExploreCategoryPins(updated)
+        return key in updated
+    }
+
+    /** Reorders visible pinned Explore categories while preserving any unlisted keys. */
+    fun reorderExploreCategoryPins(reorderedVisibleKeys: List<String>) {
+        setExploreCategoryPins(ExploreCategoryPins.reorder(exploreCategoryPins.value, reorderedVisibleKeys))
+    }
+
+    /** Saves the pinned Explore category keys in their exact order. */
+    fun setExploreCategoryPins(keys: List<String>) {
+        val clean = keys.filter { it.isNotBlank() }.distinct()
+        exploreCategoryPins.value = clean
+        if (exploreCategoryPinsUnsaved) return
+        store.edit { putString(KEY_EXPLORE_CATEGORY_PINS, ExploreCategoryPins.encode(clean)) }
+    }
+
+    /** Debug builds' "explore_pins_unsaved": pins changed in memory only (not written, so not synced) until a restart. */
+    @Volatile
+    private var exploreCategoryPinsUnsaved = false
+
+    fun exploreCategoryPinsUnsaved(): Boolean = exploreCategoryPinsUnsaved
+
+    fun keepExploreCategoryPinsUnsaved(on: Boolean) {
+        exploreCategoryPinsUnsaved = on
+    }
 
     fun isPinnedToSpeedDial(id: String?): Boolean =
         id != null && (
@@ -278,12 +328,18 @@ object DialSettings {
      * [picks] are left to the Podcasts page's dial. A pin stays, as the
      * listener put it there.
      */
-    fun assembleDial(pins: List<ShelfItem>, picks: List<ShelfItem>): List<ShelfItem> {
+    fun assembleDial(pins: List<ShelfItem>, picks: List<ShelfItem>): List<ShelfItem> =
+        dialOrder(pins, picks).take(SPEED_DIAL_SIZE)
+
+    /** What follows [assembleDial]'s tiles in the same order, up to [SPEED_DIAL_SPARES]. */
+    fun dialSpares(pins: List<ShelfItem>, picks: List<ShelfItem>): List<ShelfItem> =
+        dialOrder(pins, picks).drop(SPEED_DIAL_SIZE).take(SPEED_DIAL_SPARES)
+
+    private fun dialOrder(pins: List<ShelfItem>, picks: List<ShelfItem>): List<ShelfItem> {
         val hidden = hiddenFromDial.value
         return (pins + picks.filterNot(isPodcastTile))
             .filter { it.speedDialId != null && it.speedDialId !in hidden }
             .distinctBy { it.speedDialId }
-            .take(SPEED_DIAL_SIZE)
     }
 
     // ── Labels and look ─────────────────────────────────────────────────
@@ -372,6 +428,11 @@ object DialSettings {
         store.edit { putString(KEY_SPOTIFY_DIAL_SEEDS, value.name) }
     }
 
+    fun setPlayCountSource(value: PlayCountSource) {
+        playCountSource.value = value
+        store.edit { putString(KEY_PLAY_COUNT_SOURCE, value.name) }
+    }
+
     fun setSpeedDialRows(value: Int) {
         val rows = value.coerceIn(3, 4)
         speedDialRows.value = rows
@@ -387,6 +448,7 @@ object DialSettings {
     private const val KEY_MIXES_DIAL = "custom_mixes_dial"
     private const val KEY_ARTIST_DIAL_PINS = "custom_artist_dial_pins"
     private const val KEY_PODCAST_DIAL_PINS = "custom_podcast_dial_pins"
+    private const val KEY_EXPLORE_CATEGORY_PINS = "custom_explore_category_pins"
     private const val KEY_HIDDEN_FROM_DIAL = "custom_hidden_from_dial"
     private const val KEY_DIAL_HIDDEN_LABELS = "custom_dial_hidden_labels"
     private const val KEY_DIAL_PIN_ICON = "custom_dial_pin_icon"
@@ -396,4 +458,5 @@ object DialSettings {
     private const val KEY_SPEED_DIAL_ROWS = "custom_speed_dial_rows"
     private const val KEY_SPEED_DIAL_SOURCE = "custom_speed_dial_source"
     private const val KEY_SPOTIFY_DIAL_SEEDS = "custom_spotify_dial_seeds"
+    private const val KEY_PLAY_COUNT_SOURCE = "custom_play_count_source"
 }

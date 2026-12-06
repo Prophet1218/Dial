@@ -43,7 +43,7 @@ fun miniPlayerAccentFill(primary: Color, artworkUrl: String?): Color? {
     // The player's second colour in the tone that always carries white words
     // (the same tone the tab pill and the die wear): see [secondaryToneForWhite].
     com.music.bitchord.ui.player.SongPalette.shown?.let {
-        return remember(it) { com.music.bitchord.ui.player.secondaryToneForWhite(it) }
+        return remember(it) { com.music.bitchord.ui.player.googleMiniPlayerFill(it) }
     }
     return rememberAppSecondaryAccent(primary, artworkUrl).copy(alpha = 1f)
 }
@@ -55,12 +55,13 @@ fun miniPlayerAccentFill(primary: Color, artworkUrl: String?): Color? {
  */
 @Composable
 fun MiniPlayerAccentTheme(fill: Color?, content: @Composable () -> Unit) {
-    if (fill == null) {
-        content()
-        return
-    }
     val base = MaterialTheme.colorScheme
-    val scheme = remember(fill, base) {
+    // One shape of tree with or without a fill. Called in a branch of its own
+    // without one, [content] (the whole player, inside the panel) was a new
+    // composition each time the fill came and went, as it does for a moment
+    // at each change of song: the player was rebuilt from nothing twice per
+    // skip, and with it its hold on the status bar, which came down each time.
+    val scheme = if (fill == null) base else remember(fill, base) {
         // White words, always: the fill is a tone that carries them.
         val ink = if (com.music.bitchord.ui.player.inkContrast(Color.White, fill) >= 4.5f) Color.White else tonalInk(fill)
         base.copy(

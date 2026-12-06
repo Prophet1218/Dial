@@ -33,7 +33,37 @@ internal object SongFolderLayout {
     const val COVER = "Cover.jpg"
     const val LYRICS = "Lyrics.lrc"
 
-    private val CANVAS = Regex("""Canvas\.(mp4|webm)""")
+    /**
+     * A cover or Canvas under the name the media scanner skips (see
+     * [FolderArt]): the same name with this in front. Either name is the
+     * same file to everything in here.
+     */
+    private const val HIDDEN = "."
+
+    private val CANVAS = Regex("""\.?Canvas\.(mp4|webm)""")
+
+    /** The cover's name, plain or [hidden]. */
+    fun coverName(hidden: Boolean): String = if (hidden) HIDDEN + COVER else COVER
+
+    /** The Canvas's name in [extension]'s container, plain or [hidden]. */
+    fun canvasName(extension: String, hidden: Boolean): String = (if (hidden) HIDDEN else "") + "Canvas.$extension"
+
+    /** Whether [name] is a cover's, under either name. */
+    fun isCover(name: String): Boolean = name == COVER || name == HIDDEN + COVER
+
+    /** The cover in [folder], under either name. */
+    fun coverIn(folder: File): File? =
+        File(folder, COVER).takeIf { it.isFile } ?: File(folder, HIDDEN + COVER).takeIf { it.isFile }
+
+    /**
+     * The name a cover or Canvas called [name] goes by when [hidden] is wanted
+     * or not; null for anything else (a song, lyrics, a file being written). Pure.
+     */
+    fun artName(name: String, hidden: Boolean): String? = when {
+        isCover(name) -> coverName(hidden)
+        CANVAS.matches(name) -> canvasName(name.substringAfterLast('.'), hidden)
+        else -> null
+    }
 
     /** A Canvas whose writing was cut short: see [SongFolderExtras.writeCanvas]. */
     private val CANVAS_PART = Regex("""\.Canvas\.(mp4|webm)\.part""")
@@ -74,9 +104,9 @@ internal object SongFolderLayout {
      */
     fun coverPlace(albumFolder: File?, cover: ByteArray): Place {
         if (albumFolder == null) return Place.SONG
-        val there = File(albumFolder, COVER)
+        val there = coverIn(albumFolder)
         return when {
-            !there.isFile -> Place.ALBUM
+            there == null -> Place.ALBUM
             there.length() == cover.size.toLong() && there.readBytes().contentEquals(cover) -> Place.SHARED
             else -> Place.SONG
         }
@@ -104,7 +134,7 @@ internal object SongFolderLayout {
         urls.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
     private fun isAlbumArt(file: File): Boolean =
-        file.isFile && (file.name == COVER || CANVAS.matches(file.name) || CANVAS_PART.matches(file.name))
+        file.isFile && (isCover(file.name) || CANVAS.matches(file.name) || CANVAS_PART.matches(file.name))
 
     private fun isSongExtra(file: File): Boolean = isAlbumArt(file) || (file.isFile && file.name == LYRICS)
 
@@ -166,10 +196,10 @@ internal object SongFolderLayout {
             .filter { it.folder.parentFile?.absoluteFile == album.absoluteFile }
             .associateBy { it.folder.name }
         val songs = inAlbum.filter { it.isDirectory && (it.name in recorded || holdsASong(it)) }
-        val coverUsed = songs.any { !File(it, COVER).isFile }
+        val coverUsed = songs.any { coverIn(it) == null }
         val canvasUsed = songs.any { canvasIn(it) == null && recorded[it.name]?.ownCanvas != true }
         inAlbum.filter { it.isFile }.forEach { art ->
-            val used = if (art.name == COVER) coverUsed else canvasUsed
+            val used = if (isCover(art.name)) coverUsed else canvasUsed
             if (!used && art.delete()) removed += art
         }
         // Neither goes while anything is left in it.

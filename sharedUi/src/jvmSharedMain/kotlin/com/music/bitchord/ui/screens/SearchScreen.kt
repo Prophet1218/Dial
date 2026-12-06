@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.insetRowPress
 import androidx.compose.ui.graphics.compositeOver
 
 import androidx.compose.material3.Button
@@ -70,6 +71,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -491,6 +493,8 @@ fun SearchScreen(
                                             onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
                                         },
                                         onLongPress = { onSongLongPress(row.song) },
+                                        // No ⋮: the hold is the way to the menu.
+                                        showMore = false,
                                         onSwipeToQueue = { onSongSwipe(row.song, it) },
                                         isCurrent = isCurrentRow(row.song),
                                         isPlaying = isPlaying && isCurrentRow(row.song),
@@ -708,6 +712,8 @@ private fun LazyListScope.librarySearchResults(
                                 song = song,
                                 onClick = { onSongClick(tracks, index) },
                                 onLongPress = { onSongLongPress(song) },
+                                // No ⋮: the hold is the way to the menu.
+                                showMore = false,
                                 onSwipeToQueue = { onSongSwipe(song, it) },
                                 isCurrent = isCurrentRow(song),
                                 isPlaying = isPlaying && isCurrentRow(song),
@@ -907,10 +913,11 @@ private fun SuggestionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(
-                start = PAGE_GUTTER,
-                end = 8.dp,
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.clickable(onClick = onClick),
+                gutter = PAGE_GUTTER,
+                endGutter = 8.dp,
                 top = 6.dp,
                 bottom = 6.dp,
             ),
@@ -1033,9 +1040,13 @@ private fun TypeaheadSongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress).contextClick(onLongPress),
+                gutter = PAGE_GUTTER,
+                top = 6.dp,
+                bottom = 6.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(52.dp)) {
@@ -1215,9 +1226,14 @@ private fun RecentSearchEntityRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(if (com.music.bitchord.ui.components.pageIsFrosted()) Color.Transparent else MaterialTheme.colorScheme.background)
-                .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-                .contextClick(onLongPress)
-                .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                // The press inset from the page's sides and rounded: see [insetRowPress].
+                .insetRowPress(
+                    press = Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress).contextClick(onLongPress),
+                    gutter = PAGE_GUTTER,
+                    endGutter = 8.dp,
+                    top = 6.dp,
+                    bottom = 6.dp,
+                ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(52.dp)) {
@@ -1277,9 +1293,13 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress).contextClick(onLongPress),
+                gutter = PAGE_GUTTER,
+                top = 8.dp,
+                bottom = 8.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -1300,13 +1320,29 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
         )
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // The AI badge after an artist's name, when they are marked or listed as AI.
+                val aiFlags = com.music.bitchord.ui.components.rememberAiFlags()
+                com.music.bitchord.ui.components.AiBadgeAfterName(
+                    show = remember(item.browseId, item.type, aiFlags) {
+                        item.type == BrowseType.ARTIST &&
+                            (com.music.bitchord.data.aimusic.AiMusicFilter.isFlaggedChannel(item.browseId) ||
+                                com.music.bitchord.data.aimusic.AiMusicFilter.isFlaggedSpotifyArtist(
+                                    item.browseId.takeIf { it.startsWith("spotify:artist:") },
+                                ))
+                    },
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = 16.sp,
+                )
+            }
             Text(
                 text = com.music.bitchord.ui.components.OwnerMask.hide(item.subtitle).ifBlank { item.type.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
                 style = MaterialTheme.typography.bodyMedium,

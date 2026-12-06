@@ -3,6 +3,9 @@ package com.music.bitchord
 import com.music.bitchord.ui.screens.CLOSE_DIP
 import com.music.bitchord.ui.screens.RETURNED_AT
 import com.music.bitchord.ui.screens.closeCurve
+import com.music.bitchord.ui.screens.closeWindowBottom
+import com.music.bitchord.ui.screens.closeWindowSides
+import com.music.bitchord.ui.screens.landingOf
 import com.music.bitchord.ui.screens.closePlaced
 import com.music.bitchord.ui.screens.launchEdge
 import org.junit.Assert.assertEquals
@@ -87,5 +90,57 @@ class DialLaunchMotionTest {
         // A full back swipe takes the page 60% of the way: most of the way back, not yet all.
         assertTrue(closePlaced(0.4f) in 0.05f..0.25f)
         assertEquals(0.5f, closePlaced((1f + RETURNED_AT) / 2f), 1e-6f)
+    }
+
+    @Test
+    fun aClosingPageTakesItsTilesShapeLongBeforeItIsDown() {
+        // A square tile 300 wide at (100, 1000); a phone page 1080 by 2400.
+        val w = 1080f
+        val h = 2400f
+        for (p in steps) {
+            val top = launchEdge(1000f, 0f, 1150f, p)
+            val left = launchEdge(100f, 0f, 250f, p)
+            val right = launchEdge(400f, w, 250f, p)
+            val bottom = launchEdge(1300f, h, 1150f, p)
+            val shaped = closeWindowBottom(top, right - left, tileAspect = 1f, pageAspect = h / w, progress = p, straightBottom = bottom)
+            // Never past where the straight line has it, and whole at both ends.
+            assertTrue(shaped <= bottom + 0.01f)
+            if (p == 0f) assertEquals(bottom, shaped, 0.01f)
+            if (p == 1f) assertEquals(h, shaped, 0.01f)
+        }
+        // Halfway, the window is far nearer the tile's square than the page's tall shape.
+        val p = 0.5f
+        val top = launchEdge(1000f, 0f, 1150f, p)
+        val width = launchEdge(400f, w, 250f, p) - launchEdge(100f, 0f, 250f, p)
+        val aspect = (closeWindowBottom(top, width, 1f, h / w, p, launchEdge(1300f, h, 1150f, p)) - top) / width
+        assertTrue("aspect $aspect", aspect < 1.4f)
+    }
+
+    @Test
+    fun aTileLandsAtItsOwnProportionsOnAPageOfAnyShape() {
+        // A phone, upright: the square tile lands across the whole width, at the top.
+        val upright = landingOf(1f, 1080f, 2400f)
+        assertEquals(0f, upright.left, 0f)
+        assertEquals(1080f, upright.width, 0.01f)
+        assertEquals(1080f, upright.height, 0.01f)
+        // A tablet on its side: too short for that, so as tall as the page and centred.
+        val side = landingOf(1f, 3392f, 2400f)
+        assertEquals(2400f, side.width, 0.01f)
+        assertEquals(2400f, side.height, 0.01f)
+        assertEquals(496f, side.left, 0.01f)
+    }
+
+    @Test
+    fun onAWidePageTheWindowsSidesComeInEarlyAboutTheLanding() {
+        // A tablet on its side, 3392 by 2400, closing halfway onto a square tile.
+        val (left, right) = closeWindowSides(
+            left = 200f, right = 2000f, height = 1300f,
+            tileAspect = 1f, pageAspect = 2400f / 3392f, progress = 0.5f, centre = 1100f,
+        )
+        val aspect = 1300f / (right - left)
+        assertTrue("aspect $aspect", aspect > 0.9f)
+        assertEquals(1100f, (left + right) / 2f, 1f)
+        // At full size, the page's own sides.
+        assertEquals(0f to 3392f, closeWindowSides(0f, 3392f, 2400f, 1f, 2400f / 3392f, 1f, 1696f))
     }
 }

@@ -25,7 +25,9 @@ import java.time.format.DateTimeFormatter
  * ## What is in it
  *
  * Every preference except credentials (see [AppSettings.exportPrefs]), which
- * covers the speed dial and artist dial pins; every month of listening; the
+ * covers the speed dial and artist dial pins; every month of listening, this
+ * device's own in [BackupFile.listening] and the other devices' months it holds
+ * (from Cloud Sync or a transfer) in [BackupFile.otherDevices]; the
  * per-song and playlist stores in [SONG_DATA_FILES]; and the covers picked for
  * playlists, since those are images nothing else can fetch again. Not the audio
  * cache, the downloads or other artwork: those are megabytes that re-fetch
@@ -102,11 +104,14 @@ object Backup {
     }
 
     /** The JSON of a backup, and how many months of listening it holds. */
-    private suspend fun encode(context: Context): Pair<String, Int> {
+    internal suspend fun encode(context: Context): Pair<String, Int> {
         val buckets = ListeningStats.exportAll()
         val file = BackupFile(
             versionName = BuildConfig.VERSION_NAME,
             exportedAt = Instant.now().toString(),
+            deviceId = com.music.bitchord.data.sync.DeviceIdentity.id.value.takeIf { it.isNotEmpty() },
+            deviceName = com.music.bitchord.data.sync.DeviceIdentity.name.value.takeIf { it.isNotEmpty() },
+            otherDevices = ListeningStats.exportOthers(),
             settings = AppSettings.exportPrefs().toPrefValues(),
             songData = SONG_DATA_FILES.associateWith { name ->
                 context.getSharedPreferences(name, Context.MODE_PRIVATE).all
@@ -155,13 +160,14 @@ object Backup {
      * backup. Album art picks and local file links are left out: they point at
      * images and files on this device, which a backup does not carry.
      */
-    private val SONG_DATA_FILES = listOf(
+    internal val SONG_DATA_FILES = listOf(
         "song_metadata_fixes",
         "canvas_audio_fixes",
         "bitchord_source_pins",
         "bitchord_original_versions",
         "bitchord_local_playlists",
         "bitchord_offline_playlists",
+        "song_audio_fx",
         "bitchord_device_plays",
         "bitchord_played_collections",
         "bitchord_last_played",
@@ -173,7 +179,7 @@ object Backup {
      * "Last played" file, and restoring a queue from another day would be odd.
      * An import leaves them as they are.
      */
-    private val SKIPPED_KEYS = mapOf(
+    internal val SKIPPED_KEYS = mapOf(
         "bitchord_last_played" to setOf("queue", "index", "position"),
     )
 
@@ -198,8 +204,17 @@ object Backup {
             }.commit()
         }
         if (songData.isEmpty()) return
+        reloadSongDataOwners(context)
+    }
+
+    /**
+     * Has every owner of a [SONG_DATA_FILES] file read it again, after an
+     * import, a sync or a transfer wrote to it.
+     */
+    internal fun reloadSongDataOwners(context: Context) {
         com.music.bitchord.data.SongMetadataFixStore.install(context)
         com.music.bitchord.data.CanvasAudioFixStore.install(context)
+        com.music.bitchord.data.settings.SongAudioFx.install(context)
         com.music.bitchord.playback.SourcePins.init(context)
         com.music.bitchord.playback.OriginalVersion.init(context)
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
@@ -219,17 +234,38 @@ object Backup {
      */
     suspend fun importFrom(context: Context, source: Uri): Result<Summary> = withContext(Dispatchers.IO) {
         runCatching {
+            // Plain JSON, or gzipped as the sync provider's backups are.
             val text = context.contentResolver.openInputStream(source)
-                ?.use { it.readBytes().decodeToString() }
+                ?.use { com.music.bitchord.data.sync.SyncBackups.unpack(it.readBytes()) }
                 ?: error("Couldn't open that file")
-            val file = runCatching { json.decodeFromString(BackupFile.serializer(), text) }
-                .getOrElse { error("That doesn't look like a Dial backup") }
-            require(file.app == APP_TAG) { "That backup is from another app" }
-            require(file.version <= SCHEMA_VERSION) {
-                "That backup was written by a newer version of Dial"
-            }
+            importText(context, text)
+        }
+    }
 
-            ListeningStats.importAll(file.listening)
+    /** Parses a backup and refuses it whole if it is not one this build can read. */
+    internal fun parse(text: String): BackupFile {
+        val file = runCatching { json.decodeFromString(BackupFile.serializer(), text) }
+            .getOrElse { error("That doesn't look like a Dial backup") }
+        require(file.app == APP_TAG) { "That backup is from another app" }
+        require(file.version <= SCHEMA_VERSION) {
+            "That backup was written by a newer version of Dial"
+        }
+        return file
+    }
+
+    /** As [importFrom], for a backup already read: a file, or one from the sync provider. */
+    internal suspend fun importText(context: Context, text: String): Summary = withContext(Dispatchers.IO) {
+        run {
+            val file = parse(text)
+
+            // Listening goes by whose it is: see [ListeningStats.importBackup].
+            // Nothing is added together, so the same file twice changes nothing.
+            ListeningStats.importBackup(
+                writer = file.deviceId,
+                writerName = file.deviceName,
+                listening = file.listening,
+                others = file.otherDevices,
+            )
             AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
             restoreSongData(context, file.songData)
             // Absent from backups written before covers were carried, and
@@ -239,7 +275,7 @@ object Backup {
             // overwritten by the line above — it just doesn't know yet.
             SearchHistory.reload()
             Summary(
-                months = file.listening.size,
+                months = file.listening.size + file.otherDevices.sumOf { it.buckets.size },
                 settings = file.settings.size,
                 from = file.versionName,
                 at = file.exportedAt,
@@ -276,7 +312,17 @@ object Backup {
         val songData: Map<String, Map<String, PrefValue>> = emptyMap(),
         /** Playlist covers' images, base64, by playlist key; null in older backups. */
         val playlistCovers: Map<String, String>? = null,
+        /** The WRITER's own months: see [deviceId]. */
         val listening: List<StoredBucket> = emptyList(),
+        /**
+         * Which device wrote it, and what that device is called. Null in backups
+         * written before devices had ids; such a file's [listening] is taken as
+         * this device's own. Additive, so an older build still imports the file.
+         */
+        val deviceId: String? = null,
+        val deviceName: String? = null,
+        /** Other devices' months the writer held, each under its own id. */
+        val otherDevices: List<DeviceSlice> = emptyList(),
     )
 
     /** One preference, with the type it has to be restored as. */

@@ -17,8 +17,13 @@ class PlayerQuickActions(
      * the chip fills up as it comes in. Null when no download is under way.
      */
     val downloadProgress: Float? = null,
-    /** Opens the file manager where downloads are saved: a long press on the chip. */
+    /**
+     * A long press on the chip: the file manager where the download is saved,
+     * or, for a song not downloaded, the choice of which source to download it from.
+     */
     val onRevealDownload: (() -> Unit)? = null,
+    /** What that long press does, for TalkBack. */
+    val downloadLongPressLabel: String? = null,
     /** Starts a radio from the song. */
     val onStartRadio: (() -> Unit)? = null,
     /** A radio started from the chip is still on its way: the chip shows it is loading. */

@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -83,6 +82,9 @@ fun M3NavigationBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // Its top corners rounded (Material 3's extra large shape); the
+            // foot is square, at the screen's edge.
+            .clip(RoundedCornerShape(topStart = M3_BAR_CORNER, topEnd = M3_BAR_CORNER))
             // The same fill as the top bar's buttons and the mood chips; over a
             // page in its own colours, that colour (eased, see [PageChromeTheme]).
             .background(LocalPageChromeFill.current ?: googleSurfaceTone(scheme.background))
@@ -119,17 +121,16 @@ private fun M3NavItem(
     val haptics = rememberHaptics()
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val shown by animateFloatAsState(if (selected) 1f else 0f, tween(M3_INDICATOR_MS), label = "m3Indicator")
-    val iconTint by animateColorAsState(if (selected) onIndicator else quiet, tween(M3_INDICATOR_MS), label = "m3Icon")
-    val labelTint by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.onSurface else quiet,
-        tween(M3_INDICATOR_MS),
-        label = "m3Label",
-    )
+    // Eased with the pick alone: the colours themselves follow the theme on
+    // the frame it moves (the song's, in the Google theme), so the glyphs turn
+    // with the bar under them, not after it.
+    val iconTint = androidx.compose.ui.graphics.lerp(quiet, onIndicator, shown)
+    val labelTint = androidx.compose.ui.graphics.lerp(quiet, MaterialTheme.colorScheme.onSurface, shown)
     val press = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .clickable(interactionSource = press, indication = null, role = Role.Tab) {
+            .navTabClickable(tab, press, indication = null, role = Role.Tab) {
                 if (!selected) haptics.play(Haptic.Select)
                 onClick()
             },
@@ -208,6 +209,9 @@ fun m3SecondaryContainer(secondary: Color, dark: Boolean): Color {
 
 /** Material 3's navigation bar figures. */
 val M3_BAR_HEIGHT = 80.dp
+
+/** The bar's top corners: Material 3's extra large shape. */
+val M3_BAR_CORNER = 28.dp
 
 /** The bar with its labels away (scrolled down), and how long it takes to get there. */
 val M3_BAR_HEIGHT_SMALL = 56.dp

@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.cardPress
 import androidx.compose.animation.AnimatedContent
 import com.music.bitchord.ui.components.pageAccent
 import androidx.compose.animation.core.tween
@@ -78,6 +79,7 @@ import com.music.bitchord.data.AlbumArtChoices
 import com.music.bitchord.data.LibraryArtists
 import com.music.bitchord.data.LibraryDuplicates
 import com.music.bitchord.data.YtMusicRepository
+import com.music.bitchord.data.hasYouTubeId
 import com.music.bitchord.data.canvas.AppleArtistArtRepository
 import com.music.bitchord.data.model.BrowseType
 import com.music.bitchord.data.model.CARD_ART_PX
@@ -112,6 +114,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.random.Random
+import com.music.bitchord.ui.components.groupedRow
+import com.music.bitchord.ui.components.menuSegmentBreak
 
 /**
  * The Library tab, laid out after Apple Music's: "Library" with the picked
@@ -231,6 +235,7 @@ internal fun LibraryHeading(
     /** The words beside the mark: "Library", or the Playlists page's own. */
     title: String = stringResource(R.string.library),
 ) {
+    Box(Modifier.fillMaxWidth()) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -240,8 +245,10 @@ internal fun LibraryHeading(
             // Clear of the "…" button and account photo at the other end.
             .padding(start = PAGE_GUTTER, end = 120.dp),
     ) {
-        LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
-        val pulling = refreshing || pullFraction() > 0.02f
+        // The Google theme: Material 3's indicator shows the pull (see [MarkPull]); the mark holds still.
+        val handsOff = com.music.bitchord.ui.components.MarkPull.handsOff
+        if (!handsOff) LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
+        val pulling = !handsOff && (refreshing || pullFraction() > 0.02f)
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(34.dp)) {
             AnimatedContent(
                 targetState = pulling || source == LibrarySource.ALL,
@@ -274,6 +281,14 @@ internal fun LibraryHeading(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+    // The Google theme: Material 3's indicator for the pull, over the heading, below the bar.
+    com.music.bitchord.ui.components.MarkPull.indicator?.invoke(
+        refreshing,
+        pullFraction,
+        TopBarContentHeight + 6.dp,
+        Modifier.align(Alignment.TopCenter),
+    )
     }
 }
 
@@ -357,9 +372,12 @@ private fun SuggestionCard(
         horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
         modifier = Modifier
             .width(width)
-            .longPressMenuClickable(
-                onClick = launching(launch) { onClick(suggestion) },
-                onLongClick = { onLongPress(suggestion) },
+            // The press rounded, with a margin all round: see [cardPress].
+            .cardPress(
+                Modifier.longPressMenuClickable(
+                    onClick = launching(launch) { onClick(suggestion) },
+                    onLongClick = { onLongPress(suggestion) },
+                ),
             ),
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f)) {
@@ -573,7 +591,8 @@ private fun SongCard(song: Song, current: Boolean, onClick: () -> Unit, onLongPr
     Column(
         Modifier
             .width(FEED_CARD_WIDTH)
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+            // The press rounded, with a margin all round: see [cardPress].
+            .cardPress(Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)),
     ) {
         Box(
             Modifier
@@ -629,13 +648,23 @@ fun LibraryMenu(
 ) {
     // Plex is offered once a server and its music library are chosen, in Accounts.
     val plex by com.music.bitchord.data.plex.PlexStore.choice.collectAsStateWithLifecycle()
+    // Jellyfin likewise, once signed in.
+    val jellyfin by com.music.bitchord.data.jellyfin.JellyfinStore.choice.collectAsStateWithLifecycle()
     GlassMenuPanel(visible = visible, hazeState = hazeState, onDismiss = onDismiss) {
         MenuHeading(stringResource(R.string.choose_library))
-        LibrarySource.entries.filter { it != LibrarySource.PLEX || plex != null || it == selected }.forEach { source ->
+        LibrarySource.entries.filter {
+            it == selected ||
+                when (it) {
+                    LibrarySource.PLEX -> plex != null
+                    LibrarySource.JELLYFIN -> jellyfin != null
+                    else -> true
+                }
+        }.forEach { source ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .groupedRow()
                     .heightIn(min = 52.dp)
                     .clickable(role = Role.Button) { onSelect(source) }
                     .padding(start = 18.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
@@ -651,6 +680,8 @@ fun LibraryMenu(
                     Text(
                         text = if (source == LibrarySource.PLEX) {
                             plex?.serverName ?: stringResource(R.string.plex_library_subtitle)
+                        } else if (source == LibrarySource.JELLYFIN) {
+                            jellyfin?.serverName ?: stringResource(R.string.jellyfin_library_subtitle)
                         } else {
                             stringResource(
                                 when (source) {
@@ -660,7 +691,7 @@ fun LibraryMenu(
                                         R.string.library_source_youtube_music_signed_out
                                     }
                                     LibrarySource.LOCAL -> R.string.library_source_local_subtitle
-                                    LibrarySource.ALL, LibrarySource.PLEX -> R.string.library_source_all_subtitle
+                                    LibrarySource.ALL, LibrarySource.PLEX, LibrarySource.JELLYFIN -> R.string.library_source_all_subtitle
                                 },
                             )
                         },
@@ -676,15 +707,21 @@ fun LibraryMenu(
                 }
             }
         }
-        HorizontalDivider(
-            thickness = 0.5.dp,
-            color = LocalContentColor.current.copy(alpha = .2f),
-            modifier = Modifier.padding(vertical = 6.dp),
-        )
+        // Grouped (the Google theme), the gap between groups is the break.
+        if (com.music.bitchord.ui.components.LocalSegmentGroups.current != null) {
+            com.music.bitchord.ui.components.IosMenuSeparator()
+        } else {
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = LocalContentColor.current.copy(alpha = .2f),
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                .groupedRow()
                 .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClick = onOpenHistory)
                 .padding(start = 18.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
@@ -718,6 +755,7 @@ fun LibraryChoiceMenu(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .groupedRow()
                     .heightIn(min = 46.dp)
                     .clickable(role = Role.Button) { onSelect(index) }
                     .padding(start = 20.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
@@ -749,7 +787,10 @@ internal fun MenuHeading(text: String) {
         text = text,
         style = MaterialTheme.typography.labelMedium,
         color = LocalContentColor.current.copy(alpha = .6f),
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 4.dp),
+        // A heading starts a group of its own in a grouped panel.
+        modifier = Modifier
+            .menuSegmentBreak()
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 4.dp),
     )
 }
 
@@ -843,6 +884,60 @@ fun libraryGroupId(type: BrowseType, title: String, artist: String = ""): String
     LIBRARY_GROUP_PREFIX + type.name.lowercase(Locale.ROOT) + ":" + title + "|" + artist
 
 /**
+ * The page a Library grouping of files opens, by key: the album or artist on
+ * YouTube Music that most of its files are matched to, whole, or else the
+ * grouping itself ([libraryGroupId]). What a card's launch has to be keyed
+ * on: keyed on the grouping while its page came up under the matched id,
+ * the page found no launch of its own and slid in from the side instead of
+ * growing out of the card, and closed the same way.
+ */
+fun libraryPageKey(type: BrowseType, title: String, artist: String, songs: List<Song>): String =
+    matchedLibraryPage(songs, type, title) ?: libraryGroupId(type, title, artist)
+
+/**
+ * The YouTube Music album or artist page a Library grouping opens, or null for
+ * the grouping's own page (see [libraryPageKey]):
+ *
+ * - Files matched to their songs on YouTube Music ([com.music.bitchord.data.LocalLinks]):
+ *   the album or artist most of them are matched to, when that is at least half.
+ * - Songs from YouTube Music itself (the account's library, downloads): their
+ *   own album id, for an album most of them share; for an artist, the id of
+ *   the artist named [name] on any of them, the one most of them name. A
+ *   Library artist from YouTube Music had none of this: it opened the page of
+ *   its few songs, whose star stood as a skeleton waiting for a channel that
+ *   page never has, in place of the artist's own page.
+ */
+fun matchedLibraryPage(songs: List<Song>, type: BrowseType, name: String = ""): String? {
+    if (songs.isEmpty() || (type != BrowseType.ALBUM && type != BrowseType.ARTIST)) return null
+    val linked = songs.mapNotNull { song ->
+        val link = com.music.bitchord.data.LocalLinks.linkFor(song) ?: return@mapNotNull null
+        if (type == BrowseType.ALBUM) link.albumId else link.artistId
+    }
+    val own = songs.mapNotNull { song ->
+        if (!song.hasYouTubeId()) return@mapNotNull null
+        if (type == BrowseType.ALBUM) song.albumId?.takeIf(::isYouTubeAlbumId) else ownArtistIdOf(song, name)
+    }
+    val (id, count) = (linked + own).groupingBy { it }.eachCount().maxByOrNull { it.value } ?: return null
+    // An artist is one artist whatever else is on the device under the name;
+    // an album has to be mostly the one release.
+    return id.takeIf { type == BrowseType.ARTIST || count * 2 >= songs.size }
+}
+
+/** The YouTube Music id [song] gives the artist called [name], or null. */
+internal fun ownArtistIdOf(song: Song, name: String): String? {
+    val wanted = name.trim()
+    if (wanted.isEmpty()) return null
+    song.artists.firstOrNull { it.name.trim().equals(wanted, ignoreCase = true) }
+        ?.browseId?.takeIf(::isYouTubeArtistId)?.let { return it }
+    // A song naming one artist only, with its id beside the name.
+    return song.artistId?.takeIf { isYouTubeArtistId(it) && song.artist.trim().equals(wanted, ignoreCase = true) }
+}
+
+internal fun isYouTubeArtistId(id: String): Boolean = id.startsWith("UC") && id.length > 10
+
+internal fun isYouTubeAlbumId(id: String): Boolean = id.startsWith("MPREb_") || id.startsWith("OLAK5uy_")
+
+/**
  * Deals the Library page for [source]: six cards for the grid and the rows
  * under the menu.
  *
@@ -867,7 +962,7 @@ suspend fun dealLibraryFeed(
     random: Random,
 ): LibraryFeed = withContext(Dispatchers.Default) {
     val youTube = source.hasYouTube
-    // Plex's songs are the library's own rows, dealt as the device's are.
+    // Plex's and Jellyfin's songs are the library's own rows, dealt as the device's are.
     val device = source != LibrarySource.YOUTUBE_MUSIC
     val summary = runCatching { ListeningStats.summary(ReplayPeriod.ALL_TIME) }.getOrNull()
     val recent = runCatching { ListeningStats.recentTracks(RECENT_TRACKS) }.getOrDefault(emptyList())
@@ -1064,7 +1159,7 @@ suspend fun dealLibraryFeed(
     val rows = mutableListOf<LibraryFeedRow>()
     val recentlyAdded = when (source) {
         LibrarySource.YOUTUBE_MUSIC -> songs.take(ROW_LENGTH)
-        LibrarySource.LOCAL, LibrarySource.PLEX ->
+        LibrarySource.LOCAL, LibrarySource.PLEX, LibrarySource.JELLYFIN ->
             local.sortedByDescending { it.localDateAddedSeconds ?: Long.MIN_VALUE }.take(ROW_LENGTH)
         LibrarySource.ALL -> {
             // Nothing dates both sides alike, so the newest of each take turns.

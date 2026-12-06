@@ -222,6 +222,8 @@ fun AccountAndScrobblingScreen(
 
         PlexSection()
 
+        JellyfinSection(hideUserInfo = hideUserInfo)
+
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
         ) {

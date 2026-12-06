@@ -22,6 +22,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -131,6 +138,42 @@ internal fun MixesDialPager(
         resetsSeen = resetRequests
         if (state.currentPage != SPEED_DIAL_PAGE) state.animateScrollToPage(SPEED_DIAL_PAGE)
     }
+    // The nav bar's "Mixes" shortcut: to this page of the dial.
+    val jumps = HomeJump.requests
+    LaunchedEffect(jumps) {
+        if (jumps == HomeJump.pagerHandled) return@LaunchedEffect
+        HomeJump.pagerHandled = jumps
+        if (HomeJump.target == HomeJumpTarget.MIXES && state.currentPage != MIXES_PAGE) state.animateScrollToPage(MIXES_PAGE)
+    }
+    // The onboarding tour's dial step: a peek toward the mixes and back, over
+    // and over while the tour asks, then settled on the speed dial. Nothing
+    // at all when the tour is not asking (Home's own page is left alone).
+    LaunchedEffect(OnboardingCue.nudgeMixesDial) {
+        if (!OnboardingCue.nudgeMixesDial) return@LaunchedEffect
+        if (state.currentPage != SPEED_DIAL_PAGE) state.scrollToPage(SPEED_DIAL_PAGE)
+        try {
+            while (OnboardingCue.nudgeMixesDial) {
+                state.animateScrollToPage(
+                    page = SPEED_DIAL_PAGE,
+                    pageOffsetFraction = -0.28f,
+                    animationSpec = androidx.compose.animation.core.tween(durationMillis = 720, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                )
+                kotlinx.coroutines.delay(520L)
+                state.animateScrollToPage(
+                    page = SPEED_DIAL_PAGE,
+                    pageOffsetFraction = 0f,
+                    animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
+                )
+                kotlinx.coroutines.delay(650L)
+            }
+        } finally {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                if (state.currentPage != SPEED_DIAL_PAGE || abs(state.currentPageOffsetFraction) > SETTLED_FRACTION) {
+                    state.animateScrollToPage(SPEED_DIAL_PAGE)
+                }
+            }
+        }
+    }
     val shelf = remember(mixes) { mixes?.let { HomeShelf(MIXES_DIAL_SHELF_TITLE, it) } }
     val minFling = with(LocalDensity.current) { MIN_FLING_VELOCITY.toPx() }
     val reversed = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -149,6 +192,17 @@ internal fun MixesDialPager(
     dots.onMixes = state.currentPage == MIXES_PAGE
     dots.showMixes = { scope.launch { state.animateScrollToPage(MIXES_PAGE) } }
     dots.leaveMixes = { scope.launch { state.animateScrollToPage(SPEED_DIAL_PAGE) } }
+    // The top of this pager, from the top of the window: see [DialDots.rowTop].
+    var pagerTop by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coords ->
+                pagerTop = coords.positionInRoot().y
+                // Where the dial is, for the onboarding tour's spotlight.
+                if (OnboardingCue.active) OnboardingCue.dialGridBounds = coords.boundsInRoot()
+            },
+    ) {
     HorizontalPager(
         state = state,
         verticalAlignment = Alignment.Top,
@@ -167,6 +221,28 @@ internal fun MixesDialPager(
                 MixesDialPage(page, shelf, rows, maxShelfHeight, pageHeight, emptyLabel, mixesPage, speedDial)
             }
         }
+    }
+    // The dots and the hint under them stand still while the dials slide,
+    // as they do between the speed dial's own pages: drawn once, here, over
+    // the room each dial keeps for them.
+    androidx.compose.foundation.layout.Column(
+        Modifier
+            .fillMaxWidth()
+            // Where the speed dial keeps their room, whichever dial is in view.
+            .offset { IntOffset(0, (dots.rowTop - pagerTop).takeIf { !it.isNaN() }?.roundToInt() ?: 0) }
+            .graphicsLayer { alpha = if (dots.rowTop.isNaN()) 0f else 1f },
+    ) {
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SPEED_DIAL_DOTS_HEIGHT)
+                .padding(top = 10.dp),
+        ) {
+            DialDotsRow(dots, Modifier.fillMaxWidth())
+        }
+        if (pageHeight != null) SpeedDialMoreHint()
+    }
     }
 }
 

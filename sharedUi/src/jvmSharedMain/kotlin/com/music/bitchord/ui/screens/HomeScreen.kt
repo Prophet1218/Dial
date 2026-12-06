@@ -13,6 +13,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.longPressMenuClickable
+import com.music.bitchord.ui.components.cardPress
+import com.music.bitchord.ui.components.compactRowPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,6 +48,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.music.bitchord.data.aimusic.AiMusicFilter
+import com.music.bitchord.ui.components.AiBadgeAfterName
+import com.music.bitchord.ui.components.rememberAiFlags
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.core.tween
@@ -61,6 +66,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Folder
@@ -257,6 +263,9 @@ fun HomeScreen(
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     var showAllMoods by remember { mutableStateOf(false) }
+    // A Home shortcut from the nav bar's More menu: to the mixes (the dial's
+    // pager turns itself), the artists' dial, or For You under the dials.
+    LaunchedEffect(HomeJump.requests) { homeJump(listState) }
 
     androidx.compose.runtime.CompositionLocalProvider(
         LocalPlaylistPreviews provides playlistPreviews,
@@ -277,11 +286,16 @@ fun HomeScreen(
         // up while the app starts can resize the grid.
         val dialTop = (contentPadding.calculateTopPadding() - HOME_TITLE_LIFT).coerceAtLeast(0.dp) +
             (if (title != null) HOME_LOGO_RESERVE else 0.dp)
+        // In a tablet's split window there is no mini player to keep room
+        // for: the dial runs down to the tab bar (see [LocalDialFill]).
+        val dialFill = LocalDialFill.current
         val dialMaxHeight: Dp? = if (title != null) {
-            (
-                maxHeight - dialTop - DIAL_CHEVRON_ROOM -
-                    (maxOf(contentPadding.calculateBottomPadding(), DIAL_BOTTOM_RESERVE) - DIAL_BOTTOM_TRIM)
-                ).coerceAtLeast(0.dp)
+            val bottom = if (dialFill) {
+                (contentPadding.calculateBottomPadding() - DIAL_BOTTOM_TRIM).coerceAtLeast(0.dp)
+            } else {
+                maxOf(contentPadding.calculateBottomPadding(), DIAL_BOTTOM_RESERVE) - DIAL_BOTTOM_TRIM
+            }
+            (maxHeight - dialTop - DIAL_CHEVRON_ROOM - bottom).coerceAtLeast(0.dp)
         } else {
             null
         }
@@ -653,6 +667,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                         rows = speedDialRows,
                         maxShelfHeight = artistDialMaxHeight,
                         pageHeight = artistDialPageHeight,
+                        fill = LocalDialFill.current,
                         onItemClick = openItem,
                         onItemLongPress = onDialItemLongPress?.let { menu -> { item: ShelfItem -> menu(item, true) } }
                             ?: onItemLongPress,
@@ -674,6 +689,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                             // Only worth fitting when it is what Home opens on.
                             maxShelfHeight = if (index == 0) speedDialMaxHeight else null,
                             pageHeight = if (index == 0) speedDialPageHeight else null,
+                            fill = LocalDialFill.current && index == 0,
+                            spares = if (index == 0) LocalSpeedDialSpares.current else emptyList(),
                             onItemClick = openItem,
                             onItemLongPress = onDialItemLongPress?.let { menu -> { item: ShelfItem -> menu(item, false) } }
                                 ?: onItemLongPress,
@@ -705,6 +722,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                                     rows = speedDialRows,
                                     maxShelfHeight = speedDialMaxHeight,
                                     pageHeight = speedDialPageHeight,
+                                    fill = LocalDialFill.current,
                                     onItemClick = openItem,
                                     onItemLongPress = onDialItemLongPress
                                         ?.let { menu -> { item: ShelfItem -> menu(item, false) } }
@@ -1059,22 +1077,10 @@ fun CompactTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // The wash under a finger (and the lift of a held row) is a little
-            // wider than the row on each side and rounded, so it has the same
-            // margin all round the cover and the dots, not edge to edge. The
-            // row itself keeps its width and its place.
-            .layout { measurable, constraints ->
-                val bleed = COMPACT_ROW_BLEED.roundToPx()
-                val width = constraints.maxWidth
-                val placeable = measurable.measure(
-                    constraints.copy(minWidth = width + 2 * bleed, maxWidth = width + 2 * bleed),
-                )
-                layout(width, placeable.height) { placeable.place(-bleed, 0) }
-            }
-            .clip(RoundedCornerShape(COMPACT_ROW_CORNER))
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress)
-            .padding(horizontal = COMPACT_ROW_BLEED, vertical = 4.dp),
+            // Rounded, with a margin each side: see [compactRowPress], which
+            // an artist page's rows share.
+            .compactRowPress(Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress).contextClick(onLongPress))
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val artWidth = if (isVideo) 48.dp * VIDEO_ASPECT else 48.dp
@@ -1115,11 +1121,6 @@ fun CompactTrackRow(
     }
 }
 
-/** How far a compact row's press wash runs past the row on each side. */
-private val COMPACT_ROW_BLEED = 8.dp
-
-/** The corners of a compact row's press wash. */
-private val COMPACT_ROW_CORNER = 14.dp
 
 /** How long a shelf takes to fade in when it arrives. */
 internal const val SHELF_FADE_MS = 300
@@ -1545,7 +1546,8 @@ internal fun NewShelfCard(
     logo: DrawableResource? = null,
 ) {
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        // The press rounded, with a margin all round: see [cardPress].
+        modifier = modifier.cardPress(Modifier.clickable(onClick = onClick)),
     ) {
         Box(
             modifier = Modifier
@@ -1635,9 +1637,12 @@ internal fun ShelfCard(
 ) {
     val launch = rememberCardLaunch(item.launchKey(), item.thumbnailUrl, 12.dp)
     Column(
-        modifier = modifier
-            .longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress)
-            .contextClick(onLongPress),
+        // The press rounded, with a margin all round: see [cardPress].
+        modifier = modifier.cardPress(
+            Modifier
+                .longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress)
+                .contextClick(onLongPress),
+        ),
     ) {
         when (item.browseId) {
             "local:downloads" -> {
@@ -1726,15 +1731,32 @@ internal fun ShelfCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
+            // The AI badge after an artist's name, when the card is a marked or listed artist.
+            val aiFlags = rememberAiFlags()
+            AiBadgeAfterName(
+                show = remember(item.browseId, aiFlags) { AiMusicFilter.isFlaggedChannel(item.browseId) },
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 16.sp,
+            )
         }
         val displaySubtitle = localizeCardSubtitle(item.subtitle)
-        Text(
-            text = displaySubtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = displaySubtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            // The same badge after a song or release credited to a marked or listed artist.
+            val aiFlags = rememberAiFlags()
+            AiBadgeAfterName(
+                show = remember(item.artistIds, aiFlags) { item.artistIds.any(AiMusicFilter::isFlaggedChannel) },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+            )
+        }
     }
 }
 
@@ -1757,9 +1779,12 @@ fun VideoShelfCard(
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
     Column(
-        modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+        // The press rounded, with a margin all round: see [cardPress].
+        modifier = modifier.cardPress(
+            Modifier
+                .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+                .contextClick(onLongPress),
+        ),
     ) {
         Box(
             modifier = Modifier
@@ -1816,3 +1841,44 @@ const val VIDEO_ASPECT = 16f / 9f
 
 /** Wide enough that a 16:9 card stands about as tall as a square [SHELF_CARD_WIDTH] one. */
 val VIDEO_CARD_WIDTH = 248.dp
+
+/**
+ * Acts on [HomeJump]'s latest request once: scrolls to the top for the mixes
+ * (the pager turns to them itself), to the artists' dial, or to the first of
+ * the sections under the dials (For You). Looks for its place a screen at a
+ * time, as the list only knows the rows it has laid out.
+ */
+private suspend fun homeJump(listState: LazyListState) {
+    if (HomeJump.requests == HomeJump.listHandled) return
+    HomeJump.listHandled = HomeJump.requests
+    val target = HomeJump.target ?: return
+    androidx.compose.runtime.snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 1 }
+    listState.scrollToItem(0)
+    if (target == HomeJumpTarget.MIXES) return
+    fun dialKey(key: Any) = key in SPEED_DIAL_PAGE_KEYS || key == ARTIST_DIAL_PAGE_KEY
+    repeat(JUMP_SCREENS) {
+        val visible = listState.layoutInfo.visibleItemsInfo
+        when (target) {
+            HomeJumpTarget.ARTISTS -> visible.firstOrNull { it.key == ARTIST_DIAL_PAGE_KEY }?.let {
+                listState.animateScrollToItem(it.index)
+                return
+            }
+            else -> {
+                val lastDial = visible.lastOrNull { dialKey(it.key) }
+                val after = visible.firstOrNull { lastDial != null && it.index > lastDial.index }
+                if (after != null) {
+                    listState.animateScrollToItem(after.index)
+                    return
+                }
+                if (lastDial == null && visible.none { dialKey(it.key) } && listState.firstVisibleItemIndex == 0) {
+                    // No dials: For You is the feed itself.
+                    return
+                }
+            }
+        }
+        val next = (visible.lastOrNull()?.index ?: return)
+        listState.scrollToItem(next)
+    }
+}
+
+private const val JUMP_SCREENS = 6

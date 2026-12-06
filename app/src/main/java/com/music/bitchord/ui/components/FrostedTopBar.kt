@@ -836,6 +836,15 @@ private fun AccountPhotoButton(
  */
 @Composable
 private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier: Modifier = Modifier) {
+    // The Google theme: Material 3's loading indicator, for every page's pull,
+    // Home's, the Podcasts page's and the Library's too (their marks hand
+    // theirs over: see [MarkPull]).
+    val google = googleTheme()
+    androidx.compose.runtime.SideEffect { MarkPull.indicator = if (google) MarkPullIndicator else null }
+    if (google) {
+        GooglePullIndicator(refreshing = refreshing, pullFraction = pullFraction, modifier = modifier)
+        return
+    }
     val currentFraction by rememberUpdatedState(pullFraction)
     val pulling by remember { derivedStateOf { currentFraction() > 0f } }
     if (!refreshing && !pulling) return
@@ -873,6 +882,103 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
     }
 }
 
+/**
+ * [RefreshPuck] in the Google theme: Material 3's contained loading
+ * indicator, the one the Material You queue shows while it loads, sliding out
+ * from under the bar with the pull, its shape growing and turning with it,
+ * and spinning through its shapes while the refresh runs. In the accent's
+ * container, the accent's shape on it.
+ */
+@Composable
+private fun GooglePullIndicator(refreshing: Boolean, pullFraction: () -> Float, modifier: Modifier = Modifier) {
+    val currentFraction by rememberUpdatedState(pullFraction)
+    val pulling by remember { derivedStateOf { currentFraction() > 0f } }
+    if (!refreshing && !pulling) return
+    LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
+    val (container, shape) = googlePullColors()
+    Box(
+        modifier = modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minHeight = 0))
+                layout(placeable.width, 0) { placeable.place(0, 0) }
+            }
+            .fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        PullLoadingIndicator(
+            container = container,
+            indicator = shape,
+            refreshing = refreshing,
+            pullFraction = { currentFraction() },
+            modifier = Modifier
+                .pullIndicatorMotion(refreshing, { currentFraction() }, 0.dp)
+                .size(PUCK_SIZE),
+        )
+    }
+}
+
+/**
+ * How Material 3's pull indicator comes in: from just below the edge above it
+ * (the bar's foot, or a page's own mark) at [top], fading in and growing over
+ * the first part of the pull and moving down [PUCK_REST] with it. It never
+ * goes under anything, so nothing cuts it off on the way in.
+ */
+private fun Modifier.pullIndicatorMotion(refreshing: Boolean, fraction: () -> Float, top: androidx.compose.ui.unit.Dp): Modifier =
+    graphicsLayer {
+        val f = fraction().coerceIn(0f, 2f)
+        val eased = if (refreshing) 1f else if (f <= 1f) f else 1f + (f - 1f) * 0.35f
+        val shown = if (refreshing) 1f else pullIndicatorAlpha(f)
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+        translationY = top.toPx() + PUCK_REST.toPx() * eased
+        alpha = shown
+        val grow = 0.6f + 0.4f * shown
+        scaleX = grow
+        scaleY = grow
+    }
+
+/** The pull indicator's opacity at a pull of [fraction]: in over the first 45% of the pull, eased. Pure. */
+internal fun pullIndicatorAlpha(fraction: Float): Float {
+    val t = (fraction / 0.45f).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+/** Material 3's indicator's container and shape colours: the accent's container, the accent on it. */
+@Composable
+private fun googlePullColors(): Pair<Color, Color> {
+    val scheme = MaterialTheme.colorScheme
+    val accent = (com.music.bitchord.ui.player.googleSongColors()?.primary ?: LocalNowPlayingTint.current ?: scheme.primary)
+        .copy(alpha = 1f)
+    val dark = scheme.background.luminance() < 0.5f
+    val container = remember(accent, dark) { m3SecondaryContainer(accent, dark) }
+    val shape = remember(accent, container) { com.music.bitchord.ui.player.readableOn(accent, container, 3f) }
+    return container to shape
+}
+
+/**
+ * [GooglePullIndicator] drawn by a page's own mark (Home's, Podcasts', the
+ * Library's; see [MarkPull]), over its row: it comes down from under the
+ * bar's foot ([top]) with the pull, and rests [PUCK_REST] below it while the
+ * refresh runs.
+ */
+private val MarkPullIndicator: @Composable (Boolean, () -> Float, androidx.compose.ui.unit.Dp, Modifier) -> Unit =
+    { refreshing, pullFraction, top, modifier ->
+        val currentFraction by rememberUpdatedState(pullFraction)
+        val pulling by remember { derivedStateOf { currentFraction() > 0f } }
+        if (refreshing || pulling) {
+            LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
+            val (container, shape) = googlePullColors()
+            PullLoadingIndicator(
+                container = container,
+                indicator = shape,
+                refreshing = refreshing,
+                pullFraction = { currentFraction() },
+                modifier = modifier
+                    .pullIndicatorMotion(refreshing, { currentFraction() }, top)
+                    .size(PUCK_SIZE),
+            )
+        }
+    }
+
 /** The mark's height as it slides out. */
 private val PUCK_SIZE = 40.dp
 
@@ -895,6 +1001,6 @@ private val AVATAR_SIZE = 28.dp
 private fun TopChrome(dark: Boolean, glassFollowsOptions: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalGlassFollowsOptions provides glassFollowsOptions) {
         // In the Solid style, over a page in its own colours, those colours.
-        ChromeTheme(dark = dark) { PageChromeTheme(content) }
+        ChromeTheme(dark = dark) { PageChromeTheme(content = content) }
     }
 }

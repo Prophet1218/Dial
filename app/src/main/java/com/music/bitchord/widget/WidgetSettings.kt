@@ -16,6 +16,9 @@ object WidgetSettings {
 
     enum class TextAlign { LEFT, CENTER, RIGHT }
 
+    /** Which corner of the album art the 3×4 Dial logo sits in when [showLogoOverArt] is on. */
+    enum class LogoCorner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
+
     /** One reading of every setting, for a draw. */
     data class Values(
         val showControls: Boolean = true,
@@ -27,6 +30,12 @@ object WidgetSettings {
         val iconWhenClosed: Boolean = false,
         /** The widgets show the app's icon while the song is paused. */
         val iconWhenPaused: Boolean = false,
+        /** Overlay Dial's 3×4 square-grid logo in a corner over the album art. */
+        val showLogoOverArt: Boolean = false,
+        /** Corner where the overlaid 3×4 logo sits; defaults to [LogoCorner.TOP_LEFT]. */
+        val logoCorner: LogoCorner = LogoCorner.TOP_LEFT,
+        /** Tint the translucent gradient behind the playback controls with the accent color. */
+        val controlsAccentGradient: Boolean = false,
     )
 
     val showControls = MutableStateFlow(true)
@@ -36,6 +45,9 @@ object WidgetSettings {
     val textAlign = MutableStateFlow(TextAlign.LEFT)
     val iconWhenClosed = MutableStateFlow(false)
     val iconWhenPaused = MutableStateFlow(false)
+    val showLogoOverArt = MutableStateFlow(false)
+    val logoCorner = MutableStateFlow(LogoCorner.TOP_LEFT)
+    val controlsAccentGradient = MutableStateFlow(false)
 
     private var appContext: Context? = null
 
@@ -49,6 +61,9 @@ object WidgetSettings {
         textAlign.value = now.textAlign
         iconWhenClosed.value = now.iconWhenClosed
         iconWhenPaused.value = now.iconWhenPaused
+        showLogoOverArt.value = now.showLogoOverArt
+        logoCorner.value = now.logoCorner
+        controlsAccentGradient.value = now.controlsAccentGradient
     }
 
     fun read(context: Context): Values {
@@ -63,6 +78,10 @@ object WidgetSettings {
                 ?: TextAlign.LEFT,
             iconWhenClosed = p.getBoolean(KEY_ICON, false),
             iconWhenPaused = p.getBoolean(KEY_ICON_PAUSED, false),
+            showLogoOverArt = p.getBoolean(KEY_SHOW_LOGO_OVER_ART, false),
+            logoCorner = LogoCorner.entries.firstOrNull { it.name == p.getString(KEY_LOGO_CORNER, null) }
+                ?: LogoCorner.TOP_LEFT,
+            controlsAccentGradient = p.getBoolean(KEY_CONTROLS_ACCENT_GRADIENT, false),
         )
     }
 
@@ -73,6 +92,14 @@ object WidgetSettings {
     fun setTextAlign(value: TextAlign) = change { it.putString(KEY_ALIGN, value.name) }.also { textAlign.value = value }
     fun setIconWhenClosed(value: Boolean) = change { it.putBoolean(KEY_ICON, value) }.also { iconWhenClosed.value = value }
     fun setIconWhenPaused(value: Boolean) = change { it.putBoolean(KEY_ICON_PAUSED, value) }.also { iconWhenPaused.value = value }
+    fun setShowLogoOverArt(value: Boolean) =
+        change { it.putBoolean(KEY_SHOW_LOGO_OVER_ART, value) }.also { showLogoOverArt.value = value }
+
+    fun setLogoCorner(value: LogoCorner) =
+        change { it.putString(KEY_LOGO_CORNER, value.name) }.also { logoCorner.value = value }
+
+    fun setControlsAccentGradient(value: Boolean) =
+        change { it.putBoolean(KEY_CONTROLS_ACCENT_GRADIENT, value) }.also { controlsAccentGradient.value = value }
 
     /** Writes, then redraws every placed widget so the change shows at once. */
     private fun change(edit: (android.content.SharedPreferences.Editor) -> Unit) {
@@ -91,4 +118,7 @@ object WidgetSettings {
     private const val KEY_ALIGN = "setting_text_align"
     private const val KEY_ICON = "setting_icon_when_closed"
     private const val KEY_ICON_PAUSED = "setting_icon_when_paused"
+    private const val KEY_SHOW_LOGO_OVER_ART = "setting_show_logo_over_art"
+    private const val KEY_LOGO_CORNER = "setting_logo_corner"
+    private const val KEY_CONTROLS_ACCENT_GRADIENT = "setting_controls_accent_gradient"
 }

@@ -215,7 +215,14 @@ fun SourcesScreen(
             // under a second heading would break the one thing this screen is
             // for.
             val addons = configs.filter { it.kind.isUserAdded }
+            // JioSaavn only where its catalogue is: the region India (or still
+            // switched on, so it can be switched off).
+            val contentCountry by com.music.bitchord.data.settings.AppSettings.contentCountry.collectAsStateWithLifecycle()
+            val jioSaavnOffered = remember(contentCountry) {
+                jioSaavnOffered(contentCountry, java.util.Locale.getDefault().country)
+            }
             val fixed = configs.filterNot { it.kind.isUserAdded }
+                .filter { it.kind != SourceKind.JIOSAAVN || jioSaavnOffered || it.enabled }
                 .sortedBy { it.kind.rank }
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =
@@ -826,6 +833,19 @@ private fun SourceRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // An addon with renditions to choose between: what it is set to on each network.
+            if (config.kind == SourceKind.ADDON && config.qualityOptions.isNotEmpty()) {
+                val automatic = stringResource(R.string.addon_quality_automatic)
+                Text(
+                    text = stringResource(R.string.wifi) + ": " + (config.qualityLabel(config.qualityWifi) ?: automatic) +
+                        " · " + stringResource(R.string.mobile_data) + ": " + (config.qualityLabel(config.qualityMobile) ?: automatic),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
             Text(
                 // The ceiling outranks the health line: a source that isn't
                 // going to be asked at all is not usefully described by
@@ -906,9 +926,13 @@ private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
     health is SourceHealth.Ok -> listOfNotNull(
         health.detail,
         kind.labels.take(3).joinToString(" · "),
-        // The addon's own `allowDownloads: 0`, said where the user will look
-        // when a download from it came from somewhere else.
-        stringResource(R.string.source_downloads_off).takeIf { !allowDownloads },
+        // The addon's own `allowDownloads`, said either way, where the user
+        // will look when a download from it came from somewhere else.
+        if (kind == SourceKind.ADDON) {
+            stringResource(if (allowDownloads) R.string.source_downloads_on else R.string.source_downloads_off)
+        } else {
+            null
+        },
     ).joinToString(" · ")
     health is SourceHealth.Rejected -> health.reason
     health is SourceHealth.Unreachable -> stringResource(R.string.source_unreachable, health.reason)
@@ -937,6 +961,11 @@ internal fun SourceEditorAlert(
 ) {
     val isNew = SourceRegistry.config(config.id) == null
     var baseUrl by remember { mutableStateOf(config.baseUrl) }
+    // The stored config, read live: a quality picked in this card shows at once.
+    val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
+    val stored = configs.firstOrNull { it.id == config.id }
+    // Which network's quality is being chosen: false Wi-Fi, true mobile data.
+    var choosingQuality by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var statusIsGood by remember { mutableStateOf(false) }
@@ -958,7 +987,8 @@ internal fun SourceEditorAlert(
         status = null
         scope.launch {
             val identified = withContext(Dispatchers.IO) {
-                runCatching { SourceRegistry.identify(baseUrl.trim(), config.takeUnless { isNew }) }
+                // The stored config, so a quality picked in this card survives Save.
+                runCatching { SourceRegistry.identify(baseUrl.trim(), SourceRegistry.config(config.id)) }
                     .getOrElse { Result.failure(it) }
             }
             val found = identified.getOrNull()
@@ -1014,6 +1044,7 @@ internal fun SourceEditorAlert(
         }
     }
 
+    val qualityAddon = stored?.takeIf { it.kind == SourceKind.ADDON && it.qualityOptions.isNotEmpty() }
     AddonEditorAlert(
         hazeState = hazeState,
         title = if (isNew) {
@@ -1035,7 +1066,55 @@ internal fun SourceEditorAlert(
         onTest = { run(thenSave = false) },
         onSave = { run(thenSave = true) },
         onRemove = if (isNew) null else onDelete,
+        extraRows = if (qualityAddon != null) {
+            { AddonQualityRows(config = qualityAddon, enabled = !busy, onChoose = { metered -> choosingQuality = metered }) }
+        } else {
+            null
+        },
         onDismiss = onDismiss,
+    )
+    val metered = choosingQuality
+    if (stored != null && metered != null) {
+        androidx.activity.compose.BackHandler { choosingQuality = null }
+        val automatic = stringResource(R.string.addon_quality_automatic)
+        val pick = if (metered) stored.qualityMobile else stored.qualityWifi
+        com.music.bitchord.ui.components.ChoiceAlert<com.music.bitchord.data.sources.addon.AddonQualityOption?>(
+            hazeState = hazeState,
+            title = stringResource(if (metered) R.string.mobile_data else R.string.wifi),
+            message = stringResource(R.string.audio_quality),
+            options = listOf(null) + stored.qualityOptions,
+            selected = stored.qualityOptions.firstOrNull { it.value == pick },
+            label = { it?.label ?: automatic },
+            onSelect = { option ->
+                SourceRegistry.setQuality(stored.id, metered, option?.value)
+                choosingQuality = null
+            },
+            onDismiss = { choosingQuality = null },
+        )
+    }
+}
+
+/** An addon's quality for each network, in its editor card: each row opens the choice. */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.AddonQualityRows(
+    config: SourceConfig,
+    enabled: Boolean,
+    onChoose: (metered: Boolean) -> Unit,
+) {
+    val automatic = stringResource(R.string.addon_quality_automatic)
+    com.music.bitchord.ui.components.AlertRule()
+    com.music.bitchord.ui.components.AlertValueRow(
+        label = stringResource(R.string.wifi),
+        value = config.qualityLabel(config.qualityWifi) ?: automatic,
+        enabled = enabled,
+        onClick = { onChoose(false) },
+    )
+    com.music.bitchord.ui.components.AlertRule()
+    com.music.bitchord.ui.components.AlertValueRow(
+        label = stringResource(R.string.mobile_data),
+        value = config.qualityLabel(config.qualityMobile) ?: automatic,
+        enabled = enabled,
+        onClick = { onChoose(true) },
     )
 }
 
@@ -1064,3 +1143,11 @@ private fun AddonDisclaimer() {
         )
     }
 }
+
+/**
+ * Whether the JioSaavn source is offered: the region is India, the Content
+ * Country picked ([chosen]) or, left automatic, the device's ([deviceCountry]).
+ * Pure, for the tests.
+ */
+internal fun jioSaavnOffered(chosen: String, deviceCountry: String): Boolean =
+    chosen.trim().ifBlank { deviceCountry }.trim().equals("IN", ignoreCase = true)

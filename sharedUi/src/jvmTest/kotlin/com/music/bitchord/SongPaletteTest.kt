@@ -56,6 +56,37 @@ class SongPaletteTest {
     }
 
     @Test
+    fun thePageIsEasedWithTheSongsColoursNotWorkedOutMidWay() {
+        // A rule with a step in it, as the Vibrant page's is at grey.
+        com.music.bitchord.ui.player.SongPalette.pageOf = { if (it.red > it.blue) Color(0xFF402010) else Color(0xFF202040) }
+        try {
+            val old = settledSongColors(Color(0xFFE07030), listOf(Color(0xFFE07030)))!!
+            val new = settledSongColors(Color(0xFF3050E0), listOf(Color(0xFF3050E0)))!!
+            assertEquals(Color(0xFF402010), old.page)
+            assertEquals(Color(0xFF202040), new.page)
+            // Each step of the change moves the page by a little, never at once.
+            var last = old.page!!
+            for (i in 1..20) {
+                val page = mixSongColors(old, new, i / 20f).page!!
+                val jump = kotlin.math.abs(page.red - last.red) + kotlin.math.abs(page.green - last.green) + kotlin.math.abs(page.blue - last.blue)
+                assertTrue("no leap at step $i", jump < 0.05f)
+                last = page
+            }
+            assertEquals(new.page, mixSongColors(old, new, 1f).page)
+            // The tone white words go on moves the same way: a little at each step.
+            var tone = old.whiteTone!!
+            for (i in 1..20) {
+                val t = mixSongColors(old, new, i / 20f).whiteTone!!
+                assertTrue("tone moves a little at step $i", kotlin.math.abs(t.red - tone.red) + kotlin.math.abs(t.green - tone.green) + kotlin.math.abs(t.blue - tone.blue) < 0.15f)
+                assertTrue("white reads on it at step $i", com.music.bitchord.ui.player.inkContrast(Color.White, t) >= 4.4f)
+                tone = t
+            }
+        } finally {
+            com.music.bitchord.ui.player.SongPalette.pageOf = null
+        }
+    }
+
+    @Test
     fun theGoogleToneAlwaysCarriesWhiteWords() {
         listOf(Color(0xFFFFF59D), Color(0xFF8CE6A0), Color(0xFF2E5BFF), Color(0xFFE8C46A), Color(0xFF9E9E9E)).forEach { second ->
             val tone = secondaryToneForWhite(SongColors(Color(0xFFE8C46A), second))

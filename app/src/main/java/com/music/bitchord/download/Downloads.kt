@@ -182,6 +182,22 @@ object Downloads {
      *   one of many. Carried no further than [DownloadSession], which is the
      *   only thing that has to say *why* forty tracks are in the queue.
      */
+    /**
+     * The source the listener picked for a track's download (see
+     * [enqueueFrom]), by video id: a source's config id, or [FROM_YOUTUBE].
+     * Taken in place of the resolver's own choice by [fromSources].
+     */
+    private val chosenSource = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** [song] downloaded from the one source [configId] names ([FROM_YOUTUBE] for YouTube's own copy). */
+    fun enqueueFrom(context: Context, song: Song, configId: String) {
+        chosenSource[song.videoId] = configId
+        enqueue(context, song)
+    }
+
+    /** [enqueueFrom]'s name for YouTube's own copy. */
+    const val FROM_YOUTUBE = "youtube"
+
     fun enqueue(context: Context, song: Song, from: String? = null) {
         val id = song.videoId
         // A copy straight out of the song cache spends no data, so the Wi-Fi
@@ -1334,14 +1350,16 @@ object Downloads {
         // Keep Opus for app-private downloads, but pin exported downloads to
         // AAC-in-MP4 for both the initial resolve and any mid-transfer retry.
         val requireM4a = AppSettings.exportDownloads.value
-        val stream = StreamResolver.resolveForDownload(track.videoId, quality.maxKbps, requireM4a)
+        // YouTube picked from the "Download from" window: its best, whatever the setting.
+        val maxKbps = if (chosenSource[track.videoId] == FROM_YOUTUBE) Int.MAX_VALUE else quality.maxKbps
+        val stream = StreamResolver.resolveForDownload(track.videoId, maxKbps, requireM4a)
         return Route(
             extension = stream.downloadExtension,
             mimeType = stream.downloadMimeType,
             describe = "${stream.kbps}kbps ${stream.mimeType}",
             downloadFormat = youtubeDownloadBadge(stream.downloadExtension, stream.kbps),
             write = { sink, onProgress ->
-                Downloader.fetch(track.videoId, stream, quality.maxKbps, requireM4a, sink, onProgress)
+                Downloader.fetch(track.videoId, stream, maxKbps, requireM4a, sink, onProgress)
             },
         )
     }
@@ -1393,6 +1411,26 @@ object Downloads {
         track: Song,
         quality: DownloadQuality,
     ): Pair<SourceStream, DownloadStore.Storable>? {
+        // The listener picked where it comes from: that source, at the
+        // download quality; YouTube's turn when YouTube was the pick. Where the
+        // picked source has no answer now, the usual choice instead.
+        chosenSource[track.videoId]?.let { picked ->
+            if (picked == FROM_YOUTUBE) return null
+            val stream = withTimeoutOrNull(SOURCE_LOOKUP_MS) {
+                try {
+                    // The most it has: a pick from the window is always the source's best.
+                    SourceResolver.bestStreamFrom(picked, TrackMatcher.targetOf(track))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "picked source $picked failed for ${track.videoId}: ${e.message}")
+                    null
+                }
+            }
+            val storable = stream?.let { DownloadStore.storable(it.format.codec) }
+            if (stream != null && storable != null) return stream to storable
+            Log.w(TAG, "picked source $picked had nothing to keep for ${track.videoId}; choosing as usual")
+        }
         // Wrapped so the two ways this can come back empty stay apart in the
         // log. `withTimeoutOrNull` collapses them into one null, and the
         // difference is the whole diagnosis: "no enabled source holds this
@@ -1434,10 +1472,12 @@ object Downloads {
 
     /** Back to "not downloaded" — used for success, where [saved] takes over, and for cancellation. */
     private fun clear(videoId: String) {
+        chosenSource.remove(videoId)
         _active.update { it - videoId }
     }
 
     private fun fail(videoId: String, reason: String) {
+        chosenSource.remove(videoId)
         _active.update { it + (videoId to DownloadState.Failed(reason)) }
         DownloadSession.failed(videoId, reason)
     }

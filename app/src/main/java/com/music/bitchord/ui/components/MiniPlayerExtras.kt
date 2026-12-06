@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -123,6 +124,8 @@ fun Modifier.miniPlayerProgress(
     glow: Boolean,
     shape: Shape,
     corner: (Size) -> Float,
+    /** The line's playhead end rounded off, as Material 3's (the Google theme); square otherwise. */
+    roundEnd: Boolean = false,
 ): Modifier = drawWithContent {
     drawContent()
     if (position == null || durationMs <= 0L) return@drawWithContent
@@ -136,7 +139,12 @@ fun Modifier.miniPlayerProgress(
         val h = PLAIN_LINE.toPx()
         val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
         clipPath(outline) {
-            drawRect(color, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+            if (roundEnd) {
+                // Running on past the left edge, so only its playhead end shows round.
+                drawRoundRect(color, topLeft = Offset(-h, size.height - h), size = Size(end + h, h), cornerRadius = CornerRadius(h / 2f))
+            } else {
+                drawRect(color, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+            }
         }
         return@drawWithContent
     }
@@ -146,7 +154,11 @@ fun Modifier.miniPlayerProgress(
     if (!glow) {
         val h = PLAIN_LINE.toPx()
         clipPath(outline) {
-            drawRect(line, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+            if (roundEnd) {
+                drawRoundRect(line, topLeft = Offset(-h, size.height - h), size = Size(end + h, h), cornerRadius = CornerRadius(h / 2f))
+            } else {
+                drawRect(line, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+            }
         }
         return@drawWithContent
     }

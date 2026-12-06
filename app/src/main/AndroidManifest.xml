@@ -67,6 +67,7 @@
         android:appCategory="audio"
         android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher_dark"
@@ -501,6 +502,34 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Adaptive: Material's adaptive icon in the wallpaper's own colours (Android 12 on). -->
+
+        <activity-alias
+            android:name=".LauncherAdaptiveDark"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_adaptive_dark"
+            android:roundIcon="@mipmap/ic_launcher_adaptive_dark"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherAdaptive"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_adaptive"
+            android:roundIcon="@mipmap/ic_launcher_adaptive"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <!--
           The retired Glass and Glass Dark icons. Kept, disabled and drawn with the
           Dark icon, so an install that had picked one still has a home-screen
@@ -881,6 +910,11 @@
             android:name=".download.DownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- The logging notification's Stop logging. See LoggingNotification. -->
+        <receiver
+            android:name=".data.LoggingStopReceiver"
+            android:exported="false" />
 
         <!-- The tap on a "new songs in this playlist" notification. See PlaylistSync. -->
         <receiver

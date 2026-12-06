@@ -82,6 +82,27 @@ object ListSelection {
 
     val active: Boolean get() = songs.isNotEmpty()
 
+    private var startOwner: Any? = null
+
+    /**
+     * Starts a selection on the page on top, with nothing ticked yet: what
+     * the page's ⋯ menu's Multi-select does. Null where the page has none.
+     */
+    var startHandler by mutableStateOf<(() -> Unit)?>(null)
+        private set
+
+    /** Offers [start] as the page's way into a selection, for its ⋯ menu. */
+    fun offerStart(key: Any, start: () -> Unit) {
+        startOwner = key
+        startHandler = start
+    }
+
+    fun withdrawStart(key: Any) {
+        if (startOwner !== key) return
+        startOwner = null
+        startHandler = null
+    }
+
     fun openMenu() {
         if (!active) return
         menuAnchor = MenuAnchor.consume()
@@ -191,7 +212,7 @@ fun ListSelectionMenuHost(
             }
         }
         CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).menuScrollPadding()) {
                 Text(
                     text = "${menu.songs.size} ${stringResource(R.string.selected)}",
                     style = MaterialTheme.typography.labelLarge,

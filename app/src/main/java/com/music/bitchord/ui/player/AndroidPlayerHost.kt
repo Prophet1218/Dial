@@ -63,6 +63,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val audioQualityWifi get() = AppSettings.audioQualityWifi
         override val canvasOverCellular get() = AppSettings.canvasOverCellular
         override val fullBleedArtwork get() = AppSettings.fullBleedArtwork
+        override val cropThumbnails get() = com.music.bitchord.data.settings.CustomizationSettings.cropThumbnails
         override val hideSongStatus get() = AppSettings.hideSongStatus
         override val hidePlayerStatusBar get() = AppSettings.hidePlayerStatusBar
         override val showQueueHistory get() = AppSettings.showQueueHistory
@@ -314,7 +315,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         }
 
     override fun showMessage(message: String) {
-        main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
+        main.post { com.music.bitchord.ui.components.DialToast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }
 
     override val castState: StateFlow<CastUi> by lazy {

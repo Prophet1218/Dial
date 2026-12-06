@@ -223,11 +223,18 @@ abstract class MediaWidget : AppWidgetProvider() {
             // asked, whenever the song is paused.
             if (values.showsIcon(context, snapshot)) {
                 lastArt.remove(id)
-                manager.push(id, closedViews(context, size))
+                manager.push(id, closedViews(context, size, openPlayer = snapshot.isPlaying))
                 return
             }
             val bands = size.bandsFor(values)
-            val cached = MediaWidgetArt.peek(key, size.widthPx, size.heightPx, bands.bottomPx, bands.topPx)
+            // The logo in a corner and the accent behind the controls, as set in Settings > Widget.
+            val overlay = WidgetOverlayConfig.from(
+                context = context,
+                values = values,
+                wide = size.wide,
+                pxPerDp = size.pxPerDp,
+            )
+            val cached = MediaWidgetArt.peek(key, size.widthPx, size.heightPx, bands.bottomPx, bands.topPx, overlay)
             if (cached == null) {
                 // The picture still has to be drawn, and that can mean a network
                 // fetch. Push the transport now so a tap is answered in a frame;
@@ -254,6 +261,7 @@ abstract class MediaWidget : AppWidgetProvider() {
                 key = key,
                 cornerRadiusPx = size.cornerRadiusPx,
                 topBandPx = bands.topPx,
+                overlay = overlay,
             )
             lastArt[id] = art
             // The cover may have taken a while to fetch, and the app may have
@@ -261,7 +269,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             // not draw the cover over it.
             if (values.showsIcon(context, snapshot)) {
                 lastArt.remove(id)
-                manager.push(id, closedViews(context, size))
+                manager.push(id, closedViews(context, size, openPlayer = snapshot.isPlaying))
                 return
             }
             manager.push(id, views(context, snapshot, size, art, values, bands))
@@ -271,7 +279,7 @@ abstract class MediaWidget : AppWidgetProvider() {
          * The widget while the app is closed: the app's icon on a dark ground, in
          * the widget's own rounded shape, and a tap opens the app.
          */
-        private fun closedViews(context: Context, size: WidgetSize): RemoteViews {
+        private fun closedViews(context: Context, size: WidgetSize, openPlayer: Boolean): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_media_compact)
             val bitmap = Bitmap.createBitmap(size.widthPx, size.heightPx, Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bitmap)
@@ -322,7 +330,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_band, View.GONE)
             views.setViewVisibility(R.id.widget_band_top, View.GONE)
             views.setViewVisibility(R.id.widget_text_layer, View.GONE)
-            views.setOnClickPendingIntent(R.id.widget_root, launcherPendingIntent(context, REQUEST_OPEN_APP))
+            views.setOnClickPendingIntent(R.id.widget_root, openAppOrPlayer(context, openPlayer))
             return views
         }
 
@@ -427,7 +435,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             // touch, so this catches every pixel that isn't a button — including
             // the empty space either side of them in the band, which is over the
             // artwork and should behave like it.
-            val open = openPlayer(context)
+            val open = openAppOrPlayer(context, openPlayer = snapshot.isPlaying)
             views.setOnClickPendingIntent(R.id.widget_root, open)
 
             if (snapshot.hasTrack) {
@@ -473,8 +481,18 @@ abstract class MediaWidget : AppWidgetProvider() {
         private fun RemoteViews.setImageAlpha(viewId: Int, alpha: Int) =
             setInt(viewId, "setImageAlpha", alpha)
 
-        /** A tap on the cover or the track opens the app as its icon does. */
-        private fun openPlayer(context: Context): PendingIntent = launcherPendingIntent(context, REQUEST_OPEN_PLAYER)
+        /**
+         * A tap on the cover or the track: straight to the full player while a
+         * song is playing; otherwise the app, as its icon opens it. Two request
+         * codes, because a PendingIntent is told apart by those and not by its
+         * extras: one cached for either case can never carry the other's.
+         */
+        private fun openAppOrPlayer(context: Context, openPlayer: Boolean): PendingIntent =
+            launcherPendingIntent(
+                context = context,
+                requestCode = if (openPlayer) REQUEST_OPEN_PLAYER else REQUEST_OPEN_APP,
+                openPlayer = openPlayer,
+            )
 
         /**
          * A host that has gone away, or one that rejects the bitmap, is not worth
@@ -689,7 +707,7 @@ class MediaWidgetWide : MediaWidget() {
  */
 internal const val EXTRA_FROM_WIDGET = "com.music.bitchord.FROM_WIDGET"
 
-internal fun launcherPendingIntent(context: Context, requestCode: Int): PendingIntent {
+internal fun launcherPendingIntent(context: Context, requestCode: Int, openPlayer: Boolean = false): PendingIntent {
     val intent = Intent(Intent.ACTION_MAIN)
         .addCategory(Intent.CATEGORY_LAUNCHER)
         .setComponent(
@@ -697,6 +715,7 @@ internal fun launcherPendingIntent(context: Context, requestCode: Int): PendingI
         )
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         .putExtra(EXTRA_FROM_WIDGET, true)
+    if (openPlayer) intent.putExtra(PlayerDeepLink.EXTRA_OPEN_PLAYER, true)
     return PendingIntent.getActivity(
         context,
         requestCode,

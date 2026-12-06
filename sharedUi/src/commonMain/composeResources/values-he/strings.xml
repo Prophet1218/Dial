@@ -28,6 +28,7 @@
     <string name="start_radio">רדיו</string>
     <string name="close_lyrics">סגור מילים</string>
     <string name="comments">תגובות</string>
+    <string name="comments_from_music_video">מהקליפ של השיר</string>
     <string name="comments_off">התגובות כבויות</string>
     <string name="comments_unavailable">לא ניתן לטעון את התגובות</string>
     <string name="more_comments">עוד תגובות</string>
@@ -141,6 +142,10 @@
     <string name="on_device">במכשיר</string>
     <string name="personalized_recommendations">קבל המלצות מותאמות אישית עבורך</string>
     <string name="pinned">נעוץ</string>
+    <string name="pin_to_top">הצמד למעלה</string>
+    <string name="unpin_from_top">בטל הצמדה למעלה</string>
+    <string name="move_to_front">העבר להתחלה</string>
+    <string name="explore_all_categories">כל הקטגוריות</string>
     <string name="play_next">נגן הבא</string>
     <string name="playlist">רשימת השמעה</string>
     <string name="playlist_action">פלייליסט</string>
@@ -201,4 +206,5 @@
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
     <string name="play_all">הפעל הכול</string>
     <string name="episode_video">וידאו</string>
+    <string name="fx_audio_effects">אפקטים לשמע</string>
 </resources>

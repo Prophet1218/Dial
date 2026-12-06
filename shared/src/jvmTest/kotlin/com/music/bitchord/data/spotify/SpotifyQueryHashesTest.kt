@@ -190,4 +190,14 @@ class SpotifyQueryHashesTest {
             assertTrue(Regex("[0-9a-f]{64}").matches(SpotifyQueryHashes.KNOWN.getValue(operation)), operation)
         }
     }
+
+    @Test
+    fun `the play count operations have a hash, and a scan does not look for them before they are asked for`() {
+        for (operation in listOf(
+            SpotifyQueryHashes.ARTIST_OVERVIEW, SpotifyQueryHashes.GET_ALBUM, SpotifyQueryHashes.GET_TRACK,
+        )) {
+            assertTrue(Regex("[0-9a-f]{64}").matches(SpotifyQueryHashes.ON_DEMAND.getValue(operation)), operation)
+            assertTrue(operation !in SpotifyQueryHashes.KNOWN, operation)
+        }
+    }
 }

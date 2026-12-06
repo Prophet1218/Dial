@@ -1,6 +1,9 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.aimusic.AiMusicFilter
+import com.music.bitchord.ui.components.AiBadgeAfterName
 import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.rememberAiFlags
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.offset
@@ -315,6 +318,35 @@ private const val CANVAS_DROP_GRACE_MS = 1_200L
 /** How long the last track's clip takes to fade out when the song changes. */
 private const val CANVAS_OUTGOING_FADE_MS = 650
 
+/**
+ * The cover's address for a video playing as audio only: marked, so it is
+ * asked for afresh and the image loader crops the frame's letterbox bars off
+ * it, only where that is not done for every thumbnail already ([cropThumbnails]
+ * off). With it on, the mark only asked for the same picture again a moment
+ * into the song (the video is marked audio only once the song has started,
+ * and its song version looked up), a second load of the cover just after it
+ * landed. Pure.
+ */
+internal fun audioOnlyArtUrl(url: String, audioOnly: Boolean, cropThumbnails: Boolean): String =
+    if (audioOnly && !cropThumbnails) "$url#audio-only" else url
+
+/**
+ * Whether a cover flies straight between its place and the pill's cover
+ * ([straight], the small cover beside the song's name) this trip: only with
+ * the name flying too, as one block ([textFlies]) or as its lines
+ * ([linesFly]). Pure.
+ */
+internal fun coverFliesStraight(straight: Boolean, textFlies: Boolean, linesFly: Boolean): Boolean =
+    straight && (textFlies || linesFly)
+
+/**
+ * What a clip's first frame and its fade in are kept against: this stay on
+ * the song ([visit], counted up at each change of song) and the clip, so a
+ * song come back to (a skip back) does not count the frame its clip had the
+ * last time it was up. Pure.
+ */
+internal fun ytClipKey(visit: Int, clipUrl: String): String = "$visit|$clipUrl"
+
 /** The longest the last cover is held for a music video whose song version is looked up. */
 private const val SONG_VERSION_HOLD_MS = 5_000L
 
@@ -324,6 +356,16 @@ private const val YT_CLIP_HANDOFF_WAIT_MS = 1_200L
 
 /** ...and how long it then takes to fade out over it. */
 private const val YT_CLIP_HANDOFF_FADE_MS = 650
+
+/**
+ * Where a clip behind the YT Music layout starts its fade in from: nothing,
+ * when it comes in on a song change ([songChanged]) as the one now playing;
+ * whole when it is the next song's, loading unseen ([next]), the last one
+ * leaving ([leaving]), coming in under the last song's clip as that one
+ * fades off it ([overLeaving]), or up as the player opens. Pure, for the tests.
+ */
+internal fun ytClipEnterFrom(songChanged: Boolean, next: Boolean, leaving: Boolean, overLeaving: Boolean = false): Float =
+    if (songChanged && !next && !leaving && !overLeaving) 0f else 1f
 
 private const val CANVAS_HANDOFF_FULL_COVER_WAIT_MS = 400L
 
@@ -980,6 +1022,10 @@ private class DockFrame {
     /** The song's name and artist, if they fly this trip. */
     var textFlier: CoverFlight? = null
         private set
+
+    /** The name's line and the artist's, each on its own, if they fly so this trip. */
+    var lineFliers: List<CoverFlight> = emptyList()
+        private set
     /** The flying cover's outline, kept between frames. */
     val flightPath = Path()
 
@@ -995,6 +1041,8 @@ private class DockFrame {
                 flier = null
                 textFlier?.land()
                 textFlier = null
+                lineFliers.forEach { it.land() }
+                lineFliers = emptyList()
                 sleeveFlies = false
                 tripOn = false
             }
@@ -1007,8 +1055,17 @@ private class DockFrame {
         }
         // The words need no picture: they take off with the first frame, or
         // not at all (a header over the lyrics, a layout with none to fly).
-        if (textFlier == null && dock.textFlight.ready() && dock.miniTextOnScreen() != null &&
-            (if (tripUp) t < FLIGHT_TAKEOFF_UNTIL else t > 0.8f)
+        val takeOff = if (tripUp) t < FLIGHT_TAKEOFF_UNTIL else t > 0.8f
+        // The name and the artist as lines of their own, where the player has
+        // them so; else the block of both as one (a layout with no lines).
+        if (lineFliers.isEmpty() && textFlier == null && dock.titleFlight.ready() &&
+            dock.miniTextOnScreen() != null && takeOff
+        ) {
+            lineFliers = listOfNotNull(dock.titleFlight, dock.artistFlight.takeIf { it.ready() })
+            lineFliers.forEach { it.flying = true }
+        }
+        if (lineFliers.isEmpty() && textFlier == null && dock.textFlight.ready() &&
+            dock.miniTextOnScreen() != null && takeOff
         ) {
             textFlier = dock.textFlight
             dock.textFlight.flying = true
@@ -1098,7 +1155,14 @@ private fun dockHostModifier(
             // The song's name and artist, over the cover: to the pill's and back.
             val words = dockFrame.textFlier
             if (dock != null) {
-                val flown = trip && words != null && drawTextFlight(words, dock, dockFrame, dockT())
+                val lines = dockFrame.lineFliers
+                val flown = trip && (
+                    if (lines.isNotEmpty()) {
+                        drawLineFlights(lines, dock, dockFrame, dockT())
+                    } else {
+                        words != null && drawTextFlight(words, dock, dockFrame, dockT())
+                    }
+                    )
                 if (!flown && dock.flyingTextDrift != null) dock.flyingTextDrift = null
                 if (!flown && dock.wordsFlying) dock.wordsFlying = false
             }
@@ -1148,6 +1212,90 @@ private fun dockHostModifier(
         // bigger and higher than the bar's. One step of 255 is nothing to
         // look at and keeps the subtree drawing.
         .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
+}
+
+/**
+ * Draws the player's name and its artist where each is this frame, [t] of the
+ * way from the same line on the mini player to its own place: each line's
+ * type goes from its own size to the pill's line's, so at the pill's end the
+ * player's words lie on the pill's own, line on line, and become them there.
+ * An artist line the pill does not have (the inline bar) fades on its way.
+ * False when there was nothing to draw.
+ */
+private fun DrawScope.drawLineFlights(lines: List<CoverFlight>, dock: PlayerDock, frame: DockFrame, t: Float): Boolean {
+    val host = frame.host?.takeIf { it.isAttached } ?: return false
+    val anchor = frame.anchor ?: return false
+    val mini = dock.miniTextAtRest() ?: return false
+    val carried = dock.miniTextOnScreen() ?: return false
+    val offset = (dock.offset() ?: return false).toInt().toFloat()
+    var drewTitle = false
+    for (flier in lines) {
+        val layer = flier.layer ?: continue
+        val source = flier.source?.takeIf { it.isAttached } ?: continue
+        val isArtist = flier === dock.artistFlight
+        val home = host.localBoundingBoxOf(source, clipBounds = false)
+        val drawn = source.size
+        if (home.width <= 0f || home.height <= 0f || drawn.width <= 0 || drawn.height <= 0) continue
+        if (flier.fontPx <= 0f) continue
+        val pillLine = dock.miniLine(mini, isArtist)
+        val pillFont = if (isArtist) dock.miniArtistFontPx else dock.miniTitleFontPx
+        // An artist line the pill has none of: it goes with the name's line,
+        // under it, at the name's size, and fades on the way.
+        val line = pillLine ?: dock.miniLine(mini, artist = false)?.let { it.translate(0f, it.height) } ?: continue
+        val font = if (pillLine != null && pillFont > 0f) pillFont else dock.miniTitleFontPx
+        if (font <= 0f) continue
+        val small = font / flier.fontPx
+        // The line's height on the pill against the player's line at that size: centred on it.
+        val centred = (line.height - flier.linePx * small) / 2f
+        val left = line.left - anchor.x
+        val top = line.top - (anchor.y + offset) + centred
+        // The name lands on the pill's name letter on letter: as wide as its
+        // words are there, which a bolder or wider type at the same size is
+        // not. Only for a name that fits both ends whole and differs a
+        // little; a cut one keeps its own width.
+        val width = landingWidth(home.width * small, if (isArtist) 0f else dock.miniTitleWidthPx, line.width)
+        val onPill = Rect(left, top, left + width, top + home.height * small)
+        val rect = dockRect(onPill, home.translate(0f, -offset), t)
+        if (!isArtist) {
+            // The pill's own words go the same way at the name's size, from
+            // their top start corner, while the two become each other.
+            val grown = rect.height / onPill.height
+            dock.flyingTextScale = grown
+            dock.flyingTextDrift = Offset(
+                rect.left - (carried.left - anchor.x),
+                rect.top - centred * grown - (carried.top - (anchor.y + offset)),
+            )
+            if (!dock.wordsFlying) dock.wordsFlying = true
+            drewTitle = true
+        }
+        val fade = if (pillLine == null) dockFadeAt(t) else 1f
+        withTransform({
+            translate(rect.left, rect.top)
+            scale(rect.width / drawn.width, rect.height / drawn.height, pivot = Offset.Zero)
+        }) {
+            if (fade < 1f) {
+                val was = layer.alpha
+                layer.alpha = was * fade
+                drawLayer(layer)
+                layer.alpha = was
+            } else {
+                drawLayer(layer)
+            }
+        }
+    }
+    return drewTitle
+}
+
+/**
+ * How wide the player's name is drawn where it lands on the pill: [scaled],
+ * its own words at the pill's size, made [pillWords] (the pill's name, whole)
+ * where that is known, fits the pill's line ([room]) and is within a tenth of
+ * it; else [scaled]. Pure, for the tests.
+ */
+internal fun landingWidth(scaled: Float, pillWords: Float, room: Float): Float {
+    if (pillWords <= 0f || scaled <= 0f || pillWords > room) return scaled
+    val ratio = pillWords / scaled
+    return if (ratio in 0.9f..1.1f) pillWords else scaled
 }
 
 /**
@@ -1213,7 +1361,11 @@ private fun DrawScope.drawCoverFlight(
     // Straight to the pill's cover where the song's name flies beside it,
     // which goes the same way: see [CoverFlight.straight]. Without the name
     // the pill's own words are at the panel's top, and the cover with them.
-    val straight = flier.straight && frame.textFlier != null
+    // The name flies as one block or as its lines, each of its own: either
+    // way the cover goes with it. Asked of the block alone, the small cover
+    // beside a name flying as lines rode up with the panel's top edge first,
+    // away from the words going straight down into the pill.
+    val straight = coverFliesStraight(flier.straight, frame.textFlier != null, frame.lineFliers.isNotEmpty())
     val mini = (if (straight) dock.miniArtAtRest() else dock.miniArtOnScreen()) ?: return false
     val offset = (dock.offset() ?: return false).toInt().toFloat()
     val travel = dock.travel().takeIf { it > 0f } ?: return false
@@ -1237,16 +1389,22 @@ private fun DrawScope.drawCoverFlight(
             scale(rect.width / drawn.width, rect.height / drawn.height, pivot = Offset.Zero)
         }) { drawLayer(layer) }
     }
+    // The round mini player's turning cookie, morphing into the cover's corners.
+    val cookie = dock.miniArtCookie
     if (flier.clips) {
         val outline = frame.flightPath
         outline.rewind()
-        outline.addRoundRect(RoundRect(rect, CornerRadius(corner, corner)))
+        if (cookie != null) {
+            com.music.bitchord.ui.components.cookieFlightPath(outline, rect, flier.corner.toPx(), cookie, t)
+        } else {
+            outline.addRoundRect(RoundRect(rect, CornerRadius(corner, corner)))
+        }
         clipPath(outline) { picture() }
     } else {
         picture()
     }
     // The mini player's hairline round its cover, as the sleeve wears it.
-    val edge = dock.miniArtEdge()
+    val edge = dock.miniArtEdge().takeIf { cookie == null } ?: 0f
     if (edge > 0f) {
         val width = THUMBNAIL_BORDER_WIDTH.toPx()
         val radius = (corner - width / 2f).coerceAtLeast(0f)
@@ -1623,8 +1781,9 @@ fun NowPlayingScreen(
     // A music video playing as audio only has its thumbnail for a cover. Marked
     // so the request is made afresh the moment the track turns audio-only, and
     // the image loader crops the frame's letterbox bars off it for the sleeve.
+    val cropThumbnails by PlayerSettings.cropThumbnails.collectAsStateWithLifecycle()
     val shownArt = rememberRemoteArtworkUrl(song)?.let {
-        if (song.isVideo && song.videoId in audioOnlyVideos) "$it#audio-only" else it
+        audioOnlyArtUrl(it, audioOnly = song.isVideo && song.videoId in audioOnlyVideos, cropThumbnails = cropThumbnails)
     }
     // A music video changing to its song version keeps the last cover until
     // the song's is known — see [songVersionPending]. Shown, its thumbnail
@@ -1716,6 +1875,16 @@ fun NowPlayingScreen(
     var showLyricsProviders by remember { mutableStateOf(false) }
     // A podcast episode's comments, which its lyrics button opens — see [EpisodeCommentsSheet].
     var showComments by remember { mutableStateOf(false) }
+    // Whether a song has comments to read anywhere: its own upload, the song a
+    // file of it is matched to, or its music video. Follows a match made or a
+    // music video found while it plays, not only the next song.
+    val twinLinks by com.music.bitchord.data.YouTubeTwin.changes.collectAsStateWithLifecycle()
+    val commentVideos by com.music.bitchord.data.VideoCanvases.pictures.collectAsStateWithLifecycle()
+    val commentVideoPicks by com.music.bitchord.data.CanvasAudioFixes.state.collectAsStateWithLifecycle()
+    val hasCommentsSource = remember(song, twinLinks, commentVideos, commentVideoPicks) {
+        com.music.bitchord.data.YouTubeTwin.idOf(song) != null ||
+            com.music.bitchord.data.SongInfoRepository.musicVideoIdFor(song) != null
+    }
     // Gated on the Bluetooth permission the first time — see [rememberOutputPicker].
     val openAudioOutput = rememberOutputPicker { showAudioOutput = true }
     // Listening in a party whose host has taken the controls: the transport
@@ -1774,6 +1943,10 @@ fun NowPlayingScreen(
     var lyricsOpen by remember {
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.LYRICS)
     }
+    // Told to whoever lays things over the player (a tablet's full screen
+    // button), so they keep clear of the lyrics' and the queue's own header.
+    androidx.compose.runtime.SideEffect { PlayerSubviews.open = lyricsOpen || queueOpen }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PlayerSubviews.open = false } }
     // On a phone held upright the music video is the Canvas: cropped to the
     // whole screen behind the controls, with the Canvas's dim, deck and sweep.
     // Wider players, and the phone turned sideways, keep the 16:9 picture.
@@ -1788,7 +1961,10 @@ fun NowPlayingScreen(
     // A phone on its side has too little height for the status bar as well:
     // there the player hides it whatever "Hide status bar" says. A tablet or
     // an open foldable has the room, and keeps the setting.
-    val hideStatusBarNow = hidePlayerStatusBar || (landscapeLayout && windowHeight < PHONE_LANDSCAPE_MAX_HEIGHT)
+    // Docked beside the pages on a tablet the bar is theirs and stays: the
+    // player lays itself out under it, not in its place.
+    val hideStatusBarNow = !com.music.bitchord.ui.theme.LocalSystemBarsLeftAlone.current &&
+        (hidePlayerStatusBar || (landscapeLayout && windowHeight < PHONE_LANDSCAPE_MAX_HEIGHT))
     // The AutoPlay chips for the Apple Music layout's queue. Not while the
     // controls are locked: a guest in a party does not pick the host's songs.
     val appleQueueStyles = autoplayStyles?.takeUnless { controlsLocked }
@@ -2866,7 +3042,11 @@ fun NowPlayingScreen(
             lastShownClip[0] = null
         }
         sleeveClipUp[0] = canvas != null && canvasRendered && when {
-            ytMusicLayout -> ytBackdropClip == null
+            // In the cover's place or behind the whole player, a clip that is
+            // up hides the cover either way: the cover was not on screen, and
+            // brought back as the last song's it showed through the clip's
+            // fade out, on its way into the next song's picture.
+            ytMusicLayout -> true
             landscapeLayout -> landscapeBackdropClip == null
             else -> !heroMode
         }
@@ -3207,11 +3387,18 @@ fun NowPlayingScreen(
         }
         // A song's comments open from the YT Music layout's chip.
         if (showComments && (song.isEpisode || ytMusicLayout)) {
+            // A file matched to a song on YouTube Music has that song's comments;
+            // a song with none of its own, its music video's, said so in the drawer.
+            val commentsFrom = remember(song, twinLinks) {
+                val own = com.music.bitchord.data.YouTubeTwin.idOf(song)
+                val read = com.music.bitchord.data.SongInfoRepository.commentsVideoIdFor(song)
+                (read ?: own ?: song.videoId) to (read != null && read != own && !song.isEpisode)
+            }
             EpisodeCommentsSheet(
                 hazeState = playerHaze,
-                // A file matched to a song on YouTube Music has that song's comments.
-                videoId = com.music.bitchord.data.YouTubeTwin.idOf(song) ?: song.videoId,
+                videoId = commentsFrom.first,
                 onDismiss = { showComments = false },
+                fromMusicVideo = commentsFrom.second,
             )
         }
         if (showLyricsProviders) {
@@ -3328,6 +3515,8 @@ fun NowPlayingScreen(
                 dock.creditsFlight.land()
                 dock.artFlight.land()
                 dock.textFlight.land()
+                dock.titleFlight.land()
+                dock.artistFlight.land()
                 dock.flyingTextDrift = null
                 dock.wordsFlying = false
             }
@@ -3467,7 +3656,7 @@ fun NowPlayingScreen(
         // the player has landed, and comes back as it starts down. This
         // layout never asked for it, so a tablet on its side kept its bar.
         val landscapeLanded by remember(dock) {
-            derivedStateOf { dock == null || dock.openFraction() >= 1f }
+            playerLandedState(dock)
         }
         var landscapeBarAway by statusBarAwayState
         LaunchedEffect(landscapeLanded, hideStatusBarNow, dock == null) {
@@ -3475,6 +3664,10 @@ fun NowPlayingScreen(
                 delay(if (dock == null) 450L else 120L)
                 landscapeBarAway = true
             } else {
+                // A frame or two where the player reads as not landed (its sheet's
+                // offset read again as a song changes) is no close: the bar comes
+                // back only once that holds, not for a flash at each skip.
+                if (dock != null) delay(STATUS_BAR_BACK_MS)
                 landscapeBarAway = false
             }
         }
@@ -3982,7 +4175,7 @@ fun NowPlayingScreen(
         // neither on screen (a music video, the full-bleed cover, the lyrics
         // or the queue up) nothing flies, and the pill's cover fades in.
         val playerLanded by remember(dock) {
-            derivedStateOf { dock == null || dock.openFraction() >= 1f }
+            playerLandedState(dock)
         }
         // On the way to or from the mini player the page is under the bar.
         StatusBarIcons(dark = if (playerLanded) LocalPlayerInkDark.current else PageStatusBarIcons.dark)
@@ -3994,6 +4187,10 @@ fun NowPlayingScreen(
                 delay(if (dock == null) 450L else 120L)
                 statusBarAway = true
             } else {
+                // A frame or two where the player reads as not landed (its sheet's
+                // offset read again as a song changes) is no close: the bar comes
+                // back only once that holds, not for a flash at each skip.
+                if (dock != null) delay(STATUS_BAR_BACK_MS)
                 statusBarAway = false
             }
         }
@@ -4004,9 +4201,15 @@ fun NowPlayingScreen(
         // while paused or mixing, and not while the seek bar is held.
         val ytClipUp = ytBackdropClip != null && canvasRendered
         val ytClipAwaited = rememberCanvasAwaited(song.videoId, ytClipUp) && !videoMode
+        // An animated cover playing in the full-bleed cover opens and closes as
+        // a Canvas does: its small still cover beside the name flies with it,
+        // and the animated cover stays behind, fading with the player. Flown
+        // as the full-bleed cover, it was a still copy of a moving picture.
+        val ytAnimatedCoverUp = ytBackdropClip == null && canvas != null && canvasRendered &&
+            fullBleedArt && !videoMode
         SideEffect {
-            dockFrame.creditsFly = (ytClipUp || ytClipAwaited) && coverBesideTitle && !song.isEpisode &&
-                !lyricsOpen && !queueOpen
+            dockFrame.creditsFly = ytCreditsCoverShown(ytClipUp, ytAnimatedCoverUp, ytClipAwaited) &&
+                coverBesideTitle && !song.isEpisode && !lyricsOpen && !queueOpen
         }
         // Kept stood down into the next song when its clip is up at once
         // (loaded ahead): they came back up at every change of song. Opened
@@ -4046,6 +4249,17 @@ fun NowPlayingScreen(
         var ytLeavingClip by remember { mutableStateOf<CanvasArtwork?>(null) }
         val ytHandingOff = ytLeavingClip
             ?: ytLastClip[0]?.takeIf { it.url != ytBackdropClip?.url }
+        // A music video's shape, kept while it leaves: the next song's is not
+        // known for a moment, and the box (shared by both) went to the whole
+        // screen at the skip, so the leaving video grew by half for a few frames.
+        val ytVideoAspectLive: Float = if (ytBackdropClip?.musicVideoId != null) videoAspectState.value else 0f
+        val ytVideoAspectKept = remember { mutableFloatStateOf(0f) }
+        if (ytVideoAspectLive > 0f) SideEffect { ytVideoAspectKept.floatValue = ytVideoAspectLive }
+        val ytVideoBoxAspect: Float = when {
+            ytVideoAspectLive > 0f -> ytVideoAspectLive
+            ytBackdropClip?.musicVideoId != null || ytHandingOff?.musicVideoId != null -> ytVideoAspectKept.floatValue
+            else -> 0f
+        }
         // The next song's clip, from [NEXT_CANVAS_LOOKAHEAD_MS] before the end
         // of this one, when it is one this layout plays behind the player: so
         // it is already going when its song starts, and its cover never shows.
@@ -4062,6 +4276,33 @@ fun NowPlayingScreen(
             }
             if (ytBackdropClip != null && canvasRendered) ytLastClip[0] = ytBackdropClip
         }
+        // Whether the song has changed since the player came up: a clip that
+        // turns up after that (a skip, the queue moving on) fades in over the
+        // still cover, as the last one fades out; one up as the player opens
+        // is there as it was.
+        val ytFirstSong = remember { song.videoId }
+        var ytSongChanged by remember { mutableStateOf(false) }
+        if (!ytSongChanged && song.videoId != ytFirstSong) SideEffect { ytSongChanged = true }
+        val ytClipsFadeIn = ytSongChanged || song.videoId != ytFirstSong
+        // The clip of this song that has a picture of its own up (its first
+        // frame reported by its player, not one remembered), and the one that
+        // is wholly in: see [ytClipEnterFrom] and the cover held under it.
+        // Kept with the song they were for: back on a song whose clip was up
+        // before, the old answer was taken for the new one, and the last
+        // song's cover was let go before the clip had a frame again (its
+        // still cover flashed on a skip back). See [ytClipKey].
+        var ytClipShownFor by remember { mutableStateOf<String?>(null) }
+        var ytClipInFor by remember { mutableStateOf<String?>(null) }
+        // This stay on the song: counted up at each change of song, the same
+        // song played again included (a skip back to it).
+        val ytVisits = remember { intArrayOf(0) }
+        val ytVisitSong = remember { arrayOfNulls<String>(1) }
+        if (ytVisitSong[0] != song.videoId) {
+            ytVisitSong[0] = song.videoId
+            ytVisits[0]++
+        }
+        val ytVisit = ytVisits[0]
+        val ytClipNowKey = ytBackdropClip?.let { ytClipKey(ytVisit, it.url) }
         val ytLeavingFade = remember(ytLeavingClip) { Animatable(1f) }
         LaunchedEffect(ytLeavingClip) {
             if (ytLeavingClip == null) return@LaunchedEffect
@@ -4069,9 +4310,14 @@ fun NowPlayingScreen(
             // clip, where that has played before and comes straight back, so
             // the one clip goes into the other; else its cover, which the
             // clip then sweeps in over as on its first time.
-            val clipComingBack = ytBackdropClip != null && canvasSeed.rendered
+            // Onto a song with a clip of its own: held until that clip has its
+            // first frame up, so the one goes into the other and the song's
+            // still cover (under both) is never seen.
+            val nextClipKey = ytClipNowKey
             withTimeoutOrNull(YT_CLIP_HANDOFF_WAIT_MS) {
-                snapshotFlow { if (clipComingBack) canvasRendered else art.loaded || canvasRendered }.first { it }
+                snapshotFlow {
+                    if (nextClipKey != null) ytClipShownFor == nextClipKey else art.loaded || canvasRendered
+                }.first { it }
             }
             ytLeavingFade.animateTo(0f, tween(YT_CLIP_HANDOFF_FADE_MS, easing = FastOutSlowInEasing))
             ytLeavingClip = null
@@ -4119,7 +4365,10 @@ fun NowPlayingScreen(
                     art = art,
                     // A clip that has the whole screen is not also in the cover.
                     canvas = canvas.takeIf { ytBackdropClip == null },
-                    canvasRendered = canvasRendered,
+                    // Up as far as the player is concerned once the clip has a
+                    // frame of its own on screen: the dim and the small cover
+                    // come with it, not before it over the still.
+                    canvasRendered = canvasRendered && (ytClipNowKey == null || ytClipShownFor == ytClipNowKey),
                     onCanvasRenderedChange = { canvasRendered = it },
                     fullBleed = fullBleedArt,
                     backdropClip = ytBackdropClip?.let { { _ -> } },
@@ -4145,6 +4394,30 @@ fun NowPlayingScreen(
                                     // again on its song) carries on from its
                                     // remembered frame; any other starts afresh.
                                     val carriesOn = remember { clip.url == lastPresentedCanvasUrl }
+                                    // Coming in on a song change: from nothing,
+                                    // once it has a picture, over the still.
+                                    // The next song's clip, already going, and
+                                    // one up as the player opens, as they were.
+                                    // Over the last song's clip as it leaves, it is
+                                    // whole underneath and that one fades off it.
+                                    val enter = remember {
+                                        Animatable(ytClipEnterFrom(ytClipsFadeIn, nextNow, leavingNow, ytHandingOff != null))
+                                    }
+                                    // Its own first frame, as its player reports it:
+                                    // a frame remembered from before ("rendered" at
+                                    // once) may not be on its new view yet.
+                                    val ownFrame = remember { mutableStateOf(false) }
+                                    if (!nextNow && !leavingNow) {
+                                        val visit = ytVisit
+                                        LaunchedEffect(enter, visit) {
+                                            snapshotFlow { ownFrame.value || (enter.value >= 1f && canvasRendered) }.first { it }
+                                            ytClipShownFor = ytClipKey(visit, clip.url)
+                                            if (enter.value < 1f) {
+                                                enter.animateTo(1f, tween(YT_CLIP_HANDOFF_FADE_MS, easing = FastOutSlowInEasing))
+                                            }
+                                            ytClipInFor = ytClipKey(visit, clip.url)
+                                        }
+                                    }
                                     CanvasArtworkPlayer(
                                         canvas = clip,
                                         isPlaying = isPlaying,
@@ -4152,7 +4425,10 @@ fun NowPlayingScreen(
                                         onRenderedChanged = {
                                             when {
                                                 nextNow -> preload?.rendered = it
-                                                !leavingNow -> canvasRendered = it
+                                                !leavingNow -> {
+                                                    canvasRendered = it
+                                                    ownFrame.value = it
+                                                }
                                             }
                                         },
                                         // With the rest of the player as it
@@ -4162,7 +4438,7 @@ fun NowPlayingScreen(
                                             when {
                                                 nextNow -> 0f
                                                 leavingNow -> ytLeavingFade.value * dockFade()
-                                                else -> dockFade()
+                                                else -> enter.value * dockFade()
                                             }
                                         },
                                         leaving = leavingNow,
@@ -4196,9 +4472,10 @@ fun NowPlayingScreen(
                     // Only once lyrics are found: the Lyrics chip is not shown
                     // while they are looked for, and comes in when they arrive.
                     lyricsAvailable = !lyricsInstrumental && !lyricsUnavailable && !lyrics.isNullOrEmpty(),
+                    lyricsSearched = lyricsInstrumental || lyricsUnavailable || !lyrics.isNullOrEmpty(),
                     // The comments of a YouTube upload, or of the song a
                     // file on the device is matched to.
-                    onOpenComments = if (com.music.bitchord.data.YouTubeTwin.idOf(song) != null) {
+                    onOpenComments = if (hasCommentsSource) {
                         { showComments = true }
                     } else {
                         null
@@ -4207,7 +4484,9 @@ fun NowPlayingScreen(
                     videoRendered = videoRendered,
                     onVideoRenderedChange = { videoRendered = it },
                     onVideoFullscreen = screenOrientation::landscape,
-                    lastCoverHidden = { sleeveClipUp[0] },
+                    lastCoverHidden = { sleeveClipUp[0] || ytHandingOff != null },
+                    holdCoverForClip = { ytClipNowKey != null && ytClipInFor != ytClipNowKey },
+                    clipOverCover = { ytClipNowKey != null && ytClipInFor == ytClipNowKey },
                     statusBarTop = statusBarTop,
                     showRevertCue = showRevertCue,
                     comments = song.isEpisode,
@@ -4237,6 +4516,7 @@ fun NowPlayingScreen(
                     // A tablet on its side, over a music video: see YtMusicLandscape.
                     cornerVideo = landscapeControlsBeside && ytBackdropClip?.musicVideoId != null,
                     clipAwaited = ytClipAwaited,
+                    clipAspect = ytVideoBoxAspect,
                     statusBarHidden = statusBarAway,
                     onClearQueue = onClearQueue,
                     onOpenMenu = onOpenMenu,
@@ -4367,6 +4647,11 @@ fun NowPlayingScreen(
     }
 
 
+    // The portrait player, in a method of its own: see [SeparateMethod]. With
+    // it inside the body above, R8 again made code that Android's verifier
+    // refused (a Modifier moved as a primitive, "copy-cat1 ... type=Reference"),
+    // and the app stopped as the player opened.
+    SeparateMethod {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -4829,7 +5114,7 @@ fun NowPlayingScreen(
         // trip and went again. And only after the player has stayed landed
         // for a moment, so no single frame's reading can take the bar.
         val playerLanded by remember(dock) {
-            derivedStateOf { dock == null || dock.openFraction() >= 1f }
+            playerLandedState(dock)
         }
         var statusBarAway by statusBarAwayState
         LaunchedEffect(playerLanded, hideStatusBarNow, dock == null) {
@@ -4839,6 +5124,10 @@ fun NowPlayingScreen(
                 delay(if (dock == null) 450L else 120L)
                 statusBarAway = true
             } else {
+                // A frame or two where the player reads as not landed (its sheet's
+                // offset read again as a song changes) is no close: the bar comes
+                // back only once that holds, not for a flash at each skip.
+                if (dock != null) delay(STATUS_BAR_BACK_MS)
                 statusBarAway = false
             }
         }
@@ -6235,7 +6524,13 @@ fun NowPlayingScreen(
                             val scrolling = scrolls()
                             val titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp)
                             // To the mini player's name and artist and back.
-                            Column(Modifier.dockCredits(titleStyle, flies = !lyricsOpen && !queueOpen)) {
+                            // Each line to the mini player's same line and back: see `dockCreditsLine`.
+                            val creditsFly = !lyricsOpen && !queueOpen
+                            val artistStyle = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.W500,
+                                fontSize = 20.sp,
+                            )
+                            Column {
                                 MarqueeText(
                                     text = song.title,
                                     style = titleStyle,
@@ -6249,17 +6544,17 @@ fun NowPlayingScreen(
                                     onOverflowChange = { titleOverflowing = it },
                                     // Only the tracks YouTube hands us a browse id for
                                     // lead anywhere; the rest stay plain text.
-                                    modifier = Modifier.opensPage(song.albumId, onOpenAlbum),
+                                    modifier = Modifier
+                                        .dockCreditsLine(titleStyle, artist = false, flies = creditsFly)
+                                        .opensPage(song.albumId, onOpenAlbum),
                                 )
                                 ArtistCreditsMarquee(
                                     text = song.artist,
                                     credits = remember(song.artist, song.artists, song.artistId) {
                                         artistCredits(song.artist, song.artists, song.artistId)
                                     },
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.W500,
-                                        fontSize = 20.sp,
-                                    ),
+                                    modifier = Modifier.dockCreditsLine(artistStyle, artist = true, flies = creditsFly),
+                                    style = artistStyle,
                                     color = playerInk(alpha = 0.55f),
                                     enabled = scrolling,
                                     // A title that's also scrolling gets to go first —
@@ -6267,6 +6562,15 @@ fun NowPlayingScreen(
                                     // waits a beat before it joins in.
                                     startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                                     onOpenArtist = onOpenArtist,
+                                    trailing = {
+                                        // The AI badge, after the artist, when one is marked or listed.
+                                        val aiFlags = rememberAiFlags()
+                                        AiBadgeAfterName(
+                                            show = remember(song, aiFlags) { AiMusicFilter.isFlagged(song) },
+                                            color = playerInk(alpha = 1f),
+                                            fontSize = 20.sp,
+                                        )
+                                    },
                                 )
                             }
                         }
@@ -6749,6 +7053,7 @@ fun NowPlayingScreen(
         }
         InAppLayoutDirection(playerOverlays)
     }
+    }
 }
 }
 
@@ -6981,3 +7286,11 @@ private fun Modifier.panelBackSwipe(progress: () -> Float): Modifier = graphicsL
 /** How much of the song each seek-bar bump stands for, and "not scrubbing yet". */
 private const val SCRUB_NOTCHES = 50
 private const val NO_SCRUB_NOTCH = Long.MIN_VALUE
+
+/** How long the player has to stay off its landing before a hidden status bar comes back. */
+private const val STATUS_BAR_BACK_MS = 150L
+
+/** Whether the player has a subview up over itself (the lyrics, the queue, a picker): see [NowPlayingScreen]. */
+object PlayerSubviews {
+    var open by androidx.compose.runtime.mutableStateOf(false)
+}

@@ -56,7 +56,7 @@ import com.music.bitchord.ui.theme.Metropolis
 import dev.chrisbanes.haze.HazeState
 
 /** YouTube Music's "Episodes for later" playlist, as a page. */
-private const val EPISODES_FOR_LATER_ID = "VLSE"
+internal const val EPISODES_FOR_LATER_ID = "VLSE"
 
 /**
  * What the Podcasts page shares with what is drawn round it (the top bar's
@@ -111,6 +111,12 @@ internal fun PodcastsTabPage(
     onDialItemLongPress: (ShelfItem, Boolean) -> Unit,
     /** Plays an episode, with the title of the shelf it is on. */
     onPlayEpisode: (ShelfItem, String) -> Unit,
+    /**
+     * A tablet's split window: the dial fills the height the page has, as
+     * Home's does, and finishes its last page with more shows (see
+     * [PodcastsDial.spares]).
+     */
+    dialFill: Boolean = false,
 ) {
     val feed by viewModel.podcasts.collectAsStateWithLifecycle()
     val refreshing by viewModel.podcastsRefreshing.collectAsStateWithLifecycle()
@@ -263,6 +269,22 @@ internal fun PodcastsTabPage(
         onDispose { if (PodcastsTab.pull === pullState) PodcastsTab.pull = null }
     }
 
+    // The shows to finish a filling dial's last page with.
+    val spares = remember(state, feed, spotifyShows, effectiveSource, hidden, dialFill) {
+        if (!dialFill) return@remember emptyList()
+        val tiles = (state as? UiState.Success)?.data
+            ?.firstOrNull { it.title == CustomizationSettings.SPEED_DIAL_TITLE }?.items.orEmpty()
+        val data = (feed as? UiState.Success)?.data ?: return@remember emptyList()
+        val candidates = PodcastSources.picks(data.picks, spotifyShows.orEmpty(), effectiveSource) +
+            data.forYou?.items.orEmpty() +
+            PodcastsDial.shelvesUnder(data).flatMap { it.items }
+        PodcastsDial.spares(tiles, candidates, hidden)
+    }
+
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.music.bitchord.ui.screens.LocalDialFill provides dialFill,
+        com.music.bitchord.ui.screens.LocalSpeedDialSpares provides spares,
+    ) {
     HomeScreen(
         state = state,
         listState = PodcastsTab.listState,
@@ -332,6 +354,7 @@ internal fun PodcastsTabPage(
             }
         },
     )
+    }
 }
 
 /**

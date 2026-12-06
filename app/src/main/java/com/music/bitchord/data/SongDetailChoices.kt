@@ -93,6 +93,15 @@ data class SongDetailChoices(
     )
 
     companion object {
+        /**
+         * Whether "Use as this YT Music song" opens on: always for a song not
+         * fixed yet; for one fixed before, as it was left: on where the fix
+         * was used as a song, or the song is linked now (a fix made before
+         * the link was kept with it).
+         */
+        fun linkedBefore(fixed: Boolean, fixLinked: Boolean, linkedNow: Boolean): Boolean =
+            !fixed || fixLinked || linkedNow
+
         /** [file] is the song as its file has it, [match] the song picked for it. */
         fun of(file: SongMetadataFixes.Details, match: Song) = SongDetailChoices(
             title = DetailChoice(file.title, match.title),

@@ -48,8 +48,14 @@ class DialDots {
     var current by mutableIntStateOf(0)
     var across by mutableIntStateOf(1)
 
+    /** The speed dial's pages run on as one row of columns (a tablet's split window): one dot for all of them. */
+    var continuous by mutableStateOf(false)
+
     /** The mixes are in view. */
     var onMixes by mutableStateOf(false)
+
+    /** Where the speed dial keeps the row's room, from the top of the window (NaN until it is laid out). */
+    var rowTop by androidx.compose.runtime.mutableFloatStateOf(Float.NaN)
 
     /** Turns to the mixes; turns the speed dial to a page. */
     var showMixes: () -> Unit = {}
@@ -101,9 +107,26 @@ internal fun DialDotsRow(dots: DialDots, modifier: Modifier = Modifier) {
             drawPath(path, on, style = Stroke(width = size.width * 0.18f, join = StrokeJoin.Round))
         }
         }
-        if (dots.pageCount > dots.across) {
+        if (dots.continuous) {
+            // One dot for the whole dial, lit while it is in view.
+            Box(
+                Modifier
+                    .requiredSize(DIAL_DOT_TAP)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                        if (dots.onMixes) dots.leaveMixes() else dots.showDialPage(0)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(DIAL_DOT)
+                        .clip(CircleShape)
+                        .background(on.copy(alpha = if (dots.onMixes) DOT_DIM else DOT_LIT)),
+                )
+            }
+        } else if (dots.pageCount > dots.across) {
             repeat(dots.pageCount) { index ->
-                val lit = !dots.onMixes && index in dots.current until dots.current + dots.across
+                val lit = dialDotLit(index, dots.onMixes, dots.current, dots.across)
                 Box(
                     Modifier
                         .requiredSize(DIAL_DOT_TAP)
@@ -124,6 +147,13 @@ internal fun DialDotsRow(dots: DialDots, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * Whether the speed dial's dot [index] is lit: its page is in view (one of the
+ * [across] pages from [current]) and the mixes are not. Pure, for the tests.
+ */
+fun dialDotLit(index: Int, onMixes: Boolean, current: Int, across: Int): Boolean =
+    !onMixes && index in current until current + across.coerceAtLeast(1)
 
 /** The triangle's corners in a box [w] by [h]: its point at the left, its flat side at the right. Pure, for the tests. */
 fun mixesTriangle(w: Float, h: Float): List<androidx.compose.ui.geometry.Offset> {

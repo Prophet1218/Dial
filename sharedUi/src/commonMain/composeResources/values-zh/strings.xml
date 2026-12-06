@@ -28,6 +28,7 @@
     <string name="start_radio">电台</string>
     <string name="close_lyrics">关闭歌词</string>
     <string name="comments">评论</string>
+    <string name="comments_from_music_video">来自这首歌的音乐视频</string>
     <string name="comments_off">评论已关闭</string>
     <string name="comments_unavailable">无法加载评论</string>
     <string name="more_comments">更多评论</string>
@@ -141,6 +142,10 @@
     <string name="on_device">设备内</string>
     <string name="personalized_recommendations">获取个性化推荐</string>
     <string name="pinned">已固定</string>
+    <string name="pin_to_top">置顶</string>
+    <string name="unpin_from_top">取消置顶</string>
+    <string name="move_to_front">移到最前</string>
+    <string name="explore_all_categories">所有类别</string>
     <string name="play_next">下一首播放</string>
     <string name="playlist">播放列表</string>
     <string name="playlist_action">播放列表</string>
@@ -201,4 +206,5 @@
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
     <string name="play_all">全部播放</string>
     <string name="episode_video">视频</string>
+    <string name="fx_audio_effects">音频效果</string>
 </resources>

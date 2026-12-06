@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -313,7 +316,8 @@ private fun NewPlaylistForm(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = if (onBack != null) 8.dp else 22.dp, end = 22.dp, bottom = 8.dp),
+                // As much room above the heading as under it, to the line.
+                .padding(start = if (onBack != null) 8.dp else 22.dp, end = 22.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             onBack?.let {
@@ -394,19 +398,45 @@ private fun NewPlaylistForm(
         // A playlist on the device is seen by whoever holds the device.
         if (!offline) {
             SheetHeading(stringResource(R.string.who_can_see_it).uppercase(Locale.getDefault()))
-            Row(
-                modifier = Modifier
+            // One connected group, as Material 3's split buttons: the picked
+            // one with its word, the others their glyph alone, so no word wraps.
+            // Across the form's width. Every segment carries its word where all
+            // three fit on one line; else the picked one alone, the others
+            // their glyph, so no word ever wraps.
+            androidx.compose.foundation.layout.BoxWithConstraints(
+                Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 22.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PlaylistPrivacy.entries.forEach { option ->
-                    PrivacyPill(
-                        icon = option.icon,
-                        label = option.label,
-                        selected = option == privacy,
-                        onClick = { privacy = option },
-                    )
+                val options = PlaylistPrivacy.entries
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val style = MaterialTheme.typography.titleMedium
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val labels = options.map { it.label }
+                val allWords = remember(labels, maxWidth, style, density) {
+                    with(density) {
+                        val each = (maxWidth - SPLIT_GAP * (options.size - 1)) / options.size
+                        val room = (each - PRIVACY_SEGMENT_CHROME).toPx()
+                        labels.all { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= room }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(SPLIT_GAP),
+                ) {
+                    options.forEachIndexed { index, option ->
+                        val selected = option == privacy
+                        PrivacySegment(
+                            icon = option.icon,
+                            label = option.label,
+                            selected = selected,
+                            showLabel = allWords || selected,
+                            first = index == 0,
+                            last = index == options.lastIndex,
+                            onClick = { privacy = option },
+                            modifier = if (allWords || selected) Modifier.weight(1f) else Modifier,
+                        )
+                    }
                 }
             }
         }
@@ -547,44 +577,80 @@ private val PlaylistPrivacy.icon: ImageVector
         PlaylistPrivacy.PUBLIC -> Icons.Rounded.Public
     }
 
-/** The search filters' pill, carrying an icon ahead of its label. */
+/**
+ * One segment of the visibility group: its outer end round where it is the
+ * group's first or last, its inner corners small ([splitSegmentShape]). The
+ * picked one carries its word beside its glyph and grows to fit it; the
+ * others are their glyph alone, named for a screen reader.
+ */
 @Composable
-private fun PrivacyPill(
+private fun PrivacySegment(
     icon: ImageVector,
     label: String,
     selected: Boolean,
+    first: Boolean,
+    last: Boolean,
     onClick: () -> Unit,
+    /** Its word beside its glyph: where all three fit, or for the picked one. */
+    showLabel: Boolean = selected,
+    modifier: Modifier = Modifier,
 ) {
-    val content = if (selected) {
-        MaterialTheme.colorScheme.onPrimary
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val fill by androidx.compose.animation.animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+        androidx.compose.animation.core.tween(PRIVACY_SEGMENT_MS),
+        label = "privacyFill",
+    )
+    val content by androidx.compose.animation.animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        androidx.compose.animation.core.tween(PRIVACY_SEGMENT_MS),
+        label = "privacyInk",
+    )
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(percent = 50))
-            .background(
-                if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                },
+        modifier = modifier
+            .height(PRIVACY_SEGMENT_HEIGHT)
+            .clip(splitSegmentShape(first, last))
+            .background(fill)
+            .clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = selected }
+            .animateContentSize(
+                androidx.compose.animation.core.spring(
+                    dampingRatio = androidx.compose.animation.core.Spring.DampingRatioNoBouncy,
+                    stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                ),
             )
-            .clickable(onClick = onClick)
-            .padding(start = 11.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = if (showLabel) null else label,
             tint = content,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(18.dp),
         )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = content,
-        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showLabel,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(PRIVACY_SEGMENT_MS)) +
+                androidx.compose.animation.expandHorizontally(androidx.compose.animation.core.tween(PRIVACY_SEGMENT_MS)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(PRIVACY_SEGMENT_MS / 2)) +
+                androidx.compose.animation.shrinkHorizontally(androidx.compose.animation.core.tween(PRIVACY_SEGMENT_MS)),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = content,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
     }
 }
+
+private val PRIVACY_SEGMENT_HEIGHT = 40.dp
+
+/** What a segment takes beside its word: its padding, glyph and the space between. */
+private val PRIVACY_SEGMENT_CHROME = 16.dp * 2 + 18.dp + 8.dp
+private const val PRIVACY_SEGMENT_MS = 220

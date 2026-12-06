@@ -56,6 +56,17 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         super.onCreate()
         // An install that had the removed Glass icons moves onto Dark.
         runCatching { AppIcon.migrateRetired(this) }
+        // The Vibrant page for a song's colour, eased with the song's colours (see SongColors.page).
+        com.music.bitchord.ui.player.SongPalette.pageOf = { com.music.bitchord.ui.theme.vibrantBackground(it) }
+        // The debug settings command (docs/debug-settings.md), in a build made
+        // with -PdebugSettings only: elsewhere the class is not there at all.
+        if (BuildConfig.DEBUG_SETTINGS) {
+            runCatching {
+                Class.forName("com.music.bitchord.debug.DebugSettings")
+                    .getMethod("install", android.content.Context::class.java)
+                    .invoke(null, this)
+            }
+        }
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
@@ -65,6 +76,8 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.ui.AppUi.install(com.music.bitchord.ui.AndroidAppUiHost)
         // Per-song Canvas/audio fixes, from the player's ⋯ menu.
         com.music.bitchord.data.CanvasAudioFixStore.install(this)
+        // Audio Effects kept per song (a song's lock closed).
+        com.music.bitchord.data.settings.SongAudioFx.install(this)
         // Details picked from YouTube Music for the listener's own files and uploads.
         com.music.bitchord.data.SongMetadataFixStore.install(this)
         // The shared data layer (lyrics, the YouTube Music client) logs to
@@ -146,6 +159,12 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        // A folder-art rename cut short last time goes on (see FolderArt); nothing when none is due.
+        com.music.bitchord.data.canvas.FolderArt.reconcile(this)
+        // A hold on the player's Play button opens Audio Effects.
+        com.music.bitchord.ui.components.AudioEffects.install()
+        // The Explore categories opened last, for Search's More menu.
+        com.music.bitchord.ui.components.ExploreRecents.init(this)
         // The speed dial's die follows the Quick Theme (the Google theme's die).
         com.music.bitchord.data.settings.QuickThemeWatcher.start()
         com.music.bitchord.widget.WidgetSettings.init(this)
@@ -156,6 +175,22 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
         com.music.bitchord.data.plex.PlexStore.init(this, authStore)
         com.music.bitchord.data.plex.PlexLibrary.init(this)
         com.music.bitchord.data.plex.PlexMatchScan.init(this)
+        // Jellyfin (beta): the account, all of it in authStore (device only),
+        // the library's disk copy and the match scan's list, as Plex.
+        com.music.bitchord.data.jellyfin.JellyfinHttp.device = android.os.Build.MODEL.orEmpty().ifBlank { "Android" }
+        com.music.bitchord.data.jellyfin.JellyfinHttp.version = BuildConfig.VERSION_NAME
+        com.music.bitchord.data.jellyfin.JellyfinStore.init(object : com.music.bitchord.data.jellyfin.JellyfinStore.Backing {
+            override var account: String?
+                get() = authStore.jellyfinAccount
+                set(value) { authStore.jellyfinAccount = value }
+            override var deviceId: String?
+                get() = authStore.jellyfinDeviceId
+                set(value) { authStore.jellyfinDeviceId = value }
+        })
+        com.music.bitchord.data.jellyfin.JellyfinLibrary.init(this)
+        // SponsorBlock's parts, kept on disk for a week.
+        com.music.bitchord.data.sponsorblock.SponsorBlockStore.init(this)
+        com.music.bitchord.data.jellyfin.JellyfinMatchScan.init(this)
         // One cache directory can only be opened once per process, and
         // PlaybackService shares this one — so it's opened here, not there.
         //
@@ -266,7 +301,7 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                     chain.request().newBuilder()
                         .header(
                             "User-Agent",
-                            "BitChordDial/${BuildConfig.VERSION_NAME} (Android; +https://github.com/steeben/Dial)",
+                            "BitChordDial/${BuildConfig.VERSION_NAME} (Android; +https://github.com/shteeeb/Dial)",
                         )
                         .build(),
                 )
@@ -295,6 +330,9 @@ class BitChordApplication : Application(), SingletonImageLoader.Factory, Configu
                 // Covers off the Plex server. See PlexArt.
                 add(com.music.bitchord.data.plex.PlexArt.Fetcher.UriFactory())
                 add(com.music.bitchord.data.plex.PlexArt.Fetcher.Factory())
+                // Covers off the Jellyfin server. See JellyfinArt.
+                add(com.music.bitchord.data.jellyfin.JellyfinArt.Fetcher.UriFactory())
+                add(com.music.bitchord.data.jellyfin.JellyfinArt.Fetcher.Factory())
                 // A device track's own picture, for choosing an album's
                 // cover. See AlbumArtChoices.
                 add(com.music.bitchord.data.TrackArtFetcher.Factory())

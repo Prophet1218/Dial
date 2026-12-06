@@ -11,6 +11,7 @@ import com.music.bitchord.data.sources.TrackMatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -61,7 +62,42 @@ object LocalLinks {
         // What only YouTube Music can answer about a song (its counts, its
         // comments) is asked for a matched file's song there.
         YouTubeTwin.resolver = { song -> linkFor(song)?.videoId }
+        YouTubeTwin.changes = links
+        // A song fix keeps the song it is used as (see SongMetadataFixes.Details.linkedVideoId),
+        // and goes where links don't: a backup restored, another device synced.
+        // Its link is made here wherever there is none.
+        writeScope.launch {
+            SongMetadataFixes.fixes.collect { fixes ->
+                // In one step with the links as they are: a link made by hand
+                // meanwhile (with all its ids) is not written over.
+                var added = false
+                _links.update { current ->
+                    val adopted = adopted(current, fixes)
+                    added = adopted.isNotEmpty()
+                    if (added) current + adopted else current
+                }
+                if (added) persist()
+            }
+        }
     }
+
+    /**
+     * The links [fixes] are used as that [current] doesn't have: a file's or
+     * an upload's, by the key it is fixed under. A song linked already keeps
+     * its link. Pure.
+     */
+    internal fun adopted(current: Map<String, Link>, fixes: Map<String, SongMetadataFixes.Fix>): Map<String, Link> =
+        fixes.mapNotNull { (key, fix) ->
+            val videoId = fix.details.linkedVideoId ?: return@mapNotNull null
+            val linkKey = linkKeyOfFix(key)
+            if (linkKey in current) return@mapNotNull null
+            // The found artist and album, where they were kept: otherwise
+            // they are looked up when the song is next opened (see [resolve]).
+            linkKey to Link(videoId, fix.details.artistId, fix.details.albumId)
+        }.toMap()
+
+    /** The key a song fixed under [fixKey] (SongMetadataFixes.keyOf) is linked by: a file's uri, or an upload's id. */
+    internal fun linkKeyOfFix(fixKey: String): String = if (':' in fixKey) fixKey else UPLOAD_PREFIX + fixKey
 
     /**
      * [file] as the YouTube Music song it is matched to, for what is done to
@@ -136,12 +172,16 @@ object LocalLinks {
         val key = linkKeyOf(file) ?: return
         missed -= key
         put(mapOf(key to track.toLink()))
+        // A song fix used as a song follows a pick made by hand since.
+        SongMetadataFixes.keyOf(file)?.let { SongMetadataFixes.relink(it, track.videoId) }
     }
 
     fun unlink(file: Song) {
         val key = linkKeyOf(file) ?: return
+        // Let go for good: a song fix made with the link doesn't make it again.
+        SongMetadataFixes.keyOf(file)?.let { SongMetadataFixes.relink(it, null) }
         if (key !in _links.value) return
-        _links.value = _links.value - key
+        _links.update { it - key }
         persist()
     }
 
@@ -293,7 +333,7 @@ object LocalLinks {
     private fun Song.toLink() = Link(videoId = videoId, artistId = artistId, albumId = albumId, artists = artists)
 
     private fun put(added: Map<String, Link>) {
-        _links.value = _links.value + added
+        _links.update { it + added }
         persist()
     }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -106,7 +107,12 @@ fun AccountProfileSelector(
                         tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
-            accounts.forEach { account ->
+            // The Google theme: each account's profiles a group of Material 3's
+            // containers, then Add account and Manage accounts, then Stats,
+            // as the other menus' options are. Elsewhere, plain rows as before.
+            val segmented = LocalSegmentGroups.current != null
+            accounts.forEachIndexed { index, account ->
+                if (segmented && index > 0) GroupBreak()
                 Text(account.email.ifBlank { account.name.ifBlank { stringResource(R.string.accounts) } },
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -119,11 +125,23 @@ fun AccountProfileSelector(
                         plan = plans["${account.accountId}:${profile.profileId}"])
                 }
             }
+            if (segmented) GroupBreak()
             SelectorAction(Icons.Rounded.Add, stringResource(R.string.add_account), onAddAccount)
             SelectorAction(Icons.Rounded.ManageAccounts, stringResource(R.string.manage_accounts)) { managing = !managing }
+            if (segmented) GroupBreak()
             SelectorAction(Icons.Rounded.BarChart, stringResource(R.string.stats), onOpenStats)
         }
     }
+}
+
+/** The air between two groups of containers: see [IosMenuSeparator]. */
+@Composable private fun GroupBreak() {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxWidth()
+            .height(SEGMENT_GROUP_GAP - SEGMENT_ROW_GAP)
+            .menuSegmentBreak(),
+    )
 }
 
 /** The menu's width: what its rows need, within these. */
@@ -133,7 +151,7 @@ private val MENU_MAX_WIDTH = 360.dp
 @Composable private fun ProfileRow(profile: YouTubeProfile, selected: Boolean, managing: Boolean,
     onClick: () -> Unit, onRemove: () -> Unit, plan: AccountPlan? = null) {
     val description = stringResource(if (selected) R.string.selected_account else R.string.switch_account)
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.RadioButton, onClick = if (managing) onRemove else onClick)
+    Row(Modifier.fillMaxWidth().groupedRow().heightIn(min = 56.dp).clickable(role = Role.RadioButton, onClick = if (managing) onRemove else onClick)
         .semantics { contentDescription = description }
         .padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // The profile in use wears a white ring, a clear gap out from the photo.
@@ -159,7 +177,7 @@ private val MENU_MAX_WIDTH = 360.dp
 }
 
 @Composable private fun SelectorAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick)
+    Row(Modifier.fillMaxWidth().groupedRow().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick)
         .semantics { contentDescription = label }.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null); Spacer(Modifier.width(16.dp)); Text(label)
     }

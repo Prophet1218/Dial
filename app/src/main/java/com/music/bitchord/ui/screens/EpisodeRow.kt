@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.insetRowPressKeepingContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -73,7 +74,8 @@ internal fun EpisodeRow(
     palette: ArtworkPalette,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
-    onMore: () -> Unit,
+    /** The ⋮ at the end; none where the hold is the way to the menu. */
+    onMore: (() -> Unit)? = null,
     onSwipeToQueue: (playNext: Boolean) -> Unit,
     selected: Boolean,
     selectionMode: Boolean,
@@ -112,8 +114,11 @@ internal fun EpisodeRow(
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(activeBackground)
-                .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+                // The press and the playing tint inset and rounded: see [insetRowPressKeepingContent].
+                .insetRowPressKeepingContent(
+                    press = Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+                    background = Modifier.background(activeBackground),
+                ),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +164,9 @@ internal fun EpisodeRow(
                         )
                     }
                 }
-                if (!selectionMode) RowMoreButton(onClick = onMore, tint = palette.onBackgroundVariant)
+                if (!selectionMode && onMore != null) {
+                    RowMoreButton(onClick = onMore, tint = palette.onBackgroundVariant)
+                }
             }
             if (!notes.isNullOrBlank()) {
                 Text(

@@ -510,14 +510,17 @@ private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSourc
     // steps out as the clip comes in.
     var covered by remember { mutableFloatStateOf(0f) }
     Box(modifier.background(Color.Black)) {
+        // The whole card, under the cover: wherever the cover ends (a carousel
+        // card is wider or narrower than the cover's square as it morphs) it
+        // fades into the blur, with no edge of the blur's own to show. A band
+        // over the card's lower part began on a hard line where the cover's
+        // fade had already let it through.
         AsyncImage(
             model = rememberBlurredBackdrop(url.croppedAt(BACKDROP_SOURCE_PX).whenArtworkReady()),
             contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(0.42f),
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier.fillMaxSize(),
         )
         // Toned down toward the caption, as Apple does, so the white text reads
         // on any cover.
@@ -560,8 +563,52 @@ private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSourc
             bottomFade = 0.22f,
             onCover = { covered = it },
         )
+        // Behind the caption, over the cover however far down it reaches (the
+        // carousel's wide card shows the cover to its foot): the same blur,
+        // let in by a soft mask from transparent to whole, so it deepens
+        // toward the words with no line where it starts, at every size the
+        // card takes and into its rounded corners. Offscreen so the mask cuts
+        // the blur alone; it does not animate, so the layer is drawn once.
+        AsyncImage(
+            model = rememberBlurredBackdrop(url.croppedAt(BACKDROP_SOURCE_PX).whenArtworkReady()),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(CAPTION_BLUR_MASK, blendMode = BlendMode.DstIn)
+                },
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.5f to Color.Transparent,
+                        0.75f to Color.Black.copy(alpha = 0.12f),
+                        1f to Color.Black.copy(alpha = 0.32f),
+                    ),
+                ),
+        )
     }
 }
+
+/**
+ * How much of the blur shows down a release card: none above the middle,
+ * then in along an eased curve (no step for the eye to catch), whole for the
+ * caption's last stretch.
+ */
+private val CAPTION_BLUR_MASK = Brush.verticalGradient(
+    0.48f to Color.Transparent,
+    0.56f to Color.Black.copy(alpha = 0.10f),
+    0.63f to Color.Black.copy(alpha = 0.35f),
+    0.70f to Color.Black.copy(alpha = 0.68f),
+    0.77f to Color.Black.copy(alpha = 0.90f),
+    0.84f to Color.Black,
+)
 
 /**
  * Where a card's Apple Music clip comes from: [lookup], asked once per [key]

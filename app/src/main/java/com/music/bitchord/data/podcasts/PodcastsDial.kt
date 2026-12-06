@@ -175,6 +175,20 @@ object PodcastsDial {
     }
 
     /**
+     * The shows past the dial's own, for a dial that fills a tablet's split
+     * window to finish its last page with, as Home's spare picks do: from
+     * [candidates] (the picks, the large cards, the shelves under the dial),
+     * shows only, none already on the dial ([tiles]) or taken off it
+     * ([hidden]), each once.
+     */
+    fun spares(tiles: List<ShelfItem>, candidates: List<ShelfItem>, hidden: Set<String>): List<ShelfItem> {
+        val onDial = tiles.mapNotNullTo(HashSet()) { it.speedDialId }
+        return candidates
+            .filter { it.isPodcastShow && it.speedDialId != null && it.speedDialId !in hidden && it.speedDialId !in onDial }
+            .distinctBy { it.speedDialId }
+    }
+
+    /**
      * [wanted] with each tile that is not one of [pins] put back in the place
      * it had in [shown], when that place is still free. The pins stay first,
      * in their order. The other tiles fill the free places in their order.

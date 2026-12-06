@@ -110,7 +110,13 @@ fun GlassNavBar(
     /** @see MiniPlayer */
     songVersionPending: Boolean = false,
     modifier: Modifier = Modifier,
+    /** Tablets and foldables with the player docked: shorter on a scroll down, every tab kept. */
+    compactOnScroll: Boolean = false,
 ) {
+    // In the Solid style: a dark tone of the accent on the tabs, and the page's
+    // colours on an album, artist or playlist, as the other bars have them. The
+    // Google theme's mini player keeps its own colour.
+    PageChromeTheme(restTone = solidBarRest(), followPage = !googleTheme()) {
     // Held for the same reason [tabs] is. The glass factory below closes over
     // this shape, and a fresh RoundedCornerShape each pass means a fresh factory
     // lambda, which the tab bar sees as a changed argument and recomposes on.
@@ -154,6 +160,7 @@ fun GlassNavBar(
     FloatingTabBar(
         selectedTabKey = selectedIndex,
         scrollConnection = scrollConnection,
+        compactOnScroll = compactOnScroll,
         modifier = modifier
             .windowInsetsPadding(floatingBarInsets)
             .padding(horizontal = BAR_GUTTER)
@@ -266,10 +273,16 @@ fun GlassNavBar(
                     // No ripple: the glyph's press bounce is the feedback,
                     // as in the plain bar.
                     indication = null,
+                    // Held: the More menu of the pages left off the bar.
+                    onLongClick = tab.onLongClick,
+                    longClickLabel = tab.longClickLabel,
                 )
             } else {
                 tab(
                     key = index,
+                    label = tab.label,
+                    onLongClick = tab.onLongClick,
+                    longClickLabel = tab.longClickLabel,
                     icon = {
                         Icon(
                             imageVector = tab.icon,
@@ -302,6 +315,7 @@ fun GlassNavBar(
             }
         }
     }
+}
 }
 
 /**
@@ -419,6 +433,7 @@ private fun GlassNowPlaying(
                 glow = true,
                 shape = shape,
                 corner = { size -> if (circular) size.height / 2f else with(density) { 16.dp.toPx() } },
+                roundEnd = googleTheme(),
             )
             .clickable(
                 interactionSource = pressSource,
@@ -481,10 +496,10 @@ private fun GlassNowPlaying(
                     // Cut with an ellipsis rather than wrapped or scaled.
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).playerDockText(dock),
+                    modifier = Modifier.weight(1f).playerDockText(dock, song.title, withArtist = false),
                 )
             } else {
-                Column(Modifier.weight(1f).playerDockText(dock)) {
+                Column(Modifier.weight(1f).playerDockText(dock, song.title)) {
                     ExplicitSongTitle(
                         song = song,
                         style = MaterialTheme.typography.titleMedium,

@@ -190,9 +190,12 @@ fun PlayerDrawer(
     horizontalPadding: Dp = 16.dp,
     /** The dim laid over everything behind the drawer; transparent for none. */
     scrimColor: Color = SCRIM_COLOR,
+    /** Solid in [surfaceColor], whatever the blur setting: a menu in the Google theme's accent. */
+    solid: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceBlurSetting by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur = reduceBlurSetting || solid
     val glass = LocalPlayerGlass.current
     val navBottomPx = WindowInsets.navigationBars
         .getBottom(androidx.compose.ui.platform.LocalDensity.current).toFloat()

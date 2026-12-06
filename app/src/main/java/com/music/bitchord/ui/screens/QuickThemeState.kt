@@ -2,6 +2,7 @@ package com.music.bitchord.ui.screens
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.AppStyle
@@ -25,6 +26,7 @@ internal fun currentQuickThemeValues(): QuickThemeValues {
     val miniShape by CustomizationSettings.miniPlayerShape.collectAsStateWithLifecycle()
     val dialTile by CustomizationSettings.dialTileStyle.collectAsStateWithLifecycle()
     val playerLayout by AppSettings.playerLayout.collectAsStateWithLifecycle()
+    val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
     return QuickThemeValues(
         themeMode = themeMode,
         appFont = appFont,
@@ -37,12 +39,25 @@ internal fun currentQuickThemeValues(): QuickThemeValues {
         miniPlayerShape = miniShape,
         dialTileStyle = dialTile,
         playerLayout = playerLayout,
+        playerTheme = playerTheme,
     )
+}
+
+/**
+ * Debug builds' "look_preview": the Quick Theme and app style the app draws as,
+ * in memory only, so a synced device can be shown in another look without a
+ * setting being written. Off (the settings' own) unless a debug command sets it.
+ */
+object LookPreview {
+    var on by androidx.compose.runtime.mutableStateOf(false)
+    var quick by androidx.compose.runtime.mutableStateOf<QuickTheme?>(null)
+    var style by androidx.compose.runtime.mutableStateOf<com.music.bitchord.data.settings.AppStyle?>(null)
 }
 
 /** The Quick Theme the app is in now, or null for Custom (see [QuickThemes.active]). */
 @Composable
 fun activeQuickTheme(): QuickTheme? {
+    if (LookPreview.on) return LookPreview.quick
     val stored by CustomizationSettings.quickThemeSelected.collectAsStateWithLifecycle()
     return QuickThemes.active(stored, currentQuickThemeValues())
 }

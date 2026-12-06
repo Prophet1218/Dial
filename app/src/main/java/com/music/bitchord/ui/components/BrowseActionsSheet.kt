@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Image
@@ -200,6 +201,8 @@ fun BrowseActionsSheet(
      * also happens to be downloaded.
      */
     onDeleteDownload: (() -> Unit)? = null,
+    /** Starts picking several of the page's songs at once; the menu's last row. Null hides it. */
+    onMultiSelect: (() -> Unit)? = null,
     /**
      * [SongActionsPresentation.Menu] draws only the rows, compact, for the
      * popup a held card lifts into — [HeldContextMenu] shows the card itself,
@@ -253,7 +256,7 @@ fun BrowseActionsSheet(
         Column(
             modifier
                 .fillMaxWidth()
-                .then(if (menu) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                .then(if (menu) Modifier.verticalScroll(rememberScrollState()).menuScrollPadding() else Modifier),
         ) {
             if (!menu) {
                 BrowseSheetHeader(target)
@@ -463,6 +466,9 @@ fun BrowseActionsSheet(
                         confirmingDeleteDownload = true
                     }
                 }
+            }
+            onMultiSelect?.let {
+                ActionRow(Icons.Rounded.CheckCircle, stringResource(R.string.multi_select), onClick = it)
             }
             if (!menu) Spacer(Modifier.height(24.dp))
         }

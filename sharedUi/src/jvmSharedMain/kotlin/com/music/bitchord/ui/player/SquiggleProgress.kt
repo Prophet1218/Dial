@@ -47,8 +47,9 @@ data class SquiggleColors(val played: Color, val scrubber: Color)
  * glow and wave styles already use ([rememberWaveAccents]). The secondary is
  * the artwork's most colourful swatch whose hue stands at least
  * [SECONDARY_MIN_HUE_GAP] degrees away from the primary's; a sleeve with no
- * such colour gets the primary turned [SECONDARY_HUE_SHIFT] degrees round the
- * colour wheel instead (warm toward pink, as Material You pairs them).
+ * such colour gets the primary's own hue, paler, rather than a hue turned
+ * round the wheel to one the sleeve does not have (a navy sleeve's second
+ * colour came out mustard).
  */
 @Composable
 fun rememberSquiggleColors(artworkUrl: String?): SquiggleColors {
@@ -104,14 +105,87 @@ private fun standOff(color: Color, ground: Color): Color {
 /** See [rememberSquiggleColors]. Pure, for the tests. */
 fun squiggleSecondary(primary: Color, swatches: List<Color>): Color {
     val p = hslOf(primary)
-    val picked = swatches
+    // The sleeve's other colours, strongest first, each light enough to stand
+    // out at the playhead over a dark player.
+    val others = swatches
         .map { hslOf(it) }
         .filter { it[1] >= SECONDARY_MIN_SATURATION && hueGap(it[0], p[0]) >= SECONDARY_MIN_HUE_GAP }
-        .maxByOrNull { it[1] }
-    val h = picked?.get(0) ?: ((p[0] + SECONDARY_HUE_SHIFT) % 360f)
-    val s = (picked?.get(1) ?: p[1]).coerceIn(0.45f, 0.9f)
-    // Light enough to stand out at the playhead over a dark player.
-    return Color.hsl(h, s, 0.72f)
+        .sortedByDescending { it[1] }
+        .map { Color.hsl(it[0], it[1].coerceIn(0.45f, 0.9f), 0.72f) }
+    // One that already reads as a colour of its own beside the primary.
+    others.firstOrNull { oklabDistance(it, primary) >= SECONDARY_MIN_DISTANCE }?.let { return it }
+    // The strongest, moved in tone until it does.
+    others.firstOrNull()?.let { return apartFrom(it, primary) }
+    // The sleeve's one hue, paler than the primary and a little stronger;
+    // darker instead where the primary is already that pale. Never a hue
+    // the sleeve does not have.
+    return apartFrom(Color.hsl(p[0], (p[1] + 0.1f).coerceIn(0.45f, 0.95f), SECONDARY_SAME_HUE_LIGHTNESS), primary)
+}
+
+/**
+ * [color] with its hue and saturation kept and its lightness moved until it
+ * is [SECONDARY_MIN_DISTANCE] from [primary] in Oklab, so the two read as two
+ * colours (the play button and the other buttons, the squiggle and its
+ * playhead): lighter first, as far as [SECONDARY_MAX_LIGHTNESS], then darker,
+ * as far as [SECONDARY_MIN_LIGHTNESS]; where neither gets there, the
+ * lightness that comes furthest. Pure, for the tests.
+ */
+fun apartFrom(color: Color, primary: Color): Color {
+    if (oklabDistance(color, primary) >= SECONDARY_MIN_DISTANCE) return color
+    val hsl = hslOf(color)
+    var best = color
+    var bestGap = oklabDistance(color, primary)
+    var l = hsl[2]
+    while (l < SECONDARY_MAX_LIGHTNESS) {
+        l = (l + 0.01f).coerceAtMost(SECONDARY_MAX_LIGHTNESS)
+        val c = Color.hsl(hsl[0], hsl[1], l)
+        val gap = oklabDistance(c, primary)
+        if (gap >= SECONDARY_MIN_DISTANCE) return c
+        if (gap > bestGap) { best = c; bestGap = gap }
+    }
+    l = hsl[2]
+    while (l > SECONDARY_MIN_LIGHTNESS) {
+        l = (l - 0.01f).coerceAtLeast(SECONDARY_MIN_LIGHTNESS)
+        val c = Color.hsl(hsl[0], hsl[1], l)
+        val gap = oklabDistance(c, primary)
+        if (gap >= SECONDARY_MIN_DISTANCE) return c
+        if (gap > bestGap) { best = c; bestGap = gap }
+    }
+    return best
+}
+
+/** How far apart [a] and [b] are in Oklab (Euclidean, L 0 to 1): about 0.02 is just seen, 0.2 plainly two colours. */
+fun oklabDistance(a: Color, b: Color): Float {
+    val x = oklabOf(a)
+    val y = oklabOf(b)
+    val dl = x[0] - y[0]
+    val da = x[1] - y[1]
+    val db = x[2] - y[2]
+    return kotlin.math.sqrt(dl * dl + da * da + db * db)
+}
+
+/** The Oklab distance between [a] and [b] in colour alone (a and b), their lightness left out. */
+fun oklabHueGap(a: Color, b: Color): Float {
+    val x = oklabOf(a)
+    val y = oklabOf(b)
+    val da = x[1] - y[1]
+    val db = x[2] - y[2]
+    return kotlin.math.sqrt(da * da + db * db)
+}
+
+private fun oklabOf(color: Color): FloatArray {
+    fun lin(c: Float): Float = if (c <= 0.04045f) c / 12.92f else Math.pow(((c + 0.055f) / 1.055f).toDouble(), 2.4).toFloat()
+    val r = lin(color.red)
+    val g = lin(color.green)
+    val b = lin(color.blue)
+    val l = Math.cbrt((0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b).toDouble()).toFloat()
+    val m = Math.cbrt((0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b).toDouble()).toFloat()
+    val s = Math.cbrt((0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b).toDouble()).toFloat()
+    return floatArrayOf(
+        0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s,
+        1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+        0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s,
+    )
 }
 
 /**
@@ -276,7 +350,12 @@ private const val MAX_FRAME_NANOS = 100_000_000L
 
 private const val SECONDARY_MIN_HUE_GAP = 35f
 private const val SECONDARY_MIN_SATURATION = 0.25f
-private const val SECONDARY_HUE_SHIFT = 320f
+/** The second colour of a sleeve of one hue: its hue, this light, so it stands apart from the primary. */
+private const val SECONDARY_SAME_HUE_LIGHTNESS = 0.84f
+/** The least the second colour stands from the primary in Oklab: plainly two colours, not two shades of one. */
+const val SECONDARY_MIN_DISTANCE = 0.18f
+private const val SECONDARY_MAX_LIGHTNESS = 0.9f
+private const val SECONDARY_MIN_LIGHTNESS = 0.3f
 
 private fun hueGap(a: Float, b: Float): Float {
     val d = abs(a - b) % 360f

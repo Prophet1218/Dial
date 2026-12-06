@@ -190,3 +190,35 @@ suspend fun loadAutoplayTracks(
         ).asQueueEntry(QueueTier.AUTOPLAY)
     })
 }
+
+/** Where AutoPlay's songs come from the moment it is switched on: see [autoplayLoadOnSwitchOn]. */
+enum class AutoplaySwitchOnLoad {
+    /** The radio of the playing song, after it (no album or playlist runs on from it). */
+    CURRENT,
+
+    /** After the last song of the album or playlist, which is all in the queue. */
+    AFTER_CONTEXT,
+
+    /** Nothing yet: more of the album or playlist is to come first, or AutoPlay is not this device's to fill. */
+    NONE,
+}
+
+/**
+ * What switching AutoPlay on loads, at once. With an album or playlist
+ * playing, AutoPlay's own top-up only begins at its last song, so switched on
+ * in the middle of one the queue stayed as it was until the listener moved to
+ * the last song: when all of it is in the queue, AutoPlay's songs now go on
+ * after its last one straight away, as the foot of the queue loads them.
+ */
+fun autoplayLoadOnSwitchOn(
+    contextPlaying: Boolean,
+    contextAutoplayEligible: Boolean,
+    contextFullyQueued: Boolean,
+    repeatAll: Boolean,
+    inParty: Boolean,
+): AutoplaySwitchOnLoad = when {
+    repeatAll -> AutoplaySwitchOnLoad.NONE
+    !contextPlaying || contextAutoplayEligible -> AutoplaySwitchOnLoad.CURRENT
+    !inParty && contextFullyQueued -> AutoplaySwitchOnLoad.AFTER_CONTEXT
+    else -> AutoplaySwitchOnLoad.NONE
+}

@@ -239,6 +239,8 @@ interface PlayerSettingsSource {
     val audioQualityWifi: StateFlow<AudioQuality>
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
+    /** Settings › Layout › Crop thumbnails: whether video thumbnails have their black bars cut off everywhere. */
+    val cropThumbnails: StateFlow<Boolean> get() = CropThumbnailsOff
     val hideSongStatus: StateFlow<Boolean>
     /** Whether the status bar and the gradient under it are off the full player. */
     val hidePlayerStatusBar: StateFlow<Boolean>
@@ -539,6 +541,8 @@ internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDis
     PlayerPlatform.host.AudioPipelineDialog(hazeState, isPlaying, onDismiss)
 
 private val VideoOffNever: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+
+private val CropThumbnailsOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 
 private val CompactCanvasControlsOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val NoOutputIcons: StateFlow<Map<String, String>> = kotlinx.coroutines.flow.MutableStateFlow(emptyMap())

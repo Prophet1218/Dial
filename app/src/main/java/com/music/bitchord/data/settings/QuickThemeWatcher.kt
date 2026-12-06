@@ -33,11 +33,13 @@ object QuickThemeWatcher {
             CustomizationSettings.miniPlayerShape,
             CustomizationSettings.dialTileStyle,
             AppSettings.playerLayout,
+            AppSettings.playerTheme,
         )
         combine(watched) { QuickThemes.active(CustomizationSettings.quickThemeSelected.value, QuickThemes.current()) }
             .onEach {
                 DialSettings.expressiveDie.value = it == QuickTheme.GOOGLE
                 DialSettings.googleTheme.value = it == QuickTheme.GOOGLE
+                DialSettings.appleTheme.value = it == QuickTheme.APPLE
             }
             .launchIn(scope)
     }

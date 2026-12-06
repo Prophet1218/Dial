@@ -327,6 +327,9 @@ object AppSettings {
      */
     val downloadCanvases = MutableStateFlow(false)
 
+    /** Storage's "Hide from Google Photos": covers and Canvas videos under hidden names; see FolderArt. */
+    val hideFolderArt = MutableStateFlow(false)
+
     /**
      * Check the playlists downloaded whole for newly added songs and download
      * them, in the background. Off by default: it spends data and storage
@@ -371,6 +374,53 @@ object AppSettings {
 
     /** Pause when the media volume reaches zero, and resume when it comes back up. */
     val pauseAtZeroVolume = MutableStateFlow(true)
+
+    /**
+     * SponsorBlock: skip the parts of YouTube videos the SponsorBlock
+     * community marked (see data/sponsorblock). Off at first: it asks a
+     * server outside YouTube.
+     */
+    val sponsorBlockEnabled = MutableStateFlow(false)
+
+    /** The SponsorBlock categories skipped, by their API names. */
+    val sponsorBlockCategories = MutableStateFlow(com.music.bitchord.data.sponsorblock.SponsorBlock.Category.defaultKeys)
+
+    /** A message (with Undo) when a part is skipped. */
+    val sponsorBlockToast = MutableStateFlow(true)
+
+    /** SponsorBlock for podcast episodes too, not only music. */
+    val sponsorBlockPodcasts = MutableStateFlow(true)
+
+    /** Debug builds' "sponsorblock_unsaved": the SponsorBlock settings changed but not written (nor synced). */
+    @Volatile
+    private var sponsorBlockUnsaved = false
+
+    fun keepSponsorBlockUnsaved(on: Boolean) {
+        sponsorBlockUnsaved = on
+    }
+
+    fun sponsorBlockUnsaved(): Boolean = sponsorBlockUnsaved
+
+    fun setSponsorBlockEnabled(value: Boolean) {
+        sponsorBlockEnabled.value = value
+        if (!sponsorBlockUnsaved) prefs.edit().putBoolean(KEY_SPONSORBLOCK_ENABLED, value).apply()
+    }
+
+    fun setSponsorBlockCategory(key: String, on: Boolean) {
+        val next = if (on) sponsorBlockCategories.value + key else sponsorBlockCategories.value - key
+        sponsorBlockCategories.value = next
+        if (!sponsorBlockUnsaved) prefs.edit().putString(KEY_SPONSORBLOCK_CATEGORIES, next.sorted().joinToString(",")).apply()
+    }
+
+    fun setSponsorBlockToast(value: Boolean) {
+        sponsorBlockToast.value = value
+        if (!sponsorBlockUnsaved) prefs.edit().putBoolean(KEY_SPONSORBLOCK_TOAST, value).apply()
+    }
+
+    fun setSponsorBlockPodcasts(value: Boolean) {
+        sponsorBlockPodcasts.value = value
+        if (!sponsorBlockUnsaved) prefs.edit().putBoolean(KEY_SPONSORBLOCK_PODCASTS, value).apply()
+    }
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
     val outputPcmMode = MutableStateFlow(OutputPcmMode.PCM_16)
@@ -514,6 +564,35 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+
+    /**
+     * The Play button's hold control: whether [playbackSpeed] changes the
+     * pitch with it (a record played fast or slow) rather than keeping it.
+     */
+    val playbackPitchShift = MutableStateFlow(false)
+
+    /** Audio Effects: the reverb under the song, 0 to 100 (%). */
+    val playbackReverb = MutableStateFlow(0)
+
+    /** Audio Effects: Muffle, a low-pass, 0 (off) to 100. */
+    val playbackMuffle = MutableStateFlow(0)
+
+    /** Audio Effects: 8D, the song circling the head, 0 (off) to 100 (fastest). */
+    val playbackCircle = MutableStateFlow(0)
+
+    /**
+     * Audio Effects' chain: connected, the effects carry on from song to song;
+     * broken (the default), the next song starts back at normal. Stored under
+     * the key the old lock used, which meant just this: a device that had the
+     * lock on has the chain connected. (The lock is now per song: see [SongAudioFx].)
+     */
+    val playbackFxChain = MutableStateFlow(false)
+
+    /** The effects the chain carries on to the next songs: the last saved with it connected. */
+    @Volatile
+    private var carriedFx = AudioFx.NORMAL
+
+    fun carriedAudioFx(): AudioFx = carriedFx
     val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
 
     /** Keep playing similar music once the queue runs out. */
@@ -597,6 +676,13 @@ object AppSettings {
         val json = org.json.JSONObject().apply { next.forEach { (id, n) -> put(id, n) } }
         prefs.edit().putString(KEY_BLOCKED_ARTISTS, json.toString()).apply()
     }
+
+    /**
+     * YouTube Music channels the listener marked as AI by hand (artist page,
+     * ⋯). They carry the AI badge always, and are left out like a listed act
+     * while "Hide AI music" is on.
+     */
+    val aiMarkedChannels = MutableStateFlow<Set<String>>(emptySet())
 
     /** Preferred UI refresh rate while [highPerformanceMode] is enabled. */
     val performanceRefreshRate = MutableStateFlow(DEFAULT_PERFORMANCE_REFRESH_RATE)
@@ -1197,6 +1283,7 @@ object AppSettings {
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
         downloadCanvases.value = prefs.getBoolean(KEY_DOWNLOAD_CANVASES, false)
+        hideFolderArt.value = prefs.getBoolean(KEY_HIDE_FOLDER_ART, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
@@ -1208,6 +1295,12 @@ object AppSettings {
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         pauseAtZeroVolume.value = prefs.getBoolean(KEY_PAUSE_AT_ZERO_VOLUME, true)
+        sponsorBlockEnabled.value = prefs.getBoolean(KEY_SPONSORBLOCK_ENABLED, false)
+        sponsorBlockCategories.value = prefs.getString(KEY_SPONSORBLOCK_CATEGORIES, null)
+            ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+            ?: com.music.bitchord.data.sponsorblock.SponsorBlock.Category.defaultKeys
+        sponsorBlockToast.value = prefs.getBoolean(KEY_SPONSORBLOCK_TOAST, true)
+        sponsorBlockPodcasts.value = prefs.getBoolean(KEY_SPONSORBLOCK_PODCASTS, true)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
                 prefs.getString(KEY_OUTPUT_PCM_MODE, OutputPcmMode.PCM_16.name)
@@ -1237,6 +1330,18 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        playbackPitchShift.value = prefs.getBoolean(KEY_PITCH_SHIFT, false)
+        playbackReverb.value = prefs.getInt(KEY_REVERB, 0).coerceIn(0, 100)
+        playbackMuffle.value = prefs.getInt(KEY_MUFFLE, 0).coerceIn(0, 100)
+        playbackCircle.value = prefs.getInt(KEY_CIRCLE, 0).coerceIn(0, 100)
+        playbackFxChain.value = prefs.getBoolean(KEY_FX_LOCK, false)
+        carriedFx = AudioFx(
+            speed = playbackSpeed.value,
+            pitchShift = playbackPitchShift.value,
+            reverb = playbackReverb.value,
+            muffle = playbackMuffle.value,
+            circle = playbackCircle.value,
+        )
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "SYSTEM")
         }.getOrDefault(ThemeMode.SYSTEM)
@@ -1256,6 +1361,8 @@ object AppSettings {
             }.getOrNull()
         }.orEmpty()
         com.music.bitchord.data.aimusic.AiMusicFilter.setBlocked(blockedArtists.value)
+        aiMarkedChannels.value = prefs.getStringSet(KEY_AI_MARKED_CHANNELS, null)?.toSet().orEmpty()
+        com.music.bitchord.data.aimusic.HideAiMusic.applyMarks(aiMarkedChannels.value)
         val hideAi = prefs.getBoolean(KEY_HIDE_AI_MUSIC, false)
         // An import that changes it: put the filter in step. At launch init does that.
         if (hideAi != hideAiMusic.value) {
@@ -1731,7 +1838,109 @@ object AppSettings {
 
     fun setPlaybackSpeed(value: Float) {
         playbackSpeed.value = value
+        if (playbackFxUnsaved) return
         prefs.edit().putFloat(KEY_SPEED, value).apply()
+    }
+
+    fun setPlaybackPitchShift(value: Boolean) {
+        playbackPitchShift.value = value
+        if (playbackFxUnsaved) return
+        prefs.edit().putBoolean(KEY_PITCH_SHIFT, value).apply()
+    }
+
+    fun setPlaybackReverb(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        playbackReverb.value = clamped
+        if (playbackFxUnsaved) return
+        prefs.edit().putInt(KEY_REVERB, clamped).apply()
+    }
+
+    fun setPlaybackMuffle(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        playbackMuffle.value = clamped
+        if (playbackFxUnsaved) return
+        prefs.edit().putInt(KEY_MUFFLE, clamped).apply()
+    }
+
+    fun setPlaybackCircle(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        playbackCircle.value = clamped
+        if (playbackFxUnsaved) return
+        prefs.edit().putInt(KEY_CIRCLE, clamped).apply()
+    }
+
+    fun setPlaybackFxChain(value: Boolean) {
+        playbackFxChain.value = value
+        if (playbackFxUnsaved) return
+        prefs.edit().putBoolean(KEY_FX_LOCK, value).apply()
+    }
+
+    /** What Audio Effects is set to now, heard. */
+    fun audioFx(): AudioFx = AudioFx(
+        speed = playbackSpeed.value,
+        pitchShift = playbackPitchShift.value,
+        reverb = playbackReverb.value,
+        muffle = playbackMuffle.value,
+        circle = playbackCircle.value,
+    )
+
+    /** [fx] heard at once and not written: Audio Effects' live preview, or its undo on a dismiss. */
+    fun previewAudioFx(fx: AudioFx) {
+        // The pitch first, so the speed lands with it.
+        playbackPitchShift.value = fx.pitchShift
+        playbackSpeed.value = fx.speed
+        playbackReverb.value = fx.reverb.coerceIn(0, 100)
+        playbackMuffle.value = fx.muffle.coerceIn(0, 100)
+        playbackCircle.value = fx.circle.coerceIn(0, 100)
+    }
+
+    /**
+     * Audio Effects' Save: [fx] with its two switches.
+     * - [lock] closed: [fx] are [songId]'s own, every time it plays; open: its own go.
+     * - [chain] connected: [fx] carry on to the next songs (kept, as before).
+     * - Chain broken, lock open: [fx] for this play (kept, and put back to
+     *   normal at the next song, as before).
+     * - Chain broken, lock closed: heard now, and nothing else is changed:
+     *   what the chain carried stays what it was.
+     */
+    fun saveAudioFx(fx: AudioFx, chain: Boolean, lock: Boolean, songId: String?) {
+        val rule = AudioFx.saveRule(chain, lock)
+        if (songId != null) {
+            if (rule.forSong) SongAudioFx.put(songId, fx) else SongAudioFx.remove(songId)
+        }
+        setPlaybackFxChain(chain)
+        if (rule.keep) {
+            writeAudioFx(fx)
+            if (rule.carry) carriedFx = fx
+        } else {
+            previewAudioFx(fx)
+        }
+    }
+
+    /** [fx] heard and kept. */
+    private fun writeAudioFx(fx: AudioFx) {
+        setPlaybackPitchShift(fx.pitchShift)
+        setPlaybackSpeed(fx.speed)
+        setPlaybackReverb(fx.reverb)
+        setPlaybackMuffle(fx.muffle)
+        setPlaybackCircle(fx.circle)
+    }
+
+    /** The next song starting back at normal (the chain broken): normal heard and kept. */
+    fun resetAudioFxToNormal() = writeAudioFx(AudioFx.NORMAL)
+
+    /**
+     * Debug builds' "fx_unsaved": speed, pitch and reverb changes heard but not
+     * written (nor synced) until a restart. Off otherwise.
+     */
+    @Volatile
+    private var playbackFxUnsaved = false
+
+    fun playbackFxUnsaved(): Boolean = playbackFxUnsaved
+
+    fun keepPlaybackFxUnsaved(on: Boolean) {
+        playbackFxUnsaved = on
+        SongAudioFx.unsaved = on
     }
 
     fun setShowNerdStats(value: Boolean) {
@@ -1874,6 +2083,15 @@ object AppSettings {
         hideAiMusic.value = value
         com.music.bitchord.data.aimusic.HideAiMusic.apply(value)
         prefs.edit().putBoolean(KEY_HIDE_AI_MUSIC, value).apply()
+    }
+
+    /** Marks the YouTube Music artist [channelId] as AI (or takes the mark off). */
+    fun setAiMarked(channelId: String, marked: Boolean) {
+        val next = if (marked) aiMarkedChannels.value + channelId else aiMarkedChannels.value - channelId
+        if (next == aiMarkedChannels.value) return
+        aiMarkedChannels.value = next
+        com.music.bitchord.data.aimusic.HideAiMusic.applyMarks(next)
+        prefs.edit().putStringSet(KEY_AI_MARKED_CHANNELS, next).apply()
     }
 
     fun setDisableHaptics(value: Boolean) {
@@ -2300,6 +2518,11 @@ object AppSettings {
     fun setExportDownloads(value: Boolean) {
         exportDownloads.value = value
         prefs.edit().putBoolean(KEY_EXPORT_DOWNLOADS, value).apply()
+    }
+
+    fun setHideFolderArt(value: Boolean) {
+        hideFolderArt.value = value
+        prefs.edit().putBoolean(KEY_HIDE_FOLDER_ART, value).apply()
     }
 
     fun setDownloadCanvases(value: Boolean) {
@@ -2744,6 +2967,7 @@ object AppSettings {
     private const val KEY_WIFI_ONLY_DOWNLOADS = "wifi_only_downloads"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
     private const val KEY_DOWNLOAD_CANVASES = "download_canvases"
+    private const val KEY_HIDE_FOLDER_ART = "hide_folder_art"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
@@ -2751,6 +2975,10 @@ object AppSettings {
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_PAUSE_AT_ZERO_VOLUME = "pause_at_zero_volume"
+    private const val KEY_SPONSORBLOCK_ENABLED = "sponsorblock_enabled"
+    private const val KEY_SPONSORBLOCK_CATEGORIES = "sponsorblock_categories"
+    private const val KEY_SPONSORBLOCK_TOAST = "sponsorblock_toast"
+    private const val KEY_SPONSORBLOCK_PODCASTS = "sponsorblock_podcasts"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"
     private const val KEY_BIT_PERFECT_MODE = "bit_perfect_mode"
@@ -2770,6 +2998,11 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_PITCH_SHIFT = "playback_pitch_shift"
+    private const val KEY_REVERB = "playback_reverb"
+    private const val KEY_MUFFLE = "playback_muffle"
+    private const val KEY_CIRCLE = "playback_circle"
+    private const val KEY_FX_LOCK = "playback_fx_lock"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
@@ -2783,6 +3016,7 @@ object AppSettings {
     private const val KEY_DISABLE_HAPTICS = "disable_haptics"
     private const val KEY_HIDE_AI_MUSIC = "hide_ai_music"
     private const val KEY_BLOCKED_ARTISTS = "blocked_artists"
+    private const val KEY_AI_MARKED_CHANNELS = "ai_marked_channels"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_PERFORMANCE_MODE = "performance_mode"
     private const val KEY_PERFORMANCE_MODE_SAVED = "performance_mode_saved"

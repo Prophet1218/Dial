@@ -1,5 +1,12 @@
 package com.music.bitchord.ui.components
 
+import com.music.bitchord.ui.components.LocalSegmentGroups
+import com.music.bitchord.ui.components.SEGMENT_INNER_CORNER
+import com.music.bitchord.ui.components.SEGMENT_ROW_GAP
+import com.music.bitchord.ui.components.SegmentGroups
+import com.music.bitchord.ui.components.menuSegment
+import com.music.bitchord.ui.components.menuSegmentBreak
+import com.music.bitchord.ui.components.segmentPanel
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -9,8 +16,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +66,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -119,10 +132,46 @@ private val LightMenu = IosMenuColors(
  */
 val LocalMenuFill = androidx.compose.runtime.staticCompositionLocalOf<Color?> { null }
 
-/** The panel colours for the theme in force, or for [LocalMenuFill] where one is set. */
+/**
+ * The fill the menus here are solid in, or null for the theme's own panels:
+ * [LocalMenuFill] where one is set (the Material You player), and in the
+ * Google theme the accent, as Material 3's menus wear it: the page's colour
+ * on an album, artist or playlist page ([PageChromeAccent]), the song's
+ * accent as the theme's filled controls wear it on the main tabs.
+ */
+@Composable
+fun menuFill(): Color? {
+    // Every read made every time: a composable read on one side of an elvis
+    // moves the slots when the theme flips.
+    val own = LocalMenuFill.current
+    val google = googleTheme()
+    val page = PageChromeAccent.current
+    // The song's first colour as the Google theme wears it on its filled
+    // controls (the Material You player's buttons): the scheme's own primary
+    // container is Material's stock purple, which the theme never sets.
+    val song = com.music.bitchord.ui.player.googleSongColors()?.primary
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val primary = MaterialTheme.colorScheme.primary
+    val accent = remember(song, primary, dark) { com.music.bitchord.ui.player.materialYouFill(song ?: primary, dark) }
+    return own ?: if (google) googleMenuFill(page, accent) else null
+}
+
+/**
+ * A popup's own row in Material 3's grouped containers where its panel is
+ * grouped (the Google theme): inset from the panel's sides, in its container
+ * ([menuSegment]), which also shapes its press. Nothing elsewhere.
+ */
+@Composable
+fun Modifier.groupedRow(): Modifier =
+    if (LocalSegmentGroups.current != null) padding(horizontal = 8.dp).menuSegment() else this
+
+/** The Google theme's menu fill: the [page]'s colour where it has one, else the app's [accent]. Pure. */
+fun googleMenuFill(page: Color?, accent: Color): Color = (page ?: accent).copy(alpha = 1f)
+
+/** The panel colours for the theme in force, or for [menuFill] where there is one. */
 @Composable
 fun iosMenuColors(): IosMenuColors {
-    LocalMenuFill.current?.let { fill ->
+    menuFill()?.let { fill ->
         val sub = com.music.bitchord.ui.player.materialYouSubtextFor(fill.copy(alpha = 1f))
         return remember(fill, sub) { accentMenuColors(fill, sub) }
     }
@@ -160,7 +209,36 @@ val IosMenuWidth = 256.dp
 class MenuPanelRequest {
     var belowBars by mutableStateOf(false)
     var wide by mutableStateOf(false)
+
+    /** The menu's own scrolling list keeps the room at its top and foot (see [menuScrollPadding]). */
+    var padsItself by mutableStateOf(false)
 }
+
+/**
+ * The room at the top and foot of a menu, kept inside its scrolling list
+ * rather than round it: the list then reaches the panel's edges, and what
+ * scrolls past them is cut by the panel's own rounded corners, not by a
+ * straight line just inside them. Outside a panel, nothing.
+ */
+@Composable
+fun Modifier.menuScrollPadding(): Modifier {
+    val request = LocalMenuPanelRequest.current ?: LocalMenuScrollRoom.current ?: return this
+    androidx.compose.runtime.DisposableEffect(request) {
+        request.padsItself = true
+        onDispose { request.padsItself = false }
+    }
+    return padding(vertical = MENU_PANEL_PADDING)
+}
+
+/** The room at a menu panel's top and foot. */
+private val MENU_PANEL_PADDING = 8.dp
+
+/**
+ * Set by a menu panel that only wants its room kept inside its list (see
+ * [menuScrollPadding]) and asks nothing else of what is in it: the menu a
+ * held row lifts into ([HeldContextMenu]).
+ */
+val LocalMenuScrollRoom = androidx.compose.runtime.staticCompositionLocalOf<MenuPanelRequest?> { null }
 
 /** Set by [IosMenuPopover] around its content; null where a menu has no panel to ask. */
 val LocalMenuPanelRequest = androidx.compose.runtime.staticCompositionLocalOf<MenuPanelRequest?> { null }
@@ -193,7 +271,7 @@ fun Modifier.iosMenuPanel(
 ): Modifier {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val glass = LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceDynamicBlur && backdrop != null
-    val accentFill = LocalMenuFill.current
+    val accentFill = menuFill()
     val shadowed = if (castsShadow && (!glass || accentFill != null)) iosMenuShadow() else this
     return when {
         // The Material You player's "…" menu: solid, in its accent.
@@ -245,6 +323,16 @@ fun Modifier.iosMenuShadow(): Modifier = shadow(
 /** The break between groups: a hairline inset from the panel's edges, with air either side. */
 @Composable
 fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
+    // Material 3's segmented list: the gap between groups is the break.
+    if (com.music.bitchord.ui.components.LocalSegmentGroups.current != null) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(com.music.bitchord.ui.components.SEGMENT_GROUP_GAP - com.music.bitchord.ui.components.SEGMENT_ROW_GAP)
+                .menuSegmentBreak(),
+        )
+        return
+    }
     Box(
         Modifier
             .fillMaxWidth()
@@ -261,17 +349,30 @@ fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
     }
 }
 
+/** How far a menu row or tile that can't be used now fades: [IosMenuRow]'s disabled look. */
+const val MENU_DISABLED_ALPHA = 0.4f
+
+/** How long a quick tile takes to fade to [MENU_DISABLED_ALPHA]. */
+const val MENU_TILE_DIM_MS = 300
+
 /** The tiles across the top of a menu: the actions reached for most, side by side. */
 @Composable
 fun IosMenuQuickActions(content: @Composable RowScope.() -> Unit) {
+    val segmented = LocalSegmentGroups.current != null
+    val tiles = remember { QuickTiles() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalQuickTiles provides tiles.takeIf { segmented }) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(66.dp)
-            .padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            // Its own group in a segmented panel: the rows either side of it start and end theirs here.
+            .menuSegmentBreak()
+            .then(if (segmented) Modifier.padding(bottom = SEGMENT_GROUP_GAP - SEGMENT_ROW_GAP) else Modifier)
+            .height(if (segmented) 84.dp else 66.dp)
+            .padding(horizontal = if (segmented) 8.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (segmented) SEGMENT_ROW_GAP else 4.dp),
         content = content,
     )
+    }
 }
 
 /** One tile of [IosMenuQuickActions]: the glyph over a short label. */
@@ -281,6 +382,13 @@ fun RowScope.IosMenuQuickAction(
     label: String,
     tint: Color? = null,
     enabled: Boolean = true,
+    /**
+     * Where it leads turned out not to be there (a video with no album page):
+     * the glyph and label fade to [MENU_DISABLED_ALPHA] over
+     * [MENU_TILE_DIM_MS], in their own colour, and the tile stays where it is
+     * and still takes a tap (which says why). Never a change of colour.
+     */
+    dimmed: Boolean = false,
     /** Draws the glyph in place of [icon], given its tint and size — the like heart. */
     iconContent: (@Composable (tint: Color, size: Dp) -> Unit)? = null,
     onClick: () -> Unit,
@@ -289,11 +397,36 @@ fun RowScope.IosMenuQuickAction(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val color = if (enabled) colors.label else colors.secondaryLabel
+    // Read in the layer only: the fade redraws, it doesn't recompose.
+    val dim = androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (dimmed) MENU_DISABLED_ALPHA else 1f,
+        animationSpec = androidx.compose.animation.core.tween(MENU_TILE_DIM_MS),
+        label = "tileDim",
+    )
+    val dimLayer = Modifier.graphicsLayer { alpha = dim.value }
+    // Material 3: a tonal tile, a step further off the panel than the rows.
+    val tonal = LocalSegmentGroups.current?.let { quickActionTone(it.fill, colors.label) }
+    // The tiles as one group across: the outer ends round, the inner corners small.
+    val tiles = LocalQuickTiles.current
+    val tileId = remember { Any() }
+    if (tiles != null) androidx.compose.runtime.DisposableEffect(tiles) { onDispose { tiles.x.remove(tileId) } }
     Column(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(16.dp))
+            .then(
+                if (tiles != null && tonal != null) {
+                    Modifier
+                        .onGloballyPositioned { tiles.x[tileId] = it.positionInParent().x }
+                        .graphicsLayer {
+                            shape = tiles.shapeOf(tileId)
+                            clip = true
+                        }
+                        .drawBehind { drawOutline(tiles.shapeOf(tileId).createOutline(size, layoutDirection, this), tonal) }
+                } else {
+                    Modifier.clip(RoundedCornerShape(16.dp))
+                },
+            )
             .background(if (pressed) colors.pressed else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 8.dp),
@@ -301,19 +434,20 @@ fun RowScope.IosMenuQuickAction(
         verticalArrangement = Arrangement.Center,
     ) {
         if (iconContent != null) {
-            iconContent(tint ?: color, 23.dp)
+            Box(dimLayer) { iconContent(tint ?: color, 23.dp) }
         } else {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = tint ?: color,
-                modifier = Modifier.size(23.dp),
+                modifier = Modifier.size(23.dp).then(dimLayer),
             )
         }
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
             color = color,
+            modifier = dimLayer,
             fontSize = 12.sp,
             lineHeight = 15.sp,
             fontWeight = FontWeight.Medium,
@@ -346,20 +480,36 @@ fun IosMenuRow(
     trailing: (@Composable () -> Unit)? = null,
     /** Draws the glyph in place of [icon], given its tint and size — the like heart. */
     iconContent: (@Composable (tint: Color, size: Dp) -> Unit)? = null,
+    /** A long press, where the row has one, and what it does for TalkBack. */
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
 ) {
     val colors = iosMenuColors()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val alpha = if (enabled) 1f else 0.4f
+    val alpha = if (enabled) 1f else MENU_DISABLED_ALPHA
     val foreground = labelColor ?: colors.label
+    val segmented = LocalSegmentGroups.current != null
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
-            .clip(RoundedCornerShape(14.dp))
+            // Its own container in a segmented panel (see [menuSegment]),
+            // which also shapes the press fill.
+            .then(if (segmented) Modifier.menuSegment() else Modifier.clip(RoundedCornerShape(14.dp)))
             .background(if (pressed) colors.pressed else Color.Transparent)
             .then(
-                if (onClick != null) {
+                if (onClick != null && onLongClick != null) {
+                    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+                    Modifier.combinedClickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = enabled,
+                        onLongClickLabel = longClickLabel,
+                        onLongClick = onLongClick,
+                        onClick = onClick,
+                    )
+                } else if (onClick != null) {
                     Modifier.clickable(
                         interactionSource = interaction,
                         indication = null,
@@ -370,8 +520,8 @@ fun IosMenuRow(
                     Modifier
                 },
             )
-            .heightIn(min = 44.dp)
-            .padding(start = 12.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+            .heightIn(min = if (segmented) 56.dp else 44.dp)
+            .padding(start = if (segmented) 14.dp else 12.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
@@ -465,7 +615,9 @@ fun <T : Any> IosMenuPopover(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     // Glass draws no shadow of its own; the frosted and solid slabs do, cast
     // here off the growing window rather than the full panel.
-    val glass = LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceDynamicBlur && backdrop != null
+    // A solid accent panel (the Material You player, the Google theme) is no glass.
+    val glass = LocalLiquidGlassEnabled.current && isGlassSupported() && !reduceDynamicBlur && backdrop != null &&
+        menuFill() == null
     val density = LocalDensity.current
     val cornerRadius = with(density) { IOS_MENU_RADIUS.toPx() }
     val shadowPx = if (glass) 0f else with(density) { 24.dp.toPx() }
@@ -509,6 +661,8 @@ fun <T : Any> IosMenuPopover(
     val insets = WindowInsets.safeDrawing
     val fullStatusBar = WindowInsets.statusBarsIgnoringVisibility
     val cameraCutout = WindowInsets.displayCutout
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val keyboardUp = WindowInsets.isImeVisible
     val request = remember { MenuPanelRequest() }
     val belowBars by androidx.compose.animation.core.animateFloatAsState(
         targetValue = if (open && request.belowBars) 1f else 0f,
@@ -551,14 +705,30 @@ fun <T : Any> IosMenuPopover(
                     .menuMorphRim(geometry, { progress.value }, cornerRadius, reduceMotion),
                 propagateMinConstraints = true,
             ) {
+                // The Google theme and the Material You player, on a solid
+                // panel: the options as Material 3's segmented list. Glass and
+                // frost keep their rows on the material.
+                val segments = segmentedMenuGroups(
+                    solid = menuFill() != null || (!glass && (reduceDynamicBlur || hazeState == null)),
+                )
                 Column(
                     Modifier
+                        // The panel is placed clear of the bars and the keyboard
+                        // (safeDrawing, below): its pages keep no room for them
+                        // again. The new-playlist form's imePadding added the
+                        // keyboard a second time and pushed the menu up off the top.
+                        .consumeWindowInsets(insets)
                         .menuMorphContent({ progress.value }, reduceMotion)
-                        .padding(vertical = 8.dp),
+                        .segmentPanel(segments)
+                        // Kept by the list itself where it scrolls: see [menuScrollPadding].
+                        .padding(vertical = if (request.padsItself) 0.dp else MENU_PANEL_PADDING),
                 ) {
-                    androidx.compose.runtime.CompositionLocalProvider(LocalMenuPanelRequest provides request) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        LocalMenuPanelRequest provides request,
+                        LocalSegmentGroups provides segments,
+                    ) {
                         // The Material You player's menu: its pages in the accent too.
-                        val accentFill = LocalMenuFill.current
+                        val accentFill = menuFill()
                         if (accentFill != null) AccentMenuTheme(accentFill) { content(menuItem) } else content(menuItem)
                     }
                 }
@@ -569,12 +739,12 @@ fun <T : Any> IosMenuPopover(
         val height = constraints.maxHeight
         val margin = 14.dp.roundToPx()
         val anchorBounds = menuAnchor?.translate(-overlayOffset)
-        // Kept below the status bar and the camera, unless the button it hangs
-        // off is already up there: with the status bar hidden the player's
-        // buttons go up into its room, and the menu opens where they are.
-        val insetTop = insets.getTop(this).let { inset ->
-            anchorBounds?.top?.roundToInt()?.let { minOf(inset, it) } ?: inset
-        }
+        // Kept below the status bar's full height and the camera, always: with
+        // the status bar hidden the player's ⋯ is up in the bar's room, and a
+        // menu let up to it crossed the camera. See [menuSafeTop].
+        // A little air under it even for a menu that grows from a button up there.
+        val insetTop = menuSafeTop(insets.getTop(this), fullStatusBar.getTop(this), cameraCutout.getTop(this)) +
+            4.dp.roundToPx()
         val top = insetTop + 8.dp.roundToPx()
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
         // For a page that asks to clear the bars: below the status bar's full
@@ -593,8 +763,11 @@ fun <T : Any> IosMenuPopover(
             Constraints(minWidth = panelWidth, maxWidth = panelWidth, maxHeight = (bottom - clearTop).coerceAtLeast(0)),
         )
         val right = anchorBounds?.right?.roundToInt() ?: (width - margin)
+        // Clear of a camera at either side too (a phone on its side).
+        val leftEdge = maxOf(margin, insets.getLeft(this, layoutDirection) + 8.dp.roundToPx())
+        val rightEdge = maxOf(margin, insets.getRight(this, layoutDirection) + 8.dp.roundToPx())
         val panelX = (right - panel.width)
-            .coerceIn(margin, (width - margin - panel.width).coerceAtLeast(margin))
+            .coerceIn(leftEdge, (width - rightEdge - panel.width).coerceAtLeast(leftEdge))
         val panelY0 = hungMenuTop(
             anchorTop = anchorBounds?.top?.roundToInt(),
             anchorBottom = anchorBounds?.bottom?.roundToInt(),
@@ -604,7 +777,16 @@ fun <T : Any> IosMenuPopover(
             bottom = bottom,
             screenHeight = height,
         )
-        val panelY = lerp(panelY0, maxOf(panelY0, clearTop), belowBars)
+        val hung = lerp(panelY0, maxOf(panelY0, clearTop), belowBars)
+        // With the keyboard up (a page with a text field), the panel sits just
+        // above it rather than hanging from its button up by the status bar.
+        val panelY = if (keyboardUp) {
+            // The keyboard's top in this layer's own room: the layer is moved up with what it is in.
+            (bottom - overlayOffset.y.roundToInt().coerceAtMost(0) - panel.height)
+                .coerceIn(clearTop.coerceAtMost(height - panel.height), (height - panel.height).coerceAtLeast(0))
+        } else {
+            hung
+        }
         // With no button to grow from, a button-sized nub at its bottom end.
         val nub = 44.dp.toPx()
         geometry.source = anchorBounds?.translate(-panelX.toFloat(), -panelY.toFloat())
@@ -623,3 +805,59 @@ fun <T : Any> IosMenuPopover(
 /** How much of its opening a menu gives up over a whole back swipe, before letting go finishes the fold. */
 /** How far a menu folds back toward its button by the end of a predictive back swipe. */
 internal const val MENU_BACK_FOLD = 0.75f
+
+/**
+ * The segmented groups for a menu panel (see [LocalSegmentGroups]): in the
+ * Google theme or the Material You player's accent menu, on a [solid] panel;
+ * null elsewhere, where the options keep their own look.
+ */
+@Composable
+fun segmentedMenuGroups(solid: Boolean): SegmentGroups? {
+    val accentFill = menuFill()
+    val google = googleTheme()
+    if (!solid || (accentFill == null && !google)) return null
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val colors = iosMenuColors()
+    val panel = accentFill?.copy(alpha = 1f) ?: if (reduceDynamicBlur) MaterialTheme.colorScheme.surface else colors.fill
+    return remember(panel) { SegmentGroups(menuRowTone(panel)) }
+}
+
+/**
+ * A segmented row's container on a panel of [panel]: a step darker than the
+ * panel, on a dark panel and a light one alike, so the options sit in the
+ * menu rather than lift off it. A dark panel takes a larger share toward
+ * black ([MENU_ROW_DARKEN_ON_DARK]) for the step to show as plainly as the
+ * light one's ([MENU_ROW_DARKEN_ON_LIGHT]). Pure, for the tests.
+ */
+fun menuRowTone(panel: Color): Color = segmentContainerTone(panel)
+
+/** How far toward black a segmented row's container is from a dark panel, and from a light one. */
+const val MENU_ROW_DARKEN_ON_DARK = CONTAINER_DARKEN_ON_DARK
+const val MENU_ROW_DARKEN_ON_LIGHT = CONTAINER_DARKEN_ON_LIGHT
+
+/** A quick-action tile (Like, Artist, Album) on rows of [row]: the rows' own tone, a step darker than the panel. */
+@Suppress("UNUSED_PARAMETER")
+fun quickActionTone(row: Color, ink: Color): Color = row
+
+/** The quick-action tiles of a segmented panel, by where they sit across, for their corners. */
+@androidx.compose.runtime.Stable
+class QuickTiles {
+    val x = androidx.compose.runtime.mutableStateMapOf<Any, Float>()
+
+    fun shapeOf(id: Any): androidx.compose.ui.graphics.Shape {
+        val order = x.values.sorted()
+        val at = x[id]?.let { order.indexOf(it) } ?: -1
+        val outer = com.music.bitchord.ui.components.SEGMENT_OUTER_CORNER
+        val inner = SEGMENT_INNER_CORNER
+        val first = at <= 0
+        val last = at == order.lastIndex || at < 0
+        return RoundedCornerShape(
+            topStart = if (first) outer else inner,
+            bottomStart = if (first) outer else inner,
+            topEnd = if (last) outer else inner,
+            bottomEnd = if (last) outer else inner,
+        )
+    }
+}
+
+private val LocalQuickTiles = androidx.compose.runtime.staticCompositionLocalOf<QuickTiles?> { null }

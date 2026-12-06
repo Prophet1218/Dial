@@ -87,6 +87,9 @@ android {
         // Last.fm credentials are supplied locally and never committed.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        // The debug settings command (docs/debug-settings.md): only in a build
+        // made with -PdebugSettings, never in one made without it, as releases are.
+        buildConfigField("boolean", "DEBUG_SETTINGS", project.hasProperty("debugSettings").toString())
         buildConfigField(
             "String",
             "LISTEN_TOGETHER_SERVER",
@@ -194,6 +197,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Keeps the debug settings command's way in, in a build that has it.
+            if (project.hasProperty("debugSettings")) proguardFiles("src/debugSettings/debug-settings.pro")
             // Null without a keystore to sign with: the build then produces
             // app-release-unsigned.apk instead of failing outright.
             signingConfig = signingConfigs.findByName("release")
@@ -214,6 +219,12 @@ android {
             if (!project.hasProperty("noBenchmarkSuffix")) applicationIdSuffix = ".benchmark"
             matchingFallbacks += listOf("release")
         }
+    }
+    sourceSets {
+        // The debug settings command: in the app only with -PdebugSettings;
+        // always in the unit tests, which check its table against the settings.
+        if (project.hasProperty("debugSettings")) getByName("main").java.srcDir("src/debugSettings/java")
+        getByName("test").java.srcDir("src/debugSettings/java")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -309,6 +320,9 @@ dependencies {
     // The scheduled check behind "Keep playlists updated"; see PlaylistSync.
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("androidx.core:core-ktx:1.15.0")
+    // A foldable's hinge, for the tablet split (ui/tablet/TabletSplit.kt). Already in the
+    // build through Compose; named here at the same version for the app's own use.
+    implementation("androidx.window:window:1.5.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
@@ -423,6 +437,11 @@ dependencies {
     // turn into a real stream — see [com.music.bitchord.playback.cast.CastPlayback].
     implementation("com.google.android.gms:play-services-cast-framework:22.2.0")
     implementation("androidx.mediarouter:mediarouter:1.8.1")
+
+    // ---- Cloud Sync: Google Drive's hidden app data folder ----
+    // Only the authorization client (drive.appdata scope); the Drive calls
+    // themselves are plain REST over OkHttp, not the big API client.
+    implementation("com.google.android.gms:play-services-auth:21.6.0")
 
     testImplementation("junit:junit:4.13.2")
     // A real HTTP server for the addon tests. The addon protocol is entirely

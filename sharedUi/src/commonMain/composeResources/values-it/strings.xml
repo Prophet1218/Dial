@@ -28,6 +28,7 @@
     <string name="start_radio">Radio</string>
     <string name="close_lyrics">Chiudi testi</string>
     <string name="comments">Commenti</string>
+    <string name="comments_from_music_video">Dal video musicale del brano</string>
     <string name="comments_off">I commenti sono disattivati</string>
     <string name="comments_unavailable">Impossibile caricare i commenti</string>
     <string name="more_comments">Altri commenti</string>
@@ -141,6 +142,10 @@
     <string name="on_device">Sul dispositivo</string>
     <string name="personalized_recommendations">Ricevi consigli personalizzati per te</string>
     <string name="pinned">Fissato</string>
+    <string name="pin_to_top">Fissa in alto</string>
+    <string name="unpin_from_top">Rimuovi dall\'alto</string>
+    <string name="move_to_front">Sposta all\'inizio</string>
+    <string name="explore_all_categories">Tutte le categorie</string>
     <string name="play_next">Riproduci dopo</string>
     <string name="playlist">playlist</string>
     <string name="playlist_action">Playlist</string>
@@ -201,4 +206,5 @@
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
     <string name="play_all">Riproduci tutto</string>
     <string name="episode_video">Video</string>
+    <string name="fx_audio_effects">Effetti audio</string>
 </resources>

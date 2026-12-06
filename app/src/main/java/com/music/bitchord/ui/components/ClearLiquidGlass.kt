@@ -67,6 +67,8 @@ internal fun Modifier.clearLiquidGlass(
     dark: Boolean,
     /** How much of the light theme's caustic is drawn, 0 to 1; see the shader. */
     caustic: Float,
+    /** How much of its shadow is cast this frame, 0 to 1; read while drawing. */
+    shadowFade: () -> Float = { 1f },
 ): Modifier {
     val darkF = if (dark) 1f else 0f
     val shadowAlpha = 0.35f * (1f - darkF) * 0.6f
@@ -123,7 +125,7 @@ internal fun Modifier.clearLiquidGlass(
                 radius = 17.dp,
                 offset = DpOffset(0.dp, 14.dp),
                 color = CLEAR_SHADOW_COLOR,
-                alpha = shadowAlpha,
+                alpha = shadowAlpha * shadowFade().coerceIn(0f, 1f),
             )
         },
         onDrawSurface = { drawRect(color = surfaceColor, size = size) },

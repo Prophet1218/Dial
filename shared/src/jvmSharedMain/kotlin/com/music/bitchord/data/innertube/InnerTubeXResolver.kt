@@ -293,6 +293,8 @@ object InnerTubeXResolver {
         val headers: Map<String, String>,
         /** Every height this video is offered at, largest first — what a quality picker lists. */
         val heights: List<Int>,
+        /** The client that minted [url], to [exclude] when googlevideo refuses it. */
+        val profileId: String? = null,
     ) {
         val aspect: Float get() = if (height > 0) width.toFloat() / height else 0f
     }
@@ -340,6 +342,7 @@ object InnerTubeXResolver {
                 .filter { it > 0 }
                 .distinct()
                 .sortedDescending(),
+            profileId = stream.profileId,
         )
     }
 

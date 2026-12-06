@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.insetRowPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -174,8 +175,13 @@ private fun ShowRow(show: ShelfItem, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = null)
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.longPressMenuClickable(onClick = onClick, onLongClick = null),
+                gutter = PAGE_GUTTER,
+                top = 8.dp,
+                bottom = 8.dp,
+            ),
     ) {
         AsyncImage(
             model = show.thumbnailUrl,
@@ -223,8 +229,13 @@ private fun EpisodeHitRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress),
+                gutter = PAGE_GUTTER,
+                top = 8.dp,
+                bottom = 8.dp,
+            ),
     ) {
         Box(contentAlignment = Alignment.Center) {
             AsyncImage(

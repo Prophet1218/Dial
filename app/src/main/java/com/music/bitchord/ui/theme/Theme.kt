@@ -46,10 +46,17 @@ private val DarkColors = darkColorScheme(
     outline = Color(0xFF2C2C2E),
 )
 
+/**
+ * The Light theme's page: a soft grey rather than pure white, which glared.
+ * Its cards, rows and sheets ([surface], [surfaceVariant]) stay lighter than
+ * it, so they still stand off the page.
+ */
+val LightBackground = Color(0xFFEDEDED)
+
 private val LightColors = lightColorScheme(
     primary = Color.Black,
     onPrimary = Color.White,
-    background = Color.White,
+    background = LightBackground,
     onBackground = Color.Black,
     surface = Color(0xFFF7F7F9),
     onSurface = Color.Black,
@@ -133,8 +140,10 @@ object VibrantColors {
 fun rememberVibrantFill(vibrantOn: Boolean, fallback: Color): Color? {
     if (!vibrantOn) return null
     // The Google theme: the page from the song's first colour as the player
-    // shows it, already eased with everything else (see SongPalette).
-    com.music.bitchord.ui.player.googleSongColors()?.let { return vibrantBackground(it.primary) }
+    // shows it, already eased with everything else (see SongPalette): the
+    // page of each end of the change, eased between, not the page of a
+    // colour mid-way, which leapt into and out of a grey song's grey.
+    com.music.bitchord.ui.player.googleSongColors()?.let { return it.page ?: vibrantBackground(it.primary) }
     val fill by androidx.compose.animation.animateColorAsState(
         targetValue = vibrantBackground(VibrantColors.accent ?: fallback),
         animationSpec = tween(900),
@@ -387,10 +396,9 @@ fun SystemBarIcons(
     if (view.isInEditMode) return
     val window = findWindow(view) ?: return
     SideEffect {
-        WindowCompat.getInsetsController(window, view).apply {
-            isAppearanceLightStatusBars = statusDark
-            isAppearanceLightNavigationBars = dark
-        }
+        // Through the player's keeper of the bar: not changed while it is hidden.
+        setStatusBarGlyphs(window, view, statusDark)
+        com.music.bitchord.ui.theme.setNavigationBarGlyphs(window, view, dark)
     }
 }
 

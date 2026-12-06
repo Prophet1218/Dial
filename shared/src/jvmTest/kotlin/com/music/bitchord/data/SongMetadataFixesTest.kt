@@ -94,4 +94,51 @@ class SongMetadataFixesTest {
         assertNull(SongMetadataFixes.fix(catalogue, match))
         assertTrue(saved.isEmpty())
     }
+
+    @Test
+    fun aListBuiltBeforeAFixTakesTheNewDetailsOfThatSongOnly() {
+        val key = "content://media/1"
+        val change = SongMetadataFixes.Change(
+            key,
+            SongMetadataFixes.Details(title = "Right", artist = "Band", albumName = "LP", thumbnailUrl = "https://art/new.jpg"),
+        )
+        val fixed = Song(videoId = "local:1", title = "track01", artist = "Unknown", thumbnailUrl = null, localUri = key)
+        val other = Song(videoId = "local:2", title = "track02", artist = "Unknown", thumbnailUrl = null, localUri = "content://media/2")
+        val shown = SongMetadataFixes.refreshed(fixed, change)
+        assertEquals("Right", shown.title)
+        assertEquals("Band", shown.artist)
+        assertEquals("https://art/new.jpg", shown.thumbnailUrl)
+        assertSame(other, SongMetadataFixes.refreshed(other, change))
+        // An upload, by its id.
+        val upload = Song(videoId = "upload_id_1", title = "x", artist = "y", thumbnailUrl = null)
+        assertEquals("Right", SongMetadataFixes.refreshed(upload, change.copy(key = "upload_id_1")).title)
+    }
+
+    @Test
+    fun aFixKeepsTheSongItIsUsedAsWhicheverDetailsWereKept() {
+        // The file's own title and artist kept: only the song it is used as is the match's.
+        val mixed = match.copy(title = file.title, artist = file.artist, artistId = null, albumId = null)
+        SongMetadataFixes.fix(file, mixed, linked = true)
+        val key = SongMetadataFixes.keyOf(file)!!
+        assertEquals(mapOf(key to match.videoId), SongMetadataFixes.linkedIds())
+        assertEquals(match.videoId, saved.last()[key]!!.details.linkedVideoId)
+        // Left unlinked, it keeps none.
+        SongMetadataFixes.fix(file, mixed, linked = false)
+        assertTrue(SongMetadataFixes.linkedIds().isEmpty())
+    }
+
+    @Test
+    fun aHandPickFollowsALinkedFixAndLeavesAnUnlinkedOneAlone() {
+        val key = SongMetadataFixes.keyOf(file)!!
+        SongMetadataFixes.fix(file, match, linked = true)
+        SongMetadataFixes.relink(key, "pickedByHnd")
+        assertEquals("pickedByHnd", SongMetadataFixes.linkedIds()[key])
+        SongMetadataFixes.relink(key, null)
+        assertTrue(SongMetadataFixes.linkedIds().isEmpty())
+        // Let go of, a later link (a library scan) does not make it linked again.
+        SongMetadataFixes.relink(key, "scanFound01")
+        assertTrue(SongMetadataFixes.linkedIds().isEmpty())
+        // And the original is never the linked song.
+        assertNull(SongMetadataFixes.fixOf(file)!!.original.linkedVideoId)
+    }
 }

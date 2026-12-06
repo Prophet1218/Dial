@@ -33,6 +33,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.rememberScrollableState
@@ -66,10 +69,8 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.outlined.HeartBroken
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.FormatQuote
-import androidx.compose.material.icons.rounded.HeartBroken
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MoreVert
@@ -90,10 +91,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import com.music.bitchord.data.SongInfo
 import com.music.bitchord.data.SongInfoRepository
 import com.music.bitchord.data.countLabel
+import com.music.bitchord.ui.components.ThumbDownIcon
+import com.music.bitchord.ui.components.ThumbUpIcon
 import com.music.bitchord.ui.components.optimizedHazeEffect
+import com.music.bitchord.ui.components.rememberThumbDownAnimation
+import com.music.bitchord.ui.components.rememberThumbUpAnimation
+import com.music.bitchord.ui.components.thumbDownImpactOverlay
+import com.music.bitchord.ui.components.thumbUpConfettiOverlay
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeState
@@ -139,6 +147,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -209,7 +218,9 @@ private val YT_BAR_LIFT = 3.5.dp
 private fun YtNoLineRoom(noLine: Boolean, modifier: Modifier = Modifier) {
     val room by androidx.compose.animation.core.animateDpAsState(
         targetValue = if (noLine) YT_NO_LINE_ROOM else 0.dp,
-        animationSpec = tween(if (noLine) 240 else 280),
+        // The lyric line's row opens and closes on the chips' timing: this
+        // keeps step with it, so the two always add up (see [YtLineRoomKept]).
+        animationSpec = tween(YT_CHIP_MOVE_MS, easing = YtChipEasing),
         label = "ytNoLineRoom",
     )
     Spacer(modifier.height(room))
@@ -256,7 +267,11 @@ private fun YtLineRoomKept(noLine: Boolean, held: Boolean, measuredPx: () -> Int
     val lineRoom = measuredPx().let { if (it > 0) with(density) { it.toDp() } else estimate }
     val room by androidx.compose.animation.core.animateDpAsState(
         targetValue = ytLineRoomKept(lineRoom, noLine = noLine, held = held && synced && lineOn),
-        animationSpec = tween(if (noLine) 240 else 280),
+        // On the lyric line's own timing, as its row opens or closes beside
+        // this: on another, the two did not add up while they moved, and the
+        // cover above them moved a little and back, at each skip once the
+        // lyrics were known, and as the player opened.
+        animationSpec = tween(YT_CHIP_MOVE_MS, easing = YtChipEasing),
         label = "ytLineRoomKept",
     )
     Spacer(modifier.height(room))
@@ -381,6 +396,9 @@ internal fun YtMusicPlayer(
     onVideoFullscreen: () -> Unit,
     /** See [OutgoingArtwork]. */
     lastCoverHidden: () -> Boolean,
+    /** See [OutgoingArtwork]: the new song's clip on its way, and the clip up over the cover. */
+    holdCoverForClip: () -> Boolean = { false },
+    clipOverCover: () -> Boolean = { false },
     /** "Full-screen cover art" is on: the cover runs edge to edge at the top of the screen. */
     fullBleed: Boolean,
     /**
@@ -427,6 +445,8 @@ internal fun YtMusicPlayer(
     disliked: Boolean,
     /** The song has lyrics, or they are not found yet. False takes the Lyrics chip away. */
     lyricsAvailable: Boolean,
+    /** The lyrics search for this song is over (found, none, or instrumental): see [rememberYtChipFacts]. */
+    lyricsSearched: Boolean = true,
     /** Opens the comments of the song's upload. Null where it has none to read. */
     onOpenComments: (() -> Unit)?,
     statusBarTop: Dp,
@@ -490,12 +510,31 @@ internal fun YtMusicPlayer(
      * moment from having it again: the player is arranged for it already.
      */
     clipAwaited: Boolean = false,
+    /**
+     * The width-to-height of the clip behind the player where it is a music
+     * video (0 for a Canvas or none): in Material You it is then not cropped
+     * to the whole screen, see [ytClipBoxHeight].
+     */
+    clipAspect: Float = 0f,
 ) {
     // Material You: the song's accent as the one palette has it this frame
     // ([SongPalette]), so the buttons, chips, queue and ground all move with
     // the play button and the app in one ease, never on their own.
     @Suppress("NAME_SHADOWING")
     val accent = if (isMaterialYouPlayer()) MaterialYouSongColors.primary ?: accent else accent
+    // This layout leads the song change: the colours wait for its cover (see [SongChange]).
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        SongChange.leaders++
+        onDispose { SongChange.leaders-- }
+    }
+    // The cover is in and the words have changed: if no fade of the cover
+    // says so (a clip over it), the colours are let go here.
+    val artInNow = art.loaded || art.previewLoaded
+    androidx.compose.runtime.LaunchedEffect(song.videoId, artInNow) {
+        if (!artInNow || SongChange.artInFor == song.videoId) return@LaunchedEffect
+        delay(SONG_CHANGE_HOLD_MS + SONG_CHANGE_MS)
+        if (SongChange.artInFor != song.videoId) SongChange.artInFor = song.videoId
+    }
     if (landscape) {
         YtMusicLandscape(
             song = song, isPlaying = isPlaying, isLoading = isLoading, queue = queue, queueIndex = queueIndex,
@@ -506,7 +545,8 @@ internal fun YtMusicPlayer(
             videoMode = videoMode, videoRendered = videoRendered, onVideoRenderedChange = onVideoRenderedChange,
             onVideoFullscreen = onVideoFullscreen, lastCoverHidden = lastCoverHidden,
             backdropClip = backdropClip, clipLayer = clipLayer, backdropSource = backdropSource.then(glassSource), accent = accent, haze = haze,
-            lyricsAvailable = lyricsAvailable, onOpenComments = onOpenComments, statusBarTop = statusBarTop,
+            lyricsAvailable = lyricsAvailable, lyricsSearched = lyricsSearched,
+            onOpenComments = onOpenComments, statusBarTop = statusBarTop,
             showRevertCue = showRevertCue, comments = comments, lyricsOpen = lyricsOpen,
             onOpenLyrics = onOpenLyrics, onLyricsSources = onLyricsSources,
             onCloseLyrics = onCloseLyrics, onQueueOpenChange = onQueueOpenChange,
@@ -640,6 +680,11 @@ internal fun YtMusicPlayer(
         // that place is laid out and read in layout, so the sheet's travel
         // moves the banner without a recomposition.
         val artFoot = remember { mutableFloatStateOf(0f) }
+        // The same, as it is with the controls up: what the still cover is
+        // sized by. The controls stand down over a clip and come back as it
+        // goes, and the foot moves with them; a cover sized by that grew
+        // under the eye for half a second after each skip from a clip.
+        val artFootRest = remember { mutableFloatStateOf(0f) }
         // [0] the backdrop's box, [1] the cover's place. Both are kept, and the
         // foot is worked out when either is placed: the two are placed in no
         // set order, and the cover's place, placed first, was never asked again.
@@ -648,17 +693,39 @@ internal fun YtMusicPlayer(
             val base = placed[0]?.takeIf { it.isAttached }
             val place = placed[1]?.takeIf { it.isAttached }
             if (base != null && place != null) {
-                artFoot.floatValue = base.localPositionOf(place, Offset(0f, place.size.height.toFloat())).y
+                val foot = base.localPositionOf(place, Offset(0f, place.size.height.toFloat())).y
+                artFoot.floatValue = foot
+                artFootRest.floatValue = ytBannerRestFoot(artFootRest.floatValue, foot, compact())
             }
         }
-        // The counts on the chips. Asked for a moment after the song settles,
-        // and shown at once when they were read before.
-        val counts by rememberYtCounts(song)
+        // The counts, the Lyrics chip and the lyric line, changed together
+        // once all of it is known for the song: see [rememberYtChipFacts].
+        // The words wait for the next song's cover and colours: see [SongChange].
+        val creditsSong = rememberSongHeldForArt(song, art) { SongChange.paletteReadyFor == song.videoId }
+        val chipFacts = rememberYtChipFacts(
+            song, lyricsAvailable, lyricsSearched, lyricRow = lyricStrip != null,
+            handedOver = creditsSong.videoId == song.videoId,
+        )
+        val counts = chipFacts.counts
         // The dim on a clip and the blur behind the controls come in as the
         // clip does, and go out when it goes: not on and off in one frame.
+        // Held through a change of song from one clip to the next: the leaving
+        // clip is no longer "rendered" for the frames before the next one is,
+        // and the dim and the band behind the controls went out and came back
+        // in that gap, a washed-out flash at every skip between Canvas songs.
+        val clipUp = backdropClip != null && canvasRendered
+        var clipDimHeld by remember { mutableStateOf(clipUp) }
+        // On to a song with no clip at all, the dim goes with the clip, as it
+        // fades out over the cover: held and then faded after it, the cover
+        // sat grey for over a second and then brightened, as if it changed.
+        val clipComing = backdropClip != null
+        LaunchedEffect(clipUp, clipComing) {
+            if (!clipUp) delay(ytClipDimHoldMs(clipComing))
+            clipDimHeld = clipUp
+        }
         val clipDim = animateFloatAsState(
-            targetValue = if (backdropClip != null && canvasRendered) 1f else 0f,
-            animationSpec = tween(520),
+            targetValue = if (clipUp || clipDimHeld) 1f else 0f,
+            animationSpec = tween(if (clipComing) YT_CLIP_DIM_MS else YT_CLIP_DIM_WITH_CLIP_MS),
             label = "ytClipDim",
         )
         val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
@@ -667,6 +734,7 @@ internal fun YtMusicPlayer(
             LocalYtHaze provides haze,
             LocalYtAccent provides accent,
             LocalYtQueueFlight provides queueFlight,
+            LocalSongChangeId provides song.videoId,
         ) {
         Box(Modifier.fillMaxSize().then(glassSource)) {
         Box(
@@ -679,6 +747,13 @@ internal fun YtMusicPlayer(
                 .then(backdropSource),
         ) {
             backdrop(Modifier.fillMaxSize())
+            // The cover's top shade is for the status bar's glyphs: it eases
+            // out as "Hide status bar" takes the bar away, and back with it.
+            val statusBarShade = animateFloatAsState(
+                targetValue = if (statusBarHidden) 0f else 1f,
+                animationSpec = tween(YT_BAR_AWAY_MS),
+                label = "ytBannerStatusShade",
+            )
             // Faded in and out: a song with a music video in the cover's
             // place has no banner, and the one after it has.
             AnimatedVisibility(
@@ -698,11 +773,58 @@ internal fun YtMusicPlayer(
                     isPlaying = isPlaying,
                     onCanvasRenderedChange = onCanvasRenderedChange,
                     lastCoverHidden = lastCoverHidden,
+                    holdForClip = holdCoverForClip,
+                    clipOver = clipOverCover,
                     foot = { artFoot.floatValue + YT_BANNER_UNDER_TITLE.toPx() },
+                    coverFoot = { (artFootRest.floatValue.takeIf { it > 0f } ?: artFoot.floatValue) + YT_BANNER_UNDER_TITLE.toPx() },
+                    // To the mini player's cover and back, as the cover in its
+                    // place does; not from under the lyrics or the queue.
+                    flies = !lyricsOpen && !queueOpen,
+                    statusBarShown = { statusBarShade.value },
                 )
             }
             val clips = clipLayer ?: backdropClip
-            if (clips != null) clips(Modifier.fillMaxSize())
+            if (clips != null) {
+                // Material You: a video's box runs from the top of the screen
+                // to where the solid colour under the controls begins, or lower
+                // as its shape asks, never narrower than the screen (no bars at
+                // its sides): the foot is under the colour anyway, and cropped
+                // to the whole height a wide video was zoomed far into.
+                val boxed = isMaterialYouPlayer() && clipAspect > 0f
+                clips(
+                    if (boxed) {
+                        Modifier
+                            .fillMaxWidth()
+                            .layout { measurable, constraints ->
+                                val screen = constraints.maxHeight.toFloat()
+                                // Down past where the band's fade has turned
+                                // solid, so the video's foot is under the colour
+                                // and not seen over the fade.
+                                val opaque = ytBandOpaqueTop(
+                                    bandTop = artFoot.floatValue - YT_CONTROLS_BLUR_LEAD.toPx(),
+                                    screen = screen,
+                                ) + YT_CLIP_UNDER_BAND.toPx()
+                                // With the controls stood down there is no band to
+                                // go under, only the soft shade at the foot: the
+                                // video runs to the foot of the screen.
+                                val height = ytClipBoxHeightAt(
+                                    boxed = ytClipBoxHeight(
+                                        width = constraints.maxWidth.toFloat(),
+                                        aspect = clipAspect,
+                                        bandTop = opaque,
+                                        screen = screen,
+                                    ),
+                                    screen = screen,
+                                    compact = compact(),
+                                ).roundToInt()
+                                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+                            }
+                    } else {
+                        Modifier.fillMaxSize()
+                    },
+                )
+            }
             // Darker to the foot, where the title and the controls are read.
             if (clipDimOn) {
                 Box(
@@ -778,7 +900,7 @@ internal fun YtMusicPlayer(
             // at the top glide up into its room and back.
             val barAway = animateFloatAsState(
                 targetValue = if (statusBarHidden) 1f else 0f,
-                animationSpec = tween(320),
+                animationSpec = tween(YT_BAR_AWAY_MS),
                 label = "ytBarAway",
             )
             Column(
@@ -872,7 +994,7 @@ internal fun YtMusicPlayer(
                 // when the controls stand down over a clip.
                 val lineRoomPx = remember { mutableIntStateOf(0) }
                 YtLineRoomKept(
-                    noLine = lyricStrip == null,
+                    noLine = !chipFacts.lyricRow,
                     held = !song.isEpisode && !comments,
                     measuredPx = { lineRoomPx.intValue },
                     modifier = Modifier
@@ -880,7 +1002,7 @@ internal fun YtMusicPlayer(
                         .foldAway { compact() },
                 )
                 YtCredits(
-                    song = song,
+                    song = creditsSong,
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     modifier = Modifier
@@ -888,9 +1010,17 @@ internal fun YtMusicPlayer(
                         .graphicsLayer {
                             alpha = if (ytQueueFlightAt(sheet.value) > 0f && queueFlight.miniText.height > 0f) 0f else 1f
                         },
-                    // Once the Canvas is in: it has the cover's place.
-                    cover = (backdropClip != null && canvasRendered) || clipAwaited,
+                    // Once the Canvas is in: it has the cover's place. So does an
+                    // animated cover playing in the full-bleed cover: the small
+                    // still cover stands beside the name, and flies with it.
+                    cover = ytCreditsCoverShown(
+                        clipBehindUp = backdropClip != null && canvasRendered,
+                        animatedCoverUp = banner && canvas != null && canvasRendered,
+                        awaited = clipAwaited,
+                    ),
                     flies = !lyricsOpen && !queueOpen,
+                    // Held while the words are up over the queue: they show it there.
+                    held = { ytQueueFlightAt(sheet.value) > 0f },
                 )
                 // The chips and the lyric line give their room to the queue as
                 // the sheet comes up to the half rest. The chips also go when
@@ -915,7 +1045,9 @@ internal fun YtMusicPlayer(
                         disliked = disliked,
                         likeCount = countLabel(counts?.likes),
                         commentCount = countLabel(counts?.comments),
-                        lyricsAvailable = lyricsAvailable && !comments,
+                        lyricsAvailable = chipFacts.lyrics && !comments,
+                        pending = chipFacts.pending,
+                        lyricsPending = chipFacts.lyricsPending,
                         autoplayEnabled = autoplayEnabled,
                         controlsLocked = controlsLocked,
                         quickActions = quickActions,
@@ -934,10 +1066,13 @@ internal fun YtMusicPlayer(
                     // line is kept to draw while it goes.
                     val keptStrip = remember { androidx.compose.ui.node.Ref<@Composable () -> Unit>() }
                     if (lyricStrip != null) keptStrip.value = lyricStrip
+                    // Opens and closes with the chips' fill-in, not on its own.
                     androidx.compose.animation.AnimatedVisibility(
-                        visible = lyricStrip != null,
-                        enter = androidx.compose.animation.expandVertically(tween(280)) + fadeIn(tween(280, delayMillis = 60)),
-                        exit = androidx.compose.animation.shrinkVertically(tween(240)) + fadeOut(tween(160)),
+                        visible = chipFacts.lyricRow,
+                        enter = androidx.compose.animation.expandVertically(tween(YT_CHIP_MOVE_MS, easing = YtChipEasing)) +
+                            fadeIn(tween(YT_CHIP_MOVE_MS - 60, delayMillis = 60)),
+                        exit = androidx.compose.animation.shrinkVertically(tween(YT_CHIP_MOVE_MS, easing = YtChipEasing)) +
+                            fadeOut(tween(YT_CHIP_MOVE_MS / 2)),
                         // A song with no lyrics, or marked instrumental: the
                         // line's place is empty, so it folds away with the
                         // chips as the controls stand down over a clip, and
@@ -949,16 +1084,28 @@ internal fun YtMusicPlayer(
                         // clips to its bounds, which cut off the feet of g, y and p.
                         Box(
                             Modifier
+                                // Held open while the next song's lyrics are looked
+                                // for, with nothing in it: its room, not the last song's line.
+                                // Kept as it closes too: let go on the closing frame, the
+                                // row dropped to its bare padding in one step before it
+                                // folded, and the cover and the clip above moved with it.
+                                .then(
+                                    if (lyricStrip == null) {
+                                        Modifier.heightIn(min = with(LocalDensity.current) { lineRoomPx.intValue.toDp() })
+                                    } else {
+                                        Modifier
+                                    },
+                                )
                                 // The line's whole room, for [YtLineRoomKept].
                                 .onSizeChanged { lineRoomPx.intValue = it.height }
                                 .padding(horizontal = YT_GUTTER)
                                 .padding(top = 6.dp, bottom = 8.dp),
                         ) {
-                            (lyricStrip ?: keptStrip.value)?.invoke()
+                            (lyricStrip ?: keptStrip.value?.takeUnless { chipFacts.lyricRow })?.invoke()
                         }
                     }
                     // Folds with the chips over a clip: it is their room.
-                    YtNoLineRoom(noLine = lyricStrip == null, modifier = Modifier.foldAway { compact() })
+                    YtNoLineRoom(noLine = !chipFacts.lyricRow, modifier = Modifier.foldAway { compact() })
                 }
                 // The bar as far under the lyric line as the line is under
                 // the chips. The line's text box is 12 dp under the chips (6
@@ -972,6 +1119,9 @@ internal fun YtMusicPlayer(
                             .padding(horizontal = YT_GUTTER)
                             .offset(y = -YT_BAR_LIFT),
                     ) { scrubber() }
+                    // Room between the quality line under the bar and the
+                    // play button: the bar and all above it sit this much higher.
+                    Spacer(Modifier.height(YT_QUALITY_ROOM))
                 }
                 // "Canvas Controls" off in Settings: previous, play and next
                 // go with the rest as the controls stand down over a clip,
@@ -1287,6 +1437,7 @@ private fun YtMusicLandscape(
     accent: Color,
     haze: HazeState,
     lyricsAvailable: Boolean,
+    lyricsSearched: Boolean,
     onOpenComments: (() -> Unit)?,
     statusBarTop: Dp,
     showRevertCue: Boolean,
@@ -1330,8 +1481,13 @@ private fun YtMusicLandscape(
 ) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // With the status bar hidden, the top bar and the queue's header go up
-    // into its room.
-    val topInset = if (statusBarHidden) 0.dp else statusBarTop
+    // into its room, eased as in portrait: they jumped up in one frame as
+    // the bar went.
+    val topInset by androidx.compose.animation.core.animateDpAsState(
+        targetValue = if (statusBarHidden) 0.dp else statusBarTop,
+        animationSpec = tween(YT_BAR_AWAY_MS),
+        label = "ytLandscapeTop",
+    )
     // The queue is always up on the right here: it is not a place that Back
     // has to leave first.
     LaunchedEffect(Unit) { onQueueOpenChange(false) }
@@ -1377,7 +1533,12 @@ private fun YtMusicLandscape(
     val awayNow: () -> Float = { away.value }
     // Previous, play and next stay with "Canvas controls" on, as upright.
     val canvasControls by PlayerSettings.canvasControls.collectAsStateWithLifecycle()
-    val counts by rememberYtCounts(song)
+    val creditsSong = rememberSongHeldForArt(song, art) { SongChange.paletteReadyFor == song.videoId }
+    val chipFacts = rememberYtChipFacts(
+        song, lyricsAvailable, lyricsSearched, lyricRow = false,
+        handedOver = creditsSong.videoId == song.videoId,
+    )
+    val counts = chipFacts.counts
     val haptics = rememberHaptics()
     // The dim on the clip comes in as the clip does: see the portrait layout.
     val clipDim = animateFloatAsState(
@@ -1387,7 +1548,7 @@ private fun YtMusicLandscape(
     )
     val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
-    CompositionLocalProvider(LocalYtHaze provides haze, LocalYtAccent provides accent) {
+    CompositionLocalProvider(LocalYtHaze provides haze, LocalYtAccent provides accent, LocalSongChangeId provides song.videoId) {
     Box(
         modifier
             .fillMaxSize()
@@ -1510,7 +1671,7 @@ private fun YtMusicLandscape(
                     YtChipTuner(Modifier.align(Alignment.Center))
                 }
                 YtCredits(
-                    song = song,
+                    song = creditsSong,
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
                     modifier = Modifier.padding(horizontal = YT_GUTTER),
@@ -1525,7 +1686,9 @@ private fun YtMusicLandscape(
                     disliked = disliked,
                     likeCount = countLabel(counts?.likes),
                     commentCount = countLabel(counts?.comments),
-                    lyricsAvailable = lyricsAvailable && !comments,
+                    lyricsAvailable = chipFacts.lyrics && !comments,
+                    pending = chipFacts.pending,
+                    lyricsPending = chipFacts.lyricsPending,
                     autoplayEnabled = autoplayEnabled,
                     controlsLocked = controlsLocked,
                     quickActions = quickActions,
@@ -2302,12 +2465,29 @@ private fun YtCredits(
     cover: Boolean = false,
     /** Whether the words fly to the mini player's and back with the player: see `dockCredits`. */
     flies: Boolean = false,
+    /**
+     * Read each frame: the words are up in the header over the queue (or on
+     * their way), so the crawl holds where it is and goes on from there when
+     * they come back down. See [MarqueeShare].
+     */
+    held: (() -> Boolean)? = null,
 ) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val queueMarquee = LocalYtQueueFlight.current
+    // As tall as the small cover whether it is there or not, wherever it may
+    // come: the row was the words' height without it and the cover's with
+    // it, so the name moved a few pixels as the cover came and went, and the
+    // full-bleed cover above (which ends where this row begins) grew or shrank
+    // with it, by most of a percent on a wide cover. See [ytCreditsRowMin].
+    val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = ytCreditsRowMin(coverWanted, song.isEpisode)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
     CanvasCreditsCover(song = song, visible = cover, onOpenAlbum = onOpenAlbum)
     Crossfade(
         targetState = song.title to song.artist,
-        animationSpec = tween(durationMillis = 300),
+        // With the cover's fade and the colours: see [SongChange].
+        animationSpec = tween(durationMillis = SONG_CHANGE_MS, easing = SongChangeEasing),
         modifier = Modifier.weight(1f),
         label = "ytCredits",
     ) {
@@ -2315,9 +2495,10 @@ private fun YtCredits(
         // The words alone, after the cover beside them: where their copy
         // leaves from for the header above the full queue.
         val queueFlight = LocalYtQueueFlight.current
+        // Each line to the mini player's same line and back: see `dockCreditsLine`.
+        val artistStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500)
         Column(
             Modifier
-                .dockCredits(titleStyle, flies)
                 .then(if (queueFlight != null) Modifier.reportsMainText(queueFlight) else Modifier),
         ) {
             var titleOverflowing by remember { mutableStateOf(false) }
@@ -2331,19 +2512,35 @@ private fun YtCredits(
                 } else {
                     null
                 },
-                modifier = Modifier.opensPage(song.albumId, onOpenAlbum),
+                modifier = Modifier
+                    .dockCreditsLine(titleStyle, artist = false, flies = flies)
+                    .opensPage(song.albumId, onOpenAlbum),
+                paused = held,
+                share = queueMarquee?.titleMarquee,
             )
             Spacer(Modifier.height(2.dp))
             ArtistCreditsMarquee(
+                paused = held,
+                share = queueMarquee?.artistMarquee,
                 text = song.artist,
                 credits = remember(song.artist, song.artists, song.artistId) {
                     artistCredits(song.artist, song.artists, song.artistId)
                 },
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W500),
+                modifier = Modifier.dockCreditsLine(artistStyle, artist = true, flies = flies),
+                style = artistStyle,
                 // Plain ink at this alpha: see [YT_TOGGLE_OFF_ALPHA].
                 color = PlayerInk.copy(alpha = YT_ARTIST_ALPHA),
                 startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                 onOpenArtist = onOpenArtist,
+                trailing = {
+                    // The AI badge, after the artist, when one is marked or listed.
+                    val aiFlags = com.music.bitchord.ui.components.rememberAiFlags()
+                    com.music.bitchord.ui.components.AiBadgeAfterName(
+                        show = remember(song, aiFlags) { com.music.bitchord.data.aimusic.AiMusicFilter.isFlagged(song) },
+                        color = PlayerInk.copy(alpha = YT_ARTIST_ALPHA),
+                        fontSize = artistStyle.fontSize,
+                    )
+                },
             )
         }
     }
@@ -2425,6 +2622,25 @@ internal fun CanvasCreditsCover(song: Song, visible: Boolean, onOpenAlbum: (Stri
 private val YT_CREDITS_COVER = 52.dp
 
 /**
+ * Whether the small cover stands beside the song's name: with a clip up
+ * behind the whole player ([clipBehindUp]), an animated cover playing in the
+ * full-bleed cover ([animatedCoverUp]), or a clip expected back ([awaited]).
+ * With any of them the player opens and closes as with a Canvas: the small
+ * cover flies with the name, and the picture behind fades with the player.
+ * Pure.
+ */
+internal fun ytCreditsCoverShown(clipBehindUp: Boolean, animatedCoverUp: Boolean, awaited: Boolean): Boolean =
+    clipBehindUp || animatedCoverUp || awaited
+
+/**
+ * The least height of the row with the song's name: the small cover's, where
+ * one can stand there (the setting on, not a podcast episode), so the row is
+ * one height with it and without it. Pure.
+ */
+internal fun ytCreditsRowMin(coverWanted: Boolean, episode: Boolean): androidx.compose.ui.unit.Dp =
+    if (coverWanted && !episode) YT_CREDITS_COVER else 0.dp
+
+/**
  * [accent], taken toward black until white reads on it: unchanged where it
  * already does. The play button's circle, under its white glyph.
  */
@@ -2445,7 +2661,7 @@ private const val PLAY_FILL_MAX_LUMINANCE = 0.3f
 /** How much of the accent the play button's glass or frost wears: see YtTransport. */
 private const val YT_GLASS_PLAY_WASH = 0.82f
 internal val YT_CREDITS_COVER_CORNER = 6.dp
-private const val YT_CREDITS_COVER_MS = 420
+private const val YT_CREDITS_COVER_MS = 450
 
 /**
  * The surface of a chip or a round button, in the app's style: liquid glass
@@ -2657,6 +2873,8 @@ private fun YtChip(
     loading: Boolean = false,
     /** A long press, where the chip has one: see [YtOptionChips]. */
     onLongClick: (() -> Unit)? = null,
+    /** What the long press does, for TalkBack. */
+    onLongClickLabel: String? = null,
     /**
      * A download on its way, 0 to 1: the chip fills from its start as the
      * file comes in. Null for none; at the end the fill runs to the end of
@@ -2807,6 +3025,7 @@ private fun YtChip(
                         interactionSource = press,
                         indication = null,
                         enabled = enabled,
+                        onLongClickLabel = onLongClickLabel,
                         onLongClick = {
                             haptics.play(Haptic.Expand)
                             onLongClick()
@@ -2839,15 +3058,116 @@ private fun YtChip(
             transitionSpec = { ytTextSwap() },
             label = "ytChipLabel",
         ) { word ->
-            Text(
-                text = word,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
-                color = content,
-                maxLines = 1,
-            )
+            if (word == YT_COUNT_LOADING) {
+                YtLoadingSquiggle(content)
+            } else {
+                Text(
+                    text = word,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                    color = content,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
+
+/**
+ * Stands in a chip for a count still being looked for (see [YT_COUNT_LOADING]):
+ * a short wave in the chip's ink, running along, as the squiggly progress bar
+ * does. As tall as the number's line and about as wide as a short count.
+ */
+@Composable
+private fun YtLoadingSquiggle(
+    ink: Color,
+    height: androidx.compose.ui.unit.Dp = 18.dp,
+    /** A clock shared by many waves (a list's rows), read when drawing; null runs the wave's own. */
+    sharedPhase: (() -> Float)? = null,
+) {
+    val phase: () -> Float = sharedPhase ?: run {
+        val own = androidx.compose.animation.core.rememberInfiniteTransition(label = "ytCountWave").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                tween(YT_COUNT_WAVE_MS, easing = androidx.compose.animation.core.LinearEasing),
+            ),
+            label = "ytCountWavePhase",
+        )
+        val read: () -> Float = { own.value }
+        read
+    }
+    val path = remember { androidx.compose.ui.graphics.Path() }
+    androidx.compose.foundation.Canvas(Modifier.size(width = YT_COUNT_WAVE_WIDTH, height = height)) {
+        val phase = phase()
+        val stroke = 2.dp.toPx()
+        val amplitude = 2.5.dp.toPx()
+        val wavelength = size.width / 1.5f
+        val mid = size.height / 2f
+        path.reset()
+        val steps = 24
+        for (i in 0..steps) {
+            val x = stroke / 2f + (size.width - stroke) * i / steps
+            val y = mid + squiggleY(x, wavelength, amplitude, phase)
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(
+            path,
+            color = ink,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = stroke,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            ),
+        )
+    }
+}
+
+/**
+ * A count still being looked for, anywhere a count is shown (the player's
+ * chips, an artist page's badges): the same short moving wave, [height] tall.
+ */
+@Composable
+fun CountLoadingSquiggle(
+    ink: Color,
+    height: androidx.compose.ui.unit.Dp = 18.dp,
+    /** See [YtLoadingSquiggle]: one clock for a whole list of waves. */
+    sharedPhase: (() -> Float)? = null,
+) = YtLoadingSquiggle(ink, height, sharedPhase)
+
+/**
+ * One wave clock for every count still loading on a page (its rows), read
+ * only when drawing: a hundred rows waiting cost one animation, not a
+ * hundred, and nothing recomposes as it runs. Give it to the rows as
+ * [com.music.bitchord.ui.components.LocalCountWaveClock]. Not running while
+ * nothing is [running] (no count on its way), and standing still ([still]:
+ * Reduce animation).
+ */
+@Composable
+fun rememberCountWaveClock(still: Boolean, running: Boolean): () -> Float {
+    if (still || !running) return STILL_WAVE
+    val phase = androidx.compose.animation.core.rememberInfiniteTransition(label = "countWaveClock").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            tween(YT_COUNT_WAVE_MS, easing = androidx.compose.animation.core.LinearEasing),
+        ),
+        label = "countWaveClockPhase",
+    )
+    return remember(phase) { { phase.value } }
+}
+
+/** A wave standing still: Reduce animation, or nothing loading. */
+private val STILL_WAVE: () -> Float = { 0.25f }
+
+/** What a chip is given for its count while the count is looked for: drawn as [YtLoadingSquiggle], never shown as text. */
+internal const val YT_COUNT_LOADING = "\u0000wave"
+
+/** The count's loading wave: how wide, and how long one wave takes to run past. */
+private val YT_COUNT_WAVE_WIDTH = 22.dp
+private const val YT_COUNT_WAVE_MS = 900
+
+/** A chip's count as shown: the wave while it is looked for, the number otherwise. Pure, for the tests. */
+internal fun ytShownCount(count: String?, pending: Boolean): String? = if (pending && count != null) YT_COUNT_LOADING else count
 
 /**
  * Whether a loading chip is lit whole, under the light that runs round its edge. Radio is,
@@ -2866,6 +3186,9 @@ private const val YT_CHIP_LAP_PIECES = 16
 private val YT_CHIP_LAP_STROKE = 1.6.dp
 
 /** A download's fill in its chip, and how long it takes to fade once the file is in. */
+/** The room the bar is raised by over the transport, so the quality line under it has air above the play button. */
+private val YT_QUALITY_ROOM = 7.dp
+
 private const val YT_CHIP_PROGRESS_FILL = 0.32f
 private const val YT_CHIP_PROGRESS_FADE_MS = 450
 
@@ -2878,36 +3201,192 @@ private const val YT_CHIP_PUSH_MS = 90
 /** One word or number giving way to another: the old one out, the new one in, the room following. */
 private fun <S> androidx.compose.animation.AnimatedContentTransitionScope<S>.ytTextSwap():
     androidx.compose.animation.ContentTransform =
-    (fadeIn(tween(220, delayMillis = 70)) togetherWith fadeOut(tween(110)))
-        .using(androidx.compose.animation.SizeTransform(clip = false))
+    (fadeIn(tween(YT_CHIP_MOVE_MS - 100, delayMillis = 100)) togetherWith fadeOut(tween(140)))
+        .using(androidx.compose.animation.SizeTransform(clip = false) { _, _ -> tween(YT_CHIP_MOVE_MS, easing = YtChipEasing) })
+
+/**
+ * Material's emphasized curve, for the chips and the lyric line's row: easing
+ * in as well as out, so a chip that has to move starts gently. The decelerate
+ * curve it had set off at full speed.
+ */
+internal val YtChipEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 /** How a chip comes into the row and leaves it: its room opens, and it fades and grows in place. */
 private val YtChipEnter =
-    expandHorizontally(expandFrom = Alignment.CenterHorizontally, clip = false) + fadeIn() + scaleIn(initialScale = 0.85f)
+    expandHorizontally(tween(YT_CHIP_MOVE_MS, easing = YtChipEasing), expandFrom = Alignment.CenterHorizontally, clip = false) +
+        fadeIn(tween(YT_CHIP_MOVE_MS - 60, delayMillis = 60)) +
+        scaleIn(tween(YT_CHIP_MOVE_MS, easing = YtChipEasing), initialScale = 0.85f)
 private val YtChipExit =
-    shrinkHorizontally(shrinkTowards = Alignment.CenterHorizontally, clip = false) + fadeOut() + scaleOut(targetScale = 0.85f)
+    shrinkHorizontally(tween(YT_CHIP_MOVE_MS, easing = YtChipEasing), shrinkTowards = Alignment.CenterHorizontally, clip = false) +
+        fadeOut(tween(YT_CHIP_MOVE_MS / 2)) +
+        scaleOut(tween(YT_CHIP_MOVE_MS, easing = YtChipEasing), targetScale = 0.85f)
 
 /**
- * The like and comment counts of [song] for the chips. Counts already read
- * this session show at once, so opening the player again does not load
- * them again. Others are asked for a moment after the song settles.
+ * How long a chip takes to come into the row or leave it, the row's chips
+ * moving over and the lyric line's row with them: slow, on Material's
+ * emphasized curve, so what moves is easy to follow.
+ */
+internal const val YT_CHIP_MOVE_MS = 520
+
+
+/**
+ * What the chips show of a song: its like and comment counts, whether it has
+ * lyrics (the Lyrics chip), and whether its lyric line has a row.
+ */
+internal data class YtChipFacts(
+    val counts: SongInfo?,
+    val lyrics: Boolean,
+    val lyricRow: Boolean,
+    /** The counts are still being looked for: the chips keep their places, dimmed, with what they last showed. */
+    val pending: Boolean = false,
+    /** The lyrics are still being looked for: the Lyrics chip keeps its place, dimmed. */
+    val lyricsPending: Boolean = false,
+)
+
+/**
+ * The chips' counts, the Lyrics chip and the lyric line's row, changed
+ * together. At a skip the last song's stay through the song change itself
+ * ([YT_CHIP_FACTS_MIN_WAIT_MS]); if this song's counts have been read and
+ * its lyrics searched for by then, they go straight in, in the same move.
+ * Otherwise the row goes to its plain chips (the lyric line's row kept as it
+ * was) until both are known, and then all of it fills in at once: the counts
+ * and the lyrics came in on their own and the row moved two or three times
+ * per song. Given up on after [YT_CHIP_FACTS_MAX_WAIT_MS] with what is known;
+ * once a song's are up, later news about it (lyrics found late, a like)
+ * shows as it comes.
  */
 @Composable
-private fun rememberYtCounts(song: Song): androidx.compose.runtime.State<SongInfo?> =
-    produceState(initialValue = SongInfoRepository.knownCounts(song), song.videoId) {
-        SongInfoRepository.knownCounts(song)?.let {
-            value = it
-            return@produceState
+private fun rememberYtChipFacts(
+    song: Song,
+    lyricsAvailable: Boolean,
+    lyricsSearched: Boolean,
+    lyricRow: Boolean,
+    /** The song change has gone (see [SongChange]): the last song's facts are let go then. */
+    handedOver: Boolean,
+): YtChipFacts {
+    val counts = rememberYtCounts(song)
+    // Only this song's: for a frame or two after a skip the counts are still
+    // the last song's, and read as this one's they let the row go straight
+    // to "known", then drop the counts as the asking began.
+    val songCounts = counts.value.takeIf { it.forId == song.videoId }
+    val now = YtChipFacts(songCounts?.info, lyricsAvailable, lyricRow)
+    var shown by remember { mutableStateOf(now) }
+    // 0: the song change itself, the last song's facts held; 1: waiting, plain
+    // chips; 2: this song's facts are up.
+    var phase by remember(song.videoId) { mutableIntStateOf(if (shown == now) 2 else 0) }
+    val searched by rememberUpdatedState(lyricsSearched)
+    val goneOver by rememberUpdatedState(handedOver)
+    LaunchedEffect(song.videoId) {
+        if (phase == 2) return@LaunchedEffect
+        // Through the song change itself, in its one move; and never before a
+        // moment has passed, so the last song's lyrics state is not read as this one's.
+        delay(YT_CHIP_FACTS_MIN_WAIT_MS)
+        withTimeoutOrNull(SONG_CHANGE_HOLD_MS) { snapshotFlow { goneOver }.first { it } }
+        if (counts.value.let { it.done && it.forId == song.videoId } && searched) {
+            phase = 2
+            return@LaunchedEffect
         }
-        value = null
-        delay(YT_COUNTS_DELAY_MS)
-        value = SongInfoRepository.counts(song)
+        phase = 1
+        withTimeoutOrNull(YT_CHIP_FACTS_MAX_WAIT_MS - YT_CHIP_FACTS_MIN_WAIT_MS) {
+            snapshotFlow { counts.value.let { it.done && it.forId == song.videoId } && searched }.first { it }
+        }
+        phase = 2
     }
+    val facts = ytChipFactsAt(phase, now, shown, lyricsSearched)
+    if (phase == 2) SideEffect { shown = facts.copy(pending = false, lyricsPending = false) }
+    return facts
+}
 
 /**
- * Like and dislike in one chip, as YouTube Music has them: the heart with
- * the number of likes, a line, and the cracked heart. YouTube does not give
- * the number of dislikes, so the cracked heart has no number.
+ * What the chips show at [phase] of a song change (see [rememberYtChipFacts]):
+ * the last song's through the change itself; while looking, the same, marked
+ * pending, so they stay and dim; once known, this song's. The Lyrics chip and
+ * the lyric line's row are this song's only once its lyrics have been looked
+ * for ([searched]): until then, at any phase, they stay as they were, dimmed.
+ * The lookup is restarted a moment after a skip, and the row read "no
+ * lyrics" in between and let the chip go between two songs that both had
+ * them. Pure, for the tests.
+ */
+internal fun ytChipFactsAt(phase: Int, now: YtChipFacts, shown: YtChipFacts, searched: Boolean): YtChipFacts = when (phase) {
+    2 -> if (searched) now else now.copy(lyrics = shown.lyrics, lyricRow = shown.lyricRow, lyricsPending = true)
+    1 -> ytPendingFacts(shown)
+    else -> shown
+}
+
+/** The chips while the next song's facts are looked for: as they were, marked pending. Pure, for the tests. */
+internal fun ytPendingFacts(shown: YtChipFacts): YtChipFacts = shown.copy(pending = true, lyricsPending = true)
+
+/** How long a chip takes to dim while its song's facts are looked for, and to light again. */
+internal const val YT_CHIP_DIM_MS = 550
+
+/** How far a chip dims while its song's facts are looked for. */
+internal const val YT_CHIP_PENDING_ALPHA = 0.38f
+
+/** Material's emphasized curve, for the chips dimming and lighting again. */
+internal val YtChipEmphasized = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/** The shortest and the longest a skip holds the chips for the next song's facts. */
+internal const val YT_CHIP_FACTS_MIN_WAIT_MS = 200L
+internal const val YT_CHIP_FACTS_MAX_WAIT_MS = 5_000L
+
+/** A song's counts, and whether the asking is over (an answer or none). */
+private class YtCounts(val info: SongInfo?, val done: Boolean, val forId: String)
+
+/**
+ * The like and comment counts of [song]. Counts already read this session are
+ * there at once; others are asked for a moment after the song settles.
+ */
+@Composable
+private fun rememberYtCounts(song: Song): androidx.compose.runtime.State<YtCounts> {
+    // The YouTube Music song this one is known by there: its own, or for a
+    // file the one it is matched to. Asked again as a match is made, changed
+    // or let go (a song fix), so its counts come in or go then, not at the
+    // next play.
+    val links by com.music.bitchord.data.YouTubeTwin.changes.collectAsStateWithLifecycle()
+    val twin = remember(song, links) { com.music.bitchord.data.YouTubeTwin.idOf(song) }
+    // Its music video, where the song's own upload has no count of one kind
+    // or the other: asked again when one is found or picked for it.
+    val videoPictures by com.music.bitchord.data.VideoCanvases.pictures.collectAsStateWithLifecycle()
+    val canvasFixes by com.music.bitchord.data.CanvasAudioFixes.state.collectAsStateWithLifecycle()
+    val musicVideo = remember(song, twin, videoPictures, canvasFixes) { SongInfoRepository.musicVideoIdFor(song) }
+    return produceState(
+        initialValue = SongInfoRepository.knownCounts(song).let { YtCounts(it, done = it != null, forId = song.videoId) },
+        song.videoId,
+        twin,
+        musicVideo,
+    ) {
+        SongInfoRepository.knownCounts(song)?.let {
+            value = YtCounts(it, done = true, forId = song.videoId)
+            return@produceState
+        }
+        // Asked again for the same song (a music video found for it late):
+        // what it shows stays while the rest is read.
+        val holding = value.takeIf { it.forId == song.videoId && it.info != null }?.info
+        if (holding == null) {
+            value = YtCounts(null, done = false, forId = song.videoId)
+            delay(YT_COUNTS_DELAY_MS)
+        }
+        val read = runCatching { SongInfoRepository.counts(song) }.getOrNull()
+        value = YtCounts(read ?: holding, done = true, forId = song.videoId)
+    }
+}
+
+private class YtRatingAnchors {
+    var boxPos: Offset = Offset.Unspecified
+    var likeCenter: Offset = Offset.Unspecified
+    var dislikeCenter: Offset = Offset.Unspecified
+
+    fun relative(target: Offset): Offset =
+        if (boxPos != Offset.Unspecified && target != Offset.Unspecified) target - boxPos else Offset.Unspecified
+}
+
+/**
+ * Like and dislike in one chip, as YouTube Music has them: the thumbs-up with
+ * the number of likes, a line, and the thumbs-down. YouTube does not give
+ * the number of dislikes, so the thumbs-down has no number.
+ *
+ * The pill surface clips to [YtChipShape], so the confetti and impact bursts
+ * are drawn on the outer unclipped [Box] anchored to each thumb's center.
  */
 @Composable
 private fun YtRatingChip(
@@ -2920,79 +3399,114 @@ private fun YtRatingChip(
 ) {
     val haptics = rememberHaptics()
     val ink = ytChipInk()
-    // The same burst as the like button of the Apple Music layout.
-    val likeAnimation = com.music.bitchord.ui.components.rememberLikeAnimation()
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val likeAnimation = rememberThumbUpAnimation()
+    val dislikeAnimation = rememberThumbDownAnimation()
+    val anchors = remember { YtRatingAnchors() }
+    val thumbSize = 18.dp
     // Pushed in by a tap on either half, as one.
     val likePress = remember { MutableInteractionSource() }
     val dislikePress = remember { MutableInteractionSource() }
     val likePushed by rememberYtPush(likePress)
     val dislikePushed by rememberYtPush(dislikePress)
-    Row(
+    Box(
         modifier = modifier
-            .graphicsLayer {
-                val pushed = minOf(likePushed, dislikePushed)
-                scaleX = pushed
-                scaleY = pushed
-            }
-            .height(36.dp)
-            .ytSurface(YtChipShape),
-        verticalAlignment = Alignment.CenterVertically,
+            .onGloballyPositioned { anchors.boxPos = it.positionInRoot() }
+            .thumbUpConfettiOverlay(
+                animation = likeAnimation,
+                origin = { anchors.relative(anchors.likeCenter) },
+                iconSize = thumbSize,
+            )
+            .thumbDownImpactOverlay(
+                animation = dislikeAnimation,
+                origin = { anchors.relative(anchors.dislikeCenter) },
+                iconSize = thumbSize,
+                tint = ink,
+            ),
     ) {
         Row(
             modifier = Modifier
-                .height(36.dp)
-                .ytClick(interactionSource = likePress) {
-                    haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
-                    likeAnimation.onToggle(wasLiked = liked)
-                    onToggleLike()
+                .graphicsLayer {
+                    val pushed = minOf(likePushed, dislikePushed)
+                    scaleX = pushed
+                    scaleY = pushed
                 }
-                .padding(start = 13.dp, end = 11.dp),
+                .height(36.dp)
+                .ytSurface(YtChipShape),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.music.bitchord.ui.components.LikeHeart(
-                liked = liked,
-                animation = likeAnimation,
-                tint = ink,
-                size = 18.dp,
-                contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
-            )
-            // The number comes a moment after the song, and changes with it.
-            androidx.compose.animation.AnimatedContent(
-                targetState = likeCount,
-                transitionSpec = { ytTextSwap() },
-                label = "ytLikeCount",
-            ) { count ->
-                if (count != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            text = count,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
-                            color = ink,
-                            maxLines = 1,
-                        )
+            Row(
+                modifier = Modifier
+                    .height(36.dp)
+                    .ytClick(interactionSource = likePress) {
+                        haptics.play(if (liked) Haptic.ToggleOff else Haptic.ToggleOn)
+                        dislikeAnimation.cancel()
+                        likeAnimation.onToggle(wasActive = liked, reduceAnimation = reduceAnimation)
+                        onToggleLike()
+                    }
+                    .padding(start = 13.dp, end = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ThumbUpIcon(
+                    liked = liked,
+                    animation = likeAnimation,
+                    tint = ink,
+                    size = thumbSize,
+                    drawBurst = false,
+                    contentDescription = stringResource(if (liked) Res.string.remove_from_liked else Res.string.like),
+                    modifier = Modifier.onGloballyPositioned { coords ->
+                        val p = coords.positionInRoot()
+                        anchors.likeCenter = Offset(p.x + coords.size.width / 2f, p.y + coords.size.height / 2f)
+                    },
+                )
+                // The number comes a moment after the song, and changes with it.
+                androidx.compose.animation.AnimatedContent(
+                    targetState = likeCount,
+                    transitionSpec = { ytTextSwap() },
+                    label = "ytLikeCount",
+                ) { count ->
+                    if (count != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(7.dp))
+                            if (count == YT_COUNT_LOADING) {
+                                YtLoadingSquiggle(ink)
+                            } else {
+                                Text(
+                                    text = count,
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W600),
+                                    color = ink,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
-        if (onToggleDislike != null) {
-            Box(Modifier.width(1.dp).height(18.dp).background(ink.copy(alpha = 0.25f)))
-            Box(
-                modifier = Modifier
-                    .height(36.dp)
-                    .ytClick(interactionSource = dislikePress) {
-                        haptics.play(if (disliked) Haptic.ToggleOff else Haptic.ToggleOn)
-                        onToggleDislike()
-                    }
-                    .padding(start = 11.dp, end = 13.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Crossfade(targetState = disliked, animationSpec = tween(200), label = "ytDislike") { on ->
-                    Icon(
-                        if (on) Icons.Rounded.HeartBroken else Icons.Outlined.HeartBroken,
-                        contentDescription = stringResource(Res.string.dislike),
+            if (onToggleDislike != null) {
+                Box(Modifier.width(1.dp).height(18.dp).background(ink.copy(alpha = 0.25f)))
+                Box(
+                    modifier = Modifier
+                        .height(36.dp)
+                        .ytClick(interactionSource = dislikePress) {
+                            haptics.play(if (disliked) Haptic.ToggleOff else Haptic.ToggleOn)
+                            likeAnimation.cancel()
+                            dislikeAnimation.onToggle(wasActive = disliked, reduceAnimation = reduceAnimation)
+                            onToggleDislike()
+                        }
+                        .padding(start = 11.dp, end = 13.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    ThumbDownIcon(
+                        disliked = disliked,
+                        animation = dislikeAnimation,
                         tint = ink,
-                        modifier = Modifier.size(18.dp),
+                        size = thumbSize,
+                        drawBurst = false,
+                        contentDescription = stringResource(Res.string.dislike),
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            val p = coords.positionInRoot()
+                            anchors.dislikeCenter = Offset(p.x + coords.size.width / 2f, p.y + coords.size.height / 2f)
+                        },
                     )
                 }
             }
@@ -3014,6 +3528,14 @@ private fun YtOptionChips(
     likeCount: String?,
     commentCount: String?,
     lyricsAvailable: Boolean,
+    /**
+     * The next song's lyrics and counts are still being looked for (see
+     * [rememberYtChipFacts]): the Lyrics and comments chips stay where they
+     * are, dimmed, rather than leaving and coming back.
+     */
+    pending: Boolean = false,
+    /** The same for the Lyrics chip alone. */
+    lyricsPending: Boolean = pending,
     autoplayEnabled: Boolean,
     controlsLocked: Boolean,
     quickActions: PlayerQuickActions?,
@@ -3032,6 +3554,20 @@ private fun YtOptionChips(
     // Each chip carries the gap after it, so a chip that comes and goes takes
     // its gap with it, and the chips after it slide rather than jump.
     val gap = Modifier.padding(end = 8.dp)
+    // Dimmed while the next song's are looked for, and lit again once they
+    // are in, slowly: see [YT_CHIP_DIM_MS].
+    val lookup by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pending) YT_CHIP_PENDING_ALPHA else 1f,
+        animationSpec = tween(YT_CHIP_DIM_MS, easing = YtChipEmphasized),
+        label = "ytChipLookup",
+    )
+    val dimmed = Modifier.graphicsLayer { alpha = lookup }
+    val lyricsLookup by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (lyricsPending) YT_CHIP_PENDING_ALPHA else 1f,
+        animationSpec = tween(YT_CHIP_DIM_MS, easing = YtChipEmphasized),
+        label = "ytLyricsLookup",
+    )
+    val lyricsDimmed = Modifier.graphicsLayer { alpha = lyricsLookup }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -3043,10 +3579,10 @@ private fun YtOptionChips(
         // the same way: see [YtChipEnter].
         AnimatedVisibility(visible = canLike, enter = YtChipEnter, exit = YtChipExit) {
             YtRatingChip(
-                modifier = gap,
+                modifier = gap.then(dimmed),
                 liked = liked,
                 disliked = disliked,
-                likeCount = likeCount,
+                likeCount = ytShownCount(likeCount, pending),
                 onToggleLike = onToggleLike,
                 onToggleDislike = quickActions?.onToggleDislike,
             )
@@ -3064,14 +3600,16 @@ private fun YtOptionChips(
                 onClick = onOpenLyrics,
                 onLongClick = onLyricsSources,
                 haptic = Haptic.Expand,
-                modifier = gap,
+                modifier = gap.then(lyricsDimmed),
             )
         }
         // Only for a song whose upload takes comments and has some: the count
         // is what says so, and it comes a moment after the song.
-        val commentsShown = onOpenComments != null && commentCount != null
+        // While the next song's count is looked for, the chip stays, with the
+        // count it had.
         val lastCount = remember { arrayOf<String?>(null) }
         if (commentCount != null) lastCount[0] = commentCount
+        val commentsShown = onOpenComments != null && (commentCount != null || (pending && lastCount[0] != null))
         AnimatedVisibility(
             visible = commentsShown,
             enter = YtChipEnter,
@@ -3079,11 +3617,11 @@ private fun YtOptionChips(
         ) {
             YtChip(
                 // Kept while the chip leaves, so it does not change as it goes.
-                label = commentCount ?: lastCount[0].orEmpty(),
+                label = ytShownCount(commentCount ?: lastCount[0].orEmpty(), pending).orEmpty(),
                 icon = BitChordIcons.Comments,
                 onClick = { onOpenComments?.invoke() },
                 haptic = Haptic.Expand,
-                modifier = gap,
+                modifier = gap.then(dimmed),
             )
         }
         AnimatedVisibility(visible = quickActions?.onSave != null, enter = YtChipEnter, exit = YtChipExit) {
@@ -3148,8 +3686,10 @@ private fun YtOptionChips(
                 // the file has a length to fill by. Only the light: the chip
                 // is filled by the download's progress and nothing else.
                 loading = quickActions?.downloadProgress != null,
-                // Held: the file manager, where the download is saved.
+                // Held: the file manager, where the download is saved; or,
+                // not downloaded yet, the choice of where to download it from.
                 onLongClick = quickActions?.onRevealDownload,
+                onLongClickLabel = quickActions?.downloadLongPressLabel,
                 modifier = gap,
             )
         }
@@ -3170,13 +3710,23 @@ private fun YtBanner(
     isPlaying: Boolean,
     onCanvasRenderedChange: (Boolean) -> Unit,
     lastCoverHidden: () -> Boolean,
+    /** See [OutgoingArtwork]: the new song's whole-screen clip on its way, and up over the cover. */
+    holdForClip: () -> Boolean = { false },
+    clipOver: () -> Boolean = { false },
     foot: androidx.compose.ui.unit.Density.() -> Float,
+    /** Where the still cover is sized to end, in pixels: [foot] with the controls up (see [ytBannerRestFoot]). */
+    coverFoot: androidx.compose.ui.unit.Density.() -> Float = foot,
+    /** Whether the cover flies to the mini player's and back with the player: see [YtBannerFlier]. */
+    flies: Boolean = false,
+    /** How much the status bar is there, 0 to 1, eased as "Hide status bar" takes it away and back: the top shade goes with it. */
+    statusBarShown: () -> Float = { 1f },
 ) {
     // How much of the still cover the clip hides, 0 to 1 (see
     // CanvasArtworkPlayer's onCoverChanged): the still goes as the clip comes.
     // Left under it, the still showed through the clip's faded foot (a second
     // title under the clip's own) and through the clip as it faded in.
     val clipCover = remember { mutableFloatStateOf(0f) }
+    val dock = LocalPlayerDock.current
     Box(
         Modifier
             .fillMaxSize()
@@ -3189,6 +3739,13 @@ private fun YtBanner(
         Box(
             Modifier
                 .fillMaxSize()
+                // The cover may be laid out past the foot (below): cut to it.
+                .clipToBounds()
+                // While the cover flies to the mini player or back it is the
+                // one picture: this one, in its place, stands aside until it
+                // lands here (see [YtBannerFlier]). Left up, a second cover
+                // went up and down with the player under the flying one.
+                .graphicsLayer { alpha = if (ytBannerStandsAside(flies, dock?.artFlight?.flying == true, dock?.openFraction() ?: 1f)) 0f else 1f }
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .drawWithContent {
                     drawContent()
@@ -3202,39 +3759,273 @@ private fun YtBanner(
                     )
                 },
         ) {
+            // Cropped to the foot as it is with the controls up, whatever
+            // they are doing: the cover holds its size and place as they
+            // come back after a clip, rather than grow with them.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .layout { measurable, constraints ->
+                        val height = coverFoot().roundToInt().coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                        layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+                    },
+            ) {
+                AsyncImage(
+                    model = art.request,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onState = art::onState,
+                    // Not drawn under a clip that is up and has no cover yet.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = 1f - clipCover.floatValue.coerceIn(0f, 1f) }
+                        .drawWithContent { if (art.loaded || !canvasRendered) drawContent() },
+                )
+                // The last song's cover held, whole, while this song's Canvas
+                // comes (behind the whole player, or in this banner), so its
+                // own still cover is never seen on its own on the way.
+                OutgoingArtwork(
+                    art,
+                    Modifier.fillMaxSize(),
+                    lastCoverHidden = lastCoverHidden,
+                    holdForClip = { holdForClip() || (canvas != null && clipCover.floatValue < 1f) },
+                    clipOver = { clipOver() || (canvas != null && clipCover.floatValue >= 1f) },
+                )
+            }
+        }
+        // The last song's animated cover, fading out over the next song's
+        // picture (its cover, or its own animated one) rather than cut the
+        // moment the song changes, which put the next cover up all at once.
+        // Decided in the pass that hands over the song, so there is no frame
+        // without it; as the clip behind the whole player hands over.
+        val lastClip = remember { arrayOfNulls<CanvasArtwork>(1) }
+        var leavingClip by remember { mutableStateOf<CanvasArtwork?>(null) }
+        val handingOff = leavingClip ?: ytBannerLeavingClip(lastClip[0], canvas)
+        SideEffect {
+            ytBannerLeavingClip(lastClip[0], canvas)?.let { last ->
+                if (leavingClip == null) leavingClip = last
+                lastClip[0] = null
+            }
+            if (canvas != null && canvasRendered) lastClip[0] = canvas
+        }
+        val leavingFade = remember(leavingClip) { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(leavingClip) {
+            if (leavingClip == null) return@LaunchedEffect
+            // Held until the next song's picture is in, a moment at most.
+            withTimeoutOrNull(YT_BANNER_CLIP_HANDOFF_WAIT_MS) {
+                snapshotFlow { art.loaded || canvasRendered }.first { it }
+            }
+            leavingFade.animateTo(0f, tween(YT_BANNER_CLIP_HANDOFF_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            leavingClip = null
+        }
+        for (clip in listOfNotNull(canvas, handingOff?.takeIf { it.url != canvas?.url })) {
+            androidx.compose.runtime.key(clip.url) {
+                val leavingNow = clip.url != canvas?.url
+                CanvasArtworkPlayer(
+                    canvas = clip,
+                    isPlaying = isPlaying,
+                    onRenderedChanged = { if (!leavingNow) onCanvasRenderedChange(it) },
+                    onCoverChanged = { if (!leavingNow) clipCover.floatValue = it },
+                    presentationAlpha = { if (leavingNow) leavingFade.value else 1f },
+                    leaving = leavingNow,
+                    bottomFade = YT_BANNER_FADE,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        if (canvas == null) SideEffect { clipCover.floatValue = 0f }
+        // Over a clip that is up, the small cover beside the song's name is
+        // the one that flies (see [DockFrame.creditsFly]): this one waits.
+        if (flies) YtBannerFlier(art, statusBarShown)
+        // A slight shade at the top, under the status bar's glyphs, and only
+        // while the bar is there: nothing else over the cover. It comes and
+        // goes with the player (none at the mini player, all of it open) and
+        // with the bar, never at once; while the cover flies it stands aside
+        // with the picture, and the flying cover wears it (see [YtBannerFlier]).
+        // A clip playing here keeps the shade it had: under the status bar
+        // and the top buttons alike, as it always was.
+        if (canvas != null) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(YT_CLIP_TOP_SHADE_HEIGHT)
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = YT_CLIP_TOP_SHADE), Color.Transparent))),
+            )
+        } else {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(YT_BANNER_TOP_SHADE_HEIGHT)
+                    .graphicsLayer {
+                        val open = dock?.openFraction() ?: 1f
+                        alpha = if (ytBannerStandsAside(flies, dock?.artFlight?.flying == true, open)) {
+                            0f
+                        } else {
+                            ytBannerTopShadeShown(open, statusBarShown())
+                        }
+                    }
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = YT_BANNER_TOP_SHADE), Color.Transparent))),
+            )
+        }
+    }
+}
+
+/**
+ * The full-bleed cover's end of the trip to the mini player and back: the
+ * cover, square, where the banner crops it from (see [ytBannerCoverSquare]),
+ * drawn only while it flies. The mini player's square cover grows into it
+ * and lands on the banner's own picture; on the way down the banner's
+ * picture shrinks back into the pill. Without it the cover was nowhere to fly
+ * to, and the pill's cover faded out with the pill.
+ *
+ * The banner's fading foot comes on as the player opens, so the cover leaves
+ * the pill whole and lands faded as the banner is.
+ */
+@Composable
+private fun YtBannerFlier(art: PlayerArtwork, statusBarShown: () -> Float) {
+    val dock = LocalPlayerDock.current ?: return
+    val flight = dock.artFlight
+    // The mini player's own thumbnail until the large copy is in: in memory,
+    // so a player just opened has a picture to fly at once.
+    var thumbLoaded by remember(art) { mutableStateOf(false) }
+    // The banner's height, as last laid out: where its foot fades.
+    val bannerHeight = remember { FloatArray(1) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                bannerHeight[0] = constraints.maxHeight.toFloat()
+                val square = ytBannerCoverSquare(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
+                val side = square.width.roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(side, side))
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.place(square.left.roundToInt(), square.top.roundToInt())
+                }
+            },
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .dockFlier(dock, flight, 0.dp, loaded = art.loaded || thumbLoaded)
+                // Only in flight: at rest the banner is the picture.
+                .drawWithContent { if (flight.flying && dock.openFraction() < 1f) drawContent() }
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    val open = dock.openFraction()
+                    val foot = ytBannerFootInSquare(bannerHeight[0], size.height)
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.Black,
+                            1f to Color.Black.copy(alpha = ytBannerFlightFoot(open)),
+                            startY = foot.first,
+                            endY = foot.second,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                    // The shade the banner has under the status bar and the
+                    // top buttons, coming on as the cover nears its place, so
+                    // it is there when it lands rather than appearing then
+                    // (and going at once as it took off).
+                    val shade = YT_BANNER_TOP_SHADE * ytBannerTopShadeShown(open, statusBarShown())
+                    if (shade > 0f) {
+                        val top = -(bannerHeight[0] - size.height) / 2f
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                listOf(Color.Black.copy(alpha = shade), Color.Transparent),
+                                startY = top,
+                                endY = top + YT_BANNER_TOP_SHADE_HEIGHT.toPx(),
+                            ),
+                        )
+                    }
+                },
+        ) {
+            if (!art.loaded) {
+                AsyncImage(
+                    model = art.url.artworkAt(ROW_ART_PX),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onState = { thumbLoaded = it is coil3.compose.AsyncImagePainter.State.Success },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             AsyncImage(
                 model = art.request,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                onState = art::onState,
-                // Not drawn under a clip that is up and has no cover yet.
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = 1f - clipCover.floatValue.coerceIn(0f, 1f) }
-                    .drawWithContent { if (art.loaded || !canvasRendered) drawContent() },
-            )
-            OutgoingArtwork(art, Modifier.fillMaxSize(), lastCoverHidden = lastCoverHidden)
-        }
-        canvas?.let { clip ->
-            CanvasArtworkPlayer(
-                canvas = clip,
-                isPlaying = isPlaying,
-                onRenderedChanged = onCanvasRenderedChange,
-                onCoverChanged = { clipCover.floatValue = it },
-                bottomFade = YT_BANNER_FADE,
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        if (canvas == null) SideEffect { clipCover.floatValue = 0f }
-        // Under the status bar and the top bar's buttons.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.30f), Color.Transparent))),
-        )
     }
 }
+
+/**
+ * Where the banner's cover is, square, in a banner [width] by [height]: as
+ * [ContentScale.Crop] draws a square picture there, as large as the longer
+ * side and centred, its overhang cut off.
+ */
+internal fun ytBannerCoverSquare(width: Float, height: Float): androidx.compose.ui.geometry.Rect {
+    val side = max(width, height)
+    return androidx.compose.ui.geometry.Rect(
+        left = (width - side) / 2f,
+        top = (height - side) / 2f,
+        right = (width + side) / 2f,
+        bottom = (height + side) / 2f,
+    )
+}
+
+/**
+ * The banner's fading foot, from where it starts to its end, in the flying
+ * square's own pixels: a banner [height] tall, the square [side] wide and
+ * centred on it (see [ytBannerCoverSquare]).
+ */
+internal fun ytBannerFootInSquare(height: Float, side: Float): Pair<Float, Float> {
+    val top = (height - side) / 2f
+    return (height * (1f - YT_BANNER_FADE) - top) to (height - top)
+}
+
+/** How long the banner's leaving animated cover waits for the next song's picture, at most, and then takes to fade out over it. */
+private const val YT_BANNER_CLIP_HANDOFF_WAIT_MS = 1_200L
+private const val YT_BANNER_CLIP_HANDOFF_FADE_MS = 650
+
+/** The animated cover leaving the banner: the one last up, when the banner now has another or none. */
+internal fun ytBannerLeavingClip(last: CanvasArtwork?, now: CanvasArtwork?): CanvasArtwork? =
+    last?.takeIf { it.url != now?.url }
+
+/**
+ * The foot the still cover is sized by: the cover's place as it is with the
+ * controls up ([compact] 0), kept from the last time they were, while they
+ * stand down over a clip or come back after one. Pure, for the tests.
+ */
+internal fun ytBannerRestFoot(kept: Float, foot: Float, compact: Float): Float =
+    if (compact <= 0f || kept <= 0f) foot else kept
+
+/** Whether the banner's own picture is hidden: while its cover is in flight, the flying one is the picture. */
+internal fun ytBannerStandsAside(flies: Boolean, flying: Boolean, open: Float): Boolean = flies && flying && open < 1f
+
+/**
+ * The full-bleed cover's one shade: slight, at the top, under the status
+ * bar's glyphs (the old shade was darker, 0.30, and stood over the top
+ * buttons too). How dark at its top, and how far down it reaches.
+ */
+internal const val YT_BANNER_TOP_SHADE = 0.22f
+private val YT_BANNER_TOP_SHADE_HEIGHT = 96.dp
+
+/** The shade over a clip playing in the cover's place, as it was. */
+private const val YT_CLIP_TOP_SHADE = 0.30f
+private val YT_CLIP_TOP_SHADE_HEIGHT = 120.dp
+
+/**
+ * How much of the top shade shows, 0 to 1: as far as the player is open
+ * ([open], none at the mini player) and as much as the status bar is there
+ * ([statusBarShown], eased as "Hide status bar" takes it away and back).
+ */
+internal fun ytBannerTopShadeShown(open: Float, statusBarShown: Float): Float =
+    open.coerceIn(0f, 1f) * statusBarShown.coerceIn(0f, 1f)
+
+/** How much of the banner's foot shows on the flying cover, [open] of the way up: whole on the pill, faded out on landing. */
+internal fun ytBannerFlightFoot(open: Float): Float = 1f - open.coerceIn(0f, 1f)
 
 /** See [YtControlsBlur]: one pixel of its blur's input, at a tenth of the resolution. */
 private const val BLUR_STEP_PX = 10
@@ -3301,6 +4092,12 @@ private fun YtControlsBlur(
                 inputScale = HazeInputScale.Fixed(0.10f)
                 canDrawArea = { true }
                 this.mask = mask
+                // Faded by the blur itself: the layer's alpha round it did not
+                // reach it, so the blur stayed whole as the clip and its dim
+                // went, then went in one frame when it was taken away, and the
+                // cover above the controls seemed to jump as the soft copy of it
+                // left. Read here, the blur follows [shown] frame by frame.
+                alpha = shown().coerceIn(0f, 1f)
             },
     )
 }
@@ -3331,23 +4128,17 @@ private fun YtControlsColorBand(top: () -> Float, shown: () -> Float, compact: (
                 if (from >= size.height) return@drawBehind
                 val bandAlpha = alpha * (1f - small)
                 if (bandAlpha > 0f) {
-                    val fade = (size.height - from) * 0.25f
-                    if (fade > 0.5f) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                0f to ground.copy(alpha = 0f),
-                                1f to ground.copy(alpha = bandAlpha),
-                                startY = from,
-                                endY = from + fade,
-                            ),
-                            topLeft = androidx.compose.ui.geometry.Offset(0f, from),
-                            size = androidx.compose.ui.geometry.Size(size.width, fade),
-                        )
-                    }
+                    // The fade and the solid band in one brush, one rectangle:
+                    // drawn as two, their edges met part way through a pixel
+                    // and left a faint line across the screen where they joined.
                     drawRect(
-                        color = ground.copy(alpha = bandAlpha),
-                        topLeft = androidx.compose.ui.geometry.Offset(0f, from + fade),
-                        size = androidx.compose.ui.geometry.Size(size.width, size.height - from - fade),
+                        brush = Brush.verticalGradient(
+                            colorStops = ytBandStops(ground, bandAlpha),
+                            startY = from,
+                            endY = size.height,
+                        ),
+                        topLeft = androidx.compose.ui.geometry.Offset(0f, from),
+                        size = androidx.compose.ui.geometry.Size(size.width, size.height - from),
                     )
                 }
                 val shadeAlpha = alpha * small
@@ -3365,6 +4156,71 @@ private fun YtControlsColorBand(top: () -> Float, shown: () -> Float, compact: (
             },
     )
 }
+
+/**
+ * The band behind the controls over a clip, top to foot: clear, fading in
+ * over its first [YT_BAND_FADE_SHARE], then [ground] at [alpha] to the foot.
+ */
+internal fun ytBandStops(ground: Color, alpha: Float): Array<Pair<Float, Color>> = arrayOf(
+    0f to ground.copy(alpha = 0f),
+    YT_BAND_FADE_SHARE to ground.copy(alpha = alpha),
+    1f to ground.copy(alpha = alpha),
+)
+
+/**
+ * How tall a music video's box is behind the Material You player: as tall as
+ * its shape at the screen's [width], but reaching at least down to [bandTop]
+ * (where the solid colour under the controls begins) and at most the
+ * [screen]. A wide video fills down to the band and is cropped at its sides;
+ * a tall one keeps the screen's width and runs on under the band.
+ */
+internal fun ytClipBoxHeight(width: Float, aspect: Float, bandTop: Float, screen: Float): Float {
+    if (aspect <= 0f || width <= 0f) return screen
+    val natural = width / aspect
+    return natural.coerceIn(bandTop.coerceIn(0f, screen), screen)
+}
+
+/**
+ * A Material You video's box height with the controls [compact] (0 up, 1
+ * stood down): its [boxed] height with the controls up, the whole [screen]
+ * with them down, where only a soft shade is left behind the song's name and
+ * the video was cut off above it, over the player's plain ground. Pure, for
+ * the tests.
+ */
+internal fun ytClipBoxHeightAt(boxed: Float, screen: Float, compact: Float): Float {
+    val c = compact.coerceIn(0f, 1f)
+    return boxed + (screen - boxed) * c
+}
+
+/**
+ * Where the band behind the controls has faded in all the way: its first
+ * [YT_BAND_FADE_SHARE] (from [bandTop] to the foot of the [screen]) is the fade.
+ */
+internal fun ytBandOpaqueTop(bandTop: Float, screen: Float): Float {
+    val top = bandTop.coerceIn(0f, screen)
+    return top + (screen - top) * YT_BAND_FADE_SHARE
+}
+
+/** How far past the band's solid start a music video's box runs, so its foot is never seen. */
+private val YT_CLIP_UNDER_BAND = 20.dp
+
+/** How long the dim over a clip outlasts it, for the next song's clip to take its place. */
+internal const val YT_CLIP_DIM_HOLD_MS = 900L
+
+/** The dim's own fade, and its fade alongside a clip leaving for a song with none (as the clip's own fade out). */
+private const val YT_CLIP_DIM_MS = 520
+internal const val YT_CLIP_DIM_WITH_CLIP_MS = 650
+
+/**
+ * How long the dim on a clip holds once the clip is no longer up: through a
+ * change of song from one clip to the next ([clipComing]), so it does not go
+ * out and come back in the gap; not at all when the next song has none, so it
+ * goes with the clip as that fades out over the cover.
+ */
+internal fun ytClipDimHoldMs(clipComing: Boolean): Long = if (clipComing) YT_CLIP_DIM_HOLD_MS else 0L
+
+/** How much of the band (from its top) fades in. */
+internal const val YT_BAND_FADE_SHARE = 0.25f
 
 /** How much of the player''s height the shade behind the stood-down controls takes. */
 private const val YT_COMPACT_SHADE_SHARE = 0.20f
@@ -3580,9 +4436,19 @@ private fun YtTransport(
             iconSize = 40.dp,
             modifier = Modifier.size(56.dp),
         )
+        // Held: Audio Effects, growing out of the button (see [PlayFxButton]).
+        PlayFxButton(
+            enabled = !isLoading,
+            onTap = {
+                haptics.play(if (shownPlaying) Haptic.Pause else Haptic.Resume)
+                tappedAt[0] = System.currentTimeMillis()
+                onPlayPause()
+            },
+        ) { hold ->
         Box(
             modifier = Modifier
                 .size(72.dp)
+                .then(hold)
                 .clip(CircleShape)
                 // The circle goes as the controls stand down, and the glyph
                 // is then drawn in the ink on its own.
@@ -3592,12 +4458,7 @@ private fun YtTransport(
                     } else {
                         Modifier
                     },
-                )
-                .ytClick(enabled = !isLoading) {
-                    haptics.play(if (shownPlaying) Haptic.Pause else Haptic.Resume)
-                    tappedAt[0] = System.currentTimeMillis()
-                    onPlayPause()
-                },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             if (!plain) {
@@ -3636,6 +4497,7 @@ private fun YtTransport(
                     }
                 }
             }
+        }
         }
         YtIconButton(
             icon = Icons.Rounded.SkipNext,
@@ -3864,7 +4726,7 @@ private fun YtSheetHeader(
             .takeIf { it.isFinite() && it > 0f } ?: 0.6f
         // How far the label's middle is above the heading's, in the row.
         val labelRise = with(density) {
-            val labelLine = if (labelStyle.lineHeight.isSpecified) labelStyle.lineHeight.toPx() else labelStyle.fontSize.toPx() * 1.4f
+            val labelLine = if (labelStyle.lineHeight.isSp) labelStyle.lineHeight.toPx() else if (labelStyle.fontSize.isSp) labelStyle.fontSize.toPx() * 1.4f else 16.sp.toPx() * 1.4f
             (YT_SHEET_TITLE_ROW.toPx() / 2f) - (4.dp.toPx() + labelLine / 2f)
         }
         var rowWidth by remember { mutableIntStateOf(0) }
@@ -4023,3 +4885,6 @@ private fun YtAutoplayStyleChips(styles: PlayerAutoplayStyles, bleed: Boolean = 
         }
     }
 }
+
+/** How long the top of the player takes to go up into a hidden status bar's room, and back. */
+private const val YT_BAR_AWAY_MS = 320

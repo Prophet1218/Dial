@@ -229,7 +229,7 @@ fun UpdateAvailableDialog(
                         is AppUpdateChecker.DownloadState.Failed ->
                             stringResource(R.string.update_failed_body, version)
                         else ->
-                            stringResource(R.string.update_available_body, version)
+                            stringResource(R.string.update_new_version_body)
                     },
                     modifier = Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium,
@@ -268,7 +268,7 @@ fun UpdateAvailableDialog(
                 // headings, lists and bold, and those are the point of reading them.
                 if (!notes.isNullOrBlank()) {
                     Text(
-                        text = stringResource(R.string.whats_new),
+                        text = stringResource(R.string.update_changelog),
                         modifier = Modifier.padding(top = 14.dp),
                         style = MaterialTheme.typography.labelLarge,
                         color = accent,

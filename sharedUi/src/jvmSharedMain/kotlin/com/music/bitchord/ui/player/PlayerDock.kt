@@ -116,6 +116,9 @@ class PlayerDock {
 
     private var miniTitleFont = 0f
     private var miniTitleLine = 0f
+    private var miniArtistFont = 0f
+    private var miniArtistLine = 0f
+    private var miniTitleWidth = 0f
 
     /**
      * How much larger than laid out the pill's words are on screen: the glass
@@ -127,12 +130,42 @@ class PlayerDock {
     internal val miniTitleFontPx: Float get() = miniTitleFont * miniTextScale
     internal val miniTitleLinePx: Float get() = miniTitleLine * miniTextScale
 
-    /** Reported by the pill's name and artist whenever they are placed. */
-    fun reportMiniText(coordinates: LayoutCoordinates, titleFontPx: Float, titleLinePx: Float) {
+    /** The same for the pill's artist line; 0 where the pill has none (the inline bar). */
+    internal val miniArtistFontPx: Float get() = miniArtistFont * miniTextScale
+    internal val miniArtistLinePx: Float get() = miniArtistLine * miniTextScale
+
+    /** How wide the pill's name is on screen, whole; 0 where not known. */
+    internal val miniTitleWidthPx: Float get() = miniTitleWidth * miniTextScale
+
+    /**
+     * Reported by the pill's name and artist whenever they are placed: the
+     * type of the name's line, and of the artist's under it (0 for none).
+     */
+    fun reportMiniText(
+        coordinates: LayoutCoordinates,
+        titleFontPx: Float,
+        titleLinePx: Float,
+        artistFontPx: Float = 0f,
+        artistLinePx: Float = 0f,
+        /** How wide the name's words are, whole, at the pill's size (0: not known). */
+        titleWidthPx: Float = 0f,
+    ) {
         miniText = coordinates
+        miniTitleWidth = titleWidthPx
         miniTitleFont = titleFontPx
         miniTitleLine = titleLinePx
+        miniArtistFont = artistFontPx
+        miniArtistLine = artistLinePx
     }
+
+    /**
+     * One line of the pill's words inside their block [text] (on screen): the
+     * name's line at its top, the artist's under it, the block's height shared
+     * between them as their type's lines share it. Null for an artist line the
+     * pill does not have.
+     */
+    internal fun miniLine(text: Rect, artist: Boolean): Rect? =
+        miniLineIn(text, miniTitleLinePx, miniArtistLinePx, artist)
 
     fun releaseMiniText(coordinates: LayoutCoordinates) {
         if (miniText === coordinates) miniText = null
@@ -170,6 +203,14 @@ class PlayerDock {
 
     /** The player's name and artist: see [Modifier.dockCredits]. */
     internal val textFlight = CoverFlight()
+
+    /**
+     * The player's name and its artist, each its own line on its own way to
+     * the pill's same line and back: see [Modifier.dockCreditsLine]. One of
+     * each on screen all the way, each from its own size to the pill's.
+     */
+    internal val titleFlight = CoverFlight()
+    internal val artistFlight = CoverFlight()
 
     /**
      * How far the flying words are from the pill's own this frame, in
@@ -233,16 +274,31 @@ class PlayerDock {
     /** The player's large cover, where it is not the Apple Music layout's sleeve. */
     internal val artFlight = CoverFlight()
 
-    /** Reported by the mini player's cover whenever it is placed. */
-    fun reportMiniArt(coordinates: LayoutCoordinates, corner: Dp, bordered: Boolean = false) {
+    /**
+     * Reported by the mini player's cover whenever it is placed, and as its
+     * shape changes: its corner, and its turning [cookie] when it is cut to
+     * one (null when it is not). The cookie goes with the cover that reports
+     * it: a cookie left by a round mini player no longer on screen cut the
+     * flying cover round under a square one.
+     */
+    fun reportMiniArt(
+        coordinates: LayoutCoordinates,
+        corner: Dp,
+        bordered: Boolean = false,
+        cookie: com.music.bitchord.ui.components.CookieArtState? = null,
+    ) {
         miniArt = coordinates
         miniArtCorner = corner
         miniArtBordered = bordered
+        miniArtCookie = cookie
     }
 
-    /** From the cover leaving composition, so a stale rect is never flown to. */
+    /** From the cover leaving composition, so a stale rect (or cookie) is never flown to. */
     fun releaseMiniArt(coordinates: LayoutCoordinates) {
-        if (miniArt === coordinates) miniArt = null
+        if (miniArt === coordinates) {
+            miniArt = null
+            miniArtCookie = null
+        }
     }
 
     internal fun hasMiniArt(): Boolean = frozenArt != null || miniArt?.isAttached == true
@@ -483,6 +539,19 @@ class PlayerDock {
     }
 
     /**
+     * Whether the player is fully open: null while the sheet cannot say (its
+     * offset not read yet, or no travel measured), as happens for a frame or
+     * a few at a change of song. Read as "not open", those frames brought the
+     * hidden status bar back for a moment at every skip.
+     */
+    fun fullyOpenOrNull(): Boolean? {
+        val travel = travel()
+        val offset = offset() ?: return null
+        if (travel <= 0f) return null
+        return (1f - offset / travel) >= 1f
+    }
+
+    /**
      * Whether the mini player's own cover should stand aside, because the
      * player's is on its way to or from it. Not before the sheet has moved at
      * all: the sheet's window can land a frame after the page's, and a cover
@@ -685,8 +754,63 @@ internal fun dockTextCrossAt(t: Float): Float {
     return x * x * (3f - 2f * x)
 }
 
-internal const val DOCK_TEXT_CROSS_FROM = 0.24f
-const val DOCK_TEXT_CROSS_UNTIL = 0.44f
+// Only the first and last of the way, where the player's words, at the pill's
+// size, stand on the pill's own, line on line: the one becomes the other in
+// place (their type's weight and colour), and is never two sets of words.
+internal const val DOCK_TEXT_CROSS_FROM = 0.0f
+const val DOCK_TEXT_CROSS_UNTIL = 0.08f
+
+/**
+ * Makes this one line of the player's song credits ([artist]: the artist's,
+ * else the name's) that flies to the same line on the mini player and back:
+ * [style] is its type, which sets how small it is drawn on the pill.
+ */
+@Composable
+internal fun Modifier.dockCreditsLine(style: TextStyle, artist: Boolean, flies: Boolean): Modifier {
+    val dock = LocalPlayerDock.current ?: return this
+    val density = LocalDensity.current
+    val fontPx = with(density) { style.fontSize.takeIf { it.isSp }?.toPx() ?: 0f }
+    val linePx = with(density) {
+        val line = style.lineHeight
+        when {
+            line.isSp -> line.toPx()
+            line.isEm -> line.value * fontPx
+            else -> fontPx * 1.3f
+        }
+    }
+    return dockFlier(
+        dock = dock,
+        flight = if (artist) dock.artistFlight else dock.titleFlight,
+        corner = 0.dp,
+        loaded = flies && fontPx > 0f,
+        clips = false,
+        alpha = { dockTextCrossAt(dock.openFraction()) },
+        fontPx = fontPx,
+        linePx = linePx,
+        straight = true,
+    )
+}
+
+/**
+ * The name's line ([artist] false) or the artist's within the pill's block of
+ * words [text]: the block's height shared between the two lines as their
+ * type's line heights share it. Null for an artist line where the pill has
+ * none ([artistLinePx] 0), or where the block is too short to hold one.
+ * Pure, for the tests.
+ */
+internal fun miniLineIn(text: Rect, titleLinePx: Float, artistLinePx: Float, artist: Boolean): Rect? {
+    val both = titleLinePx + artistLinePx
+    val hasArtist = artistLinePx > 0f && both > 0f && text.height > titleLinePx * 1.25f
+    if (!hasArtist) {
+        return if (artist) null else text
+    }
+    val titleHeight = text.height * titleLinePx / both
+    return if (artist) {
+        Rect(text.left, text.top + titleHeight, text.right, text.bottom)
+    } else {
+        Rect(text.left, text.top, text.right, text.top + titleHeight)
+    }
+}
 
 /**
  * The rect of a cover in flight, [t] of the way from the mini player's cover

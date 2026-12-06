@@ -8,6 +8,8 @@ import com.music.bitchord.ui.player.dockRect
 import com.music.bitchord.ui.player.DOCK_TEXT_CROSS_FROM
 import com.music.bitchord.ui.player.DOCK_TEXT_CROSS_UNTIL
 import com.music.bitchord.ui.player.dockTextCrossAt
+import com.music.bitchord.ui.player.miniLineIn
+import com.music.bitchord.ui.player.landingWidth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,5 +65,36 @@ class DockFlightTest {
         assertEquals(1f, dockTextCrossAt(DOCK_TEXT_CROSS_UNTIL), 0f)
         assertEquals(1f, dockTextCrossAt(1f), 0f)
         assertTrue(dockTextCrossAt((DOCK_TEXT_CROSS_FROM + DOCK_TEXT_CROSS_UNTIL) / 2f) in 0.4f..0.6f)
+    }
+
+    @Test fun thePlayersWordsAndThePillsCrossOnlyWhereTheyLieOnEachOther() {
+        // The words change hands in the first and last few hundredths of the way,
+        // at the pill, not half way up where they are two sets of words apart.
+        assertTrue(DOCK_TEXT_CROSS_UNTIL <= 0.1f)
+        assertEquals(1f, dockTextCrossAt(0.2f), 0f)
+    }
+
+    @Test fun thePillsBlockIsSplitIntoItsNameAndArtistLines() {
+        val block = Rect(100f, 1000f, 600f, 1100f)
+        // Lines of 60 and 40: the block's 100 px shared the same way.
+        assertEquals(Rect(100f, 1000f, 600f, 1060f), miniLineIn(block, 60f, 40f, artist = false))
+        assertEquals(Rect(100f, 1060f, 600f, 1100f), miniLineIn(block, 60f, 40f, artist = true))
+        // The inline bar: the name alone, and no artist line to land on.
+        val single = Rect(100f, 1000f, 600f, 1060f)
+        assertEquals(single, miniLineIn(single, 60f, 0f, artist = false))
+        assertEquals(null, miniLineIn(single, 60f, 0f, artist = true))
+        // A block only one line tall has no room for the artist's either.
+        assertEquals(null, miniLineIn(single, 60f, 40f, artist = true))
+    }
+
+    @Test fun theNameLandsAsWideAsThePillsNameWhereBothAreWhole() {
+        // A bolder type at the same size runs 4% wider: it lands on the pill's width.
+        assertEquals(400f, landingWidth(scaled = 416f, pillWords = 400f, room = 600f), 0f)
+        // The pill's name is cut (wider than its line): the player's keeps its own width.
+        assertEquals(416f, landingWidth(scaled = 416f, pillWords = 700f, room = 600f), 0f)
+        // Too far apart to be the same words (a badge on one side): its own width.
+        assertEquals(416f, landingWidth(scaled = 416f, pillWords = 300f, room = 600f), 0f)
+        // Not known: its own width.
+        assertEquals(416f, landingWidth(scaled = 416f, pillWords = 0f, room = 600f), 0f)
     }
 }

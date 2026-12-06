@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,6 +92,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
@@ -345,7 +347,11 @@ internal fun PlayerScrubber(
             }
             val mixingShown by remember { derivedStateOf { mixPulse.cover > 0f } }
             if (mixingShown) {
-                MixingLabel(mixPulse, Modifier.align(Alignment.Center))
+                MixingLabel(
+                    mixPulse,
+                    // Its own height, as the quality badge's (see there).
+                    Modifier.align(Alignment.Center).wrapContentHeight(Alignment.CenterVertically, unbounded = true),
+                )
             }
         }
     }
@@ -878,6 +884,33 @@ private fun TransportGlyph(
         label = "transportAlpha",
     )
     val interaction = remember { MutableInteractionSource() }
+    if (icon == null) {
+        // Play/pause, held: Audio Effects, growing out of the button (see [PlayFxButton]).
+        PlayFxButton(
+            enabled = enabled,
+            onTap = {
+                haptics.play(haptic)
+                onClick()
+            },
+            interactionSource = interaction,
+        ) { hold ->
+            Box(
+                modifier = Modifier
+                    .size(touchSize)
+                    .pressPulse(interaction, color = PlayerInk, radius = size * 0.9f)
+                    .then(hold),
+                contentAlignment = Alignment.Center,
+            ) {
+                PlayPauseGlyph(
+                    isPlaying = playing,
+                    tint = playerInk(alpha = alpha),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(size),
+                )
+            }
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .size(touchSize)
@@ -1660,10 +1693,17 @@ internal fun MarqueeText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
+    /** False holds the line where it is (lyrics or the queue up); true runs it on from there. */
     enabled: Boolean = true,
     startDelayMillis: Long = 0L,
     leading: (@Composable () -> Unit)? = null,
     onOverflowChange: (Boolean) -> Unit = {},
+    /** Read each frame: true holds the line where it is, as [enabled] false does, without a recomposition. */
+    paused: (() -> Boolean)? = null,
+    /** Where this line's crawl is, for another copy of it to show the same place: see [MarqueeShare]. */
+    share: MarqueeShare? = null,
+    /** Shows [share]'s place rather than crawling of its own: the header's copy of the player's line. */
+    follows: Boolean = false,
 ) {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
@@ -1671,17 +1711,6 @@ internal fun MarqueeText(
         if (leading != null) {
             leading()
             Spacer(Modifier.width(6.dp))
-        }
-        if (!enabled) {
-            Text(
-                text = text,
-                style = style,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            return@Row
         }
         val marqueeFade = remember { MarqueeFadeState() }
         BoxWithConstraints(Modifier.weight(1f, fill = false).clipToBounds().marqueeEdgeFade(marqueeFade)) {
@@ -1700,23 +1729,16 @@ internal fun MarqueeText(
                 0
             }
 
-            val offsetX = remember { Animatable(0f) }
-            marqueeFade.offset = { offsetX.value }
+            // A new line (another song, another width) starts at its start.
+            val offsetX = remember(text, travelPx) { Animatable(0f) }
+            val offsetNow: () -> Float = marqueeOffset(offsetX, travelPx, share, follows)
+            marqueeFade.offset = offsetNow
             marqueeFade.travelPx = travelPx
             marqueeFade.fadePx = with(density) { MARQUEE_FADE.toPx() }
-            LaunchedEffect(text, travelPx, startDelayMillis) {
-                offsetX.snapTo(0f)
-                if (travelPx <= 0) return@LaunchedEffect
+            if (!follows) {
                 val pxPerMs = with(density) { MARQUEE_DP_PER_SEC.dp.toPx() } / 1000f
-                val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
-                delay(startDelayMillis)
-                while (true) {
-                    offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
-                    // Invisible: the trailing copy has arrived at the leading
-                    // one's starting mark, so the line is already back where
-                    // this puts it.
-                    offsetX.snapTo(0f)
-                    delay(MARQUEE_REST_MS)
+                LaunchedEffect(offsetX, travelPx, startDelayMillis, enabled) {
+                    runMarquee(offsetX, travelPx, pxPerMs, startDelayMillis) { !enabled || paused?.invoke() == true }
                 }
             }
 
@@ -1727,7 +1749,7 @@ internal fun MarqueeText(
                 // it sideways just moves an already-cut string.
                 modifier = Modifier
                     .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                    .offset { IntOffset(offsetX.value.roundToInt(), 0) },
+                    .offset { IntOffset(offsetNow().roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MarqueeLine(text = text, style = style, color = color)
@@ -1738,6 +1760,74 @@ internal fun MarqueeText(
             }
         }
     }
+}
+
+/**
+ * How far along its crawl a line is, 0 at its start and 1 a whole pass on,
+ * for another copy of it to stand at the same place: the header over the
+ * queue, and the words on their way up to it, show the player's line where it
+ * is rather than from its start. Written by the line that crawls ([MarqueeText]
+ * with this as its share), read by those that follow it.
+ */
+@androidx.compose.runtime.Stable
+internal class MarqueeShare {
+    var fraction: () -> Float = { 0f }
+}
+
+/**
+ * This copy's offset this frame: its own crawl's, told to [share] as a
+ * fraction of the way; or, for a copy that [follows], the share's fraction of
+ * its own (smaller or larger) travel.
+ */
+private fun marqueeOffset(own: Animatable<Float, *>, travelPx: Int, share: MarqueeShare?, follows: Boolean): () -> Float {
+    if (follows && share != null) return { -marqueeFractionOf(share.fraction()) * travelPx }
+    if (share != null) share.fraction = { if (travelPx > 0) (-own.value / travelPx).coerceIn(0f, 1f) else 0f }
+    return { own.value }
+}
+
+/** A fraction of the crawl, kept to one pass. Pure, for the tests. */
+internal fun marqueeFractionOf(fraction: Float): Float = fraction.coerceIn(0f, 1f)
+
+/**
+ * Runs a line's crawl from wherever it is: on from a place part of the way
+ * through, at the crawl's own pace, rather than back to its start; held where
+ * it is for as long as [hold] says so (lyrics or the queue up), and on again
+ * from there. A whole pass ends where the second copy stands in the first's
+ * place, rests, and starts again.
+ */
+private suspend fun runMarquee(
+    offsetX: Animatable<Float, *>,
+    travelPx: Int,
+    pxPerMs: Float,
+    startDelayMillis: Long,
+    hold: () -> Boolean,
+) = kotlinx.coroutines.coroutineScope {
+    if (travelPx <= 0) return@coroutineScope
+    val travel = -travelPx.toFloat()
+    if (offsetX.value == 0f && !hold()) delay(startDelayMillis)
+    while (true) {
+        androidx.compose.runtime.snapshotFlow { hold() }.first { !it }
+        val left = marqueeMillisLeft(offsetX.value, travelPx, pxPerMs)
+        val pass = launch { offsetX.animateTo(travel, tween(left, easing = LinearEasing)) }
+        val stop = launch {
+            androidx.compose.runtime.snapshotFlow { hold() }.first { it }
+            pass.cancel()
+        }
+        pass.join()
+        stop.cancel()
+        if (offsetX.value <= travel + 0.5f) {
+            // Invisible: the trailing copy has arrived at the leading one's
+            // starting mark, so the line is already back where this puts it.
+            offsetX.snapTo(0f)
+            delay(MARQUEE_REST_MS)
+        }
+    }
+}
+
+/** How long the rest of a pass takes from [offset] at the crawl's pace. Pure, for the tests. */
+internal fun marqueeMillisLeft(offset: Float, travelPx: Int, pxPerMs: Float): Int {
+    val left = (travelPx + offset).coerceAtLeast(0f)
+    return (left / pxPerMs).roundToInt().coerceAtLeast(if (offset == 0f) 400 else 16)
 }
 
 /** One copy of a marquee's line, laid out at its full width rather than clipped. */
@@ -1789,18 +1879,20 @@ internal fun ArtistCreditsMarquee(
     color: Color,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** See [MarqueeText]: false holds the line where it is. */
     enabled: Boolean = true,
     startDelayMillis: Long = 0L,
+    paused: (() -> Boolean)? = null,
+    share: MarqueeShare? = null,
+    follows: Boolean = false,
+    /** Drawn after the line, outside what scrolls, like the explicit tag after a title. */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val segments = remember(text, credits) { creditSegments(text, credits) }
 
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (!enabled) {
-            CreditLine(segments = segments, style = style, color = color, onOpenArtist = onOpenArtist)
-            return@Row
-        }
         val marqueeFade = remember { MarqueeFadeState() }
         BoxWithConstraints(Modifier.weight(1f, fill = false).clipToBounds().marqueeEdgeFade(marqueeFade)) {
             val maxWidthPx = constraints.maxWidth
@@ -1817,29 +1909,22 @@ internal fun ArtistCreditsMarquee(
                 0
             }
 
-            val offsetX = remember { Animatable(0f) }
-            marqueeFade.offset = { offsetX.value }
+            val offsetX = remember(text, travelPx) { Animatable(0f) }
+            val offsetNow: () -> Float = marqueeOffset(offsetX, travelPx, share, follows)
+            marqueeFade.offset = offsetNow
             marqueeFade.travelPx = travelPx
             marqueeFade.fadePx = with(density) { MARQUEE_FADE.toPx() }
-            LaunchedEffect(text, travelPx, startDelayMillis) {
-                offsetX.snapTo(0f)
-                if (travelPx <= 0) return@LaunchedEffect
+            if (!follows) {
                 val pxPerMs = with(density) { MARQUEE_DP_PER_SEC.dp.toPx() } / 1000f
-                val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
-                delay(startDelayMillis)
-                while (true) {
-                    offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
-                    // Invisible, for the reason the single-line version's is: the
-                    // trailing copy has arrived where the leading one started.
-                    offsetX.snapTo(0f)
-                    delay(MARQUEE_REST_MS)
+                LaunchedEffect(offsetX, travelPx, startDelayMillis, enabled) {
+                    runMarquee(offsetX, travelPx, pxPerMs, startDelayMillis) { !enabled || paused?.invoke() == true }
                 }
             }
 
             Row(
                 modifier = Modifier
                     .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                    .offset { IntOffset(offsetX.value.roundToInt(), 0) },
+                    .offset { IntOffset(offsetNow().roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CreditLine(segments = segments, style = style, color = color, onOpenArtist = onOpenArtist)
@@ -1849,6 +1934,7 @@ internal fun ArtistCreditsMarquee(
                 }
             }
         }
+        trailing?.invoke()
     }
 }
 
@@ -2030,18 +2116,23 @@ private fun LosslessOrStats(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     AnimatedContent(
         targetState = shown,
-        modifier = modifier,
+        // Its own height, not the timestamps' row it is centred on: a size up
+        // from them, held to their height it lost the feet of g, q and y.
+        modifier = modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true),
         contentAlignment = Alignment.Center,
         transitionSpec = {
+            // The old label is gone before the new one shows: faded across
+            // each other, the two words were read on top of one another.
+            val half = BADGE_SWAP_MS / 2
             (if (reduceAnimation) {
-                fadeIn(tween(BADGE_SWAP_MS)) togetherWith fadeOut(tween(BADGE_SWAP_MS))
+                fadeIn(tween(half, delayMillis = half)) togetherWith fadeOut(tween(half))
             } else {
                 // The old label leaves to the left as the new one arrives from
-                // the right, both fading, so a change reads as the next step
-                // rather than a flicker. Half the label's own width, so the
-                // travel stays inside the gap between the timestamps.
-                (slideInHorizontally(tween(BADGE_SWAP_MS)) { it / 2 } + fadeIn(tween(BADGE_SWAP_MS))) togetherWith
-                    (slideOutHorizontally(tween(BADGE_SWAP_MS)) { -it / 2 } + fadeOut(tween(BADGE_SWAP_MS)))
+                // the right, so a change reads as the next step rather than a
+                // flicker. Half the label's own width, so the travel stays
+                // inside the gap between the timestamps.
+                (slideInHorizontally(tween(BADGE_SWAP_MS)) { it / 2 } + fadeIn(tween(half, delayMillis = half))) togetherWith
+                    (slideOutHorizontally(tween(BADGE_SWAP_MS)) { -it / 2 } + fadeOut(tween(half)))
             }) using SizeTransform(clip = false)
         },
         label = "qualityBadge",

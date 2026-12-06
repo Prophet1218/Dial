@@ -71,9 +71,18 @@ class ArtworkPaletteTest {
     @Test
     fun accentNeverPicksNearBlack() {
         val black = 0xFF0A0A12.toInt() to 5000
-        val darkRed = 0xFF3A0508.toInt() to 3000 // lightness ~0.12: near-black
         val mutedPurple = 0xFF8A70B0.toInt() to 40
-        assertEquals(mutedPurple.first, pickAccentSwatch(listOf(black, darkRed, mutedPurple)))
+        assertEquals(mutedPurple.first, pickAccentSwatch(listOf(black, mutedPurple)))
+    }
+
+    @Test
+    fun aDeepColourOfARealHueIsTheAccentWhereTheSleeveIsMadeOfIt() {
+        // A deep wine (lightness ~0.12, strongly red) covering most of the sleeve:
+        // its colour, lifted later to a usable red, not a speck of purple.
+        val black = 0xFF0A0A12.toInt() to 5000
+        val deepWine = 0xFF3A0508.toInt() to 3000
+        val mutedPurple = 0xFF8A70B0.toInt() to 40
+        assertEquals(deepWine.first, pickAccentSwatch(listOf(black, deepWine, mutedPurple)))
     }
 
     @Test

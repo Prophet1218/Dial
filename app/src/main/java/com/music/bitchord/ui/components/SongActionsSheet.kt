@@ -7,6 +7,7 @@ import com.music.bitchord.R
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Title
 import androidx.compose.material.icons.rounded.FormatClear
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
@@ -55,8 +57,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -67,12 +67,14 @@ import androidx.compose.material.icons.rounded.PlaylistRemove
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.ThumbDown
-import androidx.compose.material.icons.rounded.ThumbDownOffAlt
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.ThumbDownOffAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +82,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -108,6 +111,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.music.bitchord.data.model.ArtistRef
 import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.ROW_ART_PX
 import com.music.bitchord.data.model.Song
@@ -115,6 +119,7 @@ import com.music.bitchord.data.model.isEpisode
 import com.music.bitchord.data.EpisodeVideo
 import androidx.compose.ui.semantics.Role
 import com.music.bitchord.data.model.artworkAt
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.webdav.WebDavUploads
 import com.music.bitchord.download.DownloadState
 import com.music.bitchord.download.Downloads
@@ -318,6 +323,7 @@ fun SongActionsSheet(
     var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingSource by remember { mutableStateOf(false) }
     var pickingLyricsOffset by remember { mutableStateOf(false) }
+    var pickingArtist by remember(song.videoId) { mutableStateOf(false) }
     var pickingPlaylist by remember { mutableStateOf(startOnPlaylist && playlistPage != null) }
     val menu = presentation == SongActionsPresentation.Menu
     // The ⋯ menu's panel turns into the page of whichever row is chosen. The
@@ -345,22 +351,68 @@ fun SongActionsSheet(
     }
     val liked = likeStatus == LikeStatus.LIKE
     val disliked = likeStatus == LikeStatus.DISLIKE
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val likeAnimation = rememberThumbUpAnimation()
+    val dislikeAnimation = rememberThumbDownAnimation()
+    // With the Apple Music player the menu keeps its heart, as that player's
+    // own like button does, and the plain thumb for Dislike: the animated
+    // thumbs are the YouTube Music and Material You players'.
+    val appleLayout = AppSettings.playerLayout.collectAsStateWithLifecycle().value ==
+        com.music.bitchord.data.settings.PlayerLayout.APPLE_MUSIC
     // The heart pops red and settles back to the row's ink: a liked track
     // rests monochrome, and the red only shows while the burst plays.
-    val likeAnimation = rememberLikeAnimation()
-    val likeHeart: @Composable (Color, Dp) -> Unit = { heartTint, heartSize ->
-        LikeHeart(
-            liked = liked,
-            animation = likeAnimation,
-            tint = heartTint,
-            size = heartSize,
-            filledIcon = Icons.Rounded.Favorite,
-            outlineIcon = Icons.Rounded.FavoriteBorder,
-        )
+    val heartAnimation = rememberLikeAnimation()
+    val likeThumb: @Composable (Color, Dp) -> Unit = { thumbTint, thumbSize ->
+        if (appleLayout) {
+            LikeHeart(
+                liked = liked,
+                animation = heartAnimation,
+                tint = thumbTint,
+                size = thumbSize,
+                filledIcon = Icons.Rounded.Favorite,
+                outlineIcon = Icons.Rounded.FavoriteBorder,
+            )
+        } else {
+            ThumbUpIcon(
+                liked = liked,
+                animation = likeAnimation,
+                tint = thumbTint,
+                size = thumbSize,
+            )
+        }
+    }
+    val dislikeThumb: @Composable (Color, Dp) -> Unit = { thumbTint, thumbSize ->
+        if (appleLayout) {
+            Icon(
+                imageVector = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+                contentDescription = null,
+                tint = thumbTint,
+                modifier = Modifier.size(thumbSize),
+            )
+        } else {
+            ThumbDownIcon(
+                disliked = disliked,
+                animation = dislikeAnimation,
+                tint = thumbTint,
+                size = thumbSize,
+            )
+        }
     }
     val toggleLike = {
-        likeAnimation.onToggle(wasLiked = liked)
+        if (appleLayout) {
+            heartAnimation.onToggle(wasLiked = liked)
+        } else {
+            dislikeAnimation.cancel()
+            likeAnimation.onToggle(wasActive = liked, reduceAnimation = reduceAnimation)
+        }
         onToggleLike()
+    }
+    val toggleDislike = {
+        if (!appleLayout) {
+            likeAnimation.cancel()
+            dislikeAnimation.onToggle(wasActive = disliked, reduceAnimation = reduceAnimation)
+        }
+        onToggleDislike()
     }
     // A local file or a finished download has no YouTube identity behind it to
     // rate, save, queue into a playlist, fetch again, or share a link for.
@@ -378,32 +430,83 @@ fun SongActionsSheet(
     val rows: @Composable ColumnScope.() -> Unit = {
         // The menu leads with the actions it is opened for most, as tiles in
         // the iOS way: the rating — kept up after a tap, so the new state
-        // shows in place — and Share. The sheet keeps them as rows below.
+        // shows in place — and where the track leads, its artist and album.
+        // Dislike and Share are rows further down; the sheet keeps all of
+        // them as rows.
         val canRate = isOffline || signedIn
         val shareAction = onShare?.takeIf { hasSongIdentity }
-        if (menu && (canRate || shareAction != null)) {
+        // No dislike for a device file: there is no recommendation feed on
+        // the device for one to steer.
+        val canDislike = signedIn && hasSongIdentity
+        val albumId = song.albumId
+        // The lead artist first, then everyone else credited with a page.
+        val linkedArtists = remember(song) { menuArtists(song) }
+        val artistTile = linkRowState(linkedArtists.firstOrNull()?.browseId, resolvingLinks)
+        val albumTile = linkRowState(albumId, resolvingLinks)
+        val openArtistTile: () -> Unit = {
+            // More than one artist: the panel turns into the list of them.
+            if (linkedArtists.size > 1 && inPanel) {
+                pickingArtist = true
+            } else {
+                linkedArtists.firstOrNull()?.browseId?.let(onOpenArtist)
+            }
+        }
+        val openAlbumTile: () -> Unit = { albumId?.let(onOpenAlbum) }
+        val artistMissing = stringResource(R.string.artist_cannot_be_found)
+        val albumMissing = stringResource(R.string.album_cannot_be_found)
+        // A tap while the lookup is out waits for it: then the page, or why not.
+        var artistTapWaiting by remember(song.videoId) { mutableStateOf(false) }
+        var albumTapWaiting by remember(song.videoId) { mutableStateOf(false) }
+        LaunchedEffect(artistTapWaiting, artistTile) {
+            if (artistTapWaiting && artistTile != LinkRowState.Loading) {
+                artistTapWaiting = false
+                linkTileTap(artistTile, openArtistTile, artistMissing)
+            }
+        }
+        LaunchedEffect(albumTapWaiting, albumTile) {
+            if (albumTapWaiting && albumTile != LinkRowState.Loading) {
+                albumTapWaiting = false
+                linkTileTap(albumTile, openAlbumTile, albumMissing)
+            }
+        }
+        // The Artist and Album tiles are always there in a menu, in their own
+        // colour from the first frame: while the lookup is out (a tap waits for
+        // it), once it has found the page, and, where there is none, faded
+        // (see [IosMenuQuickAction]'s dimmed) with a tap saying so.
+        if (menu) {
             IosMenuQuickActions {
                 if (canRate) {
                     IosMenuQuickAction(
-                        icon = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                        icon = if (liked) BitChordIcons.ThumbUpFilled else BitChordIcons.ThumbUp,
                         label = stringResource(if (liked) R.string.remove_from_liked else R.string.like),
-                        iconContent = likeHeart,
+                        iconContent = likeThumb,
                         onClick = toggleLike,
                     )
                 }
-                // No dislike for a device file: there is no recommendation
-                // feed on the device for one to steer.
-                if (signedIn && hasSongIdentity) {
-                    IosMenuQuickAction(
-                        icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
-                        label = stringResource(if (disliked) R.string.undo_dislike else R.string.dislike),
-                        tint = if (disliked) palette.accent else null,
-                        onClick = onToggleDislike,
-                    )
-                }
-                shareAction?.let {
-                    IosMenuQuickAction(icon = Icons.Rounded.Share, label = stringResource(R.string.share), onClick = it)
-                }
+                IosMenuQuickAction(
+                    icon = Icons.Rounded.Person,
+                    label = stringResource(R.string.menu_artist),
+                    dimmed = artistTile == LinkRowState.Absent,
+                    onClick = {
+                        if (artistTile == LinkRowState.Loading) {
+                            artistTapWaiting = true
+                        } else {
+                            linkTileTap(artistTile, openArtistTile, artistMissing)
+                        }
+                    },
+                )
+                IosMenuQuickAction(
+                    icon = Icons.Rounded.Album,
+                    label = stringResource(R.string.menu_album),
+                    dimmed = albumTile == LinkRowState.Absent,
+                    onClick = {
+                        if (albumTile == LinkRowState.Loading) {
+                            albumTapWaiting = true
+                        } else {
+                            linkTileTap(albumTile, openAlbumTile, albumMissing)
+                        }
+                    },
+                )
             }
             GroupSeparator(palette)
         }
@@ -472,21 +575,22 @@ fun SongActionsSheet(
             // recommendation feed on the device for one to steer.
             if (!menu) {
                 ActionRow(
-                    icon = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    icon = if (liked) BitChordIcons.ThumbUpFilled else BitChordIcons.ThumbUp,
                     label = if (liked) stringResource(R.string.remove_from_liked) else stringResource(R.string.like),
                     accent = palette.accent,
-                    iconContent = likeHeart,
+                    iconContent = likeThumb,
                     onClick = toggleLike,
                 )
                 // A download is still its YouTube Music song: its dislike
                 // steers that song's recommendations as before it was saved.
                 if (signedIn && downloadedSong) {
                     ActionRow(
-                        icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+                        icon = if (disliked) BitChordIcons.ThumbDownFilled else BitChordIcons.ThumbDown,
                         label = if (disliked) stringResource(R.string.undo_dislike) else stringResource(R.string.dislike),
                         tint = if (disliked) palette.accent else null,
                         accent = palette.accent,
-                        onClick = onToggleDislike,
+                        iconContent = dislikeThumb,
+                        onClick = toggleDislike,
                     )
                 }
             }
@@ -508,18 +612,19 @@ fun SongActionsSheet(
         } else if (signedIn) {
             if (!menu) {
                 ActionRow(
-                    icon = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    icon = if (liked) BitChordIcons.ThumbUpFilled else BitChordIcons.ThumbUp,
                     label = if (liked) stringResource(R.string.remove_from_liked) else stringResource(R.string.like),
                     accent = palette.accent,
-                    iconContent = likeHeart,
+                    iconContent = likeThumb,
                     onClick = toggleLike,
                 )
                 ActionRow(
-                    icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+                    icon = if (disliked) BitChordIcons.ThumbDownFilled else BitChordIcons.ThumbDown,
                     label = if (disliked) stringResource(R.string.undo_dislike) else stringResource(R.string.dislike),
                     tint = if (disliked) palette.accent else null,
                     accent = palette.accent,
-                    onClick = onToggleDislike,
+                    iconContent = dislikeThumb,
+                    onClick = toggleDislike,
                 )
             }
             ActionRow(
@@ -611,41 +716,55 @@ fun SongActionsSheet(
                 onClick = it,
             )
         }
-        // Where the track leads, set apart in the menu as a menu's "Go to" is,
-        // with the album and artist named under each row.
-        if (menu) GroupSeparator(palette)
-        // The lookup can land after the menu is up: the rows fade into their
-        // found form and the menu grows to fit, rather than snapping taller.
-        val albumId = song.albumId
-        LinkRowSlot(linkRowState(albumId, resolvingLinks)) { state ->
-            when (state) {
-                LinkRowState.Loading ->
-                    LoadingActionRow(Icons.Rounded.Album, stringResource(R.string.open_album), palette)
-                LinkRowState.Ready -> albumId?.let { id ->
-                    ActionRow(
-                        Icons.Rounded.Album,
-                        stringResource(R.string.open_album),
-                        accent = palette.accent,
-                        description = song.albumName?.takeIf { menu && it.isNotBlank() },
-                    ) { onOpenAlbum(id) }
-                }
-                LinkRowState.Absent -> Unit
+        if (menu) {
+            // The menu's tiles lead to the album and artist; the rating the
+            // other way and Share take their place here.
+            GroupSeparator(palette)
+            if (canDislike) {
+                ActionRow(
+                    icon = if (disliked) BitChordIcons.ThumbDownFilled else BitChordIcons.ThumbDown,
+                    label = stringResource(if (disliked) R.string.undo_dislike else R.string.dislike),
+                    tint = if (disliked) palette.accent else null,
+                    accent = palette.accent,
+                    iconContent = dislikeThumb,
+                    onClick = toggleDislike,
+                )
             }
-        }
-        val artistId = song.artistId
-        LinkRowSlot(linkRowState(artistId, resolvingLinks)) { state ->
-            when (state) {
-                LinkRowState.Loading ->
-                    LoadingActionRow(Icons.Rounded.Person, stringResource(R.string.open_artist), palette)
-                LinkRowState.Ready -> artistId?.let { id ->
-                    ActionRow(
-                        Icons.Rounded.Person,
-                        stringResource(R.string.open_artist),
-                        accent = palette.accent,
-                        description = song.artist.takeIf { menu && it.isNotBlank() },
-                    ) { onOpenArtist(id) }
+            shareAction?.let {
+                ActionRow(Icons.Rounded.Share, stringResource(R.string.share), accent = palette.accent, onClick = it)
+            }
+        } else {
+            // The lookup can land after the sheet is up: the rows fade into
+            // their found form and the sheet grows to fit, rather than
+            // snapping taller.
+            LinkRowSlot(albumTile) { state ->
+                when (state) {
+                    LinkRowState.Loading ->
+                        LoadingActionRow(Icons.Rounded.Album, stringResource(R.string.open_album), palette)
+                    LinkRowState.Ready -> albumId?.let { id ->
+                        ActionRow(
+                            Icons.Rounded.Album,
+                            stringResource(R.string.open_album),
+                            accent = palette.accent,
+                        ) { onOpenAlbum(id) }
+                    }
+                    LinkRowState.Absent -> Unit
                 }
-                LinkRowState.Absent -> Unit
+            }
+            val artistId = song.artistId
+            LinkRowSlot(linkRowState(artistId, resolvingLinks)) { state ->
+                when (state) {
+                    LinkRowState.Loading ->
+                        LoadingActionRow(Icons.Rounded.Person, stringResource(R.string.open_artist), palette)
+                    LinkRowState.Ready -> artistId?.let { id ->
+                        ActionRow(
+                            Icons.Rounded.Person,
+                            stringResource(R.string.open_artist),
+                            accent = palette.accent,
+                        ) { onOpenArtist(id) }
+                    }
+                    LinkRowState.Absent -> Unit
+                }
             }
         }
         ActionRow(
@@ -672,6 +791,15 @@ fun SongActionsSheet(
                 value = sleepTimerStatus(),
                 accent = palette.accent,
             ) { pickingSleepTimer = true }
+            // Audio Effects, as a hold on Play opens it, for whoever has not found the hold.
+            ActionRow(
+                icon = Icons.Rounded.GraphicEq,
+                label = stringResource(R.string.audio_effects),
+                accent = palette.accent,
+            ) {
+                onCloseMenu?.invoke()
+                AudioEffects.open(null)
+            }
         }
         // Deliberately outside the online-only block below. Local files and
         // completed downloads use the same player lyric clock (including
@@ -729,7 +857,7 @@ fun SongActionsSheet(
 
     if (menu) {
         CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
-            Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).menuScrollPadding()) {
                 // The player's menu has the sleep timer, and swaps its rows
                 // for the picker in place.
                 // The pages clear the status bar and the camera, and the ones with
@@ -742,6 +870,7 @@ fun SongActionsSheet(
                     showingSongInfo && inPanel -> 3
                     pickingLyricsOffset -> 4
                     onPlaylistPage -> 5
+                    pickingArtist && inPanel -> 6
                     else -> 0
                 }
                 val widePage = onSourcePage || onPlaylistPage
@@ -795,6 +924,21 @@ fun SongActionsSheet(
                             },
                             systemBack = !(startOnPlaylist && onCloseMenu != null),
                         ) { playlistPage?.invoke() }
+                        6 -> MenuSubPage(
+                            title = stringResource(R.string.artists),
+                            palette = palette,
+                            onBack = { pickingArtist = false },
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                menuArtists(song).forEach { artist ->
+                                    artist.browseId?.let { id ->
+                                        ActionRow(Icons.Rounded.Person, artist.name, accent = palette.accent) {
+                                            onOpenArtist(id)
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         else -> SlideUpPage(showing = fixing, page = fixPage) { Column(Modifier.fillMaxWidth(), content = rows) }
                     }
                 }
@@ -995,7 +1139,7 @@ private fun drawerPalette(): ArtworkPalette {
  */
 @Composable
 private fun GroupSeparator(palette: ArtworkPalette) {
-    if (LocalActionRowStyle.current == ActionRowStyle.Menu) {
+    if (LocalActionRowStyle.current == ActionRowStyle.Menu || LocalSegmentGroups.current != null) {
         IosMenuSeparator()
     } else {
         HorizontalDivider(
@@ -1166,10 +1310,17 @@ private fun DownloadRow(
                 }
             }
         } else if (!isOffline) {
+            val haptics = com.music.bitchord.ui.haptics.rememberHaptics()
             ActionRow(
                 icon = Icons.Rounded.Download,
                 label = stringResource(R.string.download),
                 accent = palette.accent,
+                // Held: which source it comes from (see [DownloadSourcePicker]).
+                onLongClick = {
+                    haptics.play(com.music.bitchord.ui.haptics.Haptic.Expand)
+                    DownloadSourcePicker.open(song)
+                },
+                longClickLabel = stringResource(R.string.choose_download_source),
                 onClick = onDownload,
             )
         }
@@ -1507,15 +1658,21 @@ internal fun ActionRow(
     highlighted: Boolean = false,
     /** Draws the glyph in place of [icon], given its tint and size — the like heart. */
     iconContent: (@Composable (tint: Color, size: Dp) -> Unit)? = null,
+    /** A long press, where the row has one, and what it does for TalkBack. */
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
     onClick: () -> Unit,
 ) {
-    val menu = LocalActionRowStyle.current == ActionRowStyle.Menu
+    // In a grouped panel (the Google theme's drawer) too: the rows in their containers.
+    val menu = LocalActionRowStyle.current == ActionRowStyle.Menu || LocalSegmentGroups.current != null
     if (menu) {
         // The iOS panel's own row: glyph leading, a rounded press fill.
         IosMenuRow(
             label = label,
             icon = icon,
             onClick = onClick,
+            onLongClick = onLongClick,
+            longClickLabel = longClickLabel,
             description = description,
             value = value,
             iconTint = if (highlighted) accent else tint,
@@ -1547,7 +1704,18 @@ internal fun ActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        enabled = enabled,
+                        onLongClickLabel = longClickLabel,
+                        onLongClick = onLongClick,
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier.clickable(enabled = enabled, onClick = onClick)
+                },
+            )
             .then(
                 if (menu) {
                     Modifier.heightIn(min = 46.dp).padding(horizontal = 18.dp, vertical = 11.dp)
@@ -1630,9 +1798,29 @@ private fun EpisodeVideoRow() {
 }
 
 /** Where an "Open album" / "Open artist" row stands while its id is looked up. */
-private enum class LinkRowState { Loading, Ready, Absent }
+internal enum class LinkRowState { Loading, Ready, Absent }
 
-private fun linkRowState(id: String?, resolving: Boolean): LinkRowState = when {
+/** An Artist or Album tile's tap once its lookup is in: the page, or the error toast saying it isn't there. */
+private fun linkTileTap(state: LinkRowState, open: () -> Unit, missing: String) {
+    if (state == LinkRowState.Ready) open() else DialToasts.show(missing, error = true)
+}
+
+/**
+ * The artists a song's menu leads to: the lead (the one [Song.artistId] names)
+ * first, then each other credited artist with a page of their own, once each.
+ */
+internal fun menuArtists(song: Song): List<ArtistRef> {
+    val linked = song.artists.filter { !it.browseId.isNullOrBlank() }
+    val lead = song.artistId?.takeIf { it.isNotBlank() }
+    val all = if (lead != null && linked.none { it.browseId == lead }) {
+        listOf(ArtistRef(song.artist, lead)) + linked
+    } else {
+        linked.sortedBy { if (it.browseId == lead) 0 else 1 }
+    }
+    return all.distinctBy { it.browseId }
+}
+
+internal fun linkRowState(id: String?, resolving: Boolean): LinkRowState = when {
     id != null -> LinkRowState.Ready
     resolving -> LinkRowState.Loading
     else -> LinkRowState.Absent

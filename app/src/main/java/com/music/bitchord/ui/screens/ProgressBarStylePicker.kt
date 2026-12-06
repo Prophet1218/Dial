@@ -50,18 +50,14 @@ internal fun ProgressBarStylePicker(
     modifier: Modifier = Modifier,
 ) {
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val primary = MaterialTheme.colorScheme.primary
-    // The previews have no song to take a colour from, so they wear the app's own accent.
-    val accents = remember(primary) {
-        WaveAccents(
-            light = lerp(primary, Color.White, 0.45f),
-            accent = primary,
-            dark = lerp(primary, Color.Black, 0.4f),
-        )
-    }
-    val squiggle = remember(primary) {
+    // Every preview in the playing song's accent, as the real bar wears it,
+    // moving with it when the song changes; the app's accent with nothing playing.
+    val accents = com.music.bitchord.ui.player.rememberWaveAccents(null)
+    val song = com.music.bitchord.ui.player.SongPalette.shown
+    val primary = song?.primary ?: accents.accent
+    val squiggle = remember(primary, song?.secondary) {
         com.music.bitchord.ui.player.SquiggleColors(
-            played = com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()),
+            played = song?.secondary ?: com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()),
             scrubber = primary,
         )
     }
@@ -110,9 +106,10 @@ internal fun ProgressBarStylePicker(
                     ThinSlider(
                         value = PREVIEW_PROGRESS,
                         onValueChange = {},
-                        activeColor = ink.copy(alpha = 0.92f),
+                        // The plain styles in the accent too, so every card shows the song's colour.
+                        activeColor = accents.accent,
                         inactiveColor = ink.copy(alpha = 0.26f),
-                        markerColor = ink.copy(alpha = 0.5f),
+                        markerColor = accents.accent.copy(alpha = 0.6f),
                         waves = accents.takeIf { style == ProgressBarStyle.WAVE },
                         glow = accents.takeIf { style == ProgressBarStyle.GLOW },
                         squiggle = squiggle.takeIf { style == ProgressBarStyle.SQUIGGLE },

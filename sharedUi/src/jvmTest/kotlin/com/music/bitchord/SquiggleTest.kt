@@ -49,12 +49,14 @@ class SquiggleTest {
     }
 
     @Test
-    fun withNoOtherHueTheSecondIsTheFirstTurned() {
+    fun withNoOtherHueTheSecondIsTheFirstsOwnHuePaler() {
         val orange = Color(0xFFFFA040)
         val picked = squiggleSecondary(orange, listOf(Color(0xFFFF9838), Color.Gray))
         assertNotEquals(orange, picked)
-        // Turned toward pink: more red than green.
+        // Still orange (more red than green, more green than blue), not a hue the sleeve lacks.
         assertTrue(picked.red > picked.green)
-        assertTrue(abs(picked.red - picked.blue) > 0.05f)
+        assertTrue(picked.green > picked.blue)
+        // Paler than the primary.
+        assertTrue(picked.blue > orange.blue)
     }
 }
