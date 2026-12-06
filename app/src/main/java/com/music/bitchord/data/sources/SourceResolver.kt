@@ -12,6 +12,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -265,10 +266,64 @@ object SourceResolver {
      * pinned to it — see [com.music.bitchord.playback.SourcePins]. Null when
      * that source is off or doesn't have it.
      */
-    suspend fun streamFrom(configId: String, target: TrackMatcher.Target): SourceStream? {
+    suspend fun streamFrom(
+        configId: String,
+        target: TrackMatcher.Target,
+        request: StreamRequest = requestForNow(),
+    ): SourceStream? {
         if (target.title.isBlank()) return null
         val source = SourceRegistry.activeForPlayback().firstOrNull { it.configId == configId } ?: return null
-        return matchAndStream(source, target, requestForNow())?.copy(sourceConfigId = source.configId)
+        return matchAndStream(source, target, request)?.copy(sourceConfigId = source.configId)
+    }
+
+    /** The sources a download can be asked of by name (see [downloadChoices]): every one switched on but YouTube. */
+    fun downloadSources(): List<MusicSource> =
+        SourceRegistry.activeForPlayback().filter { it.kind != SourceKind.YOUTUBE }
+
+    /**
+     * [target] asked of every one of [downloadSources] at once, for the
+     * listener to pick which a download comes from, each at the best it has
+     * ([bestFrom]): each source's answer goes to [onAnswer] as it comes (a
+     * stream, or null for no match, an error, or no answer in time), the
+     * quick ones without waiting for the slow. Cancelled with the caller.
+     */
+    suspend fun downloadChoices(
+        target: TrackMatcher.Target,
+        onAnswer: (MusicSource, SourceStream?) -> Unit,
+    ) {
+        if (target.title.isBlank()) return
+        coroutineScope {
+            downloadSources().forEach { source ->
+                launch {
+                    val stream = withTimeoutOrNull(PICK_TIMEOUT_MS) {
+                        try {
+                            bestFrom(source, target)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                    onAnswer(source, stream)
+                }
+            }
+        }
+    }
+
+    /**
+     * The most [source] has of [target]: its lossless copy, else its best
+     * lossy one. What a download picked from the "Download from" window
+     * keeps, whatever the Download quality setting says.
+     */
+    private suspend fun bestFrom(source: MusicSource, target: TrackMatcher.Target): SourceStream? =
+        (matchAndStream(source, target, StreamRequest.Lossless) ?: matchAndStream(source, target, StreamRequest.Best))
+            ?.copy(sourceConfigId = source.configId)
+
+    /** [bestFrom] the one source [configId] names, for a download picked from it. */
+    suspend fun bestStreamFrom(configId: String, target: TrackMatcher.Target): SourceStream? {
+        if (target.title.isBlank()) return null
+        val source = SourceRegistry.activeForPlayback().firstOrNull { it.configId == configId } ?: return null
+        return bestFrom(source, target)
     }
 
     /**

@@ -34,10 +34,18 @@ fun GlassMenuDrawer(
      * The Liquid Glass options drawer is one: it is the preview of what they do.
      */
     seeThrough: Boolean = false,
+    /**
+     * A menu's options (a dial tile's, a card's): in the Google theme the
+     * drawer is then solid in the accent ([menuFill]) with its options in
+     * Material 3's grouped containers, as the ⋮ menus are.
+     */
+    grouped: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val glass = remember(backdrop) { backdrop?.let(::AppPlayerGlass) }
-    val ground = MaterialTheme.colorScheme.background
+    val accentFill = menuFill()?.takeIf { grouped && !seeThrough }
+    val segments = segmentedMenuGroups(solid = accentFill != null)
+    val glass = remember(backdrop, accentFill) { backdrop?.takeIf { accentFill == null }?.let(::AppPlayerGlass) }
+    val ground = accentFill ?: MaterialTheme.colorScheme.background
     CompositionLocalProvider(LocalPlayerGlass provides glass) {
         PlayerDrawer(
             hazeState = hazeState,
@@ -46,11 +54,24 @@ fun GlassMenuDrawer(
             handlesBack = true,
             glassTint = if (seeThrough) null else ground.copy(alpha = 0.6f),
             surfaceColor = ground,
-            contentColor = MaterialTheme.colorScheme.onBackground,
+            contentColor = if (accentFill != null) com.music.bitchord.ui.player.tonalInk(accentFill) else MaterialTheme.colorScheme.onBackground,
             // The menu's rows carry their own inset, edge to edge.
             horizontalPadding = 0.dp,
             scrimColor = if (seeThrough) Color.Transparent else PlayerDrawerScrim,
-            content = content,
-        )
+            solid = accentFill != null,
+        ) {
+            if (accentFill == null) {
+                content()
+            } else {
+                AccentMenuTheme(accentFill) {
+                    CompositionLocalProvider(LocalSegmentGroups provides segments) {
+                        androidx.compose.foundation.layout.Column(
+                            androidx.compose.ui.Modifier.segmentPanel(segments),
+                            content = content,
+                        )
+                    }
+                }
+            }
+        }
     }
 }

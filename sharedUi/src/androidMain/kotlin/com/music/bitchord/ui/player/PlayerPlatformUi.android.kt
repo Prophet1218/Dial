@@ -61,11 +61,19 @@ internal actual fun appLanguageTag(): String {
  */
 @Composable
 internal actual fun PlayerBackHandler(enabled: Boolean, onBack: () -> Unit) {
-    BackHandler(enabled = enabled, onBack = onBack)
+    PlayerBackHandlerAllowed(enabled = enabled && LocalPlayerBackAllowed.current, onBack = onBack)
+}
+
+@Composable
+private fun PlayerBackHandlerAllowed(enabled: Boolean, onBack: () -> Unit) {
+    val overlayOnly = LocalPlayerBackOverlayOnly.current && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    BackHandler(enabled = enabled && !overlayOnly, onBack = onBack)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val view = LocalView.current
+        // The newest onBack, not the one of the composition that registered.
+        val back = rememberUpdatedState(onBack)
         DisposableEffect(view, enabled) {
-            val callback = if (enabled) OverlayBack.register(view, onBack) else null
+            val callback = if (enabled) OverlayBack.register(view, { back.value() }) else null
             onDispose { OverlayBack.unregister(view, callback) }
         }
     }
@@ -84,16 +92,17 @@ internal actual fun PlayerPredictiveBackHandler(
     onCancel: () -> Unit,
     onBack: () -> Unit,
 ) {
+    val allowed = enabled && LocalPlayerBackAllowed.current
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        PlayerBackHandler(enabled, onBack)
+        PlayerBackHandlerAllowed(allowed, onBack)
         return
     }
     val progress = rememberUpdatedState(onProgress)
     val cancel = rememberUpdatedState(onCancel)
     val back = rememberUpdatedState(onBack)
     val view = LocalView.current
-    DisposableEffect(view, enabled) {
-        val callback = if (enabled) {
+    DisposableEffect(view, allowed) {
+        val callback = if (allowed) {
             OverlayBackAnimation.register(
                 view,
                 onProgress = { progress.value(it) },

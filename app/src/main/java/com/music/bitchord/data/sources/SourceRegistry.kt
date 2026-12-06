@@ -55,14 +55,45 @@ data class SourceConfig(
      * already break that. Refreshed whenever the manifest is next read.
      */
     val checkValidLossless: Boolean = false,
+    /**
+     * The addon's `quality` choices, as its manifest last said. Stored so the
+     * editor can list them for a gated or sleeping addon without contacting it.
+     */
+    val qualityOptions: List<com.music.bitchord.data.sources.addon.AddonQualityOption> = emptyList(),
+    /** The [qualityOptions] value the listener picked for Wi-Fi, or null for Automatic. */
+    val qualityWifi: String? = null,
+    /** The [qualityOptions] value the listener picked for mobile data, or null for Automatic. */
+    val qualityMobile: String? = null,
 ) {
+    /**
+     * The pick for the network in use, or null for Automatic. [metered] is
+     * AppSettings.meteredConnection: null (no network) counts as Wi-Fi. A pick
+     * the addon no longer lists is Automatic too.
+     */
+    fun pickedQuality(metered: Boolean?): String? =
+        (if (metered == true) qualityMobile else qualityWifi)
+            ?.takeIf { picked -> qualityOptions.any { it.value == picked } }
+
+    /** The label of [pick] in [qualityOptions], or null when it is Automatic or no longer listed. */
+    fun qualityLabel(pick: String?): String? =
+        qualityOptions.firstOrNull { it.value == pick }?.label
+
     /** Whether this source is shut out right now because it needs an output that isn't connected. */
     val awaitsLosslessOutput: Boolean
         get() = checkValidLossless && !LosslessOutput.capable
 
-    /** The two manifest switches, without the parts of the config the user set. */
+    /**
+     * The manifest switches and the quality picks, taken from [other]: none of
+     * them is a reason to build the source again.
+     */
     internal fun withPolicyOf(other: SourceConfig) =
-        copy(allowDownloads = other.allowDownloads, checkValidLossless = other.checkValidLossless)
+        copy(
+            allowDownloads = other.allowDownloads,
+            checkValidLossless = other.checkValidLossless,
+            qualityOptions = other.qualityOptions,
+            qualityWifi = other.qualityWifi,
+            qualityMobile = other.qualityMobile,
+        )
 
     /** What the sources screen and the player show. Never blank. */
     val displayName: String
@@ -211,17 +242,44 @@ object SourceRegistry {
      * because nothing about where it points has changed, and this is called
      * from inside that source's own requests.
      */
-    fun updatePolicy(configId: String, allowDownloads: Boolean, checkValidLossless: Boolean) {
+    fun updatePolicy(
+        configId: String,
+        allowDownloads: Boolean,
+        checkValidLossless: Boolean,
+        qualityOptions: List<com.music.bitchord.data.sources.addon.AddonQualityOption> = emptyList(),
+    ) {
         val current = config(configId) ?: return
-        if (current.allowDownloads == allowDownloads && current.checkValidLossless == checkValidLossless) return
+        if (current.allowDownloads == allowDownloads &&
+            current.checkValidLossless == checkValidLossless &&
+            current.qualityOptions == qualityOptions
+        ) {
+            return
+        }
         TrackLog.d(
             TAG,
             "${current.displayName}: manifest now says allowDownloads=$allowDownloads " +
-                "checkValidLossless=$checkValidLossless",
+                "checkValidLossless=$checkValidLossless qualityOptions=${qualityOptions.map { it.value }}",
         )
         publish(
             configs.value.map {
-                if (it.id == configId) it.copy(allowDownloads = allowDownloads, checkValidLossless = checkValidLossless) else it
+                if (it.id == configId) {
+                    it.copy(allowDownloads = allowDownloads, checkValidLossless = checkValidLossless, qualityOptions = qualityOptions)
+                } else {
+                    it
+                }
+            },
+        )
+    }
+
+    /** Stores the listener's quality pick for one addon: [metered] true for mobile data, false for Wi-Fi; a null [value] is Automatic. */
+    fun setQuality(configId: String, metered: Boolean, value: String?) {
+        publish(
+            configs.value.map {
+                when {
+                    it.id != configId -> it
+                    metered -> it.copy(qualityMobile = value)
+                    else -> it.copy(qualityWifi = value)
+                }
             },
         )
     }
@@ -391,6 +449,7 @@ object SourceRegistry {
                     label = detected.manifest.displayName,
                     allowDownloads = detected.manifest.downloadsAllowed,
                     checkValidLossless = detected.manifest.requiresLosslessOutput,
+                    qualityOptions = detected.manifest.qualityOptions,
                 ),
             )
             is DetectedFormat.ModuleIndex -> Result.success(

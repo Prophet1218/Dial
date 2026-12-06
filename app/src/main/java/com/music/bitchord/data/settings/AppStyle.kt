@@ -28,3 +28,31 @@ enum class AppStyle {
         fun choices(glassSupported: Boolean): List<AppStyle> = if (glassSupported) entries else listOf(FROST, SOLID)
     }
 }
+
+/**
+ * What the full player's buttons, chips and panels are made of, apart from
+ * the rest of the app: the app's own style, or one of the three for the
+ * player alone (glass in the app and frost in the player, say).
+ */
+enum class PlayerStyle {
+    /** The same as the app's [AppStyle]. */
+    FOLLOW_APP,
+    GLASS,
+    FROST,
+    SOLID,
+    ;
+
+    /** The style the player wears, with the app in [app]. Glass falls back to frost where it is not supported. */
+    fun resolve(app: AppStyle, glassSupported: Boolean): AppStyle = when (this) {
+        FOLLOW_APP -> app
+        GLASS -> if (glassSupported) AppStyle.GLASS else AppStyle.FROST
+        FROST -> AppStyle.FROST
+        SOLID -> AppStyle.SOLID
+    }
+
+    companion object {
+        /** The choices there are. Glass needs Android 12. */
+        fun choices(glassSupported: Boolean): List<PlayerStyle> =
+            if (glassSupported) entries else listOf(FOLLOW_APP, FROST, SOLID)
+    }
+}

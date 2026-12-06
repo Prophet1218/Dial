@@ -83,6 +83,9 @@ class LetterboxCrop : Transformation() {
 
         /** The video a thumbnail URL belongs to: `…/vi/<id>/…` (or `vi_webp`). */
         private fun videoIdOf(url: String): String? =
-            Regex("/vi(?:_webp)?/([A-Za-z0-9_-]{11})/").find(url)?.groupValues?.get(1)
+            VIDEO_ID.find(url)?.groupValues?.get(1)
+
+        /** Made once: [videoIdOf] is asked for every video thumbnail the app loads. */
+        private val VIDEO_ID = Regex("/vi(?:_webp)?/([A-Za-z0-9_-]{11})/")
     }
 }

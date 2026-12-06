@@ -23,14 +23,20 @@
     <string name="channel_count">%1$d ch</string>
     <string name="choose_lyrics_provider">लिरिक्स प्रदाता चुनें</string>
     <string name="clear">साफ़ करें</string>
+    <string name="download">डाउनलोड करें</string>
+    <string name="save_to_playlist">सेव करें</string>
+    <string name="start_radio">रेडियो</string>
     <string name="close_lyrics">लिरिक्स बंद करें</string>
     <string name="comments">टिप्पणियाँ</string>
+    <string name="comments_from_music_video">गाने के म्यूज़िक वीडियो से</string>
     <string name="comments_off">टिप्पणियाँ बंद हैं</string>
     <string name="comments_unavailable">टिप्पणियाँ लोड नहीं हो सकीं</string>
     <string name="more_comments">और टिप्पणियाँ</string>
+    <string name="replies">जवाब</string>
     <string name="no_comments">कोई टिप्पणी नहीं</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">नापसंद</string>
     <string name="downgraded_from">↓ %1$s से</string>
     <string name="drag_to_reorder">क्रम बदलने के लिए खींचें</string>
     <string name="failed">विफल</string>
@@ -87,7 +93,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">मोनो</string>
     <string name="more">और</string>
-    <string name="next_from">अगला यहाँ से: %1$s</string>
     <string name="next_in_queue">कतार में अगला</string>
     <string name="no_lyrics_for_track">इस ट्रैक के लिए कोई लिरिक्स नहीं हैं</string>
     <string name="no_lyrics_found">कोई लिरिक्स नहीं मिले</string>
@@ -98,8 +103,9 @@
     <string name="played_by">Played by %1$s</string>
     <string name="playing_from">Playing from %1$s</string>
     <string name="playing_radio">%1$s रेडियो चल रहा है</string>
+    <string name="radio_named">%1$s रेडियो</string>
     <string name="queue">कतार</string>
-    <string name="remove_from_liked">पसंदीदा संगीत से हटाएं</string>
+    <string name="remove_from_liked">पसंद हटाएँ</string>
     <string name="remove_from_queue">कतार से हटाएं</string>
     <string name="repeat_all">सभी दोहराएं</string>
     <string name="repeat_off">दोहराना बंद</string>
@@ -136,6 +142,10 @@
     <string name="on_device">डिवाइस पर</string>
     <string name="personalized_recommendations">अपने लिए पर्सनलाइज़्ड सुझाव पाएं</string>
     <string name="pinned">पिन किया गया</string>
+    <string name="pin_to_top">ऊपर पिन करें</string>
+    <string name="unpin_from_top">ऊपर से अनपिन करें</string>
+    <string name="move_to_front">सबसे आगे ले जाएँ</string>
+    <string name="explore_all_categories">सभी श्रेणियाँ</string>
     <string name="play_next">आगे चलाएं</string>
     <string name="playlist">प्लेलिस्ट</string>
     <string name="playlist_action">प्लेलिस्ट</string>
@@ -194,4 +204,7 @@
     <string name="search_addons_hint">Search your addons</string>
     <string name="search_addons_empty">Search every enabled addon at once. Tracks play straight from the addon.</string>
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
+    <string name="play_all">सभी चलाएं</string>
+    <string name="episode_video">वीडियो</string>
+    <string name="fx_audio_effects">ऑडियो इफ़ेक्ट</string>
 </resources>

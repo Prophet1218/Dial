@@ -12,6 +12,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.ceil
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.offset
 import androidx.compose.foundation.layout.padding
@@ -34,6 +41,12 @@ val LocalDialTileGlassEdge = staticCompositionLocalOf<((Shape) -> Modifier)?> { 
  * every [DialTileStyle], so all styles are the Glass style's size.
  */
 val LocalDialTileOutset = staticCompositionLocalOf { 0.dp }
+
+/**
+ * The app's colour (the playing song's, the one picked in Settings, or the
+ * Vibrant theme's), laid faintly into the Edge and Glass rims. Null for none.
+ */
+val LocalDialTileAccent = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
 /**
  * A dial tile drawn [LocalDialTileOutset] past its cell on every side, the
@@ -109,9 +122,12 @@ fun Modifier.dialTileLabelPadding(): Modifier = composed {
  */
 fun Modifier.dialTileBorder(shape: Shape): Modifier = composed {
     val glassEdge = LocalDialTileGlassEdge.current
+    val accent = LocalDialTileAccent.current
     when (LocalDialTileStyle.current) {
         DialTileStyle.NONE -> return@composed thumbnailBorder(shape)
-        DialTileStyle.GLASS -> if (glassEdge != null) return@composed glassEdge(shape)
+        DialTileStyle.GLASS -> if (glassEdge != null) {
+            return@composed glassEdge(shape).then(accent?.let { accentRim(shape, it) } ?: Modifier)
+        }
         DialTileStyle.EDGE -> Unit
     }
     drawWithCache {
@@ -140,5 +156,66 @@ fun Modifier.dialTileBorder(shape: Shape): Modifier = composed {
                 drawOutline(outline, rim, style = Stroke(rimWidth))
             }
         }
+    }.then(accent?.let { accentRim(shape, it) } ?: Modifier)
+}
+
+/**
+ * A soft, faint glow of [accent] from the tile's edge inward, over the Edge
+ * or Glass rim: strongest at the edge and easing out to nothing a few dp in,
+ * in many thin steps so it has no edge of its own.
+ */
+private fun Modifier.accentRim(shape: Shape, accent: Color): Modifier = drawWithCache {
+    // Drawn once into a picture that every tile of the size shares: the
+    // fourteen thin rings were drawn again on every frame for every tile, each
+    // one rasterised on the CPU, and a swipe between dial pages ran at a third
+    // of the screen's rate.
+    val glow = AccentRimCache.picture(size, shape, accent, layoutDirection, this)
+    onDrawWithContent {
+        drawContent()
+        if (glow != null) drawImage(glow)
     }
 }
+
+/** The accent glow pictures, by what they were drawn for: a few at most, one per tile size and colour. */
+private object AccentRimCache {
+    private val pictures = object : LinkedHashMap<List<Any>, ImageBitmap>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<List<Any>, ImageBitmap>?) = size > 6
+    }
+
+    fun picture(
+        size: Size,
+        shape: Shape,
+        accent: Color,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): ImageBitmap? {
+        val w = ceil(size.width).toInt()
+        val h = ceil(size.height).toInt()
+        if (w <= 0 || h <= 0) return null
+        val key = listOf(w, h, shape, accent, layoutDirection, density.density)
+        synchronized(pictures) { pictures[key]?.let { return it } }
+        val picture = ImageBitmap(w, h)
+        CanvasDrawScope().draw(density, layoutDirection, Canvas(picture), size) {
+            val step = ACCENT_GLOW_DEPTH.toPx() / ACCENT_GLOW_STEPS
+            // Each ring a little further in, each fainter, eased so the fade ends softly.
+            for (i in 0 until ACCENT_GLOW_STEPS) {
+                val inset = step * (i + 0.5f)
+                val t = i / (ACCENT_GLOW_STEPS - 1f)
+                val alpha = ACCENT_GLOW_ALPHA * (1f - t) * (1f - t)
+                val outline = shape.createOutline(
+                    size.copy(width = size.width - inset * 2f, height = size.height - inset * 2f),
+                    layoutDirection,
+                    density,
+                )
+                translate(inset, inset) { drawOutline(outline, accent.copy(alpha = alpha), style = Stroke(step)) }
+            }
+        }
+        synchronized(pictures) { pictures[key] = picture }
+        return picture
+    }
+}
+
+/** How far in the accent glow reaches, in how many steps, and how strong it is at the edge. */
+private val ACCENT_GLOW_DEPTH = 10.dp
+private const val ACCENT_GLOW_STEPS = 14
+private const val ACCENT_GLOW_ALPHA = 0.16f

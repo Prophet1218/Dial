@@ -147,6 +147,33 @@ abstract class MediaWidget : AppWidgetProvider() {
         }
 
         /**
+         * Redraws every widget now, on the calling thread, for the app's close.
+         *
+         * [refresh] hands off, and a process that is closed with its task can be
+         * killed before the hand-off has run, leaving the cover up. The icon is
+         * drawn without a fetch, so it is quick enough to wait for. Only for when
+         * [MediaWidgetSnapshot.markUi] has just said the app is closed.
+         */
+        fun refreshNow(context: Context) {
+            val app = context.applicationContext
+            MediaWidgetPill.refresh(app)
+            if (!WidgetSettings.read(app).iconWhenClosed) {
+                refresh(app)
+                return
+            }
+            val manager = runCatching { AppWidgetManager.getInstance(app) }.getOrNull() ?: return
+            kotlinx.coroutines.runBlocking {
+                for ((provider, fallbackWidthDp) in PROVIDERS) {
+                    val ids = runCatching {
+                        manager.getAppWidgetIds(ComponentName(app, provider))
+                    }.getOrNull()
+                    if (ids == null || ids.isEmpty()) continue
+                    render(app, ids, fallbackWidthDp, deadline = null)
+                }
+            }
+        }
+
+        /**
          * Redraws [ids], each within its own [RENDER_TIMEOUT_MS].
          *
          * Per widget rather than across all of them, because these renders are
@@ -188,7 +215,26 @@ abstract class MediaWidget : AppWidgetProvider() {
             fallbackWidthDp: Int,
         ) {
             val size = measure(context, manager, id, fallbackWidthDp)
-            val cached = MediaWidgetArt.peek(key, size.widthPx, size.heightPx, size.bandPx)
+            val values = WidgetSettings.read(context)
+            // The 2×2 shows the app's icon in place of the cover while the app is
+            // closed, where the listener asked for that.
+            // The icon when the app has no window (whether music is still playing
+            // in the background does not change that), or, where the listener
+            // asked, whenever the song is paused.
+            if (values.showsIcon(context, snapshot)) {
+                lastArt.remove(id)
+                manager.push(id, closedViews(context, size, openPlayer = snapshot.isPlaying))
+                return
+            }
+            val bands = size.bandsFor(values)
+            // The logo in a corner and the accent behind the controls, as set in Settings > Widget.
+            val overlay = WidgetOverlayConfig.from(
+                context = context,
+                values = values,
+                wide = size.wide,
+                pxPerDp = size.pxPerDp,
+            )
+            val cached = MediaWidgetArt.peek(key, size.widthPx, size.heightPx, bands.bottomPx, bands.topPx, overlay)
             if (cached == null) {
                 // The picture still has to be drawn, and that can mean a network
                 // fetch. Push the transport now so a tap is answered in a frame;
@@ -204,19 +250,88 @@ abstract class MediaWidget : AppWidgetProvider() {
                 // the old cover for the fraction of a second the new one takes is
                 // the smaller wrong: it is briefly the wrong picture rather than
                 // durably no picture.
-                manager.push(id, views(context, snapshot, size, lastArt[id]))
+                manager.push(id, views(context, snapshot, size, lastArt[id], values, bands))
             }
             val art = cached ?: MediaWidgetArt.render(
                 context = context,
                 artworkUrl = snapshot.artworkUrl,
                 widthPx = size.widthPx,
                 heightPx = size.heightPx,
-                bandPx = size.bandPx,
+                bandPx = bands.bottomPx,
                 key = key,
                 cornerRadiusPx = size.cornerRadiusPx,
+                topBandPx = bands.topPx,
+                overlay = overlay,
             )
             lastArt[id] = art
-            manager.push(id, views(context, snapshot, size, art))
+            // The cover may have taken a while to fetch, and the app may have
+            // been closed in that time: its close drew the icon, and this must
+            // not draw the cover over it.
+            if (values.showsIcon(context, snapshot)) {
+                lastArt.remove(id)
+                manager.push(id, closedViews(context, size, openPlayer = snapshot.isPlaying))
+                return
+            }
+            manager.push(id, views(context, snapshot, size, art, values, bands))
+        }
+
+        /**
+         * The widget while the app is closed: the app's icon on a dark ground, in
+         * the widget's own rounded shape, and a tap opens the app.
+         */
+        private fun closedViews(context: Context, size: WidgetSize, openPlayer: Boolean): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_media_compact)
+            val bitmap = Bitmap.createBitmap(size.widthPx, size.heightPx, Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            val w = size.widthPx
+            val h = size.heightPx
+            val icon = androidx.core.content.ContextCompat.getDrawable(
+                context,
+                com.music.bitchord.AppIcon.current(context).iconRes,
+            )
+            // The icon as a large app icon: the whole of it, edge to edge, with
+            // the widget's own rounded corners cut out of it at the end.
+            // Drawn on a square canvas of its own, then painted into the widget's
+            // rounded shape as a shader: no mask or layer for a host to lose.
+            val picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val pictureCanvas = android.graphics.Canvas(picture)
+            if (icon is android.graphics.drawable.AdaptiveIconDrawable) {
+                // An adaptive icon is a 108dp picture of which a 72dp window shows,
+                // so that window is made as big as the widget's short side. Its two
+                // layers are drawn apart, not as the drawable draws itself: that
+                // cuts the system's own mask out of them, a tile inside the tile.
+                val side = (minOf(w, h) * ADAPTIVE_CANVAS_OVER_WINDOW).toInt()
+                val left = (w - side) / 2
+                val top = (h - side) / 2
+                icon.background?.let {
+                    it.setBounds(0, 0, w, h)
+                    it.draw(pictureCanvas)
+                }
+                icon.foreground?.let {
+                    it.setBounds(left, top, left + side, top + side)
+                    it.draw(pictureCanvas)
+                }
+            } else if (icon != null) {
+                icon.setBounds(0, 0, w, h)
+                icon.draw(pictureCanvas)
+            }
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                shader = android.graphics.BitmapShader(
+                    picture,
+                    android.graphics.Shader.TileMode.CLAMP,
+                    android.graphics.Shader.TileMode.CLAMP,
+                )
+            }
+            canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), size.cornerRadiusPx, size.cornerRadiusPx, paint)
+            // Drawn into the widget's bitmap by now, so the square one can go.
+            paint.shader = null
+            picture.recycle()
+            views.setImageViewBitmap(R.id.widget_art, bitmap)
+            views.setViewVisibility(R.id.widget_band, View.GONE)
+            views.setViewVisibility(R.id.widget_band_top, View.GONE)
+            views.setViewVisibility(R.id.widget_text_layer, View.GONE)
+            views.setOnClickPendingIntent(R.id.widget_root, openAppOrPlayer(context, openPlayer))
+            return views
         }
 
         // ---- views ----
@@ -226,6 +341,8 @@ abstract class MediaWidget : AppWidgetProvider() {
             snapshot: MediaWidgetSnapshot,
             size: WidgetSize,
             art: Bitmap?,
+            values: WidgetSettings.Values,
+            bands: Bands,
         ): RemoteViews {
             val layout =
                 if (size.wide) R.layout.widget_media_wide else R.layout.widget_media_compact
@@ -233,22 +350,75 @@ abstract class MediaWidget : AppWidgetProvider() {
             art?.let { views.setImageViewBitmap(R.id.widget_art, it) }
 
             // Both layouts carry the title; only the wide one has room for the
-            // artist beneath it.
-            views.setTextViewText(
-                R.id.widget_title,
-                if (snapshot.hasTrack) {
-                    snapshot.title
-                } else {
-                    context.getString(R.string.widget_nothing_played)
-                },
-            )
+            // artist beneath it. The track is set at the foot beside the controls,
+            // or in a band of its own at the top: see Settings > Widget.
+            val title = if (snapshot.hasTrack) {
+                snapshot.title
+            } else {
+                context.getString(R.string.widget_nothing_played)
+            }
+            val showTitle = values.showSongName
+            val showArtist = size.wide && values.showArtist && snapshot.artist.isNotBlank()
+            val textTop = values.textPosition == WidgetSettings.TextPosition.TOP
+            views.setTextViewText(R.id.widget_title, title)
+            views.setTextViewText(R.id.widget_title_top, title)
+            val gravity = when (values.textAlign) {
+                WidgetSettings.TextAlign.LEFT -> android.view.Gravity.START
+                WidgetSettings.TextAlign.CENTER -> android.view.Gravity.CENTER_HORIZONTAL
+                WidgetSettings.TextAlign.RIGHT -> android.view.Gravity.END
+            }
+            views.setInt(R.id.widget_title, "setGravity", gravity)
+            views.setInt(R.id.widget_title_top, "setGravity", gravity)
+            views.setViewVisibility(R.id.widget_title, if (showTitle && !textTop) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.widget_title_top, if (showTitle) View.VISIBLE else View.GONE)
             if (size.wide) {
                 views.setTextViewText(R.id.widget_artist, snapshot.artist)
-                views.setViewVisibility(
-                    R.id.widget_artist,
-                    if (snapshot.artist.isBlank()) View.GONE else View.VISIBLE,
-                )
+                views.setTextViewText(R.id.widget_artist_top, snapshot.artist)
+                views.setInt(R.id.widget_artist, "setGravity", gravity)
+                views.setInt(R.id.widget_artist_top, "setGravity", gravity)
+                views.setViewVisibility(R.id.widget_artist, if (showArtist && !textTop) View.VISIBLE else View.GONE)
+                views.setViewVisibility(R.id.widget_artist_top, if (showArtist) View.VISIBLE else View.GONE)
+                // Kept in place, not removed, so the buttons stay at the right.
+                views.setViewVisibility(R.id.widget_text, if (textTop) View.INVISIBLE else View.VISIBLE)
+                for (button in TRANSPORT) {
+                    views.setViewVisibility(button, if (values.showControls) View.VISIBLE else View.GONE)
+                }
+            } else {
+                views.setViewVisibility(R.id.widget_controls, if (values.showControls) View.VISIBLE else View.GONE)
             }
+            // The text itself is drawn in the app's typeface (see MediaWidgetText), over
+            // the cover and under the buttons; the layout's own text views stay hidden.
+            views.setViewVisibility(R.id.widget_title, View.GONE)
+            views.setViewVisibility(R.id.widget_title_top, View.GONE)
+            if (size.wide) {
+                views.setViewVisibility(R.id.widget_artist, View.GONE)
+                views.setViewVisibility(R.id.widget_artist_top, View.GONE)
+            }
+            val textLayer = MediaWidgetText.render(
+                context = context,
+                title = title.takeIf { showTitle },
+                artist = snapshot.artist.takeIf { showArtist },
+                wide = size.wide,
+                top = textTop,
+                controls = values.showControls,
+                align = values.textAlign,
+                widthPx = size.widthPx,
+                heightPx = size.heightPx,
+                pxPerDp = size.pxPerDp,
+                scale = size.pxPerDp / context.resources.displayMetrics.density,
+            )
+            if (textLayer != null) {
+                views.setImageViewBitmap(R.id.widget_text_layer, textLayer)
+                views.setContentDescription(
+                    R.id.widget_text_layer,
+                    listOfNotNull(title.takeIf { showTitle }, snapshot.artist.takeIf { showArtist }).joinToString(", "),
+                )
+                views.setViewVisibility(R.id.widget_text_layer, View.VISIBLE)
+            } else {
+                views.setViewVisibility(R.id.widget_text_layer, View.GONE)
+            }
+            views.setBand(R.id.widget_band, bands.bottomDp)
+            views.setBand(R.id.widget_band_top, bands.topDp)
 
             views.setImageViewResource(
                 R.id.widget_toggle,
@@ -265,7 +435,7 @@ abstract class MediaWidget : AppWidgetProvider() {
             // touch, so this catches every pixel that isn't a button — including
             // the empty space either side of them in the band, which is over the
             // artwork and should behave like it.
-            val open = openPlayer(context)
+            val open = openAppOrPlayer(context, openPlayer = snapshot.isPlaying)
             views.setOnClickPendingIntent(R.id.widget_root, open)
 
             if (snapshot.hasTrack) {
@@ -312,26 +482,17 @@ abstract class MediaWidget : AppWidgetProvider() {
             setInt(viewId, "setImageAlpha", alpha)
 
         /**
-         * Opens the app on the full player.
-         *
-         * No action and no launcher category on purpose. `MainActivity` is
-         * `singleTask`, and an `ACTION_MAIN`/`CATEGORY_LAUNCHER` intent aimed at
-         * the root of an existing task can be treated as a launcher tap and
-         * satisfied by bringing the task forward — without `onNewIntent`, which
-         * is the half of the relay that runs whenever the app was already alive.
-         * An explicit component with no action always delivers.
+         * A tap on the cover or the track: straight to the full player while a
+         * song is playing; otherwise the app, as its icon opens it. Two request
+         * codes, because a PendingIntent is told apart by those and not by its
+         * extras: one cached for either case can never carry the other's.
          */
-        private fun openPlayer(context: Context): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(PlayerDeepLink.EXTRA_OPEN_PLAYER, true)
-            return PendingIntent.getActivity(
-                context,
-                REQUEST_OPEN_PLAYER,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        private fun openAppOrPlayer(context: Context, openPlayer: Boolean): PendingIntent =
+            launcherPendingIntent(
+                context = context,
+                requestCode = if (openPlayer) REQUEST_OPEN_PLAYER else REQUEST_OPEN_APP,
+                openPlayer = openPlayer,
             )
-        }
 
         /**
          * A host that has gone away, or one that rejects the bitmap, is not worth
@@ -348,9 +509,54 @@ abstract class MediaWidget : AppWidgetProvider() {
             val wide: Boolean,
             val widthPx: Int,
             val heightPx: Int,
-            val bandPx: Int,
             val cornerRadiusPx: Float,
-        )
+            /** Pixels per dp of the bitmap: the host's density, less what bounded it. */
+            val pxPerDp: Float,
+        ) {
+            /** The bands this widget has under [values], in dp and in bitmap pixels. */
+            fun bandsFor(values: WidgetSettings.Values): Bands {
+                val textShown = if (wide) values.showSongName || values.showArtist else values.showSongName
+                val top = values.textPosition == WidgetSettings.TextPosition.TOP
+                val textBottom = textShown && !top
+                val textTop = textShown && top
+                val bottomDp = if (wide) {
+                    if (values.showControls || textBottom) BAND_WIDE_DP else 0
+                } else {
+                    when {
+                        values.showControls && textBottom -> BAND_COMPACT_DP
+                        values.showControls -> BAND_COMPACT_CONTROLS_DP
+                        textBottom -> BAND_COMPACT_TEXT_DP
+                        else -> 0
+                    }
+                }
+                val topDp = when {
+                    !textTop -> 0
+                    wide -> if (values.showSongName && values.showArtist) BAND_WIDE_TOP_DP else BAND_WIDE_TOP_ONE_DP
+                    else -> BAND_COMPACT_TOP_DP
+                }
+                return Bands(
+                    bottomDp = bottomDp,
+                    topDp = topDp,
+                    bottomPx = (bottomDp * pxPerDp).roundToInt(),
+                    topPx = (topDp * pxPerDp).roundToInt(),
+                )
+            }
+        }
+
+        /** The heights of the blurred bands the layout lays over the cover. */
+        private class Bands(val bottomDp: Int, val topDp: Int, val bottomPx: Int, val topPx: Int)
+
+        /**
+         * Sets a band's height and shows it, or hides it at 0. Before Android 12 a
+         * RemoteViews cannot change a height, so there a band keeps the height its
+         * layout gave it.
+         */
+        private fun RemoteViews.setBand(viewId: Int, dp: Int) {
+            setViewVisibility(viewId, if (dp > 0) View.VISIBLE else View.GONE)
+            if (dp > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                setViewLayoutHeight(viewId, dp.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
+            }
+        }
 
         /**
          * The size to draw this instance at, in bitmap pixels.
@@ -398,17 +604,14 @@ abstract class MediaWidget : AppWidgetProvider() {
             // binds.
             val longest = maxOf(rawWidth, rawHeight)
             val scale = if (longest > MAX_BITMAP_PX) MAX_BITMAP_PX / longest else 1f
-            val band = resources.getDimensionPixelSize(
-                if (wide) R.dimen.widget_band_wide else R.dimen.widget_band_compact,
-            )
             return WidgetSize(
                 wide = wide,
                 widthPx = (rawWidth * scale).roundToInt().coerceAtLeast(1),
                 heightPx = (rawHeight * scale).roundToInt().coerceAtLeast(1),
+                cornerRadiusPx = resources.getDimension(R.dimen.widget_corner_radius) * scale,
                 // Scaled by the same factor as the bitmap, or the blurred region
                 // would stop lining up with the band laid over it.
-                bandPx = (band * scale).roundToInt().coerceAtLeast(1),
-                cornerRadiusPx = resources.getDimension(R.dimen.widget_corner_radius) * scale,
+                pxPerDp = density * scale,
             )
         }
 
@@ -459,6 +662,20 @@ abstract class MediaWidget : AppWidgetProvider() {
         private const val KEY_NO_ARTWORK = "no-artwork"
 
         private const val REQUEST_OPEN_PLAYER = 0
+        private const val REQUEST_OPEN_APP = 1
+
+        /** How much of the 2×2 the app's icon takes while the app is closed. */
+        /** An adaptive icon is drawn on a 108dp canvas of which the middle 72dp shows. */
+        private const val ADAPTIVE_CANVAS_OVER_WINDOW = 108f / 72f
+
+        // The bands, in dp: what the layouts' dimens say for the full ones.
+        private const val BAND_COMPACT_DP = 66
+        private const val BAND_COMPACT_CONTROLS_DP = 46
+        private const val BAND_COMPACT_TEXT_DP = 32
+        private const val BAND_COMPACT_TOP_DP = 32
+        private const val BAND_WIDE_DP = 60
+        private const val BAND_WIDE_TOP_DP = 52
+        private const val BAND_WIDE_TOP_ONE_DP = 38
     }
 }
 
@@ -478,3 +695,35 @@ class MediaWidgetSquare : MediaWidget() {
 class MediaWidgetWide : MediaWidget() {
     override val fallbackWidthDp = WIDE_WIDTH_DP
 }
+
+/**
+ * What the launcher's icon sends: the home-screen alias that is switched on, as
+ * MAIN/LAUNCHER, in a new task the way a launcher starts one.
+ *
+ * Not MainActivity by its own name: the app runs as the alias (that is the
+ * component its task was started under), so an intent for MainActivity itself
+ * is a different activity to the system, which started a second one under a
+ * fresh splash screen every time a widget was tapped.
+ */
+internal const val EXTRA_FROM_WIDGET = "com.music.bitchord.FROM_WIDGET"
+
+internal fun launcherPendingIntent(context: Context, requestCode: Int, openPlayer: Boolean = false): PendingIntent {
+    val intent = Intent(Intent.ACTION_MAIN)
+        .addCategory(Intent.CATEGORY_LAUNCHER)
+        .setComponent(
+            ComponentName(context.packageName, "com.music.bitchord.${com.music.bitchord.AppIcon.current(context).alias}"),
+        )
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        .putExtra(EXTRA_FROM_WIDGET, true)
+    if (openPlayer) intent.putExtra(PlayerDeepLink.EXTRA_OPEN_PLAYER, true)
+    return PendingIntent.getActivity(
+        context,
+        requestCode,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+/** Whether a widget shows the app's icon now, in place of the cover. */
+private fun WidgetSettings.Values.showsIcon(context: Context, snapshot: MediaWidgetSnapshot): Boolean =
+    (iconWhenClosed && !MediaWidgetSnapshot.uiOpen(context)) || (iconWhenPaused && !snapshot.isPlaying)

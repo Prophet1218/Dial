@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtMost
 import com.music.bitchord.ui.components.backdrop.RuntimeShader
 import com.music.bitchord.ui.components.backdrop.RuntimeShaderCache
-import com.music.bitchord.ui.components.backdrop.internal.AmbientHighlightShaderString
 import com.music.bitchord.ui.components.backdrop.internal.DefaultHighlightShaderString
 import com.music.bitchord.ui.components.backdrop.isRuntimeShaderSupported
 import kotlin.math.PI
@@ -37,18 +36,6 @@ interface HighlightStyle {
         shape: Shape,
         runtimeShaderCache: RuntimeShaderCache
     ): RuntimeShader?
-
-    @Immutable
-    data class Plain(
-        override val color: Color = Color.White.copy(alpha = 0.38f),
-        override val blendMode: BlendMode = BlendMode.Plus
-    ) : HighlightStyle {
-
-        override fun DrawScope.createShader(
-            shape: Shape,
-            runtimeShaderCache: RuntimeShaderCache
-        ): RuntimeShader? = null
-    }
 
     @Immutable
     data class Default(
@@ -79,45 +66,10 @@ interface HighlightStyle {
         }
     }
 
-    @Immutable
-    data class Ambient(
-        @param:FloatRange(from = 0.0, to = 1.0) val intensity: Float = 0.38f
-    ) : HighlightStyle {
-
-        override val color: Color = Color.White.copy(alpha = intensity)
-
-        override val blendMode: BlendMode = DrawScope.DefaultBlendMode
-
-        override fun DrawScope.createShader(
-            shape: Shape,
-            runtimeShaderCache: RuntimeShaderCache
-        ): RuntimeShader? {
-            return if (isRuntimeShaderSupported()) {
-                runtimeShaderCache.obtainRuntimeShader(
-                    "Ambient",
-                    AmbientHighlightShaderString
-                ).apply {
-                    setFloatUniform("size", size.width, size.height)
-                    setFloatUniform("cornerRadii", getCornerRadii(shape))
-                    setFloatUniform("angle", 45f * (PI / 180f).toFloat())
-                    setFloatUniform("falloff", 1f)
-                }
-            } else {
-                null
-            }
-        }
-    }
-
     companion object {
 
         @Stable
         val Default: Default = Default()
-
-        @Stable
-        val Ambient: Ambient = Ambient()
-
-        @Stable
-        val Plain: Plain = Plain()
     }
 }
 

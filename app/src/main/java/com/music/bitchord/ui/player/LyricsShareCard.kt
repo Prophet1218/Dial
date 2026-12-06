@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.core.content.res.ResourcesCompat
 import com.music.bitchord.R
@@ -280,10 +279,12 @@ private const val BRAND_INK = 0xE6FFFFFF.toInt()
 private const val MARK_H = 56f
 
 /**
- * The Dial mark: three columns by four rows of rounded squares, the lit ones
- * tracing the logo's path (A3, A4, B4, B3, B2, B1, C1) and the rest dim.
- * Same geometry as the splash: 40-unit squares on a 60-unit pitch, 8-unit
- * corners, scaled so the grid is [height] tall with its right edge at [right].
+ * The Dial mark: three columns by four rows of squares, the lit ones tracing
+ * the logo's path (A3, A4, B4, B3, B2, B1, C1) and the rest dim. Same geometry
+ * as the splash: 44-unit squares with 10 between them (152 x 206 over all) and
+ * the speed dial tile's 3.6-unit corners, scaled so the grid is about [height]
+ * tall with its right edge at [right] and its foot on [bottom]. Squares and
+ * gaps are whole pixels, so the edges are clean.
  */
 private val MARK_LIT = arrayOf(
     booleanArrayOf(false, true, true),
@@ -299,19 +300,19 @@ internal fun drawDialMark(
     height: Float = MARK_H,
     ink: Int = BRAND_INK,
 ) {
-    val scale = height / 220f
-    val left = right - 160f * scale
-    val top = bottom - height
+    val scale = height / 206f
+    val cell = (44f * scale).roundToInt().coerceAtLeast(1).toFloat()
+    val pitch = cell + (10f * scale).roundToInt().coerceAtLeast(1)
+    val left = (right - (2 * pitch + cell)).roundToInt().toFloat()
+    val top = (bottom - (3 * pitch + cell)).roundToInt().toFloat()
+    val corner = cell * 3.6f / 44f
     val lit = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ink }
     val dim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
-    val box = RectF()
-    val corner = 8f * scale
     for ((row, cells) in MARK_LIT.withIndex()) {
         for ((col, on) in cells.withIndex()) {
-            val x = left + col * 60f * scale
-            val y = top + row * 60f * scale
-            box.set(x, y, x + 40f * scale, y + 40f * scale)
-            canvas.drawRoundRect(box, corner, corner, if (on) lit else dim)
+            val x = left + col * pitch
+            val y = top + row * pitch
+            canvas.drawRoundRect(x, y, x + cell, y + cell, corner, corner, if (on) lit else dim)
         }
     }
 }

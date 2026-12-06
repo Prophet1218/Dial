@@ -220,8 +220,11 @@ private const val TILES_WAIT_MS = 2_500L
 /**
  * How far down the picture the front cover's centre sits: the middle of
  * what shows between the top bar and the title laid over the picture's foot.
+ * The page opens zoomed in on the picture, which takes the title further down
+ * with it, and the cover sits that much lower too, so no band of empty ground
+ * is left over the title.
  */
-private const val MAIN_CENTRE_Y = 0.40f
+private const val MAIN_CENTRE_Y = 0.45f
 
 /** Corner radii (top-left, top-right, bottom-right, bottom-left) as shares of a side, per shape. */
 private val RADII = arrayOf(

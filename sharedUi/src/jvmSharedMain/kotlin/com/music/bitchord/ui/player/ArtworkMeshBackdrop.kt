@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -100,6 +101,8 @@ fun rememberFullArtworkBlurImage(
     prepare: Boolean = true,
 ): ImageBitmap? {
     val context = LocalPlatformContext.current
+    // The player's cover, for the Color style's ground (see [FullArtworkBlurBackdrop]).
+    SideEffect { PlayerColorArt.url = imageUrl }
     var image by remember(imageUrl) { mutableStateOf(imageUrl?.let(fullBlurCache::get)) }
 
     LaunchedEffect(imageUrl, artPx, prepare) {
@@ -146,6 +149,14 @@ fun FullArtworkBlurBackdrop(
     image: ImageBitmap?,
     modifier: Modifier = Modifier,
 ) {
+    // Player Blur Style's Color: this is the ground of every layout (the YT
+    // Music and Material You layouts draw it as their whole backdrop), so the
+    // flat colour is drawn here in place of the blurred cover.
+    val theme by PlayerSettings.playerTheme.collectAsStateWithLifecycle()
+    if (fullBackdropLayer(theme) == FullBackdropLayer.FLAT_COLOR) {
+        PlayerColorBackdrop(PlayerColorArt.url, modifier)
+        return
+    }
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // The cover on screen, and the previous one fading out over it. A new
     // track's blur is prepared a beat after the skip; until it is, the last

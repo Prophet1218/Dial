@@ -75,7 +75,9 @@ internal fun sessionsFromJson(raw: String?): List<GoogleAccountSession> = runCat
             if (cookie.isNotBlank()) {
             val profiles = item.optJSONArray("profiles") ?: JSONArray()
             add(GoogleAccountSession(
-                accountId = item.optString("id", sessionId(cookie, null)), cookie = cookie,
+                // The fallback is a SHA-256 of the cookie: only made when there is no id.
+                accountId = if (item.has("id")) item.optString("id") else sessionId(cookie, null),
+                cookie = cookie,
                 name = item.optString("name"), email = item.optString("email"),
                 activeProfileId = item.optString("activeProfileId").ifBlank { null },
                 profiles = buildList {
@@ -83,7 +85,7 @@ internal fun sessionsFromJson(raw: String?): List<GoogleAccountSession> = runCat
                         val value = profiles.getJSONObject(p)
                         val name = value.optString("name")
                         add(YouTubeProfile(
-                            profileId = value.optString("id", profileId(null, null, name)),
+                            profileId = if (value.has("id")) value.optString("id") else profileId(null, null, name),
                             name = name, handle = value.optString("handle"),
                             avatar = value.optString("avatar").ifBlank { null },
                             pageId = value.optString("pageId").ifBlank { null },

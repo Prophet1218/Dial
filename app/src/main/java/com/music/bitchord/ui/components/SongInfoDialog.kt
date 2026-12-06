@@ -21,6 +21,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.music.bitchord.R
 import com.music.bitchord.data.SongInfo
+import com.music.bitchord.data.playcount.PlayCountSource
+import com.music.bitchord.data.playcount.SpotifyPlayCounts
+import com.music.bitchord.data.spotify.SpotifyPlayCountsApi
+import com.music.bitchord.ui.screens.playCountRow
+import com.music.bitchord.ui.screens.rememberPlayCountSource
 import com.music.bitchord.data.SongInfoRepository
 import com.music.bitchord.data.compactCount
 import com.music.bitchord.data.model.Song
@@ -48,6 +53,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
         value = null
         value = SongInfoRepository.load(song)
     }
+    val spotifyPlays = spotifyPlays(song)
     val onSurface = MaterialTheme.colorScheme.onSurface
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -97,7 +103,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState()),
             ) {
                 val unavailable = stringResource(R.string.song_info_unavailable)
-                val rows = infoRows(song, info)
+                val rows = infoRows(song, info, spotifyPlays)
                 rows.forEachIndexed { index, (label, value) ->
                     if (index > 0) AlertRule(Modifier.padding(start = 16.dp))
                     SongInfoRow(
@@ -173,6 +179,7 @@ internal fun SongInfoPage(song: Song, palette: ArtworkPalette, onBack: () -> Uni
         value = null
         value = SongInfoRepository.load(song)
     }
+    val spotifyPlays = spotifyPlays(song)
 
     Column(Modifier.fillMaxWidth()) {
         Row(
@@ -206,7 +213,7 @@ internal fun SongInfoPage(song: Song, palette: ArtworkPalette, onBack: () -> Uni
         HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
 
         val unavailable = stringResource(R.string.song_info_unavailable)
-        infoRows(song, info).forEach { (label, value) ->
+        infoRows(song, info, spotifyPlays).forEach { (label, value) ->
             SongInfoPageRow(stringResource(label), value ?: unavailable.takeIf { info != null }, palette)
         }
 
@@ -225,11 +232,31 @@ internal fun SongInfoPage(song: Song, palette: ArtworkPalette, onBack: () -> Uni
     }
 }
 
+/** The Spotify row of the Info window: [text] is the count, "…" while it loads, or null when Spotify has none. */
+private class SpotifyPlays(val text: String?)
+
+/**
+ * Spotify's play count of [song], with Spotify as the play count source in
+ * Settings. Null with a different source, and for an episode or a file on
+ * the device: the window then has no Spotify row.
+ */
+@Composable
+private fun spotifyPlays(song: Song): SpotifyPlays? {
+    if (rememberPlayCountSource() != PlayCountSource.SPOTIFY || song.isEpisode || song.localUri != null) return null
+    val plays by produceState(SpotifyPlays("…"), song.videoId) {
+        SpotifyPlayCountsApi.install()
+        val count = SpotifyPlayCounts.loadTrack(song.playCountRow())
+        value = SpotifyPlays(count?.let { java.text.NumberFormat.getIntegerInstance().format(it) })
+    }
+    return plays
+}
+
 /** The rows of the Info window. A podcast episode has no album, so it gets no album row. */
-private fun infoRows(song: Song, info: SongInfo?): List<Pair<Int, String?>> = listOfNotNull(
+private fun infoRows(song: Song, info: SongInfo?, spotifyPlays: SpotifyPlays?): List<Pair<Int, String?>> = listOfNotNull(
     (R.string.song_info_album to (info?.album ?: song.albumName)).takeUnless { song.isEpisode },
     R.string.song_info_release_date to (info?.releaseDate ?: info?.releaseYear),
     R.string.song_info_views to info?.views?.let(::compactCount),
+    spotifyPlays?.let { R.string.song_info_spotify_plays to it.text },
     R.string.song_info_likes to info?.likes,
     R.string.song_info_comments to info?.comments,
 )

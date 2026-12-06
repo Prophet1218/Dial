@@ -34,6 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,6 +61,7 @@ import androidx.media3.session.MediaController
 import com.music.bitchord.R
 import com.music.bitchord.data.CanvasAudioFixes
 import com.music.bitchord.data.LocalLinks
+import com.music.bitchord.data.LocalMatchScan
 import com.music.bitchord.data.SongDetailChoices
 import com.music.bitchord.data.SongMetadataFixes
 import com.music.bitchord.data.VideoCanvases
@@ -162,7 +167,6 @@ fun rememberSongFixChoices(song: Song, onClose: () -> Unit): List<SongMenuChoice
             SongMenuChoice(
                 icon = Icons.Rounded.VideoLibrary,
                 label = context.getString(R.string.song_fix_find_video),
-                description = context.getString(R.string.song_fix_find_video_detail),
             ) {
                 close()
                 SongFixRequests.open(SongFixRequests.Kind.VIDEO, song)
@@ -179,24 +183,11 @@ fun rememberSongFixChoices(song: Song, onClose: () -> Unit): List<SongMenuChoice
                 },
             )
         }
-        if (youTubeTrack && otherSources && !song.isVideo) {
-            add(
-                SongMenuChoice(
-                    icon = Icons.Rounded.SwapHoriz,
-                    label = context.getString(R.string.song_fix_pick_source),
-                    description = context.getString(R.string.song_fix_pick_source_detail),
-                ) {
-                    close()
-                    SongFixRequests.open(SongFixRequests.Kind.SOURCE, song)
-                },
-            )
-        }
         if (ownSong) {
             add(
                 SongMenuChoice(
                     icon = Icons.Rounded.EditNote,
                     label = context.getString(R.string.song_fix_find_details),
-                    description = context.getString(R.string.song_fix_find_details_detail),
                 ) {
                     close()
                     SongFixRequests.open(SongFixRequests.Kind.DETAILS, song)
@@ -220,7 +211,6 @@ fun rememberSongFixChoices(song: Song, onClose: () -> Unit): List<SongMenuChoice
                 SongMenuChoice(
                     icon = Icons.Rounded.AutoAwesome,
                     label = context.getString(R.string.song_fix_album_art),
-                    description = context.getString(R.string.song_fix_album_art_detail),
                 ) {
                     close()
                     CanvasAudioFixes.useAlbumArt(song.videoId)
@@ -240,6 +230,10 @@ fun SongFixHost(
     controller: MediaController?,
     currentSong: Song?,
     onNotice: (String) -> Unit,
+    /** The player's recording, for the sheet's glass when it opens over the player. */
+    backdrop: com.music.bitchord.ui.components.backdrop.Backdrop? = null,
+    /** The player's style, when it opens over the player. */
+    style: com.music.bitchord.data.settings.AppStyle? = null,
 ) {
     val context = LocalContext.current
     // A song (not a video: those go through the audio switch, which reads the
@@ -309,9 +303,12 @@ fun SongFixHost(
         // sources stays as tall as it is.
         fullScreen = open.kind != SongFixRequests.Kind.SOURCE,
         containerColor = MaterialTheme.colorScheme.background,
-        // Opened from the player's menu as often as from a page: glass would
-        // show the page behind the player rather than the player.
-        glass = false,
+        // Opened from the player's menu as often as from a page: over the
+        // player it bends the player's own recording, in the player's style,
+        // and over a page the page. It was a solid fill, black in the dark theme.
+        glass = true,
+        backdrop = backdrop,
+        style = style,
     ) {
         when (open.kind) {
             SongFixRequests.Kind.VIDEO -> SearchPicker(
@@ -368,13 +365,22 @@ fun SongFixHost(
                     SongDetailCompare(
                         // A song fixed before is compared as it read before that.
                         initial = remember(found) {
+                            val before = SongMetadataFixes.fixOf(base)
                             SongDetailChoices.of(
-                                SongMetadataFixes.fixOf(base)?.original ?: SongMetadataFixes.Details.of(base),
+                                before?.original ?: SongMetadataFixes.Details.of(base),
                                 found,
+                            ).copy(
+                                // As it was left: a song fixed unlinked opens with the switch off.
+                                linkToFound = SongDetailChoices.linkedBefore(
+                                    fixed = before != null,
+                                    fixLinked = before?.details?.linkedVideoId != null,
+                                    linkedNow = LocalLinks.linkFor(open.song) != null,
+                                ),
                             )
                         },
                         fromFile = FileRetagger.fileOf(base) != null,
                         canSaveToFile = FileRetagger.fileOf(base) != null,
+                        canLink = LocalLinks.linkKeyOf(open.song) != null,
                         onBack = { comparing = null },
                     ) { choices ->
                         dismiss()
@@ -384,10 +390,22 @@ fun SongFixHost(
                             val match = runCatching { LocalLinks.withIds(found) }.getOrDefault(found)
                             val c = playing(open.song)
                             val playingNow = c?.currentMediaItem?.toSong() ?: open.song
-                            val renamed = SongMetadataFixes.fix(playingNow, choices.resolve(match)) ?: return@launch
+                            // The song it is used as is kept with the fix, whichever
+                            // details were kept: see SongMetadataFixes.Details.linkedVideoId.
+                            val linked = choices.linkToFound && LocalLinks.linkKeyOf(open.song) != null
+                            val renamed = SongMetadataFixes.fix(playingNow, choices.resolve(match), linked) ?: return@launch
                             // A file is tied to the track too, which is what its menu's
                             // Open artist and Open album follow.
-                            if (LocalLinks.keyOf(open.song) != null) LocalLinks.link(open.song, match)
+                            // Or not, when the listener turned that off: a match made before is let go.
+                            val linkKey = LocalLinks.linkKeyOf(open.song)
+                            if (linkKey != null) {
+                                if (choices.linkToFound) {
+                                    LocalLinks.link(open.song, match)
+                                    LocalMatchScan.settled(linkKey)
+                                } else if (LocalLinks.linkFor(open.song)?.videoId == match.videoId) {
+                                    LocalLinks.unlink(open.song)
+                                }
+                            }
                             c?.retagCurrent(renamed)
                             val file = FileRetagger.fileOf(playingNow).takeIf { AppSettings.writeSongFixToFile.value }
                             if (file == null) {
@@ -494,7 +512,7 @@ private fun SearchPicker(
  * picked.
  */
 @Composable
-private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
+internal fun SourcePicker(song: Song, showHeader: Boolean = true, onPick: (String) -> Unit) {
     val accent = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     val pins by SourcePins.pins.collectAsStateWithLifecycle()
     val revertedIds by OriginalVersion.pinned.collectAsStateWithLifecycle()
@@ -515,15 +533,32 @@ private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
         }
     }
     val chosen = pins[song.videoId] ?: SOURCE_YOUTUBE.takeIf { song.videoId in revertedIds } ?: serving
-    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-        Header(stringResource(R.string.song_fix_pick_source), stringResource(R.string.song_fix_pick_source_about))
-        val list = matches
+    Column(
+        Modifier
+            .fillMaxWidth()
+            // Grows to the list as it comes in, rather than jumping to it.
+            .animateContentSize(tween(SOURCE_LIST_GROW_MS, easing = FastOutSlowInEasing))
+            .padding(bottom = 24.dp),
+    ) {
+        if (showHeader) Header(stringResource(R.string.song_fix_pick_source), stringResource(R.string.song_fix_pick_source_about))
+        androidx.compose.animation.AnimatedContent(
+            targetState = matches,
+            transitionSpec = {
+                androidx.compose.animation.fadeIn(tween(220, delayMillis = 60)) togetherWith
+                    androidx.compose.animation.fadeOut(tween(140))
+            },
+            contentKey = { it == null },
+            label = "sourcePickerList",
+        ) { list ->
         if (list == null) {
-            Loading(accent)
-            Message(stringResource(R.string.song_fix_source_searching))
+            Column {
+                Loading(accent)
+                Message(stringResource(R.string.song_fix_source_searching))
+            }
         } else {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                list.forEach { (source, stream) ->
+                list.forEachIndexed { index, (source, stream) ->
+                    SourceRowIn(index) {
                     SourceRow(
                         name = source.displayName,
                         detail = stream?.format?.summary?.takeIf { it.isNotBlank() }
@@ -533,16 +568,43 @@ private fun SourcePicker(song: Song, onPick: (String) -> Unit) {
                         current = chosen == source.configId,
                         accent = accent,
                     ) { onPick(source.configId) }
+                    }
                 }
+                SourceRowIn(list.size) {
                 SourceRow(
                     name = stringResource(R.string.song_fix_source_youtube),
-                    detail = stringResource(R.string.song_fix_source_youtube_detail),
+                    detail = "",
                     enabled = true,
                     current = chosen == SOURCE_YOUTUBE,
                     accent = accent,
                 ) { onPick(SOURCE_YOUTUBE) }
+                }
             }
         }
+        }
+    }
+}
+
+/** How long the picker takes to grow to its list, and how far apart its rows come in. */
+private const val SOURCE_LIST_GROW_MS = 280
+private const val SOURCE_ROW_STAGGER_MS = 35
+
+/**
+ * One row of the source picker coming in: up a little from below and fading
+ * in, [index] steps after the first, so the list arrives as a run, not at once.
+ */
+@Composable
+private fun SourceRowIn(index: Int, content: @Composable () -> Unit) {
+    val shown = remember { androidx.compose.animation.core.MutableTransitionState(false).apply { targetState = true } }
+    androidx.compose.animation.AnimatedVisibility(
+        visibleState = shown,
+        enter = androidx.compose.animation.fadeIn(
+            tween(220, delayMillis = (index * SOURCE_ROW_STAGGER_MS).coerceAtMost(300)),
+        ) + androidx.compose.animation.slideInVertically(
+            tween(260, delayMillis = (index * SOURCE_ROW_STAGGER_MS).coerceAtMost(300), easing = FastOutSlowInEasing),
+        ) { it / 3 },
+    ) {
+        content()
     }
 }
 
@@ -558,8 +620,13 @@ private fun SourceRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = PAGE_GUTTER, vertical = 12.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.clickable(enabled = enabled, onClick = onClick),
+                gutter = PAGE_GUTTER,
+                top = 12.dp,
+                bottom = 12.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -572,7 +639,7 @@ private fun SourceRow(
                     else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                 },
             )
-            Text(
+            if (detail.isNotBlank()) Text(
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.6f),

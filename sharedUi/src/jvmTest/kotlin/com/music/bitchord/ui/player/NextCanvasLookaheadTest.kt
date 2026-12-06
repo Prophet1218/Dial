@@ -6,16 +6,16 @@ import org.junit.Test
 
 class NextCanvasLookaheadTest {
     @Test
-    fun dueOnlyInTheLastFifteenSeconds() {
+    fun dueOnlyInTheLastTwentySeconds() {
         assertFalse(nextCanvasDue(positionMs = 0L, durationMs = 200_000L))
-        assertFalse(nextCanvasDue(positionMs = 184_999L, durationMs = 200_000L))
-        assertTrue(nextCanvasDue(positionMs = 185_000L, durationMs = 200_000L))
+        assertFalse(nextCanvasDue(positionMs = 179_999L, durationMs = 200_000L))
+        assertTrue(nextCanvasDue(positionMs = 180_000L, durationMs = 200_000L))
         assertTrue(nextCanvasDue(positionMs = 199_000L, durationMs = 200_000L))
     }
 
     @Test
     fun aShortTrackIsDueFromItsStart() {
-        assertTrue(nextCanvasDue(positionMs = 0L, durationMs = 12_000L))
+        assertTrue(nextCanvasDue(positionMs = 0L, durationMs = 18_000L))
     }
 
     @Test

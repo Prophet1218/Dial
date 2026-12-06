@@ -1,6 +1,12 @@
 package com.music.bitchord.ui.components
 
 import androidx.compose.foundation.background
+import com.music.bitchord.ui.components.SquareLogo
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -21,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,9 +69,10 @@ private val NOTES_MAX_HEIGHT = 220.dp
  * icon is the quiet, always-there version of this; this is the one-time,
  * hard-to-miss version shown the moment the check comes back.
  *
- * Shaped like an iOS system alert, which is the same lineage as the rest of the
- * app's Apple Music styling: frosted card, hairline rules, full-width actions
- * stacked under the message rather than a Material button pair in the corner.
+ * A card with a picture at its head (the release's own, or Dial's mark on the
+ * accent), the version, what is new, and full-width pills: the update, Later,
+ * and Skip this update. It rises in on a spring, its picture a beat after,
+ * gives under a press, and sinks away (or shrinks with a back swipe) as it goes.
  *
  * The update round trip happens here rather than in a browser: Download pulls
  * the release's APK into the app cache (progress fills the hairline under the
@@ -86,58 +94,131 @@ fun UpdateAvailableDialog(
     onInstall: () -> Unit,
     onOpenReleasePage: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The release's own picture for the head of the notice; null for the built-in one. */
+    headerImage: String? = null,
+    /** Skips this version: no notice comes up by itself until a newer one. Null hides the button. */
+    onSkip: (() -> Unit)? = null,
 ) {
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER)
+    val reduceMotion by com.music.bitchord.data.settings.AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val shape = RoundedCornerShape(UPDATE_CORNER)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // 0 gone, 1 up: the card rises into place on a spring, its picture a beat
+    // after, and sinks away again before whatever closed it happens.
+    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    val headerIn = remember { androidx.compose.animation.core.Animatable(0f) }
+    var closing by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (reduceMotion) {
+            shown.snapTo(1f)
+            headerIn.snapTo(1f)
+            return@LaunchedEffect
+        }
+        launch { shown.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 380f)) }
+        kotlinx.coroutines.delay(UPDATE_HEADER_DELAY_MS)
+        headerIn.animateTo(1f, androidx.compose.animation.core.tween(380, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    val close: (() -> Unit) -> Unit = { then ->
+        if (!closing) {
+            closing = true
+            if (reduceMotion) {
+                then()
+            } else {
+                scope.launch {
+                    shown.animateTo(0f, androidx.compose.animation.core.tween(UPDATE_EXIT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                    then()
+                }
+            }
+        }
+    }
+    // Back as every other pop-up answers it: the card shrinks with the swipe
+    // and goes on letting go, or comes back if the swipe is given up.
+    androidx.activity.compose.PredictiveBackHandler(enabled = !closing) { events ->
+        try {
+            events.collect { event -> shown.snapTo(1f - 0.25f * event.progress.coerceIn(0f, 1f)) }
+            close(onDismiss)
+        } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+            if (!closing) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                    shown.animateTo(1f, androidx.compose.animation.core.spring(stiffness = 380f))
+                }
+            }
+            throw cancelled
+        }
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val accent = pageAccent()
+    val onAccent = remember(accent) { com.music.bitchord.ui.player.tonalInk(accent) }
 
     Box(
         modifier = modifier
             .fillMaxSize()
+            .graphicsLayer { alpha = shown.value.coerceIn(0f, 1f) }
             .background(SCRIM_COLOR)
-            // Tapping the scrim reads the same as Remind Me Later — nothing
-            // about this update is mandatory, so backing out of it should be as
-            // easy as getting into it. Mid-download it only closes the sheet;
-            // the download keeps going and the top-bar icon reopens this.
+            // Tapping the scrim reads the same as Later: nothing about this
+            // update is mandatory. Mid-download it only closes the notice;
+            // the download keeps going.
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
-                onClick = onDismiss,
+                onClick = { close(onDismiss) },
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // The scrim is not in the backdrop the glass samples, so it is laid
-        // under the glass's own fill; see [LocalGlassUnderlay].
         CompositionLocalProvider(LocalGlassUnderlay provides SCRIM_COLOR) {
         val contentColor = popupContentColor()
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
-                // Liquid glass when that is on, the frosted blur when it is
-                // not, solid under "reduce dynamic blur" — the same card the
-                // other glass alerts and popups are made of.
+                .widthIn(max = UPDATE_WIDTH)
+                .fillMaxWidth(0.88f)
+                .graphicsLayer {
+                    val p = shown.value
+                    alpha = p.coerceIn(0f, 1f)
+                    val s = 0.9f + 0.1f * p
+                    scaleX = s
+                    scaleY = s
+                    translationY = (1f - p) * with(density) { 40.dp.toPx() }
+                }
                 .popupSurface(shape, hazeState)
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
+                // Swallows the tap before it reaches the scrim behind.
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
                     onClick = {},
                 ),
         ) {
+            // The picture at the head: the release's own, or Dial's mark on
+            // the app's accent. It comes in a beat after the card.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(topStart = UPDATE_CORNER, topEnd = UPDATE_CORNER))
+                    .graphicsLayer {
+                        alpha = headerIn.value
+                        translationY = (1f - headerIn.value) * with(density) { 16.dp.toPx() }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                UpdateHeaderArt(accent = accent, onAccent = onAccent)
+                if (headerImage != null) {
+                    coil3.compose.AsyncImage(
+                        model = headerImage,
+                        contentDescription = null,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(start = 20.dp, end = 20.dp, top = 18.dp),
             ) {
                 Text(
-                    text = stringResource(R.string.software_update),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.W600,
-                    ),
+                    text = "Dial $version",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.W700),
                     color = contentColor,
-                    textAlign = TextAlign.Center,
                 )
                 Text(
                     text = when (state) {
@@ -148,20 +229,12 @@ fun UpdateAvailableDialog(
                         is AppUpdateChecker.DownloadState.Failed ->
                             stringResource(R.string.update_failed_body, version)
                         else ->
-                            stringResource(R.string.update_available_body, version)
+                            stringResource(R.string.update_new_version_body)
                     },
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                    ),
-                    color = contentColor,
-                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = contentColor.copy(alpha = 0.75f),
                 )
-
-                // The download's progress, drawn as a thin fill across a
-                // hairline track — same weight as [AlertRule], so it reads as
-                // part of the card rather than a widget bolted onto it.
                 val downloading = state as? AppUpdateChecker.DownloadState.Downloading
                 if (downloading != null || state is AppUpdateChecker.DownloadState.Failed) {
                     Box(
@@ -178,7 +251,7 @@ fun UpdateAvailableDialog(
                                     .fillMaxWidth(downloading.fraction)
                                     .height(DOWNLOAD_ROW_HEIGHT)
                                     .clip(RoundedCornerShape(DOWNLOAD_ROW_HEIGHT / 2))
-                                    .background(MaterialTheme.colorScheme.primary),
+                                    .background(accent),
                             )
                         }
                     }
@@ -187,29 +260,18 @@ fun UpdateAvailableDialog(
                     Text(
                         text = (state as AppUpdateChecker.DownloadState.Failed).message,
                         modifier = Modifier.padding(top = 6.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
                     )
                 }
-
-                // The release's own notes, rendered as Markdown rather than
-                // dumped as raw text — GitHub release bodies lean on headings,
-                // bullet lists and bold for the changelog, and those are the
-                // whole point of reading this before installing.
+                // The release's notes, as Markdown: GitHub release bodies lean on
+                // headings, lists and bold, and those are the point of reading them.
                 if (!notes.isNullOrBlank()) {
-                    AlertRule(modifier = Modifier.padding(top = 12.dp))
                     Text(
-                        text = stringResource(R.string.whats_new),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.W600,
-                        ),
-                        color = contentColor.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Start,
+                        text = stringResource(R.string.update_changelog),
+                        modifier = Modifier.padding(top = 14.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = accent,
                     )
                     Box(
                         modifier = Modifier
@@ -217,11 +279,6 @@ fun UpdateAvailableDialog(
                             .heightIn(max = NOTES_MAX_HEIGHT)
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        // RichText's Material3 Text leans on LocalContentColor,
-                        // which nothing here provides — this card is a plain
-                        // Column.background(...), not a Surface, so without
-                        // this the notes render at LocalContentColor's black
-                        // default regardless of theme.
                         CompositionLocalProvider(LocalContentColor provides contentColor) {
                             RichText(style = RichTextStyle.Default) {
                                 Markdown(notes)
@@ -230,32 +287,123 @@ fun UpdateAvailableDialog(
                     }
                 }
             }
-
-            AlertRule()
-            when (state) {
-                is AppUpdateChecker.DownloadState.Downloading -> {
-                    AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onCancelDownload)
-                }
-                is AppUpdateChecker.DownloadState.Ready -> {
-                    AlertAction(label = stringResource(R.string.install_now), emphasised = true, onClick = onInstall)
-                    AlertRule()
-                    AlertAction(label = stringResource(R.string.later), emphasised = false, onClick = onDismiss)
-                }
-                is AppUpdateChecker.DownloadState.Failed -> {
-                    AlertAction(label = stringResource(R.string.try_again), emphasised = true, onClick = onDownload)
-                    AlertRule()
-                    AlertAction(label = stringResource(R.string.open_releases_page), emphasised = false, onClick = onOpenReleasePage)
-                }
-                else -> {
-                    AlertAction(label = stringResource(R.string.download_now), emphasised = true, onClick = onDownload)
-                    AlertRule()
-                    AlertAction(label = stringResource(R.string.remind_me_later), emphasised = false, onClick = onDismiss)
+            // The choices, as full-width pills: the one to do in the accent,
+            // Later quieter, Skip quieter still.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val later = stringResource(R.string.later)
+                when (state) {
+                    is AppUpdateChecker.DownloadState.Downloading -> {
+                        UpdateButton(stringResource(R.string.cancel), UpdateButtonKind.TONAL, accent, onAccent, contentColor, onCancelDownload)
+                    }
+                    is AppUpdateChecker.DownloadState.Ready -> {
+                        UpdateButton(stringResource(R.string.install_now), UpdateButtonKind.FILLED, accent, onAccent, contentColor, onInstall)
+                        UpdateButton(later, UpdateButtonKind.TONAL, accent, onAccent, contentColor) { close(onDismiss) }
+                    }
+                    is AppUpdateChecker.DownloadState.Failed -> {
+                        UpdateButton(stringResource(R.string.try_again), UpdateButtonKind.FILLED, accent, onAccent, contentColor, onDownload)
+                        UpdateButton(stringResource(R.string.open_releases_page), UpdateButtonKind.TONAL, accent, onAccent, contentColor, onOpenReleasePage)
+                    }
+                    else -> {
+                        UpdateButton(stringResource(R.string.download_now), UpdateButtonKind.FILLED, accent, onAccent, contentColor, onDownload)
+                        UpdateButton(later, UpdateButtonKind.TONAL, accent, onAccent, contentColor) { close(onDismiss) }
+                        if (onSkip != null) {
+                            UpdateButton(stringResource(R.string.skip_this_update), UpdateButtonKind.TEXT, accent, onAccent, contentColor) {
+                                close(onSkip)
+                            }
+                        }
+                    }
                 }
             }
         }
         }
     }
 }
+
+/** How an update notice's button is drawn: the one to do, a quieter one, or words alone. */
+private enum class UpdateButtonKind { FILLED, TONAL, TEXT }
+
+/**
+ * A full-width pill on the update notice, which gives a little under the
+ * finger (down to 96%) and springs back.
+ */
+@Composable
+private fun UpdateButton(
+    label: String,
+    kind: UpdateButtonKind,
+    accent: Color,
+    onAccent: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = 600f),
+        label = "updateButtonPress",
+    )
+    val fill = when (kind) {
+        UpdateButtonKind.FILLED -> accent
+        UpdateButtonKind.TONAL -> contentColor.copy(alpha = 0.10f)
+        UpdateButtonKind.TEXT -> Color.Transparent
+    }
+    val ink = when (kind) {
+        UpdateButtonKind.FILLED -> onAccent
+        UpdateButtonKind.TONAL -> contentColor
+        UpdateButtonKind.TEXT -> contentColor.copy(alpha = 0.7f)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(UPDATE_BUTTON_HEIGHT)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(50))
+            .background(fill)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (kind == UpdateButtonKind.FILLED) FontWeight.W700 else FontWeight.W500),
+            color = ink,
+        )
+    }
+}
+
+/**
+ * The notice's own picture where the release has none: Dial's mark, the grid
+ * of squares, in white on the app's accent, the accent darkening toward the
+ * foot.
+ */
+@Composable
+private fun UpdateHeaderArt(accent: Color, onAccent: Color) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(accent, androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.45f)),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        SquareLogo(modifier = Modifier.height(72.dp), color = onAccent)
+    }
+}
+
+private val UPDATE_WIDTH = 380.dp
+private val UPDATE_CORNER = 28.dp
+private val UPDATE_BUTTON_HEIGHT = 48.dp
+private const val UPDATE_HEADER_DELAY_MS = 120L
+private const val UPDATE_EXIT_MS = 220
 
 /**
  * Full-bleed action row. Tinted rather than filled, so the two read as equals

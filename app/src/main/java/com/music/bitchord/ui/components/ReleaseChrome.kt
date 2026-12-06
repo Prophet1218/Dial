@@ -24,9 +24,10 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 
 /**
- * The album or playlist page's own controls that live in the top bar: the
- * save "+" beside the sort button, and the ⋯ that stands in for the account
- * photo and opens everything else the page can do.
+ * The album or playlist page's own controls that live in the top bar: the ⋯
+ * that stands in for the account photo and opens everything else the page
+ * can do. Whether the release is saved is held here too, for the round save
+ * "+" beside the page's Play.
  *
  * A single slot, like [ListSelection]: the page that is up publishes through
  * [PublishReleaseChrome], and the bar shows the controls only while the page
@@ -41,6 +42,13 @@ object ReleaseChrome {
 
     /** Whether the release is in the library; null where saving isn't offered. */
     var saved by mutableStateOf<Boolean?>(null)
+        private set
+
+    /**
+     * Whether the page may turn out to offer saving: so while it loads, and
+     * [saved] is not known yet, the save button's place can be held for it.
+     */
+    var canSave by mutableStateOf(false)
         private set
 
     private var toggle: (() -> Unit)? = null
@@ -72,6 +80,7 @@ object ReleaseChrome {
         owner = key
         browseId = pageId
         this.saved = saved
+        canSave = onToggleSave != null
         toggle = onToggleSave
         more = onMore
         hasMore = onMore != null
@@ -82,6 +91,7 @@ object ReleaseChrome {
         owner = null
         browseId = null
         saved = null
+        canSave = false
         toggle = null
         more = null
         hasMore = false
@@ -126,31 +136,122 @@ fun PublishReleaseChrome(
 }
 
 /**
- * The save control in the bar's pill: a plus that folds into a tick once the
- * release is in the library, with the like heart's burst. Nothing at all
- * where the page offers no saving (a guest, a device playlist).
+ * The search of the album, playlist or artist page that is up. The bottom
+ * bar's Search button opens it (on such a page the button searches the page),
+ * and its field is the top bar's pill, opened out: see [PageSearchActions].
+ *
+ * A single slot, as [ReleaseChrome] is: the page publishes through
+ * [PublishPageSearch].
  */
-@Composable
-fun ReleaseSaveButton(pageId: String?) {
-    if (!ReleaseChrome.owns(pageId)) return
-    val saved = ReleaseChrome.saved ?: return
-    val burst = rememberLikeAnimation()
-    val description = stringResource(if (saved) R.string.remove_from_library else R.string.add_to_library)
-    val haptics = rememberHaptics()
-    IconButton(
-        onClick = {
-            haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
-            burst.onToggle(wasLiked = saved)
-            ReleaseChrome.toggleSave()
-        },
+object PageSearch {
+    private var owner: Any? = null
+
+    /** The page the search belongs to. */
+    var pageId by mutableStateOf<String?>(null)
+        private set
+
+    var searching by mutableStateOf(false)
+        private set
+
+    /** What is typed, as the page has it. */
+    var query by mutableStateOf("")
+        private set
+
+    /** Whether the field still owes the keyboard an appearance. */
+    var autoFocus by mutableStateOf(false)
+        private set
+
+    internal class Hooks(
+        val open: () -> Unit,
+        val close: () -> Unit,
+        val onQueryChange: (String) -> Unit,
+        val onFocused: () -> Unit,
+        val onFocusChanged: (Boolean) -> Unit,
+    )
+
+    internal var hooks: Hooks? = null
+        private set
+
+    /** Whether the page [id] is the one up, and searching. */
+    fun searchingOn(id: String?): Boolean = id != null && id == pageId && searching
+
+    /**
+     * Opens the search of the page [id], when that page is the one up, has
+     * something to search and is not searching already. False otherwise: the
+     * button then goes to the Search tab, as it does everywhere else (a
+     * second press on a page that is searching, too).
+     */
+    fun openOn(id: String?): Boolean {
+        val action = hooks?.open
+        if (id == null || id != pageId || searching || action == null) return false
+        action()
+        return true
+    }
+
+    internal fun publish(
+        key: Any,
+        id: String,
+        searching: Boolean,
+        query: String,
+        autoFocus: Boolean,
+        hooks: Hooks?,
+        claim: Boolean,
     ) {
-        LibraryCheck(
-            saved = saved,
-            animation = burst,
-            tint = MaterialTheme.colorScheme.onSurface,
-            size = 22.dp,
-            contentDescription = description,
+        if (!claim && owner !== key) return
+        owner = key
+        pageId = id
+        this.searching = searching
+        this.query = query
+        this.autoFocus = autoFocus
+        this.hooks = hooks
+    }
+
+    internal fun withdraw(key: Any) {
+        if (owner !== key) return
+        owner = null
+        pageId = null
+        searching = false
+        query = ""
+        autoFocus = false
+        hooks = null
+    }
+}
+
+/** Hands the page's search to [PageSearch]; [offered] is false while there is nothing to search. */
+@Composable
+fun PublishPageSearch(
+    pageId: String,
+    searching: Boolean,
+    offered: Boolean,
+    query: String,
+    autoFocus: Boolean,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+    onQueryChange: (String) -> Unit,
+    onFocused: () -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+) {
+    val key = remember { Any() }
+    val open by rememberUpdatedState(onOpen)
+    val close by rememberUpdatedState(onClose)
+    val queryChange by rememberUpdatedState(onQueryChange)
+    val focused by rememberUpdatedState(onFocused)
+    val focusChanged by rememberUpdatedState(onFocusChanged)
+    val hooks = remember {
+        PageSearch.Hooks(
+            open = { open() },
+            close = { close() },
+            onQueryChange = { queryChange(it) },
+            onFocused = { focused() },
+            onFocusChanged = { focusChanged(it) },
         )
+    }
+    DisposableEffect(pageId) {
+        PageSearch.publish(key, pageId, searching, query, autoFocus, hooks.takeIf { offered }, claim = true)
+        onDispose { PageSearch.withdraw(key) }
+    }
+    SideEffect {
+        PageSearch.publish(key, pageId, searching, query, autoFocus, hooks.takeIf { offered }, claim = false)
     }
 }
 

@@ -67,6 +67,8 @@ internal fun Modifier.clearLiquidGlass(
     dark: Boolean,
     /** How much of the light theme's caustic is drawn, 0 to 1; see the shader. */
     caustic: Float,
+    /** How much of its shadow is cast this frame, 0 to 1; read while drawing. */
+    shadowFade: () -> Float = { 1f },
 ): Modifier {
     val darkF = if (dark) 1f else 0f
     val shadowAlpha = 0.35f * (1f - darkF) * 0.6f
@@ -123,7 +125,7 @@ internal fun Modifier.clearLiquidGlass(
                 radius = 17.dp,
                 offset = DpOffset(0.dp, 14.dp),
                 color = CLEAR_SHADOW_COLOR,
-                alpha = shadowAlpha,
+                alpha = shadowAlpha * shadowFade().coerceIn(0f, 1f),
             )
         },
         onDrawSurface = { drawRect(color = surfaceColor, size = size) },
@@ -202,7 +204,12 @@ half4 main(float2 coord) {
     float2 hs = size * 0.5;
     float2 p = coord + offset - hs;
     float r = min(radiusAt(p, cornerRadii), min(hs.x, hs.y));
-    float rs = max(r, 1.0);
+    // The lens is as thick all the way round: from the largest corner, not the
+    // corner of the quadrant. A sheet or a drawer has round top corners and
+    // square bottom ones, and the bottom half was left with next to no lens
+    // (and no fold), so the glass changed half way down its sides.
+    float rBig = max(max(cornerRadii.x, cornerRadii.y), max(cornerRadii.z, cornerRadii.w));
+    float rs = max(min(rBig, min(hs.x, hs.y)), 1.0);
     float depth = max(-sdRoundedRect(p, hs, r), 0.0);
 
     // Refraction.

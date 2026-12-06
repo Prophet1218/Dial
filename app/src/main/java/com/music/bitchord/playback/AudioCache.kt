@@ -253,6 +253,17 @@ object AudioCache {
             state.edit().putInt(KEY_MATCHING_SCHEMA, MATCHING_SCHEMA).apply()
             TrackLog.d(TAG, "invalidated ${stale.size} source cache entries after matcher upgrade")
         }
+        if (state.getInt(KEY_LANGUAGE_SCHEMA, 0) < LANGUAGE_SCHEMA) {
+            // Builds before the stream picker kept to a video's own language
+            // could cache an episode's dubbed track (a Malayalam or Hindi dub
+            // of an English podcast, picked for its higher bitrate). A cache
+            // hit is never resolved again, so those bytes would play that dub
+            // for good. Dubs are on long uploads: drop those once.
+            val dubbable = cache.keys.filter(::isLongEntry)
+            dubbable.forEach { runCatching { cache.removeResource(it) } }
+            state.edit().putInt(KEY_LANGUAGE_SCHEMA, LANGUAGE_SCHEMA).apply()
+            TrackLog.d(TAG, "dropped ${dubbable.size} long cache entries for the original-language stream")
+        }
         // Nothing is playing yet, so nothing an addon served is worth keeping —
         // see [dropForeignEntries].
         dropForeignEntries(keep = emptySet())
@@ -545,6 +556,18 @@ object AudioCache {
      * moves past it, but until then may sit under `#alt` as an Atmos or
      * lossless rendition nothing ranked above YouTube would serve.
      */
+    /**
+     * Whether [key] holds an upload too long to be a song: at least
+     * [LONG_ENTRY_SECONDS] by its noted duration, or more than
+     * [LONG_ENTRY_BYTES] in full when no duration was noted.
+     */
+    private fun isLongEntry(key: String): Boolean = runCatching {
+        val meta = cache.getContentMetadata(key)
+        val seconds = meta.get(META_DURATION, null as String?)?.let(::durationTextSeconds)
+        if (seconds != null) return@runCatching seconds >= LONG_ENTRY_SECONDS
+        ContentMetadata.getContentLength(meta) > LONG_ENTRY_BYTES
+    }.getOrDefault(false)
+
     private fun isKeptOrigin(key: String): Boolean = runCatching {
         val origin = cache.getContentMetadata(key).get(META_ORIGIN, null as String?)
         origin == Origin.YOUTUBE.name || origin == Origin.JIOSAAVN.name
@@ -1144,6 +1167,10 @@ object AudioCache {
     private const val KEY_MATCHING_SCHEMA = "matching_schema"
     private const val MATCHING_SCHEMA = 2
     private const val ALT_SUFFIX = "#alt"
+    private const val KEY_LANGUAGE_SCHEMA = "language_schema"
+    private const val LANGUAGE_SCHEMA = 1
+    private const val LONG_ENTRY_SECONDS = 12 * 60
+    private const val LONG_ENTRY_BYTES = 24L * 1024 * 1024
 
     /** Direct Source Stream's own entry for a track; see [directKey]. */
     private const val DIRECT_SUFFIX = "#direct"
@@ -1235,7 +1262,8 @@ object AudioCache {
     /** Set once the player exists; read-ahead resolves streams the same way. */
     private var upstreamFactory: DataSource.Factory? = null
 
-    fun setUpstream(factory: DataSource.Factory) {
+    /** Null when the service that made the factory goes: the factory holds it. */
+    fun setUpstream(factory: DataSource.Factory?) {
         upstreamFactory = factory
     }
 
@@ -2090,21 +2118,6 @@ object AudioCache {
         )
 
     /**
-     * A random-access reader over [uri]'s cached bytes, for the analyzer to hand
-     * to [android.media.MediaExtractor]. Null when the rendition isn't fully
-     * cached yet — analysis always treats that as "not ready" rather than
-     * reading a partial file.
-     *
-     * The returned source only ever reads from disk: its upstream throws if
-     * touched at all, which should never happen once [isFullyCached] is true.
-     * Callers must [MediaDataSource.close] it.
-     */
-    fun mediaDataSource(uri: Uri): MediaDataSource? {
-        if (!isFullyCached(uri)) return null
-        return CacheMediaDataSource(cacheFactory(NoUpstream).createDataSource(), uri)
-    }
-
-    /**
      * A reader over [uri] that reads through to the network for whatever the
      * cache does not hold, writing it in as it goes — the same chain the
      * player reads through, marked upgrade URIs included. For a decode that
@@ -2199,6 +2212,8 @@ object AudioCache {
         override fun getSize(): Long {
             closeUpstream()
             return try {
+                // Marked open first, so the close below runs, also after a failed open.
+                isOpen = true
                 dataSource.open(DataSpec(uri))
             } catch (error: IOException) {
                 -1L
@@ -2343,4 +2358,16 @@ internal fun cachedContainerOf(magic: ByteArray): Pair<String, String>? {
         ascii(0, 4) == "fLaC" -> "flac" to "audio/flac"
         else -> null
     }
+}
+
+/** "1:23:21", "4:05" or "59" as seconds; null when it is not a duration. */
+internal fun durationTextSeconds(text: String): Int? {
+    val parts = text.trim().split(":")
+    if (parts.isEmpty() || parts.size > 3) return null
+    var seconds = 0
+    for (part in parts) {
+        val n = part.trim().toIntOrNull()?.takeIf { it >= 0 } ?: return null
+        seconds = seconds * 60 + n
+    }
+    return seconds
 }

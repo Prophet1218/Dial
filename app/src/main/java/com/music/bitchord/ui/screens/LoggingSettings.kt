@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.HideImage
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -42,7 +43,7 @@ internal fun EnableLoggingRow(title: String) {
         if (target == null) return@rememberLauncherForActivityResult
         scope.launch {
             val saved = LogRecorder.saveTo(context.contentResolver, file, target)
-            Toast.makeText(
+            com.music.bitchord.ui.components.DialToast.makeText(
                 context,
                 context.getString(if (saved) R.string.log_saved else R.string.log_save_failed),
                 Toast.LENGTH_SHORT,
@@ -50,9 +51,24 @@ internal fun EnableLoggingRow(title: String) {
             if (saved) finished = null
         }
     }
+    // Android 13 on: the notification that ends logging from the shade needs
+    // the permission. Asked once, the first time logging is turned on;
+    // logging goes on either way, and the notification shows once allowed.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted && LogRecorder.recording.value) {
+            com.music.bitchord.data.LoggingNotification.show(context, LogRecorder.currentFile)
+        }
+    }
     val toggle: (Boolean) -> Unit = { on ->
         if (on) {
             LogRecorder.start(context)
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                LogRecorder.askNotificationsOnce(context)
+            ) {
+                askNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
         } else {
             finished = LogRecorder.stop(context)
         }
@@ -92,11 +108,73 @@ internal fun EnableLoggingRow(title: String) {
 @Composable
 internal fun DownloadCanvasesRow(title: String) {
     val on by AppSettings.downloadCanvases.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    // Turned on, it needs full file access first: Android's own page for it
+    // opens, and the setting comes on once Dial is back with it granted.
+    var asked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.DisposableEffect(lifecycle, asked) {
+        val watcher = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && asked) {
+                asked = false
+                if (fullFileAccess()) AppSettings.setDownloadCanvases(true)
+            }
+        }
+        lifecycle.addObserver(watcher)
+        onDispose { lifecycle.removeObserver(watcher) }
+    }
+    val turn: (Boolean) -> Unit = { wanted ->
+        if (!wanted || fullFileAccess() || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) {
+            AppSettings.setDownloadCanvases(wanted)
+        } else {
+            asked = true
+            val page = android.content.Intent(
+                android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                android.net.Uri.parse("package:${context.packageName}"),
+            )
+            runCatching { context.startActivity(page) }.onFailure {
+                runCatching {
+                    context.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                }
+            }
+        }
+    }
     SettingsRow(
         icon = Icons.Rounded.Movie,
         title = title,
         subtitle = stringResource(R.string.download_canvases_subtitle),
-        trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setDownloadCanvases) },
-        onClick = { AppSettings.setDownloadCanvases(!on) },
+        trailing = { IosSwitch(checked = on, onCheckedChange = turn) },
+        onClick = { turn(!on) },
     )
 }
+
+/**
+ * Storage's "Hide from Google Photos": the covers and Canvas videos beside
+ * exported downloads in Music/Dial go by hidden names, so gallery apps skip
+ * them, and the music stays where every app sees it (see [com.music.bitchord.data.canvas.FolderArt]).
+ * Only exported downloads have that folder: with Export Compatible Downloads
+ * off, the switch is greyed with a line saying so.
+ */
+@Composable
+internal fun HideFolderArtRow(title: String) {
+    val on by AppSettings.hideFolderArt.collectAsStateWithLifecycle()
+    val exported by AppSettings.exportDownloads.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val turn: (Boolean) -> Unit = { wanted ->
+        AppSettings.setHideFolderArt(wanted)
+        com.music.bitchord.data.canvas.FolderArt.reconcile(context)
+    }
+    SettingsRow(
+        icon = Icons.Rounded.HideImage,
+        title = title,
+        subtitle = stringResource(if (exported) R.string.hide_folder_art_subtitle else R.string.hide_folder_art_needs_export),
+        enabled = exported,
+        trailing = { IosSwitch(checked = on && exported, onCheckedChange = turn, enabled = exported) },
+        onClick = { turn(!on) },
+    )
+}
+
+/** Whether Dial has full file access (Android 11 and up); below that it is not asked for. */
+private fun fullFileAccess(): Boolean =
+    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R &&
+        android.os.Environment.isExternalStorageManager()

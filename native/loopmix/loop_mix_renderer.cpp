@@ -73,19 +73,6 @@ int64_t Deck::sampleAt(int64_t unwrapped) const {
   return (index >= 0 && index < int64_t(left.size())) ? index : -1;
 }
 
-double Deck::trackSecondsAt(double unwrapped, double sampleRate) const {
-  double position = unwrapped;
-  const double length = double(loopEnd - loopStart);
-  if (length > 0 && unwrapped >= double(loopEnd)) {
-    if (unwrapped < releaseAt) {
-      position = loopStart + std::fmod(unwrapped - loopStart, length);
-    } else {
-      position = loopEnd + (unwrapped - releaseAt);
-    }
-  }
-  return regionStart + position / sampleRate;
-}
-
 double Deck::releasedPositionOf(double seconds, double sampleRate) const {
   return releaseAt + ((seconds - regionStart) * sampleRate - double(loopEnd));
 }
@@ -231,7 +218,6 @@ void Renderer::renderDeck(Deck& deck, int64_t frame, int frames) {
 
   const double heardStart = deck.heardPos;
   deck.heardPos = heardEnd;
-  deck.heard.store(deck.trackSecondsAt(heardEnd, sr), std::memory_order_relaxed);
 
   // Gain, bass shelf and high-pass, in control blocks; the gain ramps per sample.
   const double fadeAt = deck.fadeOutAt.load(std::memory_order_relaxed);

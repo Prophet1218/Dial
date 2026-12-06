@@ -36,6 +36,7 @@ object LogRecorder {
     private const val FOLDER = "logs"
     private const val PREFS = "dial_logging"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
 
     /** Past this, a session carried over a launch starts a new file. */
     private const val MAX_CARRIED_BYTES = 16L * 1024 * 1024
@@ -47,9 +48,11 @@ object LogRecorder {
     fun start(context: Context) {
         val folder = File(context.cacheDir, FOLDER)
         folder.listFiles()?.forEach { it.delete() }
-        begin(newFile(folder), append = false)
+        val file = newFile(folder)
+        begin(file, append = false)
         remember(context, true)
         TrackLog.i("Log", "logging enabled")
+        LoggingNotification.show(context, file)
     }
 
     /**
@@ -66,17 +69,34 @@ object LogRecorder {
             val last = folder.listFiles()?.filter { it.isFile }?.maxByOrNull { it.lastModified() }
             val carryOn = last != null && last.length() < MAX_CARRIED_BYTES
             if (!carryOn) folder.listFiles()?.forEach { it.delete() }
-            begin(if (carryOn) last!! else newFile(folder), append = carryOn)
+            val file = if (carryOn) last!! else newFile(folder)
+            begin(file, append = carryOn)
             TrackLog.i("Log", "app started, logging still enabled")
+            // Back in the shade after a restart, while the log goes on.
+            LoggingNotification.show(context, file)
         }
     }
 
     private fun newFile(folder: File): File {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-        return File(folder, "bitchord-dial-log-$stamp.txt")
+        return File(folder, "Dial-log-$stamp.txt")
+    }
+
+    /** The session's file while one is running; for the notification's Share. */
+    @Volatile
+    var currentFile: File? = null
+        private set
+
+    /** True the first time only: whether to ask for the notification permission now. */
+    fun askNotificationsOnce(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_ASKED_NOTIFICATIONS, false)) return false
+        prefs.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, true).apply()
+        return true
     }
 
     private fun begin(file: File, append: Boolean) {
+        currentFile = file
         TrackLog.startSession(
             file,
             header = listOf(
@@ -111,8 +131,10 @@ object LogRecorder {
     /** Ends the session and returns its file, or null if nothing was running. */
     fun stop(context: Context): File? {
         remember(context, false)
+        LoggingNotification.hide(context)
         TrackLog.i("Log", "logging disabled")
         InnerTubeXResolver.debugLogging = BuildConfig.DEBUG
+        currentFile = null
         return TrackLog.stopSession()?.takeIf { it.exists() }
     }
 

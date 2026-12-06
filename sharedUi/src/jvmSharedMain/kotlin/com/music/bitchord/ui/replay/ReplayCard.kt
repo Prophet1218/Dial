@@ -149,8 +149,8 @@ fun ReplayCreditCard(
                     painter = painterResource(Res.drawable.ic_dial_logo),
                     contentDescription = null,
                     tint = Color.White,
-                    // Dial's 3x4 grid, 160 wide by 220 tall.
-                    modifier = Modifier.size(width = 16.dp, height = 22.dp),
+                    // Dial's 3x4 grid, 152 wide by 206 tall.
+                    modifier = Modifier.size(width = 16.2.dp, height = 22.dp),
                 )
             }
 

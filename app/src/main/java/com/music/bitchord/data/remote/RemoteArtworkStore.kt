@@ -8,6 +8,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -60,8 +61,13 @@ object RemoteArtworkStore {
                 throw e
             } finally {
                 claimed.remove(key)
-                inFlightLock.withLock {
-                    inFlight.remove(key, job)
+                // Also when this coroutine is cancelled: a cancelled withLock does
+                // not run, and the finished job would then stay as the answer for
+                // this key for good.
+                withContext(NonCancellable) {
+                    inFlightLock.withLock {
+                        inFlight.remove(key, job)
+                    }
                 }
             }
         }

@@ -26,6 +26,21 @@ internal expect fun appLanguageTag(): String
 internal expect fun PlayerBackHandler(enabled: Boolean, onBack: () -> Unit)
 
 /**
+ * Whether the player's own layers may take back at all. False while the player
+ * is docked beside the pages on a tablet and the pages have something of their
+ * own to go back to: back is theirs first, and reaches the lyrics or the queue
+ * only once the pages are at a tab's root.
+ */
+val LocalPlayerBackAllowed = androidx.compose.runtime.compositionLocalOf { true }
+
+/**
+ * True while the player is docked beside the pages: its layers take back only
+ * through the window's overlay callback, not the activity's dispatcher as
+ * well, so the dispatcher tells the app what the pages alone have to go back to.
+ */
+val LocalPlayerBackOverlayOnly = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/**
  * [PlayerBackHandler], with the gesture's progress for a layer that follows it.
  *
  * [onProgress] gets 0..1 while a predictive back swipe is held, [onCancel] when

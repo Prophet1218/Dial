@@ -685,6 +685,7 @@ object QualityUpgrade {
 
     /** Abandons the second look for [mediaId] — the queue has moved on. */
     fun forget(mediaId: String) {
+        com.music.bitchord.data.RenditionShift.forget(mediaId)
         pending.remove(mediaId)?.inFlight?.cancel()
         followUps.remove(mediaId)?.inFlight?.cancel()
         forced.remove(mediaId)

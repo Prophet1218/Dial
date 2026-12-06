@@ -55,6 +55,22 @@ fun launchEdge(tile: Float, page: Float, centre: Float, progress: Float): Float 
     if (progress >= 0f) tile + (page - tile) * progress else centre + (tile - centre) * (1f + progress)
 
 /**
+ * The bottom of a closing page's window, [top] and [width] being where its
+ * top and width are at [progress]: the window comes to its tile's own
+ * proportions ([tileAspect], height over width) well before it is down to
+ * the tile's size, rather than only at the very end. Moved edge by edge in a
+ * straight line, a page on a tall screen shrank as a tall strip, much
+ * taller than the square tile it was going into, and took the tile's shape
+ * only in its last frame. Never below where the straight line has it.
+ */
+fun closeWindowBottom(top: Float, width: Float, tileAspect: Float, pageAspect: Float, progress: Float, straightBottom: Float): Float {
+    if (progress >= 1f) return straightBottom
+    val t = progress.coerceAtLeast(0f)
+    val aspect = tileAspect + (pageAspect - tileAspect) * t * t
+    return (top + width * aspect).coerceAtMost(straightBottom)
+}
+
+/**
  * How far into its own place on the page a picture that came out of the
  * page's banner still is (1 in place, 0 filling the banner again, as the tile
  * shows it), for a page closing back to its tile at launch [progress] (1 open,
@@ -70,3 +86,41 @@ fun closePlaced(progress: Float): Float =
 
 /** The launch progress by which a closing page's picture is back filling its banner. */
 const val RETURNED_AT = 0.3f
+
+/**
+ * Where on a page [pageWidth] by [pageHeight] its tile lands, for a tile of
+ * [tileAspect] (height over width): at the top, as wide as the page, or on a
+ * page too short for that (wider than tall), as tall as the page and centred
+ * across it. The page's picture comes back to this as it closes. Pure, for
+ * the tests.
+ */
+fun landingOf(tileAspect: Float, pageWidth: Float, pageHeight: Float): androidx.compose.ui.geometry.Rect {
+    val aspect = tileAspect.takeIf { it.isFinite() && it > 0f } ?: 1f
+    val width = minOf(pageWidth, pageHeight / aspect)
+    val left = (pageWidth - width) / 2f
+    return androidx.compose.ui.geometry.Rect(left, 0f, left + width, width * aspect)
+}
+
+/**
+ * The sides of a closing page's window on a page wider than its tile, the
+ * window's top and foot being where they are ([height] apart): it comes to
+ * the tile's proportions early, as [closeWindowBottom] has it on a tall page,
+ * by coming in at its sides about [centre] (where the tile lands), never past
+ * where the straight line has them. Pure, for the tests.
+ */
+fun closeWindowSides(
+    left: Float,
+    right: Float,
+    height: Float,
+    tileAspect: Float,
+    pageAspect: Float,
+    progress: Float,
+    centre: Float,
+): Pair<Float, Float> {
+    if (progress >= 1f || tileAspect <= 0f) return left to right
+    val t = progress.coerceAtLeast(0f)
+    val aspect = tileAspect + (pageAspect - tileAspect) * t * t
+    val width = (height / aspect).coerceAtMost(right - left)
+    val start = (centre - width / 2f).coerceIn(left, right - width)
+    return start to start + width
+}

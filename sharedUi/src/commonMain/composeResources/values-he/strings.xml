@@ -23,14 +23,20 @@
     <string name="channel_count">%1$d ערוצים</string>
     <string name="choose_lyrics_provider">בחירת ספק מילים</string>
     <string name="clear">ניקוי</string>
+    <string name="download">הורדה</string>
+    <string name="save_to_playlist">שמירה</string>
+    <string name="start_radio">רדיו</string>
     <string name="close_lyrics">סגור מילים</string>
     <string name="comments">תגובות</string>
+    <string name="comments_from_music_video">מהקליפ של השיר</string>
     <string name="comments_off">התגובות כבויות</string>
     <string name="comments_unavailable">לא ניתן לטעון את התגובות</string>
     <string name="more_comments">עוד תגובות</string>
+    <string name="replies">תגובות</string>
     <string name="no_comments">אין תגובות</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">לא אוהב</string>
     <string name="downgraded_from">↓ מ-%1$s</string>
     <string name="drag_to_reorder">גרור כדי לשנות סדר</string>
     <string name="failed">נכשל</string>
@@ -87,7 +93,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">מונו</string>
     <string name="more">עוד</string>
-    <string name="next_from">הבא מתוך: %1$s</string>
     <string name="next_in_queue">הבא בתור</string>
     <string name="no_lyrics_for_track">אין מילים לרצועה זו</string>
     <string name="no_lyrics_found">לא נמצאו מילים</string>
@@ -98,8 +103,9 @@
     <string name="played_by">Played by %1$s</string>
     <string name="playing_from">Playing from %1$s</string>
     <string name="playing_radio">מנגן רדיו %1$s</string>
+    <string name="radio_named">רדיו %1$s</string>
     <string name="queue">תור ההשמעה</string>
-    <string name="remove_from_liked">הסר ממוזיקה שאהבתי</string>
+    <string name="remove_from_liked">ביטול לייק</string>
     <string name="remove_from_queue">הסר מהתור</string>
     <string name="repeat_all">חזור על הכל</string>
     <string name="repeat_off">חזרה כבויה</string>
@@ -136,6 +142,10 @@
     <string name="on_device">במכשיר</string>
     <string name="personalized_recommendations">קבל המלצות מותאמות אישית עבורך</string>
     <string name="pinned">נעוץ</string>
+    <string name="pin_to_top">הצמד למעלה</string>
+    <string name="unpin_from_top">בטל הצמדה למעלה</string>
+    <string name="move_to_front">העבר להתחלה</string>
+    <string name="explore_all_categories">כל הקטגוריות</string>
     <string name="play_next">נגן הבא</string>
     <string name="playlist">רשימת השמעה</string>
     <string name="playlist_action">פלייליסט</string>
@@ -194,4 +204,7 @@
     <string name="search_addons_hint">Search your addons</string>
     <string name="search_addons_empty">Search every enabled addon at once. Tracks play straight from the addon.</string>
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
+    <string name="play_all">הפעל הכול</string>
+    <string name="episode_video">וידאו</string>
+    <string name="fx_audio_effects">אפקטים לשמע</string>
 </resources>

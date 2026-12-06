@@ -96,13 +96,34 @@ fun rememberMediaController(): MediaController? {
     return controller
 }
 
-/** Routes the player-screen AutoPlay button through the playback service. */
-fun MediaController.toggleAutoplay() {
+/**
+ * Routes the player-screen AutoPlay button through the playback service.
+ * Answered once the songs that switching it on started loading are in.
+ */
+fun MediaController.toggleAutoplay(): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> =
     sendCustomCommand(
         SessionCommand(ACTION_TOGGLE_AUTOPLAY, Bundle.EMPTY),
         Bundle.EMPTY,
     )
-}
+
+/**
+ * Selects an AutoPlay style from the queue's chips. The playback service
+ * owns AutoPlay, so it changes the selection and loads the songs again.
+ * A null [id] is the default selection.
+ */
+fun MediaController.setAutoplayStyle(id: String?): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> =
+    // Done once the new selection's songs are in.
+    sendCustomCommand(
+        SessionCommand(ACTION_SET_AUTOPLAY_STYLE, Bundle.EMPTY),
+        bundleOf(EXTRA_AUTOPLAY_STYLE_ID to id),
+    )
+
+/**
+ * The queue is scrolled to its end: more of the album or playlist, or a
+ * batch of AutoPlay's songs, goes in there. Done once the songs are in.
+ */
+fun MediaController.loadMoreAutoplay(): com.google.common.util.concurrent.ListenableFuture<androidx.media3.session.SessionResult> =
+    sendCustomCommand(SessionCommand(ACTION_LOAD_MORE_AUTOPLAY, Bundle.EMPTY), Bundle.EMPTY)
 
 /**
  * Routes Shuffle through the playback service so changing its state and
@@ -124,6 +145,7 @@ suspend fun MediaController.playBoundedContext(
     shuffle: Boolean = QueueShuffle.enabled.value,
 ) {
     AiMix.onNewQueue()
+    AutoplayStyles.reset()
     val token = BoundedContextRequests.put(
         BoundedContextRequests.Request(
             songs = songs,
@@ -149,6 +171,7 @@ suspend fun MediaController.playBoundedContext(
 /** Clears the previous queue's service and restart state before starting radio. */
 suspend fun MediaController.beginRadioQueue() {
     AiMix.onNewQueue()
+    AutoplayStyles.reset()
     sendCustomCommand(
         SessionCommand(ACTION_BEGIN_RADIO_QUEUE, Bundle.EMPTY),
         Bundle.EMPTY,
@@ -741,8 +764,12 @@ private fun Song.buildMediaItem(): MediaItem {
     // leaves that path unguarded.
     val offlineUri = localUri?.takeUnless(Downloads::isMissingLocalFile)
         ?: Downloads.verifiedSavedUri(videoId)
+        // A song a file of the listener's is matched to: the file plays.
+        ?: com.music.bitchord.data.LocalLinks.fileFor(videoId)?.takeUnless(Downloads::isMissingLocalFile)
     val uriString = offlineUri ?: when {
         videoId.startsWith("content://") || videoId.startsWith("file://") -> videoId
+        // A podcast episode from an RSS feed: its own audio file, as the feed gives it.
+        videoId.startsWith("https://") || videoId.startsWith("http://") -> videoId
         // Title, artist and runtime ride along in the URI because they are what
         // a cross-source match is made on, and the resolver runs on ExoPlayer's
         // loader thread with nothing but a DataSpec in hand — see
@@ -940,6 +967,7 @@ fun mediaIdIn(uri: Uri): String? = if (uri.authority == "source") {
 suspend fun MediaController.playSongs(songs: List<Song>, startIndex: Int) {
     if (songs.isEmpty()) return
     AiMix.onNewQueue()
+    AutoplayStyles.reset()
     sendCustomCommand(
         SessionCommand(ACTION_CLEAR_BOUNDED_CONTEXT, Bundle.EMPTY),
         Bundle.EMPTY,

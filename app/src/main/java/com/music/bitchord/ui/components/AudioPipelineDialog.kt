@@ -152,6 +152,14 @@ fun AudioPipelineDialog(
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
     val bitPerfect by BitPerfectOutput.status.collectAsStateWithLifecycle()
+    val outputLatency by com.music.bitchord.playback.audio.OutputLatency.reading.collectAsStateWithLifecycle()
+    // The output delay is read while this is open, so it shows without a video playing.
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            com.music.bitchord.playback.audio.OutputLatency.sample()
+            kotlinx.coroutines.delay(1_000L)
+        }
+    }
 
     val eqEnabled by AppSettings.equalizerEnabled.collectAsStateWithLifecycle()
     val eqPreset by AppSettings.equalizerPreset.collectAsStateWithLifecycle()
@@ -532,6 +540,28 @@ fun AudioPipelineDialog(
                     } else {
                         PipelineRow("Codec", "System Managed")
                     }
+                    val reading = outputLatency
+                    if (reading != null) {
+                        PipelineRow(
+                            "Output Delay",
+                            listOfNotNull(
+                                reading.timestampMs?.let { "clock $it ms" } ?: "clock without timestamps",
+                                reading.outputMs?.let { "output $it ms" },
+                            ).joinToString(" · "),
+                        )
+                    }
+                    val manualMs by com.music.bitchord.data.settings.AppSettings.bluetoothDelayMs.collectAsStateWithLifecycle()
+                    val videoMs = com.music.bitchord.playback.audio.OutputLatency.heldBackMs(true, reading, manualMs)
+                    PipelineRow(
+                        "Video Held Back",
+                        if (manualMs > 0) {
+                            "$videoMs ms (set by hand)"
+                        } else if (reading == null || reading.timestampMs != null && reading.outputMs == null) {
+                            "$videoMs ms (not measured)"
+                        } else {
+                            "$videoMs ms"
+                        },
+                    )
                 }
 
                 if (outputStatus.fallbackReason != com.music.bitchord.playback.audio.FallbackReason.NONE) {

@@ -468,38 +468,6 @@ object BitChordIcons {
         ).build()
     }
 
-    /** Speech bubble with two lines of words. */
-    val Lyrics: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "bc_lyrics",
-            defaultWidth = 24.dp, defaultHeight = 24.dp,
-            viewportWidth = 24f, viewportHeight = 24f,
-        ).apply {
-            path(
-                stroke = stroke,
-                strokeLineWidth = STROKE,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(6.2f, 4.6f)
-                lineTo(17.8f, 4.6f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.8f, 2.8f)
-                lineTo(20.6f, 13.6f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2.8f, 2.8f)
-                lineTo(10.6f, 16.4f)
-                lineTo(6.8f, 19.6f)
-                lineTo(6.8f, 16.4f)
-                lineTo(6.2f, 16.4f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2.8f, -2.8f)
-                lineTo(3.4f, 7.4f)
-                arcToRelative(2.8f, 2.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.8f, -2.8f)
-                close()
-                moveTo(7.6f, 9f); lineTo(16.4f, 9f)
-                moveTo(7.6f, 12.1f); lineTo(13.2f, 12.1f)
-            }
-        }.build()
-    }
-
     /** Plain chevron — a disclosure hint, not a directional arrow. */
     /**
      * Back, as iOS draws it: a tall chevron rather than an arrow. Mirrored in a
@@ -554,6 +522,84 @@ object BitChordIcons {
     val Heart: ImageVector by lazy { heart("bc_heart", filled = false) }
 
     val HeartFilled: ImageVector by lazy { heart("bc_heart_filled", filled = true) }
+
+    /**
+     * Sharp geometric YouTube-style thumbs-up and thumbs-down rating glyphs,
+     * paired with [com.music.bitchord.ui.components.ThumbUpIcon] and
+     * [com.music.bitchord.ui.components.ThumbDownIcon] on a shared 24-unit grid.
+     */
+    val ThumbUp: ImageVector by lazy { thumb("bc_thumb_up", filled = false, down = false) }
+
+    val ThumbUpFilled: ImageVector by lazy { thumb("bc_thumb_up_filled", filled = true, down = false) }
+
+    val ThumbDown: ImageVector by lazy { thumb("bc_thumb_down", filled = false, down = true) }
+
+    val ThumbDownFilled: ImageVector by lazy { thumb("bc_thumb_down_filled", filled = true, down = true) }
+
+    private fun thumb(name: String, filled: Boolean, down: Boolean): ImageVector {
+        fun x(v: Float) = if (down) 24f - v else v
+        fun y(v: Float) = if (down) 24f - v else v
+        return ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            if (filled) {
+                // Solid cuff with a clean slit separating it from the palm.
+                path(fill = stroke) {
+                    moveTo(x(2.08f), y(8.1f))
+                    lineTo(x(6.25f), y(8.1f))
+                    lineTo(x(6.25f), y(20.65f))
+                    lineTo(x(2.08f), y(20.65f))
+                    close()
+                }
+                // Solid hand and upright thumb matching the outline's outer envelope.
+                path(fill = stroke) {
+                    moveTo(x(8.05f), y(8.6f))
+                    lineTo(x(13.65f), y(1.5f))
+                    lineTo(x(15.75f), y(3.35f))
+                    lineTo(x(14.35f), y(8.1f))
+                    lineTo(x(21.82f), y(8.1f))
+                    lineTo(x(21.82f), y(11.6f))
+                    lineTo(x(18.88f), y(20.65f))
+                    lineTo(x(8.05f), y(20.65f))
+                    close()
+                }
+            } else {
+                // Cuff rectangle sharing its inner spine with the hand.
+                path(
+                    stroke = stroke,
+                    strokeLineWidth = 1.85f,
+                    strokeLineCap = StrokeCap.Butt,
+                    strokeLineJoin = StrokeJoin.Miter,
+                    strokeLineMiter = 4f,
+                ) {
+                    moveTo(x(3.0f), y(9.0f))
+                    lineTo(x(7.5f), y(9.0f))
+                    lineTo(x(7.5f), y(19.75f))
+                    lineTo(x(3.0f), y(19.75f))
+                    close()
+                }
+                // Hand outline: diagonal thumb, crisp beveled tip, flat finger top, angled edge.
+                path(
+                    stroke = stroke,
+                    strokeLineWidth = 1.85f,
+                    strokeLineCap = StrokeCap.Butt,
+                    strokeLineJoin = StrokeJoin.Miter,
+                    strokeLineMiter = 4f,
+                ) {
+                    moveTo(x(7.5f), y(9.0f))
+                    lineTo(x(13.6f), y(2.3f))
+                    lineTo(x(15.0f), y(3.5f))
+                    lineTo(x(13.3f), y(9.0f))
+                    lineTo(x(20.9f), y(9.0f))
+                    lineTo(x(20.9f), y(11.4f))
+                    lineTo(x(18.2f), y(19.75f))
+                    lineTo(x(7.5f), y(19.75f))
+                }
+            }
+        }.build()
+    }
 
     private fun heart(name: String, filled: Boolean): ImageVector =
         ImageVector.Builder(

@@ -34,6 +34,24 @@ class BoundedQueuePlannerTest {
     }
 
     @Test
+    fun `more entries continue the window past the look-ahead`() {
+        val window = QueueWindow(63).startAt(0)
+        val ahead = window.upcoming(WINDOW_AHEAD, repeatAll = false)
+        val more = BoundedQueuePlanner.moreEntries(window, ahead, repeatAll = false)
+        assertEquals((26..50).toList(), more.map { it.canonicalIndex })
+        val rest = BoundedQueuePlanner.moreEntries(window, ahead + more, repeatAll = false)
+        assertEquals((51..62).toList(), rest.map { it.canonicalIndex })
+        assertTrue(BoundedQueuePlanner.moreEntries(window, ahead + more + rest, repeatAll = false).isEmpty())
+    }
+
+    @Test
+    fun `more entries leave a reordered queue alone`() {
+        val window = QueueWindow(63).startAt(0)
+        val ahead = window.upcoming(WINDOW_AHEAD, repeatAll = false).reversed()
+        assertTrue(BoundedQueuePlanner.moreEntries(window, ahead, repeatAll = false).isEmpty())
+    }
+
+    @Test
     fun `top up reaches target only below low water and is idempotent`() {
         val window = QueueWindow(80).startAt(0)
         val desired = window.upcoming(WINDOW_AHEAD, repeatAll = false)

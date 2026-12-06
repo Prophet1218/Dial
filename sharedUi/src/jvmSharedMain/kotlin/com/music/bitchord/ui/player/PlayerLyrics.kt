@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableLongState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -161,8 +162,8 @@ import kotlinx.coroutines.launch
  * it as far down as the panel does left the words ahead of the highlight hard
  * to read at a glance.
  */
-private const val UNSUNG_ALPHA = 0.45f
-private const val UNSUNG_ALPHA_STRIP = 0.55f
+private const val UNSUNG_ALPHA = 0.40f
+private const val UNSUNG_ALPHA_STRIP = 0.40f
 
 /**
  * The bloom behind the line being sung, at its very strongest.
@@ -524,11 +525,89 @@ internal fun LyricsStatusWithChange(
     }
 }
 
+/**
+ * What the lyrics are moved by when the listener's own offset is 0. Lyric
+ * times run a little late against the audio for nearly every song, so the
+ * lyrics are brought forward by this much as the baseline; the offset the
+ * listener sets is counted from here, and still reads 0.00 at this point.
+ */
+internal const val LYRICS_BASELINE_OFFSET_MS = -350
+
 internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int): Long =
-    (positionMs - offsetMs.toLong()).coerceAtLeast(0L)
+    (positionMs - (offsetMs + LYRICS_BASELINE_OFFSET_MS).toLong()).coerceAtLeast(0L)
 
 internal fun adjustedLyricsSeekTarget(lineTimeMs: Long, offsetMs: Int): Long =
-    (lineTimeMs + offsetMs.toLong()).coerceAtLeast(0L)
+    (lineTimeMs + (offsetMs + LYRICS_BASELINE_OFFSET_MS).toLong()).coerceAtLeast(0L)
+
+/** What [CurrentLyricStrip] shows, and for which song: see [CurrentLyricStrip]. */
+private data class StripShown(val trackKey: String, val state: Int, val lines: List<LyricLine>)
+
+/** How long lyrics without timing wait before the strip shows them, for timed ones to come first. */
+private const val PLAIN_LYRICS_HOLD_MS = 1_500L
+
+/**
+ * Whether the player's one lyric line has a place for [trackKey]: while its
+ * lyrics are looked for, and once they come with timing (word by word or
+ * line by line). Not with none, nor with plain lyrics alone, which have no
+ * line to follow: given [PLAIN_LYRICS_HOLD_MS] first, as timed ones are
+ * often a moment behind the plain.
+ */
+@Composable
+internal fun rememberLyricLineWanted(
+    /** The line is on at all: synced lyrics and the Lyrics line on in Settings, and not an instrumental or episode. */
+    allowed: Boolean,
+    trackKey: String,
+    lines: List<LyricLine>,
+    unavailable: Boolean,
+): Boolean {
+    val timed = remember(lines) { hasTimedLines(lines) }
+    val plainOnly = lines.isNotEmpty() && !timed
+    var plainSettled by remember(trackKey) { mutableStateOf(false) }
+    LaunchedEffect(trackKey, plainOnly) {
+        plainSettled = false
+        if (plainOnly) {
+            delay(PLAIN_LYRICS_HOLD_MS)
+            plainSettled = true
+        }
+    }
+    // Not decided yet: the lyrics are being looked for, or plain ones are waiting
+    // for timed ones to come. Then the line keeps the verdict the last song
+    // ended on: after songs with no lyrics the controls stay down until timed
+    // lyrics are confirmed, rather than rising for the look and dropping again.
+    // Just changed song: what the lyrics say may still be the last song's for
+    // a moment (found, or none), and a verdict read off that closed the line
+    // and opened it again as the new song's answer came. Held for that moment.
+    var justChanged by remember(trackKey) { mutableStateOf(true) }
+    LaunchedEffect(trackKey) {
+        delay(LYRIC_LINE_SETTLE_MS)
+        justChanged = false
+    }
+    val pending = !timed && (justChanged || lines.isEmpty() && !unavailable || plainOnly && !plainSettled)
+    var settled by remember { mutableStateOf(true) }
+    val verdict = allowed &&
+        lyricLineWanted(timed = timed, found = lines.isNotEmpty(), unavailable = unavailable, plainSettled = plainSettled)
+    val wanted = if (allowed && pending) settled else verdict
+    SideEffect { if (!pending || !allowed) settled = verdict }
+    return wanted
+}
+
+/** How long after a change of song the lyric line keeps the last song's verdict while the new one's lyrics are read. */
+internal const val LYRIC_LINE_SETTLE_MS = 600L
+
+/** Whether [lines] carry timing: at least one starts after zero. */
+internal fun hasTimedLines(lines: List<LyricLine>): Boolean = lines.any { it.timeMs > 0L }
+
+/** The rule behind [rememberLyricLineWanted], apart from its timing. */
+internal fun lyricLineWanted(timed: Boolean, found: Boolean, unavailable: Boolean, plainSettled: Boolean): Boolean = when {
+    timed -> true
+    found -> !plainSettled
+    else -> !unavailable
+}
+
+/** What [CurrentLyricStrip] shows: the lyrics, the line saying there are none, or nothing yet. */
+private const val STRIP_LINES = 2
+private const val STRIP_UNAVAILABLE = 1
+private const val STRIP_LOOKING = 0
 
 /**
  * The current lyric, one line, directly above the scrubber — or the line
@@ -555,29 +634,68 @@ internal fun CurrentLyricStrip(
             // back up into it.
             .offset(y = 6.dp),
     ) {
-        if (lines.isNotEmpty()) {
-            CurrentLyricLine(
-                lines = lines,
-                trackKey = trackKey,
-                playhead = playhead,
-                isPlaying = isPlaying,
-                durationMs = durationMs,
-                onClick = {
-                    haptics.play(Haptic.Tap)
-                    onClick()
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else if (lyricsUnavailable) {
-            LyricsUnavailableLine(
-                trackKey = trackKey,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        } else {
-            LyricsLoadingLine(
-                text = loadingText,
-                modifier = Modifier.fillMaxWidth(),
-            )
+        // Nothing while the lyrics are looked for: no text saying so. When
+        // they come, the first line (or the bar of the intro) fades in and
+        // drops into its place; the room it takes is held all along, so
+        // nothing under the strip moves.
+        // Lyrics without timing are often what comes first, with the timed
+        // ones a moment behind: shown at once, they flashed up as "Lyrics"
+        // and gave way to the line. Held back a little for each song.
+        val synced = remember(lines) { lines.any { it.timeMs > 0L } }
+        var plainReady by remember(trackKey) { mutableStateOf(false) }
+        LaunchedEffect(trackKey, lines.isNotEmpty() && !synced) {
+            if (lines.isNotEmpty() && !synced) {
+                delay(PLAIN_LYRICS_HOLD_MS)
+                plainReady = true
+            }
+        }
+        // No line saying there are none either: the place is left empty.
+        val stripState = when {
+            lines.isNotEmpty() && (synced || plainReady) -> STRIP_LINES
+            else -> STRIP_LOOKING
+        }
+        // Each song its own: the last song's line fades out, and the place
+        // stays empty until this song's lyrics are in.
+        val shown = StripShown(trackKey, stripState, lines)
+        AnimatedContent(
+            targetState = shown,
+            contentKey = { it.trackKey to it.state },
+            transitionSpec = {
+                (fadeIn(tween(380, delayMillis = 60, easing = LinearOutSlowInEasing)) +
+                    slideInVertically(tween(420, easing = FastOutSlowInEasing)) { height -> -(height * 0.6f).toInt() })
+                    .togetherWith(fadeOut(tween(160)))
+                    .using(SizeTransform(clip = false))
+            },
+            contentAlignment = Alignment.TopStart,
+            label = "lyricStripState",
+            modifier = Modifier.fillMaxWidth(),
+        ) { strip ->
+            when (strip.state) {
+                STRIP_LINES -> CurrentLyricLine(
+                    lines = strip.lines,
+                    trackKey = strip.trackKey,
+                    playhead = playhead,
+                    isPlaying = isPlaying,
+                    durationMs = durationMs,
+                    onClick = {
+                        haptics.play(Haptic.Tap)
+                        onClick()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                STRIP_UNAVAILABLE -> LyricsUnavailableLine(
+                    trackKey = strip.trackKey,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // A line's room, empty: the strip keeps its height.
+                else -> Text(
+                    text = " ",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.Transparent,
+                    maxLines = 1,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+            }
         }
     }
 }
@@ -612,11 +730,27 @@ internal class LyricPlayhead(
 
 @Composable
 internal fun rememberLyricPlayhead(position: PlaybackPosition): LyricPlayhead {
-    val offset = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
+    val offset = rememberLyricsShiftMs()
     return remember(position, offset) { LyricPlayhead(position, offset) }
 }
 
-private fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0
+/**
+ * How much later the lyrics are drawn than the player's clock, in ms: the
+ * song's own lyrics offset, and the Bluetooth delay of the sound, so the line
+ * lights up when it is heard rather than when it leaves the phone.
+ */
+@Composable
+internal fun rememberLyricsShiftMs(): State<Int> {
+    val offset = PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
+    val outputDelay = PlayerPlatform.host.audioOutputDelayMs.collectAsStateWithLifecycle()
+    // An upgraded copy blended in reads the same sound further on: see [RenditionShift].
+    val rendition = com.music.bitchord.data.RenditionShift.currentMs.collectAsStateWithLifecycle()
+    return remember {
+        androidx.compose.runtime.derivedStateOf { offset.value + outputDelay.value.toInt() + rendition.value.toInt() }
+    }
+}
+
+internal fun nanosToMs(nanos: Long): Double = nanos / 1_000_000.0
 
 /**
  * The song position, ticking every frame.
@@ -692,7 +826,7 @@ private fun rememberLyricClock(
 }
 
 /** A frame time this close to [System.nanoTime] is on the same clock. */
-private const val SAME_CLOCK_NANOS = 250_000_000L
+internal const val SAME_CLOCK_NANOS = 250_000_000L
 
 /**
  * A lyric line with the sung part of it lit, the rest dimmed, and the boundary
@@ -731,8 +865,26 @@ private fun SweptLyricLine(
     translationProgress: State<Float>? = null,
     /** Told how the line was laid out, for a caller that scrolls it. */
     onLayout: ((TextLayoutResult) -> Unit)? = null,
+    /**
+     * The line is still the one being sung: in the Pop style its last word
+     * stays lit and grown until the next line takes over, whatever the end
+     * the lyric file gives it.
+     */
+    holdLast: Boolean = false,
 ) {
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
+    // Eased, so the last word goes down smoothly when the next line starts.
+    val hold = animateFloatAsState(
+        targetValue = if (holdLast) 1f else 0f,
+        animationSpec = tween(POP_DIM_MS.toInt()),
+        label = "lyricHoldLast",
+    )
+
+    // The Pop style, for a line with a time for each word: the word being
+    // sung lights up whole and grows a little, with no sweep across it. A
+    // translation has no words of its own to time, and keeps the sweep.
+    val popStyle by PlayerSettings.lyricWordPop.collectAsStateWithLifecycle()
+    val pop = popStyle && line.words.isNotEmpty() && line.timingSource == null
 
     // Filled in and read back a letter at a time inside the draw lambdas, and
     // shared by all three copies of the line — they draw one after another on
@@ -793,7 +945,26 @@ private fun SweptLyricLine(
     // and the slider it has nothing to rise away from and reads as the strip
     // itself twitching.
     val riseAgainst: (Modifier) -> Modifier = { inner ->
-        if (!rise) {
+        if (pop) {
+            // On the strip as well: the growth is the whole of this style.
+            Modifier
+                .drawWithContent {
+                    val measured = layout
+                    if (measured == null) {
+                        drawContent()
+                    } else {
+                        popWith(
+                            layout = measured,
+                            line = line,
+                            positionMs = drawnAt(),
+                            inset = glowRoom.toPx(),
+                            lift = POP_LIFT.toPx(),
+                            hold = hold.value,
+                        )
+                    }
+                }
+                .then(inner)
+        } else if (!rise) {
             inner
         } else {
             Modifier
@@ -819,10 +990,17 @@ private fun SweptLyricLine(
     val sweep = Modifier.drawWithContent {
         val position = drawnAt()
         when {
+            // The Pop style: whole words, each lit as it starts.
+            pop -> layout?.let { litWords(it, line, position, dimAlpha, hold.value) }
             // Sung and done with: all of it is lit. Checked first so the lines
             // above and below the playing one — which are in this same state
             // for minutes at a time — cost a comparison per frame rather than
             // a walk of their words.
+            // The last word just finished: its soft edge runs on off the end
+            // of the line rather than the end lighting up in one step.
+            feather && position >= line.endMs && position < line.endMs + FEATHER_TAIL_MS ->
+                layout?.let { featherTail(it, (position - line.endMs).toFloat() / FEATHER_TAIL_MS) }
+                    ?: drawContent()
             position >= line.endMs -> drawContent()
             // Not started: nothing lit, the dim copy is the whole of it.
             position <= line.timeMs -> Unit
@@ -853,7 +1031,36 @@ private fun SweptLyricLine(
             },
             modifier = riseAgainst(room),
         )
-        if (glowAlpha > 0.01f) {
+        // The Pop style's own glow: a faint one, on the word being sung only.
+        if (pop) {
+            Text(
+                text = line.text,
+                style = style,
+                color = PlayerInk,
+                maxLines = maxLines,
+                overflow = overflow,
+                modifier = Modifier
+                    .graphicsLayer { alpha = POP_GLOW_ALPHA }
+                    .blur(POP_GLOW_RADIUS, BlurredEdgeTreatment.Unbounded)
+                    // Grown and lifted as the word is, so the glow stays on it.
+                    .then(riseAgainst(room))
+                    .drawWithContent {
+                        val measured = layout ?: return@drawWithContent
+                        val position = drawnAt()
+                        val held = hold.value
+                        if (!line.isPopping(position) && held <= 0f) return@drawWithContent
+                        for (index in line.words.indices) {
+                            val grown = line.popHeld(index, position, held).coerceIn(0f, 1f)
+                            if (grown <= 0.001f) continue
+                            val span = line.wordSpans[index]
+                            drawChars(measured, span.first, span.last + 1, grown)
+                        }
+                    },
+            )
+        }
+        // No bloom in the Pop style: it is cut letter by letter for a held
+        // word's swell, which that style does not draw.
+        if (glowAlpha > 0.01f && !pop) {
             Text(
                 text = line.text,
                 style = style,
@@ -899,7 +1106,9 @@ private fun SweptLyricLine(
             modifier = riseAgainst(
                 Modifier
                     .graphicsLayer {
-                        compositingStrategy = if (feather) {
+                        // Not in the Pop style: it has no feather to erase,
+                        // and the layer cut the top and foot off a grown word.
+                        compositingStrategy = if (feather && !pop) {
                             CompositingStrategy.Offscreen
                         } else {
                             CompositingStrategy.Auto
@@ -1063,6 +1272,182 @@ private fun ContentDrawScope.riseWith(
 }
 
 /**
+ * [LyricLine.wordPop], with the last word kept at its size by [hold] once it
+ * has started: see [SweptLyricLine]'s holdLast.
+ */
+private fun LyricLine.popHeld(index: Int, positionMs: Long, hold: Float): Float {
+    val pop = wordPop(index, positionMs)
+    if (hold <= 0f || index != words.lastIndex || positionMs <= words[index].startMs) return pop
+    return maxOf(pop, hold)
+}
+
+/** How much a word grows in the Pop style, and how far it comes up off the line as it does. */
+private const val POP_GROWTH = 0.02f
+
+/** How bright a word is once it has been sung, in the Pop style: the one being sung is at full. */
+private const val POP_PAST_ALPHA = 0.85f
+
+/** How long a word takes to go from full to [POP_PAST_ALPHA] when the next one starts. */
+private const val POP_DIM_MS = 220f
+
+/** The Pop style's glow on the word being sung: faint, and close to the letters. */
+private const val POP_GLOW_ALPHA = 0.30f
+private val POP_GLOW_RADIUS = 5.dp
+
+/**
+ * Room above and below the one-line strip, inside the layer its marquee
+ * draws in: a grown word and its glow reach past the row, and the layer cut
+ * them off. The strip's own height does not change.
+ */
+private val STRIP_POP_ROOM = 12.dp
+
+/** The same room at the strip's sides, for the glow on its first and last word. */
+private val STRIP_POP_SIDE = 12.dp
+private val POP_LIFT = 1.5.dp
+
+/** How long a word takes to come alight in the Pop style: at once, to the eye, with no step. */
+private const val POP_LIGHT_MS = 90f
+
+/**
+ * The Pop style's movement: redraws this row with the word being sung grown
+ * by [POP_GROWTH] about its own middle, and the one before it going back.
+ *
+ * Cut at word boundaries as [riseWith] is, so no glyph is sliced, and the
+ * words at rest go down in one piece between them. Each grown piece is
+ * clipped to where its word is going: the box it was laid out in, grown by
+ * the same amount, which is exactly that word and nothing of its neighbours.
+ */
+private fun ContentDrawScope.popWith(
+    layout: TextLayoutResult,
+    line: LyricLine,
+    positionMs: Long,
+    inset: Float,
+    lift: Float,
+    hold: Float,
+) {
+    if (!line.isPopping(positionMs) && hold <= 0f) {
+        drawContent()
+        return
+    }
+    for (visualLine in 0 until layout.lineCount) {
+        val lineStart = layout.getLineStart(visualLine)
+        val lineEnd = layout.getLineEnd(visualLine, visibleEnd = true)
+        val top = layout.getLineTop(visualLine) + inset
+        val bottom = layout.getLineBottom(visualLine) + inset
+        val middle = (top + bottom) / 2f
+        var at = lineStart
+        var edge = layout.getLineLeft(visualLine) + inset
+        for (index in line.words.indices) {
+            val span = line.wordSpans[index]
+            val start = maxOf(span.first, lineStart)
+            val end = minOf(span.last + 1, lineEnd)
+            if (start >= end) continue
+            val pop = line.popHeld(index, positionMs, hold)
+            if (pop <= 0.001f) continue
+            val from = layout.xOn(start, visualLine, inset)
+            val to = layout.xOn(end, visualLine, inset)
+            if (to <= from) continue
+            if (start > at) sliceRisen(edge, top, from, bottom, 0f)
+            val grown = 1f + POP_GROWTH * pop
+            val centre = (from + to) / 2f
+            val halfWidth = (to - from) / 2f * grown
+            val halfHeight = (bottom - top) / 2f * grown
+            val dy = -lift * pop.coerceIn(0f, 1f)
+            clipRect(
+                left = centre - halfWidth,
+                top = middle - halfHeight + dy,
+                right = centre + halfWidth,
+                bottom = middle + halfHeight + dy,
+            ) {
+                translate(top = dy) {
+                    scale(grown, grown, Offset(centre, middle)) {
+                        this@popWith.drawContent()
+                    }
+                }
+            }
+            at = end
+            edge = to
+        }
+        if (at < lineEnd) {
+            sliceRisen(edge, top, layout.getLineRight(visualLine) + inset, bottom, 0f)
+        }
+    }
+}
+
+/**
+ * The Pop style's light, over the dim copy of the line: the word being sung
+ * at full, coming alight over [POP_LIGHT_MS] so it is all lit at once with
+ * no hard step; the words before it at [POP_PAST_ALPHA], the last of them
+ * going down to that over [POP_DIM_MS]. What follows a word up to the next
+ * one (a space, a comma) goes with it.
+ *
+ * [dimAlpha] is the dim copy under this one: two see-through copies add up,
+ * so this one is drawn at what brings the pair to the brightness wanted.
+ */
+private fun ContentDrawScope.litWords(
+    layout: TextLayoutResult,
+    line: LyricLine,
+    positionMs: Long,
+    dimAlpha: Float,
+    hold: Float,
+) {
+    val index = line.wordAt(positionMs)
+    if (index < 0) return
+    val length = layout.layoutInput.text.length
+    val over: (Float) -> Float = { wanted ->
+        if (dimAlpha >= wanted) 0f else ((wanted - dimAlpha) / (1f - dimAlpha)).coerceIn(0f, 1f)
+    }
+    val past = over(POP_PAST_ALPHA)
+    val word = line.words[index]
+    val from = line.wordSpans[index].first
+    val text = layout.layoutInput.text
+    var to = line.wordSpans.getOrNull(index + 1)?.first ?: length
+    while (to > from + 1 && text[to - 1].isWhitespace()) to--
+    // The word being sung is at full until it ends, then goes down as a
+    // sung word does: in a pause, and at the end of the line.
+    val light = ((positionMs - word.startMs) / POP_LIGHT_MS).coerceIn(0f, 1f)
+    // Lit until the next word starts, and the last word while the line is held.
+    val held = if (index == line.words.lastIndex) hold else 0f
+    val dimmed = (((positionMs - line.popEndMs(index)) / POP_DIM_MS).coerceIn(0f, 1f)).coerceAtMost(1f - held)
+    val current = light * over(1f - (1f - POP_PAST_ALPHA) * dimmed)
+    if (index > 0) {
+        // The one before it, still on its way down when this one starts early.
+        val before = line.words[index - 1]
+        val beforeFrom = line.wordSpans[index - 1].first
+        val gone = ((positionMs - line.popEndMs(index - 1)) / POP_DIM_MS).coerceIn(0f, 1f)
+        drawChars(layout, 0, beforeFrom, past)
+        drawChars(layout, beforeFrom, from, over(1f - (1f - POP_PAST_ALPHA) * gone))
+    }
+    drawChars(layout, from, to, current)
+}
+
+/** This text's characters from [from] up to [to], at [alpha], a visual line at a time. */
+private fun ContentDrawScope.drawChars(layout: TextLayoutResult, from: Int, to: Int, alpha: Float) {
+    if (alpha <= 0.001f || to <= from) return
+    val paint = if (alpha < 0.999f) androidx.compose.ui.graphics.Paint().apply { this.alpha = alpha } else null
+    for (visualLine in 0 until layout.lineCount) {
+        val start = maxOf(from, layout.getLineStart(visualLine))
+        val end = minOf(to, layout.getLineEnd(visualLine, visibleEnd = true))
+        if (start >= end) continue
+        val left = layout.xOn(start, visualLine, 0f)
+        val right = layout.xOn(end, visualLine, 0f)
+        if (right <= left) continue
+        val top = layout.getLineTop(visualLine)
+        val bottom = layout.getLineBottom(visualLine)
+        clipRect(left = left, top = top, right = right, bottom = bottom) {
+            if (paint == null) {
+                this@drawChars.drawContent()
+            } else {
+                val canvas = drawContext.canvas
+                canvas.saveLayer(androidx.compose.ui.geometry.Rect(left, top, right, bottom), paint)
+                this@drawChars.drawContent()
+                canvas.restore()
+            }
+        }
+    }
+}
+
+/**
  * Redraws one held word a letter at a time, each at its own swell and height.
  *
  * The word is cut between characters rather than between words, so a letter can
@@ -1201,6 +1586,38 @@ private fun horizontalAt(
     val here = layout.xOn(index, visualLine, 0f)
     val next = layout.xOn((index + 1).coerceAtMost(lineEnd), visualLine, 0f)
     return here + (next - here) * (chars - index)
+}
+
+/**
+ * How long the soft edge of the sweep takes to run off the end of the line
+ * once the last word is done. Inside the line's own window ([LyricLine.animatesUntilMs]).
+ */
+private const val FEATHER_TAIL_MS = 320L
+
+/**
+ * The whole line lit, with the sweep's soft edge [tail] (0 to 1) of the way
+ * off the end of its last visual line: at 0 exactly the edge the last word
+ * left, at 1 gone past the end.
+ */
+private fun ContentDrawScope.featherTail(layout: TextLayoutResult, tail: Float) {
+    drawContent()
+    val last = layout.lineCount - 1
+    if (last < 0) return
+    val right = layout.getLineRight(last)
+    val left = layout.getLineLeft(last)
+    val width = WIPE_FEATHER.toPx()
+    val shift = width * tail.coerceIn(0f, 1f)
+    clipRect(top = layout.getLineTop(last), bottom = layout.getLineBottom(last)) {
+        drawRect(
+            brush = Brush.horizontalGradient(
+                0f to Color.White,
+                1f to Color.Transparent,
+                startX = (right - width + shift).coerceAtLeast(left),
+                endX = right + shift,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 }
 
 /**
@@ -1520,17 +1937,24 @@ private fun LyricsSkeleton(modifier: Modifier = Modifier) {
                                 .drawWithCache {
                                     val full = column.toPx()
                                     val band = full * 0.45f
-                                    val startX = -band + sweep.value * (full + band * 2)
+                                    // Made once and moved at each frame: with
+                                    // the sweep read up here, every frame made
+                                    // the gradient again.
                                     val brush = Brush.horizontalGradient(
                                         colors = listOf(
                                             Color.White.copy(alpha = 0.10f),
                                             Color.White.copy(alpha = 0.26f),
                                             Color.White.copy(alpha = 0.10f),
                                         ),
-                                        startX = startX,
-                                        endX = startX + band,
+                                        startX = 0f,
+                                        endX = band,
                                     )
-                                    onDrawBehind { drawRect(brush) }
+                                    onDrawBehind {
+                                        val startX = -band + sweep.value * (full + band * 2)
+                                        translate(left = startX) {
+                                            drawRect(brush, topLeft = Offset(-startX, 0f), size = size)
+                                        }
+                                    }
                                 },
                         )
                     }
@@ -2408,6 +2832,7 @@ private fun PanelVoice(
             rise = rise,
             alignEnd = alignEnd,
             translationProgress = translationProgress,
+            holdLast = isActive,
         )
     } else if (line.isWordSynced) {
         // Browsing: keep the sweep so sung lines stay fully lit and unsung
@@ -2771,7 +3196,9 @@ private fun CurrentLyricLine(
                             // redraw of two rounded rects, not a recomposition.
                             .drawBehind {
                                 val radius = CornerRadius(size.height / 2f)
-                                drawRoundRect(barInk.copy(alpha = 0.22f), cornerRadius = radius)
+                                // The part still to come, as faint as the seek
+                                // bar's unplayed part in the YT Music layout.
+                                drawRoundRect(barInk.copy(alpha = 0.3f), cornerRadius = radius)
                                 val through = ((clock.longValue - from).toFloat() / (until - from))
                                     .coerceIn(0f, 1f)
                                 if (through > 0f) {
@@ -2810,8 +3237,32 @@ private fun CurrentLyricLine(
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
                     rise = false,
+                    // The strip shows the line being sung until the next one.
+                    holdLast = true,
+                    // The sung part's edge is soft, as on the full lyrics.
+                    feather = true,
                     onLayout = { sweptLayout = it },
-                    modifier = Modifier.lyricMarquee { viewport, width ->
+                    modifier = Modifier
+                        // Reported at the line's own height, drawn in a layer
+                        // that is taller: see [STRIP_POP_ROOM].
+                        .layout { measurable, constraints ->
+                            val room = STRIP_POP_ROOM.roundToPx()
+                            val side = STRIP_POP_SIDE.roundToPx()
+                            val placeable = measurable.measure(
+                                if (constraints.hasBoundedWidth) {
+                                    constraints.copy(
+                                        minWidth = constraints.minWidth + side * 2,
+                                        maxWidth = constraints.maxWidth + side * 2,
+                                    )
+                                } else {
+                                    constraints
+                                },
+                            )
+                            val height = (placeable.height - room * 2).coerceAtLeast(0)
+                            val width = (placeable.width - side * 2).coerceAtLeast(0)
+                            layout(width, height) { placeable.place(-side, -room) }
+                        }
+                        .lyricMarquee(vertical = STRIP_POP_ROOM, horizontal = STRIP_POP_SIDE) { viewport, width ->
                         val rights = wordRights
                         when {
                             // Right to left, the line starts at its far edge:
@@ -2901,19 +3352,6 @@ private fun LyricsUnavailableLine(trackKey: Any, modifier: Modifier = Modifier) 
         modifier = modifier
             .padding(vertical = 4.dp)
             .graphicsLayer { this.alpha = alpha },
-    )
-}
-
-/** Stands in for [CurrentLyricLine] while a lookup is still in flight. */
-@Composable
-private fun LyricsLoadingLine(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = PlayerInk.copy(alpha = 0.55f),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(vertical = 4.dp),
     )
 }
 

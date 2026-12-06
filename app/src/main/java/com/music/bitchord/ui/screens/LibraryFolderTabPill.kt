@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.player.toneForWhite
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -41,6 +44,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -132,16 +136,29 @@ fun LibraryFolderTabPill(
         }
     }
     val shown = selectedTab.coerceIn(0, tabs.lastIndex)
+    // The Google theme: Material 3's connected button group, each tab its own
+    // segment (see [splitSegmentShape]), the picked one in the song's second
+    // colour with white on it and rounding out fully.
+    val group = com.music.bitchord.ui.components.googleSurfaceHigh()
+    val picked = com.music.bitchord.ui.player.SongPalette.shown?.toneForWhite() ?: accent
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(44.dp)
-            .then(artworkPageSurface(shape = CircleShape, hazeState = hazeState))
-            .padding(4.dp),
+            .then(
+                if (group != null) {
+                    Modifier
+                } else {
+                    // The app's own texture, in the Apple theme too: glass, frost
+                    // or solid, as the style has it (it was always flat there).
+                    Modifier.then(artworkPageSurface(shape = CircleShape, hazeState = hazeState)).padding(4.dp)
+                },
+            ),
+        horizontalArrangement = if (group != null) Arrangement.spacedBy(com.music.bitchord.ui.components.SPLIT_GAP) else Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabs.forEach { tab ->
+        tabs.forEachIndexed { position, tab ->
             val selected = tab.index == shown
             val hasOptions = tab.index <= LOCAL_TAB_ALBUMS
             // A soft give at the end, so the segment settles into its width
@@ -161,17 +178,31 @@ fun LibraryFolderTabPill(
                 label = "libraryPillFill",
             )
             val tint by animateColorAsState(
-                targetValue = if (selected) accent else idleColor,
+                targetValue = when {
+                    group != null && selected -> Color.White
+                    selected -> accent
+                    else -> idleColor
+                },
                 animationSpec = tween(220),
                 label = "libraryPillTint",
             )
+            // The segment's shape: round at the group's ends, small inner
+            // corners that round right out as the tab is picked.
+            val segment = if (group != null) {
+                val inner = androidx.compose.ui.unit.lerp(com.music.bitchord.ui.components.SPLIT_INNER_CORNER, 22.dp, fill)
+                com.music.bitchord.ui.components.splitSegmentShape(position == 0, position == tabs.lastIndex, inner)
+            } else {
+                CircleShape
+            }
             Box(
                 modifier = Modifier
                     .weight(weight)
                     .fillMaxHeight()
-                    .clip(CircleShape)
+                    .clip(segment)
                     .drawBehind {
-                        if (fill > 0f) {
+                        if (group != null) {
+                            drawRect(androidx.compose.ui.graphics.lerp(group, picked, fill))
+                        } else if (fill > 0f) {
                             drawRoundRect(
                                 color = accent.copy(alpha = 0.2f * fill),
                                 cornerRadius = CornerRadius(size.height / 2f),

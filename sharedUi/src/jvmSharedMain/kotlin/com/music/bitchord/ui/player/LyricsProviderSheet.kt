@@ -111,6 +111,8 @@ internal fun LyricsProviderSheet(
     val preferredSource by PlayerSettings.preferredLyricsSource.collectAsStateWithLifecycle()
     val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
     val scrollState = rememberScrollState()
+    // The Material You player: solid in its menu's accent (see [playerDrawerLook]).
+    val look = playerDrawerLook()
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -119,7 +121,12 @@ internal fun LyricsProviderSheet(
         modifier = modifier,
         scrollState = scrollState,
         handlesBack = true,
+        glassTint = if (look.fill != null) null else PlayerDrawerDefaults.GlassTint,
+        surfaceColor = look.fill ?: PlayerDrawerDefaults.Surface,
+        contentColor = look.colors.ink,
+        solid = look.fill != null,
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalProviderColors provides look.colors) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -164,8 +171,22 @@ internal fun LyricsProviderSheet(
                 InstrumentalRow(checked = instrumental, onToggle = onToggleInstrumental)
             }
         }
+      }
     }
 }
+
+/** The drawer's colours, for its rows: see [DrawerColors]. */
+private val LocalProviderColors = androidx.compose.runtime.staticCompositionLocalOf { DrawerColors.Glass }
+
+/** A switch in the drawer's colours. */
+@Composable
+private fun drawerSwitchColors(c: DrawerColors) = SwitchDefaults.colors(
+    checkedThumbColor = c.switchThumbOn,
+    checkedTrackColor = c.switchTrackOn,
+    uncheckedThumbColor = c.switchThumbOff,
+    uncheckedTrackColor = c.switchTrackOff,
+    uncheckedBorderColor = c.switchBorderOff,
+)
 
 /**
  * The provider rows, each draggable by the handle [content] is given, the same
@@ -343,11 +364,12 @@ private fun InstrumentalRow(
     onToggle: () -> Unit,
 ) {
     val haptics = rememberHaptics()
+    val c = LocalProviderColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (checked) 0.10f else 0.05f))
+            .background(c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -362,14 +384,14 @@ private fun InstrumentalRow(
             Text(
                 text = stringResource(Res.string.lyrics_mark_instrumental),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.85f),
+                color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(Res.string.lyrics_mark_instrumental_detail),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.5f),
+                color = c.sub,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -381,13 +403,7 @@ private fun InstrumentalRow(
                 haptics.play(if (checked) Haptic.ToggleOff else Haptic.ToggleOn)
                 onToggle()
             },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black,
-                checkedTrackColor = Color.White,
-                uncheckedThumbColor = Color.White.copy(alpha = 0.7f),
-                uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                uncheckedBorderColor = Color.White.copy(alpha = 0.3f),
-            ),
+            colors = drawerSwitchColors(LocalProviderColors.current),
         )
     }
 }
@@ -398,11 +414,12 @@ private fun AutomaticProviderRow(
     onClick: () -> Unit,
 ) {
     val haptics = rememberHaptics()
+    val c = LocalProviderColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (current) 0.10f else 0.05f))
+            .background(if (current) c.rowActive else c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -418,13 +435,13 @@ private fun AutomaticProviderRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (current) 0.16f else 0.08f)),
+                .background(if (current) c.bubbleActive else c.bubble),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = if (current) Icons.Rounded.Check else Icons.Rounded.AutoAwesome,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = if (current) 1f else 0.7f),
+                tint = if (current) c.iconActive else c.icon,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -435,14 +452,14 @@ private fun AutomaticProviderRow(
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = Color.White.copy(alpha = if (current) 1f else 0.85f),
+                color = if (current) c.inkActive else c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = stringResource(Res.string.lyrics_provider_automatic_detail),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = if (current) 0.7f else 0.5f),
+                color = if (current) c.subActive else c.sub,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -458,11 +475,12 @@ private fun SwitchRow(
     onToggle: () -> Unit,
 ) {
     val haptics = rememberHaptics()
+    val c = LocalProviderColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -477,14 +495,14 @@ private fun SwitchRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.85f),
+                color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = detail,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.5f),
+                color = c.sub,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -493,13 +511,7 @@ private fun SwitchRow(
         Switch(
             checked = checked,
             onCheckedChange = { onToggle() },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.Black,
-                checkedTrackColor = Color.White,
-                uncheckedThumbColor = Color.White.copy(alpha = 0.7f),
-                uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
-                uncheckedBorderColor = Color.White.copy(alpha = 0.3f),
-            ),
+            colors = drawerSwitchColors(LocalProviderColors.current),
         )
     }
 }
@@ -528,12 +540,13 @@ private fun LyricsProviderRow(
         state == LyricsProviderState.FETCHING -> stringResource(Res.string.lyrics_provider_fetching)
         else -> stringResource(Res.string.lyrics_provider_not_fetched)
     }
+    val c = LocalProviderColors.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (current) 0.10f else 0.05f))
+            .background(if (current) c.rowActive else c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -554,14 +567,14 @@ private fun LyricsProviderRow(
                         found -> FOUND_GREEN.copy(alpha = if (current) 0.32f else 0.22f)
                         missing -> MISSING_RED.copy(alpha = 0.20f)
                         short -> SHORT_ORANGE.copy(alpha = 0.22f)
-                        else -> Color.White.copy(alpha = 0.08f)
+                        else -> c.bubble
                     },
                 ),
             contentAlignment = Alignment.Center,
         ) {
             when {
                 state == LyricsProviderState.FETCHING -> CircularProgressIndicator(
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = c.icon,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(20.dp),
                 )
@@ -592,7 +605,7 @@ private fun LyricsProviderRow(
                 else -> Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.7f),
+                    tint = c.icon,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -604,14 +617,14 @@ private fun LyricsProviderRow(
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = Color.White.copy(alpha = if (current) 1f else 0.85f),
+                color = if (current) c.inkActive else c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = status,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = if (current) 0.7f else 0.5f),
+                color = if (current) c.subActive else c.sub,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -626,7 +639,7 @@ private fun LyricsProviderRow(
             Icon(
                 imageVector = Icons.Rounded.DragHandle,
                 contentDescription = stringResource(Res.string.lyrics_provider_reorder),
-                tint = Color.White.copy(alpha = 0.4f),
+                tint = if (current) c.inkActive.copy(alpha = 0.6f) else c.chevron,
                 modifier = Modifier.size(20.dp),
             )
         }

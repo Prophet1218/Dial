@@ -49,6 +49,13 @@ object ListeningRecorder {
     private var playCounted = false
     private var samplesSinceFlush = 0
 
+    // Dial Wrapped's completion: the song heard and how much of it, kept
+    // across a pause (which [onStopped] also hears) and written down only when
+    // a different song starts, so pausing half way is not taken for a skip.
+    private var outcomeSong: Song? = null
+    private var outcomePlayedMs: Long = 0L
+    private var outcomeDurationMs: Long = 0L
+
     /**
      * One tick of the player's sampler.
      *
@@ -57,8 +64,21 @@ object ListeningRecorder {
      * clear the thirty-second floor to count as a play.
      */
     @Synchronized
-    fun onSample(song: Song, durationMs: Long) {
+    fun onSample(
+        song: Song,
+        durationMs: Long,
+        wrappedContext: WrappedSampleContext = WrappedSampleContext(),
+    ) {
         val now = System.currentTimeMillis()
+        if (song.videoId != outcomeSong?.videoId) {
+            outcomeSong?.let { previous ->
+                WrappedTelemetryStore.recordTrackOutcome(previous, outcomePlayedMs, outcomeDurationMs, now)
+            }
+            outcomeSong = song
+            outcomePlayedMs = 0L
+            outcomeDurationMs = 0L
+        }
+        if (durationMs > 0L) outcomeDurationMs = durationMs
         if (song.videoId != currentId) {
             // A new track anchors the clock and contributes nothing yet — see
             // the class note on undercounting.
@@ -83,6 +103,7 @@ object ListeningRecorder {
         lastSampleAt = now
         if (step <= 0L) return
         playedThisTrack += step
+        outcomePlayedMs += step
 
         val length = durationMs.takeIf { it > 0 } ?: song.durationMillis()
         val threshold = if (length > 0) {
@@ -95,9 +116,15 @@ object ListeningRecorder {
             playCounted = true
             // The listener's "Played in Dial" playlist on Spotify, when they keep one.
             com.music.bitchord.data.spotify.SpotifyPlayedSync.onPlayed(song)
+            // A Plex song counts on the server too.
+            com.music.bitchord.data.plex.PlexPlays.onPlayed(song)
+            // And a Jellyfin song on its server: the played mark.
+            com.music.bitchord.data.jellyfin.JellyfinPlays.onPlayed(song)
         }
 
-        ListeningStats.record(enriched(song), step, counts)
+        val heard = enriched(song)
+        ListeningStats.record(heard, step, counts)
+        WrappedTelemetryStore.recordSample(heard, step, counts, wrappedContext, now)
 
         if (++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0

@@ -107,20 +107,30 @@ fun HomeDialMenu(
                     DialSwitch(stringResource(R.string.artist_dial), artistDial, CustomizationSettings::setArtistDial)
                     DialSwitch(stringResource(R.string.mixes_dial), mixesDial, CustomizationSettings::setMixesDial)
                     DialSwitch(stringResource(R.string.feeling_lucky_setting), feelingLucky, CustomizationSettings::setFeelingLucky)
+                    if (feelingLucky) {
+                        MenuHeading(stringResource(R.string.lucky_die_style))
+                        com.music.bitchord.ui.screens.LuckyDieStyleChoice(
+                            glass = true,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                        )
+                    }
                     DialSwitch(stringResource(R.string.dial_labels_default), labels, CustomizationSettings::setDialLabels)
                     DialSwitch(stringResource(R.string.dial_pin_icon), pinIcon, CustomizationSettings::setDialPinIcon)
                     MenuHeading(stringResource(R.string.dial_tile_style))
-                    SegmentedControl(
-                        options = listOf(
-                            stringResource(R.string.dial_tile_style_none),
-                            stringResource(R.string.dial_tile_style_edge),
-                            stringResource(R.string.dial_tile_style_glass),
-                        ),
-                        selectedIndex = tileStyle.ordinal,
-                        onSelect = { CustomizationSettings.setDialTileStyle(DialTileStyle.entries[it]) },
-                        glass = true,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
-                    )
+                    // A Quick Theme decides the tiles' border: greyed until Custom.
+                    com.music.bitchord.ui.screens.QuickThemeLock(com.music.bitchord.ui.screens.activeQuickTheme() != null) {
+                        SegmentedControl(
+                            options = listOf(
+                                stringResource(R.string.dial_tile_style_none),
+                                stringResource(R.string.dial_tile_style_edge),
+                                stringResource(R.string.dial_tile_style_glass),
+                            ),
+                            selectedIndex = tileStyle.ordinal,
+                            onSelect = { CustomizationSettings.setDialTileStyle(DialTileStyle.entries[it]) },
+                            glass = true,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                        )
+                    }
                 }
             }
         }
@@ -216,6 +226,7 @@ private fun DialSwitch(label: String, checked: Boolean, onChange: (Boolean) -> U
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .groupedRow()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Switch) { onChange(!checked) }
             .padding(start = 20.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),

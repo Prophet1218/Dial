@@ -36,6 +36,8 @@ data class VideoComment(
     val replies: String?,
     /** Written by the channel the video is on. */
     val byCreator: Boolean = false,
+    /** What asks for the replies to this comment; null when it has none. */
+    val repliesToken: String? = null,
 )
 
 /**
@@ -91,6 +93,13 @@ object VideoComments {
     suspend fun more(continuation: String): Result<VideoCommentsPage> = attempt {
         VideoCommentsParser.page(post { put("continuation", continuation) })
     }
+
+    /**
+     * The first replies to a comment, from its [VideoComment.repliesToken].
+     * A page of replies is read as a page of comments; its continuation asks
+     * for more replies.
+     */
+    suspend fun replies(token: String): Result<VideoCommentsPage> = more(token)
 
     private suspend fun post(body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): JsonObject {
         val request = buildJsonObject {
@@ -155,14 +164,27 @@ internal object VideoCommentsParser {
         val said = (response.obj("frameworkUpdates")?.obj("entityBatchUpdate")?.arr("mutations")).orEmpty()
             .mapNotNull { (it as? JsonObject)?.obj("payload")?.obj("commentEntityPayload") }
         val byKey = said.associateBy { it.str("key") }
+        // A page of comments lists threads; a page of replies lists the
+        // replies themselves, one level less deep.
+        val threads = items.mapNotNull { it.obj("commentThreadRenderer") }
         val keys = items.mapNotNull {
             it.obj("commentThreadRenderer")?.obj("commentViewModel")?.obj("commentViewModel")?.str("commentKey")
+                ?: it.obj("commentViewModel")?.str("commentKey")
         }
+        // Where each thread's replies start, by the key of its comment.
+        val repliesByKey = threads.mapNotNull { thread ->
+            val key = thread.obj("commentViewModel")?.obj("commentViewModel")?.str("commentKey") ?: return@mapNotNull null
+            val token = thread.obj("replies")?.find("continuationCommand")?.firstNotNullOfOrNull { it.str("token") }
+                ?: return@mapNotNull null
+            key to token
+        }.toMap()
         // In the page's own order; without one, in the order they were said.
         val listed = keys.mapNotNull { byKey[it] }
             .ifEmpty { said.filter { it.obj("properties")?.get("replyLevel").int() == 0 } }
         return VideoCommentsPage(
-            comments = listed.mapNotNull(::comment).distinctBy { it.id },
+            comments = listed.mapNotNull { payload ->
+                comment(payload)?.copy(repliesToken = repliesByKey[payload.str("key")])
+            }.distinctBy { it.id },
             // The page's own "more", not a thread's "more replies".
             continuation = items.mapNotNull { it.obj("continuationItemRenderer") }.lastOrNull()
                 ?.find("continuationCommand")?.firstNotNullOfOrNull { it.str("token") },

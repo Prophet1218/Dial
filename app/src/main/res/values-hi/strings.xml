@@ -136,8 +136,8 @@
     <string name="source_unreachable">अभी पहुंचा नहीं जा सकता · %1$s</string>
     <string name="checking">जांच हो रही है…</string>
     <string name="failed">विफल</string>
-    <string name="widget_square_label">अभी चल रहा है 2×2</string>
-    <string name="widget_wide_label">अभी चल रहा है 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">प्लेबैक नियंत्रणों के साथ एल्बम आर्ट, चौकोर आकार में।</string>
     <string name="widget_wide_description">ट्रैक और प्लेबैक नियंत्रणों के साथ एल्बम आर्ट, पूरी चौड़ाई में।</string>
     <string name="widget_play">चलाएं</string>
@@ -149,7 +149,7 @@
     <string name="widget_open_bitchord">Dial खोलें</string>
     <string name="widget_preview_title">गाने का शीर्षक</string>
     <string name="widget_preview_artist">कलाकार</string>
-    <string name="widget_pill_label">अभी चल रहा है 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">ट्रैक के साथ लाइक, शफ़ल और प्लेबैक नियंत्रण, एक ही पंक्ति में।</string>
     <string name="widget_preview_pill">गाने का शीर्षक - कलाकार</string>
     <string name="download_quality">डाउनलोड क्वालिटी</string>
@@ -158,8 +158,6 @@
     <string name="spatial_audio_subtitle">ज़्यादा इमर्सिव अनुभव के लिए स्टीरियो ट्रैक को चौड़ा करता है</string>
     <string name="spatial_audio_atmos_subtitle">इस ट्रैक के लिए रुका हुआ — Dolby Atmos पहले से ही स्पेशियल है</string>
     <string name="animated_cover_cellular">मोबाइल डेटा पर एनिमेटेड कवर चलाएं</string>
-    <string name="replay">Replay</string>
-    <string name="replay_subtitle">आपके टॉप गाने, कलाकार, एल्बम और शैलियां</string>
     <string name="work_out_genres">शैलियों का पता लगाएं</string>
     <string name="export_data">डेटा एक्सपोर्ट करें</string>
     <string name="export_data_subtitle">सेटिंग्स और सुनने का इतिहास, एक JSON फ़ाइल के रूप में</string>
@@ -196,6 +194,9 @@
     <string name="switch_to_list_view">लिस्ट व्यू पर स्विच करें</string>
     <string name="audio_quality">ऑडियो क्वालिटी</string>
     <string name="playback">प्लेबैक</string>
+    <string name="player_settings">प्लेयर</string>
+    <string name="lyrics_settings">गीत के बोल</string>
+    <string name="mini_player_settings">मिनी-प्लेयर</string>
     <string name="appearance">दिखावट</string>
     <string name="storage">स्टोरेज</string>
     <string name="your_data">आपका डेटा</string>
@@ -226,18 +227,16 @@
     <string name="reduce_dynamic_blur_subtitle">पूरे ऐप में फ्रॉस्टेड ग्लास की जगह ठोस रंग लगाता है</string>
     <string name="full_screen_cover_art">फ़ुल-स्क्रीन कवर आर्ट</string>
     <string name="animated_cover_art">एनिमेटेड कवर आर्ट</string>
-    <string name="synced_lyrics">सिंक किए गए लिरिक्स</string>
-    <string name="synced_lyrics_subtitle">गाए जाने के साथ प्लेयर पर शब्दों को हाइलाइट करता है</string>
     <string name="lyrics_sources">लिरिक्स के स्रोत</string>
     <string name="song_cache_limit">कैश सीमा</string>
     <string name="clear_song_cache">गाना कैश साफ़ करें</string>
-    <string name="clear_song_cache_subtitle">डाउनलोड किए गए ऑडियो द्वारा इस्तेमाल की गई जगह खाली करता है</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">इमेज कैश साफ़ करें</string>
-    <string name="clear_image_cache_subtitle">एल्बम आर्ट द्वारा इस्तेमाल की गई जगह खाली करता है</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">स्वाइप करने पर आगे चलाएं</string>
     <string name="dont_repeat_songs">मौजूदा सेशन में गाने न दोहराएं</string>
     <string name="stop_music_on_close">हाल के ऐप्स से बंद करने पर संगीत रोकें</string>
-    <string name="stop_music_on_close_subtitle">ऐप को हाल के ऐप्स से हटाने पर प्लेबैक रोक देता है</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">वॉल्यूम बार छिपाएं</string>
     <string name="hide_volume_bar_subtitle">मुख्य प्लेयर से वॉल्यूम स्लाइडर हटा देता है</string>
     <string name="hide_song_status">गाने का स्टेटस छिपाएँ</string>
@@ -253,7 +252,6 @@
     <string name="system">सिस्टम</string>
     <string name="light">लाइट</string>
     <string name="dark">डार्क</string>
-    <string name="full_screen_cover_art_subtitle">चौकोर स्लीव के बजाय कवर को प्लेयर के किनारों तक ले जाता है</string>
     <string name="animated_cover_art_subtitle">स्थिर स्लीव के बजाय कुछ रिलीज़ में मौजूद लूपिंग वीडियो चलाता है</string>
     <string name="dont_repeat_songs_subtitle">ऑटोप्ले इस सेशन में पहले से चलाया या सुझाया गया गाना दोबारा सुझाव नहीं देगा</string>
     <string name="download_quality_subtitle">%1$s प्रति ट्रैक, कनेक्शन चाहे जो भी हो</string>
@@ -261,14 +259,11 @@
     <string name="filter_non_music_audio_subtitle">30 सेकंड से छोटे क्लिप, WAV फ़ाइलें, वॉइस नोट्स, रिकॉर्डिंग और सिस्टम साउंड छिपाता है</string>
     <string name="performance">परफ़ॉर्मेंस</string>
     <string name="video_quality">वीडियो क्वालिटी</string>
-    <string name="video_quality_subtitle">म्यूज़िक वीडियो के लिए, और उस म्यूज़िक वीडियो के लिए जो किसी गाने के Canvas के रूप में दिखता है। अधिकतम क्वालिटी 4K तक का उपयोग करती है। इसमें बहुत ज़्यादा डेटा और बैटरी लगती है, और कमज़ोर फ़ोन पर यह धीमी हो सकती है।</string>
     <string name="video_quality_mobile">मोबाइल डेटा</string>
     <string name="video_quality_mobile_off_note">मोबाइल डेटा पर कोई Canvas या वीडियो नहीं चलता। प्लेयर कवर आर्ट दिखाता है और संगीत सामान्य रूप से चलता है। डाउनलोड किए गए गाने के साथ सहेजा गया Canvas फिर भी चलता है।</string>
-    <string name="bluetooth_video_delay">Bluetooth वीडियो देरी</string>
-    <string name="bluetooth_video_delay_subtitle">जब आवाज़ Bluetooth पर जाती है, तो वीडियो को इतने समय तक रोकता है, क्योंकि Bluetooth आवाज़ देर से आती है। अगर वीडियो आवाज़ से पहले चलता है, तो बड़ा मान चुनें।</string>
     <string name="video_quality_max">अधिकतम क्वालिटी</string>
     <string name="high_performance_mode">हाई परफ़ॉर्मेंस मोड</string>
-    <string name="high_performance_subtitle">डिस्प्ले का ज़्यादा रिफ़्रेश रेट मांगता है</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz का अनुरोध किया गया। ज़रूरत पड़ने पर Android इसे कम कर सकता है।</string>
     <string name="beta">बीटा</string>
     <string name="refresh_rate">रिफ़्रेश रेट</string>
@@ -279,7 +274,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">जाने-माने AI कलाकारों के गाने खोज, होम, मिक्स और रेडियो से हटाता है। यह फ़िल्टर 100% प्रभावी नहीं है।</string>
     <string name="hide_ai_music_sources">सूचियाँ: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial दिन में एक बार सूचियाँ अपडेट करता है।</string>
     <string name="static_background">स्थिर बैकग्राउंड रंग</string>
-    <string name="static_background_subtitle">ऐप के पेजों के पीछे के रंगों की हलचल रोकता है</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">चालू करें</string>
     <string name="activity">एक्टिविटी</string>
     <string name="activity_competing">प्रतिस्पर्धा</string>
@@ -432,10 +427,11 @@
     <string name="listening_history">सुनने का इतिहास</string>
     <string name="lyrics_sources_order">स्रोत इसी क्रम में आज़माए जाते हैं। क्रम बदलने के लिए खींचें। जब तक सिलेबल लिरिक्स को प्राथमिकता न दी जाए, लिरिक्स वाला पहला स्रोत इस्तेमाल होता है।</string>
     <string name="max_delay">अधिकतम देरी</string>
-    <string name="max_delay_subtitle">सेकंड में अधिकतम स्क्रॉबल देरी</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">गाने की न्यूनतम अवधि</string>
     <string name="min_song_duration_subtitle">इससे छोटे गाने स्क्रॉबल नहीं होंगे</string>
     <string name="monthly_listeners">%1$s मासिक श्रोता</string>
+    <string name="stat_failed_to_fetch">प्राप्त नहीं हो सका।</string>
     <string name="name">नाम</string>
     <string name="no_playlists_yet">अभी तक कोई प्लेलिस्ट नहीं है। एक बनाने के लिए ऊपर दी गई पंक्ति का इस्तेमाल करें।</string>
     <string name="no_tracks_here">यहां कोई ट्रैक नहीं है</string>
@@ -456,7 +452,7 @@
     <string name="quality_per_track">%1$s · प्रति ट्रैक %2$s</string>
     <string name="queued">कतार में</string>
     <string name="remove">हटाएं</string>
-    <string name="remove_from_liked">पसंदीदा संगीत से हटाएं</string>
+    <string name="remove_from_liked">पसंद हटाएँ</string>
     <string name="remove_from_playlist">इस प्लेलिस्ट से हटाएं</string>
     <string name="rename_playlist">प्लेलिस्ट का नाम बदलें</string>
     <string name="reorder_songs">गानों का क्रम बदलें</string>
@@ -489,7 +485,7 @@
     <string name="start_sleep_timer">टाइमर शुरू करें</string>
     <string name="sources_no_lossless">कोई भी चालू स्रोत लॉसलेस ऑडियो नहीं दे सकता। बिना ट्रांसकोडिंग के उपलब्ध लॉसलेस फ़ाइलें चलाने के लिए कस्टम मॉड्यूल जोड़ें।</string>
     <string name="sources_order_footer">अगर किसी स्रोत के पास कोई ट्रैक नहीं है या उस तक पहुंचा नहीं जा सकता, तो Dial अगला स्रोत आज़माता है। YouTube से ऊपर के स्रोत बेहतर वर्शन मिलने पर उसकी रिकॉर्डिंग बदल सकते हैं।</string>
-    <string name="sources_order_header">स्रोत, इसी क्रम में आज़माए जाते हैं</string>
+    <string name="sources_order_header">स्रोत और ऐडऑन</string>
     <string name="sources_quality_capped">यह कनेक्शन हाई क्वालिटी से नीचे सेट है, इसलिए स्ट्रीम को उस सीमा में फिट करने के लिए ट्रांसकोड किया जाता है। डाउनलोड पर कोई असर नहीं पड़ता।</string>
     <string name="jiosaavn_mismatch_warning">गाने का गलत वर्शन मिल सकता है। अपने जोखिम पर चालू करें।</string>
     <string name="monochrome_source_detail">लॉसलेस FLAC.</string>
@@ -533,9 +529,7 @@
         <item quantity="other">%1$d मिनट</item>
     </plurals>
     <string name="biggest_day_note">आपका सबसे बड़ा दिन %1$s था, जिसमें %2$s सुना गया।</string>
-    <string name="close_replay">Replay बंद करें</string>
     <string name="couldnt_draw_picture">तस्वीर नहीं बन सकी</string>
-    <string name="default_replay_holder">Dial श्रोता</string>
     <string name="different_albums">अलग-अलग एल्बम</string>
     <string name="genres_pending">आपके सुनने का इतिहास बढ़ने पर शैलियां दिखेंगी</string>
     <string name="hour_am">%1$d AM</string>
@@ -558,41 +552,12 @@
     <string name="not_enough_listening">अभी पर्याप्त सुनना नहीं हुआ</string>
     <string name="not_enough_this_month">अपना Replay अनलॉक करने के लिए इस महीने कुछ और गाने चलाएं।</string>
     <string name="pinned">पिन किया गया</string>
-    <string name="replay_across"> में </string>
-    <string name="replay_album_end"> ने आपका ध्यान खींचा।</string>
-    <string name="replay_album_focus">एक एल्बम</string>
-    <string name="replay_album_start">इस बार, </string>
-    <string name="replay_artist_end"> बार-बार सुना गया।</string>
-    <string name="replay_artist_focus">एक कलाकार</string>
-    <string name="replay_artist_start">पूरे महीने, </string>
     <string name="replay_empty_description">थोड़ा और सुनें और Dial आपके इतिहास को एक Replay में बदल देगा।</string>
-    <string name="replay_genre_end"> ने आपकी पसंद को आकार दिया।</string>
-    <string name="replay_genre_focus">आपकी शैलियां</string>
-    <string name="replay_genre_start">मिलकर, </string>
-    <string name="replay_habits_middle"> में से </string>
-    <string name="replay_habits_start">आपने एक्सप्लोर किया </string>
-    <string name="replay_hours_across">%1$s घंटे</string>
-    <string name="replay_intro_end"> तैयार है।</string>
-    <string name="replay_intro_start">आपका </string>
-    <string name="replay_minutes_end"> संगीत के साथ बिताए।</string>
-    <string name="replay_minutes_start">आपने बिताए </string>
     <string name="replay_minutes_value">%1$s</string>
-    <plurals name="replay_minutes_unit">
-        <item quantity="one">%1$s मिनट</item>
-        <item quantity="other">%1$s मिनट</item>
-    </plurals>
     <string name="replay_mostly_around">, ज़्यादातर %1$s के आसपास।</string>
-    <string name="replay_private_counting">इस डिवाइस पर आपके सुनने के इतिहास से निजी तौर पर तैयार किया गया</string>
-    <string name="replay_share_card_description">आपकी मुख्य सुनने की झलकियों के साथ एक पॉलिश्ड कार्ड।</string>
-    <string name="replay_share_summary_description">गाने, कलाकार, एल्बम, शैलियां और आदतों के साथ पूरी तस्वीर।</string>
-    <string name="replay_songs_end"> ने आपका महीना भर दिया।</string>
-    <string name="replay_songs_start">कुल मिलाकर, </string>
-    <string name="replay_summary_start">आपके सुनने में एक </string>
     <string name="saved">सेव किया गया</string>
     <string name="saved_bang">सहेजा गया!</string>
-    <string name="share_my_replay">मेरा Replay शेयर करें</string>
     <string name="share_your_lyrics">शब्द कार्ड भेजें</string>
-    <string name="share_your_replay">अपना Replay शेयर करें</string>
     <string name="tap_share_for_picture">तस्वीर बनाने के लिए शेयर पर टैप करें</string>
     <string name="top_album">टॉप एल्बम</string>
     <string name="top_artist">टॉप कलाकार</string>
@@ -602,18 +567,9 @@
     <string name="your_biggest_day">आपका सबसे बड़ा दिन: %1$s</string>
     <string name="your_listening_experience">आपका सुनने का अनुभव</string>
     <string name="your_lyrics_card">आपका शब्द कार्ड</string>
-    <string name="your_replay">आपका Replay</string>
-    <plurals name="replay_artist_count">
-        <item quantity="one">%1$s कलाकार</item>
-        <item quantity="other">%1$s कलाकार</item>
-    </plurals>
     <plurals name="replay_play_count">
         <item quantity="one">%1$s प्ले</item>
         <item quantity="other">%1$s प्ले</item>
-    </plurals>
-    <plurals name="replay_song_count">
-        <item quantity="one">%1$s गाना</item>
-        <item quantity="other">%1$s गाने</item>
     </plurals>
     <string name="all_audio_folders">सभी ऑडियो फ़ोल्डर</string>
     <string name="local_music_folder">लोकल संगीत फ़ोल्डर</string>
@@ -629,7 +585,7 @@
     <string name="sort_newest_first">नए सबसे पहले</string>
     <string name="sort_oldest_first">पुराने सबसे पहले</string>
     <string name="use_all_audio_folders">सभी ऑडियो फ़ोल्डर इस्तेमाल करें</string>
-    <string name="use_all_audio_folders_subtitle">फ़ोल्डर की सीमा हटाएं और पूरे डिवाइस में संगीत स्कैन करें</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">एल्बम</string>
     <string name="artist">कलाकार</string>
     <string name="webdav">WebDAV</string>
@@ -680,7 +636,6 @@
     <string name="automix_disabled_subtitle">बिना स्लाइडर के, ट्रांज़िशन का समय और मिश्रण अपने आप तय करता है। धीमे डिवाइस पर परफ़ॉर्मेंस अलग हो सकती है।</string>
     <string name="advanced_automix">एडवांस्ड ऑटोमिक्स</string>
     <string name="advanced_automix_subtitle">DJ की तरह मिक्स करता है: बीट्स को मिलाए रखता है, हर बदलाव बीट पर करता है और जो गाने मेल नहीं खाते उनके बीच कट करता है। कोई अतिरिक्त प्रोसेसिंग नहीं।</string>
-    <string name="no_lyrics_sources_enabled">कोई नहीं। लिरिक्स नहीं लिए जाएंगे।</string>
     <string name="song_cache_large_subtitle">डिस्क पर %1$s तक डाउनलोड किया गया ऑडियो रखता है। इससे आपकी खाली जगह का एक बड़ा हिस्सा इस्तेमाल हो सकता है।</string>
     <string name="song_cache_limit_subtitle">तुरंत सीक करने और दोबारा सुनने के लिए डाउनलोड किया गया ऑडियो डिस्क पर रखता है</string>
     <string name="replay_genres_enabled_subtitle">किसी कलाकार की शैलियों के लिए Last.fm से पूछता है। केवल कलाकार का नाम भेजा जाता है।</string>
@@ -701,9 +656,13 @@
         <item quantity="other">%1$d महीनों का सुनना</item>
     </plurals>
     <string name="no_local_albums">यहां अभी तक कुछ भी किसी एल्बम या प्लेलिस्ट का हिस्सा नहीं है। पूरा एल्बम या प्लेलिस्ट डाउनलोड करें और यह यहां दिखेगा।</string>
-    <string name="play_your_replay">अपना Replay चलाएं</string>
     <string name="counted_on_device_with_bitchord">इस डिवाइस पर Dial के साथ गिना गया</string>
     <string name="this_month">इस महीने</string>
+    <string name="stats_period_week">सप्ताह</string>
+    <string name="stats_period_month">महीना</string>
+    <string name="stats_period_year">साल</string>
+    <string name="stats_period_all">सभी</string>
+    <string name="stats_your_stats">आपके आँकड़े</string>
     <string name="this_year">इस साल</string>
     <string name="all_time">अब तक</string>
 
@@ -829,7 +788,6 @@
 
     <string name="add_addon_detail">Dial को किसी एडऑन सर्वर से कनेक्ट करें</string>
 
-    <string name="addon_url_description">एडऑन का URL पेस्ट करें — रूट या manifest.json।</string>
 
     <string name="advanced_options">उन्नत विकल्प</string>
 
@@ -854,7 +812,6 @@
 
     <string name="blur_unfocused_lyrics">अकेंद्रित बोल धुंधले करें</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">वर्तमान पंक्ति पर ध्यान केंद्रित रखता है</string>
 
     <string name="brand_account">ब्रांड खाता</string>
 
@@ -899,14 +856,37 @@
 
     <string name="player_theme_simple">सरल</string>
 
-    <string name="player_blur_style_subtitle">एल्बम आर्ट के नीचे ब्लर की स्टाइल</string>
+    <string name="player_layout">प्लेयर लेआउट</string>
+    <string name="player_layout_subtitle"></string>
+    <string name="player_style">प्लेयर शैली</string>
+    <string name="player_style_subtitle"></string>
+    <string name="player_style_follow">ऐप</string>
+    <string name="match_files">फ़ाइलों को YT Music से मिलाएँ</string>
+    <string name="match_files_subtitle">हर फ़ाइल का YT Music गाना खोजें, उसके लाइक, टिप्पणियों और प्लेलिस्ट के लिए</string>
+    <string name="match_files_progress">%2$d में से %1$d जाँची गईं</string>
+    <string name="match_files_result">%1$d मिलीं · %2$d जाँचनी हैं</string>
+    <string name="match_files_failed">स्कैन रुक गया। कनेक्शन जाँचें।</string>
+    <string name="match_files_access">Dial को आपकी संगीत फ़ाइलें पढ़ने देने के लिए टैप करें</string>
+    <string name="match_files_none">मिलाने के लिए कोई फ़ाइल नहीं। हर फ़ाइल मिल चुकी है।</string>
+    <string name="lyric_word_pop">गाया जा रहा शब्द उभारें</string>
+    <string name="lyric_word_pop_subtitle">शब्द एक साथ चमकता है और थोड़ा बड़ा होता है, धीरे-धीरे भरने के बजाय। शब्द-दर-शब्द सिंक किए गए बोलों के लिए।</string>
+    <string name="song_fix_compare_link">इस YT Music गाने के रूप में इस्तेमाल करें</string>
+    <string name="song_fix_compare_link_about">इसके लाइक और टिप्पणियाँ दिखती हैं, और इसके एल्बम और कलाकार पेज खुलते हैं। फ़ाइल ही चलती है।</string>
+    <string name="match_review">जाँचने वाले मिलान</string>
+    <string name="match_review_about">Dial को इन पर भरोसा नहीं है। अगर दोनों एक ही गाना हैं, तो \"वही गाना\" पर टैप करें।</string>
+    <string name="match_doubt_runtime">अलग अवधि</string>
+    <string name="match_doubt_artist">अलग कलाकार</string>
+    <string name="match_doubt_version">अलग संस्करण</string>
+    <string name="match_doubt_title">अलग शीर्षक</string>
+    <string name="match_same_song">वही गाना</string>
+    <string name="match_not_this">यह गाना नहीं</string>
+    <string name="match_choose_other">दूसरा चुनें</string>
 
     <string name="liquid_glass">लिक्विड ग्लास</string>
 
     <string name="liquid_glass_subtitle">नेविगेशन बार पर ग्लास प्रभाव। केवल Android 12+।</string>
 
     <string name="liquid_glass_unavailable">Android 12 या नए की आवश्यकता है</string>
-    <string name="glass_options_subtitle">काँच की पारदर्शिता, रंगत और धुंधलापन बदलें</string>
     <string name="glass_transparency">पारदर्शिता</string>
     <string name="glass_blur">धुंधलापन</string>
     <string name="glass_saturation">संतृप्ति</string>
@@ -1070,7 +1050,7 @@
 
     <string name="unsubscribe">सदस्यता छोड़ें</string>
 
-    <string name="upgrade_quality">गुणवत्ता सुधारें</string>
+    <string name="upgrade_quality">ऑडियो स्रोत चुनें</string>
 
     <string name="use_this_channel">इस चैनल का उपयोग करें</string>
 
@@ -1290,6 +1270,35 @@
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">प्लेलिस्ट में जोड़ा गया</string>
     <string name="song_already_in_playlist">पहले से प्लेलिस्ट में है</string>
+    <string name="could_not_add_to_playlist">%1$s में नहीं जोड़ा जा सका</string>
+    <string name="could_not_remove_from_playlist">%1$s से नहीं हटाया जा सका</string>
+    <string name="undo">पहले जैसा करें</string>
+    <string name="could_not_undo">पहले जैसा नहीं किया जा सका</string>
+    <string name="hide_folder_art">Google Photos से छिपाएँ</string>
+    <string name="hide_folder_art_subtitle">Music/Dial में Canvas वीडियो और कवर छिपे नामों से सेव करता है, ताकि Google Photos जैसे गैलरी ऐप उन्हें छोड़ दें। आपका संगीत दिखता रहता है; दूसरे प्लेयर ये कवर नहीं देखेंगे।</string>
+    <string name="hide_folder_art_needs_export">सिर्फ़ एक्सपोर्ट किए गए डाउनलोड के लिए। पहले संगत डाउनलोड एक्सपोर्ट करें चालू करें।</string>
+    <string name="logging_notification_channel">लॉगिंग</string>
+    <string name="logging_notification_title">लॉगिंग चालू है</string>
+    <string name="logging_notification_text">लॉगिंग खत्म करने के लिए रोकें पर टैप करें</string>
+    <string name="logging_stop">लॉगिंग रोकें</string>
+    <string name="download_from">यहाँ से डाउनलोड करें</string>
+    <string name="choose_download_source">डाउनलोड स्रोत चुनें</string>
+    <string name="downloading_from">%1$s से डाउनलोड हो रहा है</string>
+    <string name="download_source_not_keepable">%1$s · इस डिवाइस पर सेव नहीं हो सकता</string>
+    <string name="more_destinations">और पेज</string>
+    <string name="audio_effects">ऑडियो इफ़ेक्ट</string>
+    <string name="fx_lock_on">अगले गानों के लिए रखें</string>
+    <string name="fx_lock_off">सिर्फ़ यह गाना</string>
+    <string name="fx_speed">गति</string>
+    <string name="fx_normal">सामान्य</string>
+    <string name="fx_pitch_shifted">पिच बदली</string>
+    <string name="fx_reverb">रिवर्ब</string>
+    <string name="fx_muffle">धीमा-दबा</string>
+    <string name="fx_circle">8D</string>
+    <string name="fx_reset">रीसेट</string>
+    <string name="fx_not_on_output">बिट-परफ़ेक्ट आउटपुट इन इफ़ेक्ट के बिना चलता है।</string>
+    <string name="artist_cannot_be_found">कलाकार नहीं मिला</string>
+    <string name="album_cannot_be_found">एल्बम नहीं मिला</string>
     <plurals name="add_to_playlists_count">
         <item quantity="one">%1$d प्लेलिस्ट में जोड़ें</item>
         <item quantity="other">%1$d प्लेलिस्ट में जोड़ें</item>
@@ -1300,11 +1309,8 @@
     </plurals>
     <string name="party_queue_full">कतार भर गई है (पार्टी में अधिकतम %d गाने)</string>
 
-    <string name="paxsenix_api_key">PaxSenix API key</string>
 
-    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
 
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
 
 
 
@@ -1320,6 +1326,8 @@
     <string name="source_needs_lossless_bt_codec">लॉसलेस आउटपुट चाहिए · Bluetooth %1$s पर है; लॉसलेस सपोर्ट करने वाला डिवाइस इस्तेमाल करें</string>
     <string name="source_needs_lossless_bt_unknown">लॉसलेस आउटपुट चाहिए · पता नहीं चल रहा कि कौन-सा Bluetooth कोडेक चल रहा है</string>
     <string name="source_downloads_off">सिर्फ़ स्ट्रीमिंग</string>
+    <string name="source_downloads_on">डाउनलोड की अनुमति है</string>
+    <string name="addon_quality_automatic">अपने-आप</string>
     <string name="lossless_output_permission">Bluetooth कोडेक जाँचें</string>
     <string name="lossless_output_permission_detail">आस-पास के डिवाइस की अनुमति दें ताकि LDAC या LHDC हेडफ़ोन लॉसलेस ऐड-ऑन खोल सकें</string>
     <string name="cached_songs">कैश किए गए गाने</string>
@@ -1400,8 +1408,8 @@
     <string name="remove_from_history_failed">इतिहास से हटाया नहीं जा सका</string>
     <string name="korean">कोरियाई</string>
     <string name="direct_source_stream_in_party">Listen Together पार्टी के दौरान बंद</string>
-    <string name="direct_source_stream">स्रोत से सीधी स्ट्रीम</string>
-    <string name="direct_source_stream_subtitle">YouTube पर शुरू करके गाने के बीच में बेहतर क्वालिटी पर जाने के बजाय, पहले सुर से ही आपके ऐड-ऑन से चलाएँ</string>
+    <string name="direct_source_stream">ऐडऑन स्रोतों की प्रतीक्षा करें</string>
+    <string name="direct_source_stream_subtitle">प्लेबैक तभी शुरू होगा जब कोई ऐडऑन स्रोत मिल जाए। किसी ऐडऑन से मिलान न मिलने पर YT Music का उपयोग होता है।</string>
     <string name="show_listen_together_button">साथ में सुनें बटन दिखाएँ</string>
     <string name="show_listen_together_button_subtitle">प्लेयर कंट्रोल के नीचे आउटपुट और साथ सुनें बटन</string>
     <string name="sync_downloaded_playlists">प्लेलिस्ट अपडेट रखें</string>
@@ -1474,7 +1482,6 @@
     <string name="canvas_fix_resync_failed">Canvas को इस गाने के साथ नहीं मिलाया जा सका</string>
     <string name="canvas_fix_reset_done">इस गाने के सुधार पूर्ववत किए गए</string>
     <string name="speed_dials_setting">स्पीड डायल</string>
-    <string name="speed_dials_setting_subtitle">होम को स्पीड डायल पेजों पर खोलें। बंद होने पर होम सिर्फ़ सेक्शन की सूची है</string>
     <string name="glass_style">शैली</string>
     <string name="glass_style_classic">क्लासिक</string>
     <string name="glass_style_new">नया</string>
@@ -1505,8 +1512,6 @@
     <string name="old_app_notice_body">पुराने ऐप की सेटिंग्स, लाइब्रेरी, सुनने का इतिहास और साइन-इन अपने आप नहीं आते। पुराने ऐप में सेटिंग्स, फिर आपका डेटा खोलें और डेटा एक्सपोर्ट करें पर टैप करें। फिर यहाँ डेटा इंपोर्ट करें पर टैप करके वह फ़ाइल चुनें। आपको फिर से साइन इन करना होगा।</string>
     <string name="old_app_notice_take_me_there">वहाँ ले चलें</string>
     <string name="old_app_notice_got_it">समझ गया</string>
-    <string name="upcoming_update_notice_title">अगले हफ़्ते एक बड़ा अपडेट आ रहा है</string>
-    <string name="upcoming_update_notice_body">इस अपडेट में केवल बग फ़िक्स हैं। अगले हफ़्ते Dial को नई सुविधाओं के साथ एक बड़ा अपडेट मिलेगा। Dial इस्तेमाल करने के लिए धन्यवाद।</string>
     <string name="episode_info">जानकारी</string>
     <string name="episode_play_video">वीडियो चलाएँ</string>
     <string name="search_podcasts_hint">पॉडकास्ट खोजें</string>
@@ -1528,4 +1533,215 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">मुफ़्त</string>
     <string name="youtube_premium_audio_needs_premium">केवल YouTube Music Premium के साथ</string>
+    <string name="home_sections">होम के सेक्शन</string>
+    <string name="home_sections_subtitle"></string>
+    <string name="home_section_categories">श्रेणी चिप्स</string>
+    <string name="home_section_recents">हाल ही के</string>
+    <string name="home_section_top_picks">आपके लिए टॉप पिक्स</string>
+    <string name="home_section_moods">अपना मूड चुनें</string>
+    <string name="home_section_feed">YouTube Music के सुझाव</string>
+    <string name="no_file_manager">इस फ़ोन पर कोई ऐप फ़ोल्डर नहीं खोल सकता</string>
+    <string name="delete_download_question">क्या आप वाकई डाउनलोड की गई फ़ाइल हटाना चाहते हैं?</string>
+    <string name="yes">हाँ</string>
+    <string name="no">नहीं</string>
+    <string name="theme_vibrant">जीवंत</string>
+    <string name="app_color_primary">मुख्य रंग</string>
+    <string name="app_color_secondary">दूसरा रंग</string>
+    <string name="app_color_default">डिफ़ॉल्ट</string>
+    <string name="top_bar_blur">ऊपरी बार के नीचे धुंधलापन</string>
+    <string name="canvas_cover_thumbnail">Canvas पर शीर्षक के पास कवर</string>
+    <string name="canvas_cover_thumbnail_subtitle">Canvas चलते समय एल्बम कवर गाने के नाम के पास छोटा दिखता है।</string>
+    <string name="downloads_kept_private">डाउनलोड Dial के अंदर रखे जाते हैं, जहाँ फ़ाइल मैनेजर उन्हें नहीं देख सकते। उन्हें Music/Dial में सहेजने के लिए सेटिंग्स &gt; डाउनलोड में संगत डाउनलोड निर्यात करें चालू करें।</string>
+    <string name="addon_disclaimer">Dial किसी भी तृतीय-पक्ष ऐडऑन को उपलब्ध नहीं कराता, उनका समर्थन नहीं करता और उनके लिए सहायता नहीं देता।</string>
+    <string name="ui_flip">UI फ़्लिप</string>
+    <string name="ui_flip_subtitle">चमकीले कवर पर टेक्स्ट और बटन गहरे हो जाते हैं</string>
+    <string name="toggle_visibility">दृश्यता</string>
+    <string name="vis_volume_bar">वॉल्यूम बार</string>
+    <string name="vis_song_status">गाने की स्थिति</string>
+    <string name="vis_status_bar">स्टेटस बार</string>
+    <string name="vis_canvas_thumbnail">Canvas थंबनेल</string>
+    <string name="vis_queue_history">कतार का इतिहास</string>
+    <string name="vis_listen_together">साथ में सुनें बटन</string>
+    <string name="vis_nerd_stats">तकनीकी विवरण</string>
+    <string name="vis_lyrics_line">बोल की पंक्ति</string>
+    <string name="vis_canvas_controls">Canvas नियंत्रण</string>
+
+    <!-- Monochrome sign-in and like sync -->
+    <string name="monochrome_signed_in">साइन इन है</string>
+    <string name="monochrome_sign_in_title">Monochrome में साइन इन करें</string>
+    <string name="monochrome_sign_in_body">अपने Monochrome खाते का ईमेल और पासवर्ड इस्तेमाल करें।</string>
+    <string name="monochrome_email">ईमेल</string>
+    <string name="monochrome_continue_with">%1$s से जारी रखें</string>
+    <string name="monochrome_or">या</string>
+    <string name="monochrome_copy">मेरी YouTube Music लाइब्रेरी Monochrome में कॉपी करें</string>
+    <string name="monochrome_copy_summary">आपके पसंद किए गाने और प्लेलिस्ट कॉपी करता है। दूसरी कॉपी सिर्फ़ छूटे हुए गाने जोड़ती है।</string>
+    <string name="monochrome_copy_confirm_title">अपनी लाइब्रेरी कॉपी करें?</string>
+    <string name="monochrome_copy_confirm_body">Dial हर पसंद किया गाना और हर प्लेलिस्ट गाना Monochrome पर ढूंढता है और उसे आपके Monochrome खाते में जोड़ता है। Dial कुछ नहीं हटाता। इसमें कुछ मिनट लग सकते हैं।</string>
+    <string name="monochrome_copy_start">कॉपी करें</string>
+    <string name="monochrome_copy_loading">आपकी YouTube Music लाइब्रेरी पढ़ी जा रही है…</string>
+    <string name="monochrome_copy_matching">गाने ढूंढे जा रहे हैं: %2$d में से %1$d</string>
+    <string name="monochrome_copy_saving">Monochrome में सेव हो रहा है…</string>
+    <string name="monochrome_copy_done">%1$d गाने और %2$d प्लेलिस्ट जोड़ी गईं।</string>
+    <string name="monochrome_copy_unmatched">Monochrome पर %1$d गानों का मेल नहीं मिला:</string>
+    <string name="monochrome_copy_failed">कॉपी रुक गई: %1$s</string>
+    <string name="monochrome_like_sync">पसंद सिंक</string>
+    <string name="monochrome_like_sync_summary">जब आप Dial, Monochrome या Spotify पर कोई गाना पसंद करते हैं, तो Dial उसे सब पर पसंद करता है।</string>
+    <string name="monochrome_sync_now">अभी सिंक करें</string>
+    <string name="monochrome_last_sync">पिछला सिंक: %1$s</string>
+    <string name="monochrome_never_synced">अभी सिंक नहीं हुआ</string>
+    <string name="monochrome_last_error">पिछली त्रुटि: %1$s</string>
+    <string name="monochrome_syncing">सिंक हो रहा है…</string>
+    <string name="monochrome_social_failed">साइन इन नहीं हुआ: %1$s</string>
+    <string name="spotify_likes_in">Spotify की पसंद Dial में लाएं</string>
+    <string name="spotify_likes_in_summary">जब आप Spotify पर कोई गाना पसंद करते हैं, तो Dial उसे YouTube Music पर भी पसंद करता है।</string>
+    <string name="bluetooth_delay">ब्लूटूथ देरी</string>
+    <string name="bluetooth_delay_subtitle">ब्लूटूथ हेडफ़ोन पर वीडियो और बोल आवाज़ का कितना इंतज़ार करें। अगर आवाज़ तस्वीर के बाद आती है, तो इसे बढ़ाएँ।</string>
+    <string name="bluetooth_delay_auto">अपने आप</string>
+    <string name="playlist_belongs_to_you">यह प्लेलिस्ट आपकी है!</string>
+    <string name="block_artist">कलाकार ब्लॉक करें</string>
+    <string name="unblock_artist">कलाकार अनब्लॉक करें</string>
+    <string name="artist_blocked">%1$s ब्लॉक है: अब सुझावों या ऑटोप्ले में नहीं</string>
+    <string name="artist_unblocked">%1$s अनब्लॉक है</string>
+    <string name="download_canvases_subtitle">Music फ़ोल्डर में वीडियो फ़ाइलें रखने के लिए Dial को पूरी फ़ाइल ऐक्सेस देनी होगी।</string>
+    <string name="app_icon_color_glass">ग्लास</string>
+    <string name="app_font">फ़ॉन्ट</string>
+    <string name="app_font_classic">क्लासिक</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">फ़ॉन्ट कस्टमाइज़ करें</string>
+    <string name="font_weight">वज़न</string>
+    <string name="font_roundness">गोलाई</string>
+    <string name="font_optical_size">ऑप्टिकल साइज़</string>
+    <string name="font_defaults">डिफ़ॉल्ट</string>
+    <string name="font_revert">वापस लाएँ</string>
+    <string name="font_hide_sliders">स्लाइडर छिपाएँ</string>
+    <string name="font_show_sliders">स्लाइडर दिखाएँ</string>
+    <string name="font_sample_song">गाने का नाम</string>
+    <string name="font_sample_artist">कलाकार</string>
+    <string name="font_sample_album">एल्बम का नाम</string>
+    <string name="song_removed_from_playlist">प्लेलिस्ट से हटाया गया</string>
+    <string name="delete_local_files_question">क्या आप स्थानीय फ़ाइलें हटाना चाहते हैं?</string>
+    <string name="widget_settings">विजेट</string>
+    <string name="widget_show_controls">कंट्रोल</string>
+    <string name="widget_show_song_name">गाने का नाम</string>
+    <string name="widget_show_artist">कलाकार</string>
+    <string name="widget_text_position">गाने और कलाकार की जगह</string>
+    <string name="widget_position_bottom">नीचे</string>
+    <string name="widget_position_top">ऊपर</string>
+    <string name="widget_icon_when_closed">बंद होने पर ऐप आइकन दिखाएँ</string>
+    <string name="widget_icon_when_closed_subtitle">Dial बंद होने पर कवर की जगह</string>
+    <string name="widget_icon_when_paused">रुकने पर ऐप आइकन दिखाएँ</string>
+    <string name="widget_icon_when_paused_subtitle">गाना रुका होने पर कवर की जगह</string>
+    <string name="widget_text_alignment">टेक्स्ट संरेखण</string>
+    <string name="widget_align_left">बाएँ</string>
+    <string name="widget_align_center">बीच में</string>
+    <string name="widget_align_right">दाएँ</string>
+    <string name="widget_controls_accent_gradient">नियंत्रणों के पीछे एक्सेंट ग्रेडिएंट</string>
+    <string name="widget_controls_accent_gradient_subtitle">प्लेबैक बटनों के पीछे के ग्रेडिएंट को एक्सेंट रंग से रंगें</string>
+    <string name="widget_show_logo_over_art">एल्बम आर्ट पर लोगो दिखाएँ</string>
+    <string name="widget_show_logo_over_art_subtitle">Dial का 3×4 लोगो एक्सेंट ग्रेडिएंट पर किसी कोने में रखें</string>
+    <string name="widget_logo_corner">लोगो का कोना</string>
+    <string name="widget_corner_top_left">ऊपर बाएँ</string>
+    <string name="widget_corner_top_right">ऊपर दाएँ</string>
+    <string name="widget_corner_bottom_left">नीचे बाएँ</string>
+    <string name="widget_corner_bottom_right">नीचे दाएँ</string>
+    <string name="plex_empty">Plex लाइब्रेरी में कोई गाना नहीं मिला। सेटिंग्स › अकाउंट में सर्वर जाँचें।</string>
+    <string name="plex_playlist_empty">यह Plex प्लेलिस्ट खाली है।</string>
+    <string name="plex_library_subtitle">आपके Plex सर्वर का संगीत</string>
+    <string name="plex_waiting">ब्राउज़र में Plex पेज पर साइन इन करें, फिर वापस आएँ। रद्द करने के लिए टैप करें।</string>
+    <string name="plex_working">Plex से कनेक्ट हो रहा है…</string>
+    <string name="plex_server">Plex सर्वर</string>
+    <string name="plex_choose_server">Plex सर्वर चुनें</string>
+    <string name="plex_choose_library">संगीत लाइब्रेरी चुनें</string>
+    <string name="plex_no_servers">इस अकाउंट पर कोई Plex Media Server नहीं मिला।</string>
+    <string name="plex_no_music">%1$s में कोई संगीत लाइब्रेरी नहीं है।</string>
+    <string name="plex_failed">Plex तक नहीं पहुँच सके: %1$s</string>
+    <string name="plex_match">Plex गानों को YT Music से मिलाएँ</string>
+    <string name="plex_match_subtitle">हर Plex गाने को उसके YT Music गाने से जोड़ता है, बोल, लाइक और रेडियो के लिए</string>
+    <string name="plex_match_result">%1$d मिले · %2$d का कोई मेल नहीं</string>
+    <string name="plex_match_no_library">Plex लाइब्रेरी नहीं पढ़ी जा सकी। सर्वर जाँचें।</string>
+    <string name="plex_match_none">जाँचने को कुछ नहीं बचा। हर गाने का मेल है या वह नीचे की सूची में है।</string>
+    <string name="plex_matched_count">%2$d में से %1$d गाने मिले · स्कैन के लिए टैप करें</string>
+    <string name="plex_unmatched">बिना मेल वाले गाने</string>
+    <string name="plex_unmatched_about">YT Music में खोजने और उसका मेल चुनने के लिए किसी गाने पर टैप करें।</string>
+    <string name="plex_unmatched_empty">हर गाने का मेल है।</string>
+    <string name="plex_pick_title">YT Music गाना चुनें</string>
+    <string name="plex_search_hint">YT Music में खोजें</string>
+    <string name="plex_search_none">YT Music को कुछ नहीं मिला। दूसरे शब्द आज़माएँ।</string>
+    <string name="plex_rescan">फिर से स्कैन करें</string>
+    <string name="plex_rescan_stop">रोकें</string>
+    <string name="quick_themes">क्विक थीम</string>
+    <string name="quick_themes_subtitle">एक टैप में ऐप का रूप बदलें</string>
+    <string name="lucky_die_style">पासे की शैली</string>
+    <string name="lucky_die_accent">एक्सेंट</string>
+    <string name="player_theme_color">रंग</string>
+    <string name="player_style_locked_material_you">Material You लेआउट हमेशा सॉलिड का उपयोग करता है</string>
+    <string name="material_you_colors">Material You रंग</string>
+    <string name="ambient_follows_artwork">डायनेमिक एक्सेंट रंग</string>
+    <string name="mini_player_color">रंग</string>
+    <string name="skip_this_update">यह अपडेट छोड़ें</string>
+    <string name="update_new_version_body">एक नया संस्करण उपलब्ध है।</string>
+    <string name="update_changelog">बदलावों की सूची</string>
+    <string name="quick_theme_locked_ask">क्विक थीम इस्तेमाल करते समय यह सेटिंग लॉक रहती है। क्या आप कस्टम थीम पर जाना चाहेंगे?</string>
+    <string name="app_icon_color_adaptive">अनुकूली</string>
+    <string name="multi_select">कई चुनें</string>
+    <string name="menu_artist">कलाकार</string>
+    <string name="menu_album">एल्बम</string>
+    <string name="tablet_layout">टैबलेट लेआउट</string>
+    <string name="tablet_layout_split">विभाजित</string>
+    <string name="tablet_layout_classic">क्लासिक</string>
+    <string name="tablet_layout_subtitle">बड़ी स्क्रीन पर प्लेयर ऐप के बगल में खुला रहता है</string>
+    <string name="player_full_screen">फ़ुल स्क्रीन प्लेयर</string>
+    <string name="player_exit_full_screen">फ़ुल स्क्रीन से बाहर निकलें</string>
+    <string name="player_nothing_playing">कुछ नहीं चल रहा</string>
+    <string name="player_nothing_playing_hint">कोई गाना चलाएँ, वह यहाँ दिखेगा</string>
+    <string name="seasonal_decorations">मौसमी सजावट</string>
+    <string name="seasonal_decorations_subtitle">त्योहारों के लिए खास सजावट, जैसे दिसंबर में बर्फ़</string>
+    <string name="jellyfin_empty">Jellyfin लाइब्रेरी में कोई गाना नहीं मिला। सेटिंग्स › खाते में सर्वर जांचें।</string>
+    <string name="jellyfin_playlist_empty">यह Jellyfin प्लेलिस्ट खाली है।</string>
+    <string name="jellyfin_library_subtitle">आपके Jellyfin सर्वर का संगीत</string>
+    <string name="jellyfin_working">Jellyfin से जुड़ रहा है…</string>
+    <string name="jellyfin_sign_in_title">Jellyfin में साइन इन करें</string>
+    <string name="jellyfin_server_address">सर्वर का पता</string>
+    <string name="jellyfin_beta_note">Jellyfin सपोर्ट बीटा में है। अगर कुछ काम न करे, तो कृपया बताएं।</string>
+    <string name="jellyfin_report">समस्या बताएं</string>
+    <string name="jellyfin_quick_connect">Quick Connect इस्तेमाल करें</string>
+    <string name="jellyfin_quick_connect_code">Jellyfin में साइन इन किए हुए किसी डिवाइस पर अपनी प्रोफ़ाइल खोलें, फिर Quick Connect, और यह कोड लिखें।</string>
+    <string name="jellyfin_quick_connect_off">इस सर्वर पर Quick Connect बंद है। अपने यूज़रनेम और पासवर्ड से साइन इन करें।</string>
+    <string name="jellyfin_plain_title">यह सर्वर पता एन्क्रिप्टेड नहीं है</string>
+    <string name="jellyfin_plain_body">आपका पासवर्ड और संगीत नेटवर्क पर सादे टेक्स्ट में जाते हैं। सिर्फ़ भरोसेमंद नेटवर्क पर ही जारी रखें।</string>
+    <string name="jellyfin_continue">जारी रखें</string>
+    <string name="jellyfin_bad_address">सर्वर का पता लिखें, जैसे 192.168.1.20:8096।</string>
+    <string name="jellyfin_no_server">इस पते पर किसी Jellyfin सर्वर ने जवाब नहीं दिया।</string>
+    <string name="jellyfin_bad_login">यूज़रनेम या पासवर्ड सही नहीं है।</string>
+    <string name="jellyfin_failed">Jellyfin से नहीं जुड़ सका: %1$s</string>
+    <string name="jellyfin_expired">साइन आउट हो गया। फिर से साइन इन करें।</string>
+    <string name="jellyfin_signed_in">%2$s पर %1$s</string>
+    <string name="jellyfin_libraries">संगीत लाइब्रेरी</string>
+    <string name="jellyfin_libraries_all">सभी</string>
+    <string name="jellyfin_no_music">इस सर्वर पर कोई संगीत लाइब्रेरी नहीं है।</string>
+    <string name="jellyfin_match">Jellyfin गानों को YouTube Music से मिलाएं</string>
+    <string name="jellyfin_match_no_library">Jellyfin लाइब्रेरी नहीं पढ़ी जा सकी। सर्वर जांचें।</string>
+    <string name="jellyfin_copy_log">Jellyfin लॉग कॉपी करें</string>
+    <string name="jellyfin_log_copied">Jellyfin लॉग कॉपी हो गया</string>
+    <string name="jellyfin_match_subtitle">हर Jellyfin गाने को उसके YT Music गाने से जोड़ता है, बोल, लाइक और रेडियो के लिए</string>
+    <string name="sponsorblock_subtitle">YouTube वीडियो के वे हिस्से छोड़ता है जो संगीत नहीं हैं, जैसे इंट्रो और प्रायोजक संदेश। डेटा SponsorBlock समुदाय से।</string>
+    <string name="sponsorblock_music_offtopic">गैर-संगीत हिस्सा</string>
+    <string name="sponsorblock_sponsor">प्रायोजक</string>
+    <string name="sponsorblock_selfpromo">आत्म-प्रचार</string>
+    <string name="sponsorblock_interaction">इंटरैक्शन रिमाइंडर</string>
+    <string name="sponsorblock_intro">इंट्रो</string>
+    <string name="sponsorblock_outro">आउट्रो / क्रेडिट</string>
+    <string name="sponsorblock_preview">प्रीव्यू / रीकैप</string>
+    <string name="sponsorblock_filler">फ़िलर</string>
+    <string name="sponsorblock_part">हिस्सा</string>
+    <string name="sponsorblock_toast">हिस्सा छोड़ने पर संदेश दिखाएं</string>
+    <string name="sponsorblock_podcasts">पॉडकास्ट के लिए इस्तेमाल करें</string>
+    <string name="sponsorblock_about">SponsorBlock API का इस्तेमाल करता है। सिर्फ़ वीडियो ID का छोटा हैश भेजा जाता है।</string>
+    <string name="sponsorblock_skipped">छोड़ा गया: %1$s</string>
+    <string name="sponsorblock_attribution">SponsorBlock का डेटा यहां से इस्तेमाल करता है:</string>
+    <string name="sponsorblock_license">डेटा का लाइसेंस:</string>
+    <string name="fx_always_song">इस गाने के लिए हमेशा</string>
+    <string name="fx_always_song_and_next">इस गाने और अगले गानों के लिए हमेशा</string>
+    <string name="fx_lock_desc">इस गाने पर हमेशा लागू करें</string>
+    <string name="fx_chain_desc">गानों के बीच बनाए रखें</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -415,6 +416,8 @@ fun ServerEditorAlert(
     removeLabel: String? = null,
     /** Offered only when there is something stored to remove. */
     onRemove: (() -> Unit)? = null,
+    /** Rows drawn between the fields and the actions, each with a rule above it. */
+    extraRows: (@Composable ColumnScope.() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     AlertScaffold(hazeState = hazeState, onDismiss = { if (!testing) onDismiss() }) {
@@ -459,6 +462,7 @@ fun ServerEditorAlert(
                 )
             }
         }
+        extraRows?.invoke(this)
         AlertRule()
         // Above Save rather than beside it: an address is worth checking before
         // it is stored, and a row of three cramped buttons is what the Material
@@ -628,6 +632,8 @@ fun AddonEditorAlert(
      * on it still talking about addons.
      */
     removeLabel: String? = null,
+    /** Rows between the field and the actions: see [ServerEditorAlert]. */
+    extraRows: (@Composable ColumnScope.() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     ServerEditorAlert(
@@ -650,6 +656,7 @@ fun AddonEditorAlert(
         onSave = onSave,
         removeLabel = removeLabel ?: stringResource(R.string.remove_source),
         onRemove = onRemove,
+        extraRows = extraRows,
         onDismiss = onDismiss,
     )
 }
@@ -741,6 +748,10 @@ fun ConfirmationAlert(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    /** The word on the way out, where "Cancel" is not the answer to the question: "No". */
+    dismissLabel: String? = null,
+    /** The confirming answer deletes something: it is drawn red. */
+    destructive: Boolean = false,
 ) {
     AlertScaffold(hazeState = hazeState, onDismiss = onDismiss) {
         Column(
@@ -764,9 +775,9 @@ fun ConfirmationAlert(
             )
         }
         AlertRule()
-        AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm)
+        AlertAction(label = confirmLabel, emphasised = true, onClick = onConfirm, destructive = destructive)
         AlertRule()
-        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
+        AlertAction(label = dismissLabel ?: stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
     }
 }
 
@@ -825,6 +836,48 @@ fun <T> ChoiceAlert(
         }
         AlertRule()
         AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
+    }
+}
+
+/**
+ * A row of an alert that names a setting and its value, and opens the choice
+ * of it: the label, the value at the far end in the accent, and a chevron.
+ */
+@Composable
+internal fun AlertValueRow(label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ACTION_HEIGHT)
+            .background(if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f) else Color.Transparent)
+            .clickable(enabled = enabled, indication = null, interactionSource = interactionSource, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = value,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 

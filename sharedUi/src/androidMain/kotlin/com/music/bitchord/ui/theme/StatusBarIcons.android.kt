@@ -32,10 +32,76 @@ import androidx.core.view.WindowInsetsControllerCompat
 @Composable
 actual fun StatusBarIcons(dark: Boolean) {
     val view = LocalView.current
-    if (view.isInEditMode) return
+    if (view.isInEditMode || LocalSystemBarsLeftAlone.current) return
     val window = findWindow(view) ?: return
-    SideEffect {
-        WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = dark
+    SideEffect { setStatusBarGlyphs(window, view, dark) }
+}
+
+/** The status bar glyphs asked for while the bar was hidden, put on as it shows again. */
+private var pendingStatusDark: Boolean? = null
+
+/** The navigation bar's glyphs, kept the same way: see [setNavigationBarGlyphs]. */
+private var pendingNavDark: Boolean? = null
+private var pendingNavWindow: java.lang.ref.WeakReference<android.view.Window>? = null
+
+/**
+ * One line per call the app makes on the system bars, and per call held back
+ * while the player keeps them hidden, under one tag: `adb logcat -s SystemBars`
+ * shows which call brings the bar down for a moment where one still does.
+ */
+fun systemBarsLog(what: String) {
+    android.util.Log.w(
+        SYSTEM_BARS_TAG,
+        "$what (status away $statusBarAway, all away $allBarsAway)",
+    )
+}
+
+private const val SYSTEM_BARS_TAG = "SystemBars"
+
+/** Whether the player has the bars away, so a call on them is to wait. */
+fun systemBarsAway(): Boolean = allBarsAway > 0 || statusBarAway > 0
+
+/**
+ * Sets the navigation bar's glyphs dark or light, as [setStatusBarGlyphs] does
+ * the status bar's: held back while the player keeps the status bar hidden,
+ * and put on as it shows again. Any change of the bars' look while one is
+ * hidden brought the status bar down for a moment on some phones, the
+ * navigation bar's included (the theme follows each new song's colours, so
+ * at every skip).
+ */
+fun setNavigationBarGlyphs(window: android.view.Window, view: View, dark: Boolean) {
+    val controller = WindowCompat.getInsetsController(window, view)
+    if (controller.isAppearanceLightNavigationBars == dark && pendingNavDark == null) return
+    if (systemBarsAway()) {
+        if (pendingNavDark != dark) systemBarsLog("navigation glyphs dark=$dark held")
+        pendingNavDark = dark
+        pendingNavWindow = java.lang.ref.WeakReference(window)
+        return
+    }
+    pendingNavDark = null
+    if (controller.isAppearanceLightNavigationBars != dark) {
+        systemBarsLog("navigation glyphs dark=$dark")
+        controller.isAppearanceLightNavigationBars = dark
+    }
+}
+
+/**
+ * Sets the status bar's glyphs dark or light. While the player keeps the bar
+ * hidden the choice is only kept, and put on when the bar shows again:
+ * changed under a hidden bar (each new cover's brightness, at each skip),
+ * some phones brought the bar down for a moment to show the new glyphs.
+ */
+fun setStatusBarGlyphs(window: android.view.Window, view: View, dark: Boolean) {
+    if (allBarsAway > 0 || statusBarAway > 0) {
+        if (pendingStatusDark != dark) systemBarsLog("status glyphs dark=$dark held")
+        pendingStatusDark = dark
+        return
+    }
+    pendingStatusDark = null
+    val controller = WindowCompat.getInsetsController(window, view)
+    if (controller.isAppearanceLightStatusBars != dark) {
+        systemBarsLog("status glyphs dark=$dark")
+        controller.isAppearanceLightStatusBars = dark
     }
 }
 
@@ -43,7 +109,7 @@ actual fun StatusBarIcons(dark: Boolean) {
 actual fun HideSystemBars(hidden: Boolean) = BarsAway(hidden, statusOnly = false)
 
 @Composable
-actual fun HideStatusBar(hidden: Boolean) = BarsAway(hidden, statusOnly = true)
+actual fun HideStatusBar(hidden: Boolean) = BarsAway(hidden && !LocalSystemBarsLeftAlone.current, statusOnly = true)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -67,11 +133,40 @@ private fun BarsAway(hidden: Boolean, statusOnly: Boolean) {
         val controller = WindowCompat.getInsetsController(window, view)
         if (statusOnly) keepStatusBarInset(view)
         if (statusOnly) statusBarAway++ else allBarsAway++
+        systemBarsLog(if (statusOnly) "status bar away" else "all bars away")
         applyBarsAway(controller)
         onDispose {
             if (statusOnly) statusBarAway-- else allBarsAway--
+            systemBarsLog(if (statusOnly) "status bar back asked" else "all bars back asked")
             applyBarsAway(controller)
         }
+    }
+}
+
+/**
+ * For a window of its own opened over the player (a sheet): the bars the player
+ * has away stay away there too. A new window starts with the bars showing, so
+ * the status bar came back for as long as the sheet was up. Nothing is counted:
+ * the player's own windows keep the count, this only follows it.
+ */
+@Composable
+fun FollowBarsAway() {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    val window = findWindow(view) ?: return
+    DisposableEffect(window) {
+        if (allBarsAway > 0 || statusBarAway > 0) {
+            systemBarsLog("a sheet's window follows the bars away")
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (allBarsAway > 0) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.navigationBars())
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            }
+        }
+        onDispose {}
     }
 }
 
@@ -87,6 +182,14 @@ private fun applyBarsAway(controller: WindowInsetsControllerCompat) {
             controller.hide(WindowInsetsCompat.Type.statusBars())
         }
         else -> {
+            systemBarsLog("bars shown")
+            pendingStatusDark?.let { controller.isAppearanceLightStatusBars = it }
+            pendingStatusDark = null
+            pendingNavDark?.let { dark ->
+                pendingNavWindow?.get()?.let { WindowCompat.getInsetsController(it, it.decorView).isAppearanceLightNavigationBars = dark }
+            }
+            pendingNavDark = null
+            pendingNavWindow = null
             controller.show(WindowInsetsCompat.Type.systemBars())
             behaviorBefore?.let { controller.systemBarsBehavior = it }
             behaviorBefore = null

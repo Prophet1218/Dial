@@ -13,6 +13,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import com.music.bitchord.ui.components.longPressMenuClickable
+import com.music.bitchord.ui.components.cardPress
+import com.music.bitchord.ui.components.compactRowPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -46,12 +48,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import com.music.bitchord.data.aimusic.AiMusicFilter
+import com.music.bitchord.ui.components.AiBadgeAfterName
+import com.music.bitchord.ui.components.rememberAiFlags
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.core.tween
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -60,6 +66,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Folder
@@ -102,6 +109,8 @@ import com.music.bitchord.ui.components.recentlyPlayedSkeleton
 import com.music.bitchord.ui.components.speedDialSkeleton
 import com.music.bitchord.ui.components.heroCardWidth
 import com.music.bitchord.ui.components.thumbnailBorder
+import com.music.bitchord.ui.components.TRACK_COLUMN_GAP
+import com.music.bitchord.ui.components.trackColumnPadding
 import com.music.bitchord.ui.components.trackColumnWidth
 import com.music.bitchord.ui.player.MeshGradientBackground
 import com.music.bitchord.ui.player.MeshPalette
@@ -165,8 +174,6 @@ fun HomeScreen(
     isPlaying: Boolean = false,
     /** Ids (video or browse) pinned to the speed dial, marked on its tiles. */
     speedDialPinned: Set<String> = emptySet(),
-    /** Holding the speed dial's heading, to rearrange its pins. */
-    onSpeedDialHeaderLongPress: (() -> Unit)? = null,
     /** Rows of three tiles per speed dial page. */
     speedDialRows: Int = 4,
     /** The pinned tiles in their new order, after one is dragged. */
@@ -245,10 +252,25 @@ fun HomeScreen(
      * settles.
      */
     feedHeldRoomPx: () -> Int = { 0 },
+    /**
+     * For You: each shelf of playlists drawn as wide cards with the
+     * playlist's first songs, as YouTube Music has them — see
+     * [PlaylistPreviewShelf]. Null keeps them ordinary cards.
+     */
+    playlistPreviews: PlaylistPreviewActions? = null,
+    /** Plays a shelf's songs from one of them, as its queue: see [LocalShelfPlayer]. */
+    shelfPlayer: ((HomeShelf, Int) -> Unit)? = null,
 ) {
     val recentsViewType by AppUi.host.homeRecentsViewType.collectAsStateWithLifecycle()
     var showAllMoods by remember { mutableStateOf(false) }
+    // A Home shortcut from the nav bar's More menu: to the mixes (the dial's
+    // pager turns itself), the artists' dial, or For You under the dials.
+    LaunchedEffect(HomeJump.requests) { homeJump(listState) }
 
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalPlaylistPreviews provides playlistPreviews,
+        LocalShelfPlayer provides shelfPlayer,
+    ) {
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
@@ -264,11 +286,16 @@ fun HomeScreen(
         // up while the app starts can resize the grid.
         val dialTop = (contentPadding.calculateTopPadding() - HOME_TITLE_LIFT).coerceAtLeast(0.dp) +
             (if (title != null) HOME_LOGO_RESERVE else 0.dp)
+        // In a tablet's split window there is no mini player to keep room
+        // for: the dial runs down to the tab bar (see [LocalDialFill]).
+        val dialFill = LocalDialFill.current
         val dialMaxHeight: Dp? = if (title != null) {
-            (
-                maxHeight - dialTop - DIAL_CHEVRON_ROOM -
-                    (maxOf(contentPadding.calculateBottomPadding(), DIAL_BOTTOM_RESERVE) - DIAL_BOTTOM_TRIM)
-                ).coerceAtLeast(0.dp)
+            val bottom = if (dialFill) {
+                (contentPadding.calculateBottomPadding() - DIAL_BOTTOM_TRIM).coerceAtLeast(0.dp)
+            } else {
+                maxOf(contentPadding.calculateBottomPadding(), DIAL_BOTTOM_RESERVE) - DIAL_BOTTOM_TRIM
+            }
+            (maxHeight - dialTop - DIAL_CHEVRON_ROOM - bottom).coerceAtLeast(0.dp)
         } else {
             null
         }
@@ -454,7 +481,6 @@ fun HomeScreen(
                         isPlaying = isPlaying,
                         firstIsHero = leadHero && !recentlyPlayedLoading,
                         speedDialPinned = speedDialPinned,
-                        onSpeedDialHeaderLongPress = onSpeedDialHeaderLongPress,
                         speedDialRows = speedDialRows,
                         speedDialMaxHeight = dialMaxHeight,
                         speedDialPageHeight = dialPageHeight,
@@ -555,6 +581,7 @@ fun HomeScreen(
             }
         }
     }
+    }
 }
 
 /**
@@ -570,7 +597,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     isPlaying: Boolean,
     firstIsHero: Boolean = true,
     speedDialPinned: Set<String> = emptySet(),
-    onSpeedDialHeaderLongPress: (() -> Unit)? = null,
     speedDialRows: Int = 4,
     speedDialMaxHeight: Dp? = null,
     /** The dial's whole first screen, when it leads Home. */
@@ -641,6 +667,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                         rows = speedDialRows,
                         maxShelfHeight = artistDialMaxHeight,
                         pageHeight = artistDialPageHeight,
+                        fill = LocalDialFill.current,
                         onItemClick = openItem,
                         onItemLongPress = onDialItemLongPress?.let { menu -> { item: ShelfItem -> menu(item, true) } }
                             ?: onItemLongPress,
@@ -662,6 +689,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                             // Only worth fitting when it is what Home opens on.
                             maxShelfHeight = if (index == 0) speedDialMaxHeight else null,
                             pageHeight = if (index == 0) speedDialPageHeight else null,
+                            fill = LocalDialFill.current && index == 0,
+                            spares = if (index == 0) LocalSpeedDialSpares.current else emptyList(),
                             onItemClick = openItem,
                             onItemLongPress = onDialItemLongPress?.let { menu -> { item: ShelfItem -> menu(item, false) } }
                                 ?: onItemLongPress,
@@ -693,6 +722,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                                     rows = speedDialRows,
                                     maxShelfHeight = speedDialMaxHeight,
                                     pageHeight = speedDialPageHeight,
+                                    fill = LocalDialFill.current,
                                     onItemClick = openItem,
                                     onItemLongPress = onDialItemLongPress
                                         ?.let { menu -> { item: ShelfItem -> menu(item, false) } }
@@ -722,6 +752,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                         isPlaying = isPlaying,
                         viewType = recentsViewType,
                         onViewTypeToggle = onRecentsViewTypeToggle,
+                    )
+                } else if (shelf.isDailyDiscover()) {
+                    // "Your daily discover", as YouTube Music draws it.
+                    DailyDiscoverShelf(
+                        shelf = shelf,
+                        onItemClick = openItem,
+                        onItemLongPress = onItemLongPress,
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
+                    )
+                } else if (LocalPlaylistPreviews.current != null && shelf.isPlaylistShelf()) {
+                    // For You's playlists, as YouTube Music draws them.
+                    PlaylistPreviewShelf(
+                        shelf = shelf,
+                        actions = LocalPlaylistPreviews.current!!,
+                        onItemClick = openItem,
+                        onItemLongPress = onItemLongPress,
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
                     )
                 } else if (index == 0 && firstIsHero) {
                     HeroShelf(
@@ -803,8 +852,8 @@ private fun ListShelf(
             // playing song changes, and the columns are the same lists.
             val columns = remember(shelf.items) { shelf.items.chunked(RECENT_TRACKS_PER_COLUMN) }
             ShelfRow(
-                contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = trackColumnPadding(maxWidth, PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(TRACK_COLUMN_GAP),
             ) {
                 items(columns) { column ->
                     Column(Modifier.width(columnWidth)) {
@@ -887,8 +936,8 @@ private fun RecentShelf(
                 val columnWidth = trackColumnWidth(maxWidth)
                 val columns = remember(shelf.items) { shelf.items.chunked(RECENT_TRACKS_PER_COLUMN) }
                 ShelfRow(
-                    contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = trackColumnPadding(maxWidth, PAGE_GUTTER),
+                    horizontalArrangement = Arrangement.spacedBy(TRACK_COLUMN_GAP),
                 ) {
                     items(columns) { column ->
                         Column(Modifier.width(columnWidth)) {
@@ -952,9 +1001,10 @@ private fun RecentSectionHeader(
             )
             if (subtitle.isNotBlank()) {
                 Text(
-                    text = subtitle,
+                    text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
+                    // In the accent, as the other sections' lines are.
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = sectionSubtitleColor(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1027,8 +1077,9 @@ fun CompactTrackRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress)
+            // Rounded, with a margin each side: see [compactRowPress], which
+            // an artist page's rows share.
+            .compactRowPress(Modifier.longPressMenuClickable(onClick = onClick, onLongClick = onLongPress).contextClick(onLongPress))
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1057,7 +1108,7 @@ fun CompactTrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = subtitle,
+                text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -1069,6 +1120,7 @@ fun CompactTrackRow(
         }
     }
 }
+
 
 /** How long a shelf takes to fade in when it arrives. */
 internal const val SHELF_FADE_MS = 300
@@ -1089,6 +1141,24 @@ private val DIAL_CHEVRON_ROOM = 12.dp
  * rather than running the shelf's whole length — see [LibraryGridShelf].
  * Home and Explore never pass it, so their heading is unchanged.
  */
+/**
+ * The line under a section's name on Home: the app's accent (the playing
+ * song's, as the tab bar and the progress line have it), moved in lightness
+ * until it reads on the page at 4.5:1. The theme's own primary is plain white
+ * or black, so it is not the accent.
+ */
+@Composable
+internal fun sectionSubtitleColor(): Color {
+    val accent = com.music.bitchord.ui.player.googleSongColors()?.primary
+        ?: com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    val page = MaterialTheme.colorScheme.background
+    return remember(accent, page) { sectionSubtitleTone(accent, page) }
+}
+
+/** See [sectionSubtitleColor]: [accent] moved in lightness until it reads on [page]. Pure, for the tests. */
+internal fun sectionSubtitleTone(accent: Color, page: Color): Color =
+    com.music.bitchord.ui.player.readableOn(accent, page, com.music.bitchord.ui.player.MIN_INK_CONTRAST)
+
 @Composable
 internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
     val displayTitle = localizeShelfTitle(title)
@@ -1111,7 +1181,8 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 Text(
                     text = displaySubtitle,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // The line under a section's name in the accent (see [sectionSubtitleColor]).
+                    color = sectionSubtitleColor(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1261,7 +1332,7 @@ internal fun localizeShelfSubtitle(subtitle: String): String {
 internal fun localizeCardSubtitle(subtitle: String): String {
     if (subtitle.isBlank()) return subtitle
     val delimiter = " • "
-    val parts = subtitle.split(delimiter)
+    val parts = com.music.bitchord.ui.components.OwnerMask.hide(subtitle).split(delimiter)
     val songLabel = stringResource(Res.string.shelf_song_item)
     val singleLabel = stringResource(Res.string.shelf_single)
     val chartLabel = stringResource(Res.string.shelf_chart)
@@ -1475,7 +1546,8 @@ internal fun NewShelfCard(
     logo: DrawableResource? = null,
 ) {
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        // The press rounded, with a margin all round: see [cardPress].
+        modifier = modifier.cardPress(Modifier.clickable(onClick = onClick)),
     ) {
         Box(
             modifier = Modifier
@@ -1512,7 +1584,7 @@ internal fun NewShelfCard(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = subtitle,
+            text = com.music.bitchord.ui.components.OwnerMask.hide(subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -1565,9 +1637,12 @@ internal fun ShelfCard(
 ) {
     val launch = rememberCardLaunch(item.launchKey(), item.thumbnailUrl, 12.dp)
     Column(
-        modifier = modifier
-            .longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress)
-            .contextClick(onLongPress),
+        // The press rounded, with a margin all round: see [cardPress].
+        modifier = modifier.cardPress(
+            Modifier
+                .longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress)
+                .contextClick(onLongPress),
+        ),
     ) {
         when (item.browseId) {
             "local:downloads" -> {
@@ -1656,15 +1731,32 @@ internal fun ShelfCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
+            // The AI badge after an artist's name, when the card is a marked or listed artist.
+            val aiFlags = rememberAiFlags()
+            AiBadgeAfterName(
+                show = remember(item.browseId, aiFlags) { AiMusicFilter.isFlaggedChannel(item.browseId) },
+                color = MaterialTheme.colorScheme.onBackground,
+                fontSize = 16.sp,
+            )
         }
         val displaySubtitle = localizeCardSubtitle(item.subtitle)
-        Text(
-            text = displaySubtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = displaySubtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            // The same badge after a song or release credited to a marked or listed artist.
+            val aiFlags = rememberAiFlags()
+            AiBadgeAfterName(
+                show = remember(item.artistIds, aiFlags) { item.artistIds.any(AiMusicFilter::isFlaggedChannel) },
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+            )
+        }
     }
 }
 
@@ -1687,9 +1779,12 @@ fun VideoShelfCard(
     placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
     Column(
-        modifier = modifier
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onLongPress),
+        // The press rounded, with a margin all round: see [cardPress].
+        modifier = modifier.cardPress(
+            Modifier
+                .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+                .contextClick(onLongPress),
+        ),
     ) {
         Box(
             modifier = Modifier
@@ -1746,3 +1841,44 @@ const val VIDEO_ASPECT = 16f / 9f
 
 /** Wide enough that a 16:9 card stands about as tall as a square [SHELF_CARD_WIDTH] one. */
 val VIDEO_CARD_WIDTH = 248.dp
+
+/**
+ * Acts on [HomeJump]'s latest request once: scrolls to the top for the mixes
+ * (the pager turns to them itself), to the artists' dial, or to the first of
+ * the sections under the dials (For You). Looks for its place a screen at a
+ * time, as the list only knows the rows it has laid out.
+ */
+private suspend fun homeJump(listState: LazyListState) {
+    if (HomeJump.requests == HomeJump.listHandled) return
+    HomeJump.listHandled = HomeJump.requests
+    val target = HomeJump.target ?: return
+    androidx.compose.runtime.snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 1 }
+    listState.scrollToItem(0)
+    if (target == HomeJumpTarget.MIXES) return
+    fun dialKey(key: Any) = key in SPEED_DIAL_PAGE_KEYS || key == ARTIST_DIAL_PAGE_KEY
+    repeat(JUMP_SCREENS) {
+        val visible = listState.layoutInfo.visibleItemsInfo
+        when (target) {
+            HomeJumpTarget.ARTISTS -> visible.firstOrNull { it.key == ARTIST_DIAL_PAGE_KEY }?.let {
+                listState.animateScrollToItem(it.index)
+                return
+            }
+            else -> {
+                val lastDial = visible.lastOrNull { dialKey(it.key) }
+                val after = visible.firstOrNull { lastDial != null && it.index > lastDial.index }
+                if (after != null) {
+                    listState.animateScrollToItem(after.index)
+                    return
+                }
+                if (lastDial == null && visible.none { dialKey(it.key) } && listState.firstVisibleItemIndex == 0) {
+                    // No dials: For You is the feed itself.
+                    return
+                }
+            }
+        }
+        val next = (visible.lastOrNull()?.index ?: return)
+        listState.scrollToItem(next)
+    }
+}
+
+private const val JUMP_SCREENS = 6

@@ -22,6 +22,8 @@
       set them side by side.
     -->
     <dimen name="widget_band_compact">66dp</dimen>
+    <dimen name="widget_band_compact_top">32dp</dimen>
+    <dimen name="widget_band_wide_top">52dp</dimen>
     <dimen name="widget_band_wide">60dp</dimen>
 
     <!-- Inset of the transport from the widget's edges. -->

@@ -32,10 +32,24 @@ class NavTabsOrderTest {
     }
 
     @Test
-    fun nothingSaved_showsHomePlaylistsPodcastsLibrary() {
-        assertEquals(listOf(NavPage.HOME, NavPage.PLAYLISTS, NavPage.PODCASTS, NavPage.LIBRARY), shown(null))
-        // Explore is still there to switch on, last and off.
-        assertEquals(NavPage.EXPLORE to false, read(null).last())
+    fun nothingSaved_showsHomePodcastsLibrary() {
+        assertEquals(listOf(NavPage.HOME, NavPage.PODCASTS, NavPage.LIBRARY), shown(null))
+        // Playlists and Explore are still there to switch on, after them and off.
+        assertEquals(listOf(NavPage.PLAYLISTS to false, NavPage.EXPLORE to false), read(null).takeLast(2))
+        // With Search, the bar reads Home, Podcasts, Library, Search.
+        assertEquals(
+            listOf(NavPage.HOME, NavPage.PODCASTS, NavPage.LIBRARY, NavPage.SEARCH),
+            CustomizationSettings.visibleNavPages(read(null).map { com.music.bitchord.data.settings.OrderedToggle(it.first, it.second) }),
+        )
+    }
+
+    @Test
+    fun aSavedBarWithPlaylistsOnKeepsIt() {
+        // The new default is for a bar never set: a saved one keeps Playlists.
+        assertEquals(
+            listOf(NavPage.HOME, NavPage.PLAYLISTS, NavPage.PODCASTS, NavPage.LIBRARY),
+            shown("HOME:1,PLAYLISTS:1,PODCASTS:1,LIBRARY:1,EXPLORE:0"),
+        )
     }
 
     @Test

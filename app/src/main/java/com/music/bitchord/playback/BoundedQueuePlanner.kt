@@ -95,6 +95,28 @@ object BoundedQueuePlanner {
         return desired.drop(materialized.size)
     }
 
+    /**
+     * The next [count] entries after [materialized], for a listener who has
+     * scrolled to the foot of the queue and asks for more of the album or
+     * playlist than the usual look-ahead holds. Empty when [materialized] is
+     * not the start of what the window has ahead, as [topUpEntries].
+     */
+    fun moreEntries(
+        window: QueueWindow,
+        materialized: List<QueueWindowEntry>,
+        repeatAll: Boolean,
+        count: Int = WINDOW_AHEAD,
+    ): List<QueueWindowEntry> {
+        if (count <= 0) return emptyList()
+        val want = materialized.size + count
+        val desired = window.upcoming(want, repeatAll = false, limit = want)
+        if (materialized.size > desired.size) return emptyList()
+        if (materialized.indices.any { !sameEntry(materialized[it], desired[it]) }) {
+            return emptyList()
+        }
+        return desired.drop(materialized.size)
+    }
+
     fun autoplayEligible(
         window: QueueWindow,
         continuationState: ContinuationState,

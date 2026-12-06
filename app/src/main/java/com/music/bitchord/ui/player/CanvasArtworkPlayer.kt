@@ -25,11 +25,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -59,6 +61,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import com.music.bitchord.ui.rememberIsForeground
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -66,7 +69,9 @@ import com.music.bitchord.data.Http
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasCache
 import com.music.bitchord.data.canvas.CanvasDownloads
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.isActive
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -185,6 +190,8 @@ internal fun AndroidCanvasArtworkPlayer(
      * while paused, so there is nothing to fade back in once it lifts.
      */
     pausedForTransition: Boolean = false,
+    /** See [CanvasVideoSpec.freshStart]. */
+    freshStart: Boolean = false,
 ) {
     val context = LocalContext.current
 
@@ -202,21 +209,40 @@ internal fun AndroidCanvasArtworkPlayer(
     // this session: shown in its place until the new player has a frame of its
     // own, so coming back to a clip already loaded never flashes the still
     // sleeve first. Given up after a moment if no frame arrives.
-    var placeholder by remember(canvas) { mutableStateOf(CanvasFrameMemory.get(canvas.url)) }
-    LaunchedEffect(placeholder != null, rendered) {
-        if (placeholder == null) return@LaunchedEffect
-        // Held through the clip's own fade in over it, then dropped.
-        delay(if (rendered) PLACEHOLDER_FADE_MS else PLACEHOLDER_WAIT_MS)
-        placeholder = null
+    // Played before this session: it fades in, rather than sweeping in as new.
+    // Either rendition counts: upright plays Apple's tall cut and sideways
+    // its square one, and turning the phone is not a first showing.
+    val playedBefore = remember(canvas) {
+        listOfNotNull(canvas.url, canvas.fallbackUrl, canvas.portraitUrl).any { CanvasFrameMemory.get(it) != null }
+    }
+    // Every url the clip goes by, for what is kept about it between players.
+    val clipKeys = remember(canvas) { listOfNotNull(canvas.url, canvas.fallbackUrl, canvas.portraitUrl) }
+    // Given up on a moment ago (see [CanvasRecovery]): the cover shows, and
+    // nothing is played or stood in for it until the hold is over. Its frame
+    // from before is never shown in its place: that was the frozen picture
+    // that stayed up over a clip that never came back.
+    var failed by remember(canvas) { mutableStateOf(clipKeys.any { CanvasFailures.failedRecently(it) }) }
+    var placeholder by remember(canvas) {
+        mutableStateOf(CanvasFrameMemory.get(canvas.url)?.takeUnless { freshStart || failed })
+    }
+    LaunchedEffect(Unit) {
+        val frame = placeholder
+        Log.d(
+            TAG,
+            "mounted ${canvas.url.takeLast(24)}: remembered frame " +
+                (frame?.let { "${it.width}x${it.height}" } ?: "none") +
+                ", played before $playedBefore, fresh $freshStart",
+        )
     }
     LaunchedEffect(rendered) {
         if (!rendered) {
             revealed = false
             return@LaunchedEffect
         }
-        if (revealedOnce || placeholder != null) {
+        if (revealedOnce || placeholder != null || playedBefore) {
             // Back from a lost surface, or over its own remembered frame:
-            // nothing new is arriving, so no ceremony about it.
+            // nothing new is arriving, so no ceremony about it. A clip played
+            // before, started afresh, fades in over the cover (see [alpha]).
             wipe.snapTo(1f)
             revealedOnce = true
             revealed = true
@@ -252,7 +278,9 @@ internal fun AndroidCanvasArtworkPlayer(
     val reportAspect by rememberUpdatedState(onAspectRatioChanged)
 
     val player = remember {
-        ExoPlayer.Builder(context)
+        // Another decoder (the software one, most often) when the first one
+        // will not start: see [CanvasRecovery] for the rest of the recovery.
+        ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
             // Shares the app's one OkHttp client, as everything that fetches
             // over the network here does — and wrapped in CanvasCache so a
             // loop past the first is read off disk rather than re-fetched;
@@ -273,8 +301,75 @@ internal fun AndroidCanvasArtworkPlayer(
                 repeatMode = Player.REPEAT_MODE_ONE
                 trackSelectionParameters = trackSelectionParameters.buildUpon()
                     .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
+                    // The clip's best rendition from its first frame. Left to
+                    // adapt, a player made again (the song started over) began
+                    // on the lowest one, and a loop read back from the cache
+                    // never measured the network again to step up from it: the
+                    // clip stayed blocky for as long as it played.
+                    .setForceHighestSupportedBitrate(true)
                     .build()
             }
+    }
+
+    // A failure, from the player or from a watchdog below: tried again a few
+    // times, then given up on for a while. See [CanvasRecovery].
+    val recovery = remember(canvas) { CanvasRecovery() }
+    val scope = rememberCoroutineScope()
+    val retryJob = remember(canvas) { arrayOfNulls<Job>(1) }
+    val clipName = remember(canvas) { canvas.url.substringBefore('?').takeLast(32) }
+    val onFailure: (CanvasFailure, String) -> Unit = { kind, why ->
+        rendered = false
+        // Its frame is no longer a picture of anything that will come back.
+        placeholder = null
+        when (val step = recovery.onFailure(kind, hasFallback = canvas.fallbackUrl != null, onFallback = url != canvas.url)) {
+            is CanvasRecovery.Step.Retry -> {
+                canvasHealth(
+                    "clip $clipName: $why; try ${recovery.attempts} of $CANVAS_MAX_RETRIES in ${step.afterMs} ms" +
+                        (if (step.useFallback) ", on the other rendition" else "") +
+                        (if (step.lowerVariant) ", lower rendition" else ""),
+                )
+                retryJob[0]?.cancel()
+                retryJob[0] = scope.launch {
+                    delay(step.afterMs)
+                    if (step.lowerVariant) {
+                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                            .setForceHighestSupportedBitrate(false)
+                            .setForceLowestBitrate(true)
+                            .build()
+                    }
+                    val alternate = canvas.fallbackUrl
+                    if (step.useFallback && alternate != null && url != alternate) {
+                        // The url's own effect prepares it.
+                        url = alternate
+                    } else {
+                        val at = player.currentPosition.coerceAtLeast(0L)
+                        val item = player.currentMediaItem
+                        player.stop()
+                        if (item != null) player.setMediaItem(item, at)
+                        player.prepare()
+                    }
+                }
+            }
+            CanvasRecovery.Step.GiveUp -> {
+                canvasHealth("clip $clipName: $why; giving up for ${CANVAS_FAIL_HOLD_MS / 1000} s, cover shown")
+                retryJob[0]?.cancel()
+                CanvasFailures.mark(clipKeys)
+                CanvasFrameMemory.forget(clipKeys)
+                failed = true
+            }
+        }
+    }
+    val reportFailure by rememberUpdatedState(onFailure)
+    // The hold over, the clip is tried again from the start of its recovery.
+    LaunchedEffect(failed) {
+        if (!failed) return@LaunchedEffect
+        player.stop()
+        delay(clipKeys.maxOf { CanvasFailures.remainingMs(it) }.coerceAtLeast(1L))
+        CanvasFailures.clear(clipKeys)
+        recovery.reset()
+        canvasHealth("clip $clipName: trying again after the hold")
+        url = canvas.url
+        failed = false
     }
 
     DisposableEffect(player) {
@@ -291,26 +386,19 @@ internal fun AndroidCanvasArtworkPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                // One retry, at the other rendition. If that is the one that
-                // just failed there is nowhere left to go: leave the still
-                // art up rather than looping through a broken URL.
-                val alternate = canvas.fallbackUrl
-                if (alternate != null && alternate != url) {
-                    url = alternate
-                } else {
-                    rendered = false
-                }
+                reportFailure(canvasFailureOf(error.errorCode), "player error ${error.errorCodeName}")
             }
         }
         player.addListener(listener)
         onDispose {
+            retryJob[0]?.cancel()
             player.removeListener(listener)
             // Where the clip had got to, and what it looked like there, for
             // the player that takes over from this one — the other side of a
             // turn of the phone, most often — to carry on from rather than
             // start the loop over from its opening frame.
             CanvasClipClock.record(canvas, player.currentPosition, player.duration, player.isPlaying)
-            if (clipAspect > 0f && rendered) {
+            if (clipAspect > 0f && rendered && !failed) {
                 textureView?.captureWhole(PLACEHOLDER_PX)
                     ?.let { CanvasFrameMemory.put(canvas.url, it.asImageBitmap(), clipAspect) }
             }
@@ -318,8 +406,9 @@ internal fun AndroidCanvasArtworkPlayer(
         }
     }
 
-    LaunchedEffect(url) {
+    LaunchedEffect(url, failed) {
         rendered = false
+        if (failed) return@LaunchedEffect
         // Only the fallback rendition is a new shape to wait for. The first
         // one keeps whatever was remembered of it: zeroed here, a portrait
         // clip mounted again dropped back to the banner for a frame.
@@ -365,9 +454,62 @@ internal fun AndroidCanvasArtworkPlayer(
     // site can forget it. The player now runs continuously in the foreground
     // regardless of playback state, so coming back from background always has
     // a surface ready and `onRenderedFirstFrame()` fires naturally.
-    val foreground = rememberIsForeground()
+    val foreground = rememberIsForeground(whileVisible = true)
     LaunchedEffect(foreground, pausedForTransition) {
         player.playWhenReady = foreground && !pausedForTransition
+    }
+
+    // A clip mounted again after a turn of the phone sometimes never drew a
+    // frame onto its new view: its remembered frame stood in, gave up, and the
+    // still cover stayed for the rest of the song. When no frame has come a
+    // while after the clip was asked to play, it is prepared again from where
+    // it is, onto the same view, up to [STALL_RETRIES] times.
+    var stallRetries by remember(canvas) { mutableIntStateOf(0) }
+    LaunchedEffect(url, rendered, foreground, pausedForTransition, textureView, stallRetries, failed) {
+        if (rendered || failed || !foreground || pausedForTransition || textureView == null) return@LaunchedEffect
+        if (stallRetries >= STALL_RETRIES) {
+            // Prepared again and still nothing: the clip is not coming this
+            // way. The cover shows while it is tried again from scratch.
+            delay(STALL_MS)
+            if (rendered || retryJob[0]?.isActive == true) return@LaunchedEffect
+            stallRetries = 0
+            onFailure(CanvasFailure.STALL, "no first frame")
+            return@LaunchedEffect
+        }
+        delay(STALL_MS)
+        if (rendered) return@LaunchedEffect
+        Log.w(TAG, "no frame ${STALL_MS}ms after play (try ${stallRetries + 1}), preparing again")
+        val at = player.currentPosition.coerceAtLeast(0L)
+        val item = player.currentMediaItem
+        player.stop()
+        if (item != null) player.setMediaItem(item, at)
+        player.prepare()
+        stallRetries++
+    }
+
+    // A clip that drew its frame and then stopped moving — a stream that
+    // stopped coming, a decoder that hung — stood there as one still picture
+    // for as long as the song played. When it should be playing and its
+    // position has not moved for [CANVAS_STALL_MS], the cover comes back and
+    // the clip is tried again.
+    LaunchedEffect(player, foreground, pausedForTransition, failed) {
+        if (!foreground || pausedForTransition || failed) return@LaunchedEffect
+        val watch = ProgressWatch(CANVAS_STALL_MS)
+        while (isActive) {
+            delay(PROGRESS_SAMPLE_MS)
+            val state = player.playbackState
+            val shouldPlay = player.playWhenReady &&
+                (state == Player.STATE_READY || state == Player.STATE_BUFFERING) &&
+                retryJob[0]?.isActive != true
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (watch.sample(shouldPlay, player.currentPosition, now)) {
+                onFailure(CanvasFailure.STALL, "no progress for $CANVAS_STALL_MS ms (state $state, shown $rendered)")
+            } else if (rendered && watch.moving) {
+                recovery.onPlaying(now)
+            } else {
+                recovery.onNotPlaying()
+            }
+        }
     }
 
     // Repaint onto a surface that has just been handed back. A TextureView's
@@ -391,8 +533,28 @@ internal fun AndroidCanvasArtworkPlayer(
 
     val reportRendered by rememberUpdatedState(onRenderedChanged)
     // To the caller the clip is up while its remembered frame stands in for it.
-    val shown = revealed || placeholder != null
+    // Only a remembered frame of the view's own shape stands in (see
+    // [frameFits]); one of another shape is kept, not drawn, as the view's
+    // first measure while the phone turns can be the old shape's.
+    val placeholderUp by remember { derivedStateOf { placeholder?.let { frameFits(it, bounds) } == true } }
+    val shown = revealed || placeholderUp
     LaunchedEffect(shown) { reportRendered(shown) }
+    LaunchedEffect(placeholder != null, rendered, placeholderUp) {
+        if (placeholder == null) return@LaunchedEffect
+        // Let go as soon as the clip's own frame is up over it (the clip comes
+        // straight in over its own frame, see [alpha]), and given up on if the
+        // clip's frame is not coming. Held through a fade, both were up at
+        // once for 700 ms: each fades out at its foot, so the two together
+        // hid more of the backdrop there than the clip alone, and the middle
+        // of the screen went a step lighter when the frame was let go.
+        if (rendered && placeholderUp) {
+            withFrameMillis { }
+            withFrameMillis { }
+        } else {
+            delay(PLACEHOLDER_WAIT_MS)
+        }
+        placeholder = null
+    }
     LaunchedEffect(revealed) {
         if (!revealed) return@LaunchedEffect
         // Let the surface actually paint the frame that just triggered this
@@ -438,19 +600,21 @@ internal fun AndroidCanvasArtworkPlayer(
         }
     }
 
-    val sweeping = revealed && wipe.value < 1f
-    val alpha by animateFloatAsState(
-        targetValue = if (revealed) 1f else 0f,
-        // Long enough to read as a crossfade from the still artwork. Straight
-        // up while there is a sweep, which does the fading itself: that keeps
-        // the cover this reports equal to the sweep's progress, which is what
-        // a caller erasing its still art on the same front needs to follow.
-        animationSpec = tween(
-            durationMillis = if (sweeping) 0 else 650,
-            easing = FastOutSlowInEasing,
-        ),
-        label = "canvasAlpha",
-    )
+    // Long enough to read as a crossfade from the still artwork. Straight
+    // up while there is a sweep, which does the fading itself: that keeps
+    // the cover this reports equal to the sweep's progress, which is what
+    // a caller erasing its still art on the same front needs to follow.
+    // Straight up too over the clip's own remembered frame, which is the
+    // same picture: nothing to fade between, and the frame can go at once.
+    val fade = remember(canvas) { Animatable(0f) }
+    LaunchedEffect(revealed, placeholderUp) {
+        if (revealed && (placeholderUp || wipe.value < 1f)) {
+            fade.snapTo(1f)
+        } else {
+            fade.animateTo(if (revealed) 1f else 0f, tween(durationMillis = 650, easing = FastOutSlowInEasing))
+        }
+    }
+    val alpha by fade.asState()
 
     // Published rather than left for the caller to mirror with a second
     // animation off [onRenderedChanged]: one fade, one account of how far along
@@ -461,7 +625,7 @@ internal fun AndroidCanvasArtworkPlayer(
         snapshotFlow {
             // Scaled by the sweep too: a still taken out from under a clip
             // that has only covered a corner of it leaves the rest a hole.
-            maxOf(alpha * wipe.value, if (placeholder != null) 1f else 0f) * currentPresentationAlpha()
+            maxOf(alpha * wipe.value, if (placeholderUp) 1f else 0f) * currentPresentationAlpha()
         }.collect { reportCover(it) }
     }
     DisposableEffect(Unit) {
@@ -474,8 +638,20 @@ internal fun AndroidCanvasArtworkPlayer(
         }
     }
 
-    Box(modifier.onSizeChanged { bounds = it }) {
-    placeholder?.let { frame ->
+    // A frame taken at another shape (the whole of a sideways screen, kept
+    // while the phone was turned) stood in blown up after turning back: it
+    // is drawn only while it fits. Dropped for good on a misfit, it was gone
+    // when the view's first measure was the old shape's, and the clip came
+    // in again over the still cover on every turn of the phone.
+    Box(
+        modifier.onSizeChanged {
+            if (bounds == IntSize.Zero) {
+                Log.d(TAG, "laid out ${it.width}x${it.height}, frame fits $placeholderUp")
+            }
+            bounds = it
+        },
+    ) {
+    placeholder?.takeIf { placeholderUp }?.let { frame ->
         Image(
             bitmap = frame,
             contentDescription = null,
@@ -690,6 +866,11 @@ private object CanvasFrameMemory {
     fun put(url: String, frame: ImageBitmap, aspect: Float = 0f) {
         frames[url] = Remembered(frame, aspect)
     }
+
+    @Synchronized
+    fun forget(urls: List<String>) {
+        urls.forEach { frames.remove(it) }
+    }
 }
 
 /**
@@ -732,11 +913,13 @@ private const val CLOCK_CARRY_MS = 30_000L
 private const val PLACEHOLDER_REFRESH_MS = 3_000L
 
 /** See [PlayerHost.rememberedCanvasAspect]. */
-internal fun rememberedCanvasFrameAspect(url: String): Float? = CanvasFrameMemory.aspect(url)
+internal fun rememberedCanvasFrameAspect(url: String): Float? =
+    CanvasFrameMemory.aspect(url)?.takeUnless { CanvasFailures.failedRecently(url) }
 
 /** See [PlayerHost.hasRememberedMusicVideoFrame]: what [AndroidMusicVideoCanvas] stands in with. */
 internal fun musicVideoFrameHeld(videoId: String): Boolean =
-    videoId in MusicVideoCanvasMemory.revealed && CanvasFrameMemory.get("$MUSIC_VIDEO_FRAME_KEY$videoId") != null
+    videoId in MusicVideoCanvasMemory.revealed && !MusicVideoEngine.failedRecently(videoId) &&
+        CanvasFrameMemory.get("$MUSIC_VIDEO_FRAME_KEY$videoId") != null
 
 /**
  * The view's whole picture as it is shown, at most [maxPx] on its longest edge;
@@ -771,7 +954,29 @@ private fun TextureView.captureWhole(maxPx: Int): Bitmap? {
 
 private const val PLACEHOLDER_PX = 1080
 private const val PLACEHOLDER_WAIT_MS = 1_500L
-private const val PLACEHOLDER_FADE_MS = 700L
+
+/** How long a clip asked to play may go without a frame before it is started again. */
+private const val STALL_MS = 2_500L
+private const val STALL_RETRIES = 2
+
+/** How often a playing clip's position is looked at for [ProgressWatch]. */
+private const val PROGRESS_SAMPLE_MS = 1_000L
+
+/**
+ * Whether a remembered [frame] is of about the shape of [bounds], so it can
+ * stand in there cropped without being blown up. Unknown bounds pass.
+ */
+internal fun frameFits(frame: ImageBitmap, bounds: IntSize): Boolean =
+    frameAspectFits(frame.width, frame.height, bounds.width, bounds.height)
+
+internal fun frameAspectFits(frameW: Int, frameH: Int, boundsW: Int, boundsH: Int): Boolean {
+    if (frameW <= 0 || frameH <= 0 || boundsW <= 0 || boundsH <= 0) return true
+    val ratio = (frameW.toFloat() / frameH) / (boundsW.toFloat() / boundsH)
+    return ratio in (1f / FRAME_FIT_SLACK)..FRAME_FIT_SLACK
+}
+
+/** A frame up to this much wider or taller than the view still stands in. */
+private const val FRAME_FIT_SLACK = 1.35f
 
 /**
  * A frame off the clip, no bigger than [maxPx] on its longest edge — see
@@ -842,6 +1047,8 @@ private fun TextureView.applyContentTransform(
     clipAspect: Float,
     contentMode: CanvasContentMode,
     alignPortraitTop: Boolean,
+    /** Black bars in the picture itself, cropped off as well when it covers. */
+    bars: VideoBars.Insets = VideoBars.NONE,
 ): Boolean {
     val bounds = IntSize(width, height)
     if (bounds.width <= 0 || bounds.height <= 0 || !clipAspect.isFinite() || clipAspect <= 0f) {
@@ -849,6 +1056,27 @@ private fun TextureView.applyContentTransform(
         return false
     }
     val viewAspect = bounds.width.toFloat() / bounds.height
+    if (contentMode == CanvasContentMode.CROP && !bars.isNone) {
+        // The picture without its bars covers the view: the whole frame is
+        // made as much larger, and its bars fall outside the view.
+        val keepW = (1f - bars.left - bars.right).coerceIn(0.4f, 1f)
+        val keepH = (1f - bars.top - bars.bottom).coerceIn(0.4f, 1f)
+        val kept = clipAspect * keepW / keepH
+        val w = bounds.width.toFloat()
+        val h = bounds.height.toFloat()
+        val (frameW, frameH) = if (kept > viewAspect) {
+            (h / keepH) * clipAspect to h / keepH
+        } else {
+            w / keepW to (w / keepW) / clipAspect
+        }
+        val x0 = w / 2f - frameW * (bars.left + 1f - bars.right) / 2f
+        val y0 = h / 2f - frameH * (bars.top + 1f - bars.bottom) / 2f
+        setTransform(Matrix().apply {
+            setScale(frameW / w, frameH / h)
+            postTranslate(x0, y0)
+        })
+        return true
+    }
     val pivotX = bounds.width / 2f
     val pivotY = if (alignPortraitTop && contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect < 1f) {
         0f
@@ -932,6 +1160,7 @@ private class AppliedLook {
     private var aspect = Float.NaN
     private var mode: CanvasContentMode? = null
     private var alignTop = false
+    private var cropBars = VideoBars.NONE
     private var width = -1
     private var height = -1
 
@@ -945,10 +1174,12 @@ private class AppliedLook {
         alignPortraitTop: Boolean,
         viewWidth: Int,
         viewHeight: Int,
+        bars: VideoBars.Insets = VideoBars.NONE,
     ): Boolean {
         if (clipAspect == aspect && contentMode == mode && alignPortraitTop == alignTop &&
-            viewWidth == width && viewHeight == height
+            viewWidth == width && viewHeight == height && bars == cropBars
         ) return false
+        cropBars = bars
         aspect = clipAspect
         mode = contentMode
         alignTop = alignPortraitTop
@@ -1113,6 +1344,7 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
         bottomFade = spec.bottomFade,
         bottomFadeEndPx = spec.bottomFadeEndPx,
         pausedForTransition = spec.pausedForTransition,
+        freshStart = spec.freshStart,
     )
 }
 
@@ -1128,14 +1360,16 @@ internal fun AndroidCanvasVideo(spec: CanvasVideoSpec, modifier: Modifier) {
 @OptIn(UnstableApi::class)
 @Composable
 private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modifier: Modifier) {
-    val foreground = rememberIsForeground()
+    val foreground = rememberIsForeground(whileVisible = true)
     var textureView by remember { mutableStateOf<TextureView?>(null) }
     // Leaving (its song has moved on, see [CanvasVideoSpec.leaving]), the
     // view gives the one decoder up at once: the next song's picture must not
     // be drawn into the clip that is fading out. The view keeps the last
     // frame it was given, and that frame is what fades.
     val leaving = spec.leaving
-    DisposableEffect(textureView, foreground, leaving) {
+    // Bumped to claim the engine's picture again when no frame comes: see below.
+    var claims by remember { mutableIntStateOf(0) }
+    DisposableEffect(textureView, foreground, leaving, claims) {
         val target = textureView
         val release = if (target != null && foreground && !leaving) {
             MusicVideoEngine.claim(target, MUSIC_VIDEO_CANVAS_PRIORITY)
@@ -1147,7 +1381,21 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     val frameOn by MusicVideoEngine.frameOn.collectAsStateWithLifecycle()
     val engineAspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
     val playing by MusicVideoEngine.playing.collectAsStateWithLifecycle()
-    val rendered = textureView != null && frameOn === textureView && shownId == videoId
+    // Played to its end with the song still going (a video shorter than its
+    // song): not shown, so the cover comes back rather than its last frame
+    // standing there. A seek back inside it brings it back.
+    val ended by MusicVideoEngine.pictureEnded.collectAsStateWithLifecycle()
+    val rendered = textureView != null && frameOn === textureView && shownId == videoId && !ended
+    // Black bars in the video's own picture are cropped off too, moving in
+    // over a moment once they are found.
+    val engineBars by MusicVideoEngine.bars.collectAsStateWithLifecycle()
+    val targetBars = if (shownId == videoId) engineBars else VideoBars.NONE
+    val barLeft by animateFloatAsState(targetBars.left, tween(600), label = "canvasBarLeft")
+    val barTop by animateFloatAsState(targetBars.top, tween(600), label = "canvasBarTop")
+    val barRight by animateFloatAsState(targetBars.right, tween(600), label = "canvasBarRight")
+    val barBottom by animateFloatAsState(targetBars.bottom, tween(600), label = "canvasBarBottom")
+    val bars = VideoBars.Insets(barLeft, barTop, barRight, barBottom)
+    val currentBars by rememberUpdatedState(bars)
     // Unknown until this video's first frame is up: the engine's aspect is
     // the last video's until then.
     val clipAspect = if (rendered) engineAspect else 0f
@@ -1157,6 +1405,16 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     val reportCover by rememberUpdatedState(spec.onCoverChanged)
     val reportAspect by rememberUpdatedState(spec.onAspectRatioChanged)
     LaunchedEffect(clipAspect) { reportAspect(clipAspect) }
+    // Back from a turn of the phone, the picture sometimes never came to the
+    // new view: the last frame stood in, gave up, and the cover stayed. Claim
+    // it again when it has not come a while after the view asked for it.
+    LaunchedEffect(textureView, foreground, leaving, rendered, shownId, claims) {
+        if (rendered || textureView == null || !foreground || leaving || shownId != videoId) return@LaunchedEffect
+        if (claims >= STALL_RETRIES) return@LaunchedEffect
+        delay(STALL_MS)
+        Log.w(TAG, "music video canvas: no frame ${STALL_MS}ms after claim (try ${claims + 1}), claiming again")
+        claims++
+    }
 
     // The first frame gets the Canvas's own entrance: a beat, then the sweep
     // in from the top-left corner. Only ever once per video: coming back to it
@@ -1167,7 +1425,11 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     val memoryKey = "$MUSIC_VIDEO_FRAME_KEY$videoId"
     var revealedOnce by remember(videoId) { mutableStateOf(videoId in MusicVideoCanvasMemory.revealed) }
     var placeholder by remember(videoId) {
-        mutableStateOf(CanvasFrameMemory.get(memoryKey)?.takeIf { revealedOnce })
+        mutableStateOf(
+            CanvasFrameMemory.get(memoryKey)?.takeIf {
+                revealedOnce && !spec.freshStart && !MusicVideoEngine.failedRecently(videoId)
+            },
+        )
     }
     var revealed by remember(videoId) { mutableStateOf(placeholder != null) }
     val wipe = remember { Animatable(1f) }
@@ -1224,8 +1486,13 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
     // next song, so this one is no longer [rendered], but the player fades it
     // out itself, after the next cover is in. Faded here as well, it went out
     // at once and showed the last song's cover under it.
+    // Whether its picture was up as its song moved on: only then is there a
+    // frame worth holding while it fades. One that had failed or ended was
+    // already the cover.
+    var shownAsLeft by remember(videoId) { mutableStateOf(false) }
+    if (!leaving) androidx.compose.runtime.SideEffect { shownAsLeft = rendered }
     val alpha by animateFloatAsState(
-        targetValue = if (revealed || (leaving && revealedOnce)) 1f else 0f,
+        targetValue = if (revealed || (leaving && revealedOnce && shownAsLeft)) 1f else 0f,
         animationSpec = tween(durationMillis = if (sweeping || returning) 0 else 650, easing = FastOutSlowInEasing),
         label = "musicVideoCanvasAlpha",
     )
@@ -1245,8 +1512,13 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
         }
     }
 
-    Box(modifier) {
-    placeholder?.let { frame ->
+    var bounds by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(placeholder, bounds) {
+        val frame = placeholder ?: return@LaunchedEffect
+        if (!frameFits(frame, bounds)) placeholder = null
+    }
+    Box(modifier.onSizeChanged { bounds = it }) {
+    placeholder?.takeIf { frameFits(it, bounds) }?.let { frame ->
         Image(
             bitmap = frame,
             contentDescription = null,
@@ -1293,7 +1565,7 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
                 addOnLayoutChangeListener { v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
                     if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
                         (v as TextureView).applyContentTransform(
-                            MusicVideoEngine.aspect.value, CanvasContentMode.CROP, false,
+                            MusicVideoEngine.aspect.value, CanvasContentMode.CROP, false, currentBars,
                         )
                     }
                 }
@@ -1312,8 +1584,8 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
             view.alpha = alpha * spec.presentationAlpha()
             // Always cropped to cover: the video is the whole screen's
             // backdrop, or a podcast episode's picture in the cover's place.
-            if (frame.applied.transformDiffers(engineAspect, CanvasContentMode.CROP, false, view.width, view.height)) {
-                view.applyContentTransform(engineAspect, CanvasContentMode.CROP, false)
+            if (frame.applied.transformDiffers(engineAspect, CanvasContentMode.CROP, false, view.width, view.height, bars)) {
+                view.applyContentTransform(engineAspect, CanvasContentMode.CROP, false, bars)
             }
             frame.wipe = wipe.value
             // The banner's dissolve into the backdrop, for an episode's picture
@@ -1351,3 +1623,4 @@ private const val MUSIC_VIDEO_PLACEHOLDER_WAIT_MS = 6_000L
 private object MusicVideoCanvasMemory {
     val revealed: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
 }
+

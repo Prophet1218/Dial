@@ -56,7 +56,7 @@ import com.music.bitchord.ui.theme.Metropolis
 import dev.chrisbanes.haze.HazeState
 
 /** YouTube Music's "Episodes for later" playlist, as a page. */
-private const val EPISODES_FOR_LATER_ID = "VLSE"
+internal const val EPISODES_FOR_LATER_ID = "VLSE"
 
 /**
  * What the Podcasts page shares with what is drawn round it (the top bar's
@@ -111,6 +111,12 @@ internal fun PodcastsTabPage(
     onDialItemLongPress: (ShelfItem, Boolean) -> Unit,
     /** Plays an episode, with the title of the shelf it is on. */
     onPlayEpisode: (ShelfItem, String) -> Unit,
+    /**
+     * A tablet's split window: the dial fills the height the page has, as
+     * Home's does, and finishes its last page with more shows (see
+     * [PodcastsDial.spares]).
+     */
+    dialFill: Boolean = false,
 ) {
     val feed by viewModel.podcasts.collectAsStateWithLifecycle()
     val refreshing by viewModel.podcastsRefreshing.collectAsStateWithLifecycle()
@@ -120,9 +126,35 @@ internal fun PodcastsTabPage(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     LaunchedEffect(account, signedIn) { viewModel.openPodcasts() }
 
-    val pins by CustomizationSettings.podcastDialPins.collectAsStateWithLifecycle()
+    val savedPins by CustomizationSettings.podcastDialPins.collectAsStateWithLifecycle()
     val hidden by CustomizationSettings.hiddenFromDial.collectAsStateWithLifecycle()
-    val lastDial by CustomizationSettings.lastPodcastDial.collectAsStateWithLifecycle()
+    val savedDial by CustomizationSettings.lastPodcastDial.collectAsStateWithLifecycle()
+    // A YouTube show's picture is a signed address that stops working after a
+    // few hours, and the pins and the saved dial kept the one they were saved
+    // with: those tiles came up empty. Each takes the newest picture there is
+    // for its show, from the feed or from the show's own page.
+    val spotifyShowsNow by viewModel.podcastSpotify.collectAsStateWithLifecycle()
+    val lookedUpArt by viewModel.showArt.collectAsStateWithLifecycle()
+    val art = remember(feed, spotifyShowsNow, lookedUpArt) {
+        val data = (feed as? UiState.Success)?.data
+        val known = data?.let { d ->
+            d.picks + d.fresh.map { it.show } + d.forYou?.items.orEmpty() +
+                (d.shelves + d.landing).flatMap { it.items }
+        }.orEmpty() + spotifyShowsNow.orEmpty()
+        PodcastsDial.artOf(known) + lookedUpArt
+    }
+    val pins = remember(savedPins, art) { PodcastsDial.withArt(savedPins, art) }
+    val lastDial = remember(savedDial, art) { PodcastsDial.withArt(savedDial, art) }
+    LaunchedEffect(pins) { if (pins !== savedPins) CustomizationSettings.setPodcastDialPins(pins) }
+    LaunchedEffect(savedPins, savedDial, feed, art) {
+        val feedTiles = (feed as? UiState.Success)?.data?.let { d ->
+            d.picks + d.fresh.map { it.show } + d.forYou?.items.orEmpty()
+        }.orEmpty()
+        val expired = (savedPins + savedDial + feedTiles)
+            .filter { PodcastsDial.artExpired(it.thumbnailUrl) && it.speedDialId !in art }
+            .mapNotNull { it.browseId }
+        if (expired.isNotEmpty()) viewModel.lookUpShowArt(expired)
+    }
     val rows by CustomizationSettings.speedDialRows.collectAsStateWithLifecycle()
     val labels by CustomizationSettings.dialLabels.collectAsStateWithLifecycle()
     val labelOverrides by CustomizationSettings.dialHiddenLabels.collectAsStateWithLifecycle()
@@ -149,7 +181,7 @@ internal fun PodcastsTabPage(
     // Spotify's shows are looked for one at a time, so they come after the feed.
     val spotifyPending = effectiveSource.usesSpotify && spotifyShows == null
 
-    val state: UiState<List<HomeShelf>> = remember(feed, pins, hidden, lastDial, fresh, effectiveSource, spotifyShows) {
+    val state: UiState<List<HomeShelf>> = remember(feed, pins, hidden, lastDial, fresh, effectiveSource, spotifyShows, art) {
         // Nothing from the network (yet): the dial as it last was, when there is one.
         val saved = PodcastsDial.tiles(pins, lastDial, hidden, shown = lastDial)
             .takeIf { it.isNotEmpty() }
@@ -157,7 +189,8 @@ internal fun PodcastsTabPage(
         when (val current = feed) {
             is UiState.Success -> UiState.Success(
                 PodcastsDial.page(
-                    PodcastsDial.tiles(
+                    // The feed's own tiles can carry an expired picture as well.
+                    PodcastsDial.withArt(PodcastsDial.tiles(
                         pins = pins,
                         // Until Spotify's shows are in, the dial as it last was: it then changes once, not twice.
                         picks = if (spotifyPending && lastDial.isNotEmpty()) {
@@ -169,7 +202,7 @@ internal fun PodcastsTabPage(
                         fresh = fresh,
                         // The shows already on the dial stay where they are.
                         shown = lastDial,
-                    ),
+                    ), art),
                     PodcastsDial.shelvesUnder(current.data),
                 ),
             )
@@ -178,12 +211,14 @@ internal fun PodcastsTabPage(
         }
     }
     // Saved once the fresh dial is what is showing, for the next time the page opens.
-    LaunchedEffect(feed, pins, hidden, fresh, effectiveSource, spotifyShows) {
+    LaunchedEffect(feed, pins, hidden, fresh, effectiveSource, spotifyShows, art) {
         val latest = (feed as? UiState.Success)?.data ?: return@LaunchedEffect
         if (spotifyPending) return@LaunchedEffect
         val picks = PodcastSources.picks(latest.picks, spotifyShows.orEmpty(), effectiveSource)
         // In the places the dial shows them, so that the next opening starts with the same dial.
-        CustomizationSettings.setLastPodcastDial(PodcastsDial.tiles(pins, picks, hidden, fresh, shown = lastDial))
+        CustomizationSettings.setLastPodcastDial(
+            PodcastsDial.withArt(PodcastsDial.tiles(pins, picks, hidden, fresh, shown = lastDial), art),
+        )
     }
 
     // "Episodes for later", in the die's place: YouTube Music's own list, which only an account has.
@@ -216,13 +251,13 @@ internal fun PodcastsTabPage(
         is UiState.Success -> current.data.forYou
         else -> savedShows
     }
-    val showCards = remember(forYou) {
+    val showCards = remember(forYou, art) {
         forYou?.items?.map { show ->
             TopPick(
                 kind = TopPickKind.PODCAST_SHOW,
                 title = show.title,
                 subtitle = show.subtitle,
-                images = listOfNotNull(show.thumbnailUrl),
+                images = listOfNotNull(show.speedDialId?.let(art::get) ?: show.thumbnailUrl),
                 browseId = show.browseId,
             )
         }
@@ -234,6 +269,22 @@ internal fun PodcastsTabPage(
         onDispose { if (PodcastsTab.pull === pullState) PodcastsTab.pull = null }
     }
 
+    // The shows to finish a filling dial's last page with.
+    val spares = remember(state, feed, spotifyShows, effectiveSource, hidden, dialFill) {
+        if (!dialFill) return@remember emptyList()
+        val tiles = (state as? UiState.Success)?.data
+            ?.firstOrNull { it.title == CustomizationSettings.SPEED_DIAL_TITLE }?.items.orEmpty()
+        val data = (feed as? UiState.Success)?.data ?: return@remember emptyList()
+        val candidates = PodcastSources.picks(data.picks, spotifyShows.orEmpty(), effectiveSource) +
+            data.forYou?.items.orEmpty() +
+            PodcastsDial.shelvesUnder(data).flatMap { it.items }
+        PodcastsDial.spares(tiles, candidates, hidden)
+    }
+
+    androidx.compose.runtime.CompositionLocalProvider(
+        com.music.bitchord.ui.screens.LocalDialFill provides dialFill,
+        com.music.bitchord.ui.screens.LocalSpeedDialSpares provides spares,
+    ) {
     HomeScreen(
         state = state,
         listState = PodcastsTab.listState,
@@ -303,6 +354,7 @@ internal fun PodcastsTabPage(
             }
         },
     )
+    }
 }
 
 /**
@@ -344,7 +396,7 @@ internal fun BoxScope.PodcastsMarkLayer(
                     Text(
                         text = stringResource(R.string.podcasts),
                         color = MaterialTheme.colorScheme.onBackground,
-                        fontFamily = Metropolis,
+                        fontFamily = com.music.bitchord.ui.theme.titleFontFamily(),
                         fontWeight = FontWeight.W800,
                         fontSize = 30.sp,
                         maxLines = 1,

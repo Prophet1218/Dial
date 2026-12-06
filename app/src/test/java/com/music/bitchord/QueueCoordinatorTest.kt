@@ -313,228 +313,34 @@ class QueueCoordinatorTest {
     }
 
     @Test
-    fun `consumePlayedUserQueue prunes user queue items when entering context`() {
-        var currentIndex = 2
+    fun `clearUserQueue leaves a hand-queued row that is not directly under the playing one`() {
+        // u0 has played, and u2 stands among the album's rows: neither is "Next in queue".
         val songs = listOf(
+            testSong("u0", tier = QueueTier.USER_QUEUE),
+            testSong("playing", tier = QueueTier.CONTEXT),
             testSong("u1", tier = QueueTier.USER_QUEUE),
-            testSong("u2", tier = QueueTier.USER_QUEUE),
             testSong("c1", tier = QueueTier.CONTEXT),
+            testSong("u2", tier = QueueTier.USER_QUEUE),
             testSong("c2", tier = QueueTier.CONTEXT),
         )
         val items = songs.map { it.toMediaItem() }.toMutableList()
-        val player = createFakePlayer(items, currentIndex = { currentIndex })
+        val player = createFakePlayer(items, currentIndex = { 1 })
 
-        QueueCoordinator.consumePlayedUserQueue(player, tierAt(songs, items))
+        QueueCoordinator.clearUserQueue(player, tierAt(songs, items))
 
-        assertEquals(2, items.size)
-        assertEquals("c1", items[0].mediaId)
-        assertEquals("c2", items[1].mediaId)
+        assertEquals(listOf("u0", "playing", "c1", "u2", "c2"), items.map { it.mediaId })
     }
 
     @Test
-    fun `buildJumpQueue to autoplay track preserves all future user queue items and promotes target to context`() {
-        val timeline = listOf(
-            testSong("now", tier = QueueTier.CONTEXT),
-            testSong("u1", tier = QueueTier.USER_QUEUE, entryId = "entry-u1"),
-            testSong("u2", tier = QueueTier.USER_QUEUE, entryId = "entry-u2"),
-            testSong("c1", tier = QueueTier.CONTEXT),
-            testSong("a1", tier = QueueTier.AUTOPLAY),
-            testSong("a2", tier = QueueTier.AUTOPLAY, source = "Radio Seed"),
-        )
-
-        val result = QueueCoordinator.buildJumpQueue(timeline, currentIndex = 0, targetIndex = 5)
-        assertNotNull(result)
-        result!!
-
-        // Expected: [a2 as CONTEXT] + [u1, u2]
-        assertEquals(3, result.size)
-        assertEquals("a2", result[0].videoId)
-        assertEquals(QueueTier.CONTEXT, result[0].queueTier)
-        assertEquals(PlaybackSourceType.QUEUE, result[0].playbackSourceType)
-
-        assertEquals("u1", result[1].videoId)
-        assertEquals(QueueTier.USER_QUEUE, result[1].queueTier)
-        assertEquals("entry-u1", result[1].queueEntryId)
-
-        assertEquals("u2", result[2].videoId)
-        assertEquals(QueueTier.USER_QUEUE, result[2].queueTier)
-        assertEquals("entry-u2", result[2].queueEntryId)
-    }
-
-    @Test
-    fun `buildJumpQueue to context track keeps autoplay`() {
-        val timeline = listOf(
-            testSong("now", tier = QueueTier.CONTEXT),
-            testSong("c1", tier = QueueTier.CONTEXT),
-            testSong("c2", tier = QueueTier.CONTEXT),
-            testSong("a1", tier = QueueTier.AUTOPLAY),
-            testSong("a2", tier = QueueTier.AUTOPLAY),
-        )
-
-        val result = QueueCoordinator.buildJumpQueue(timeline, currentIndex = 0, targetIndex = 1)!!
-
-        assertEquals(listOf("c1", "c2", "a1", "a2"), result.map { it.videoId })
-        assertEquals(QueueTier.AUTOPLAY, result[2].queueTier)
-        assertEquals(QueueTier.AUTOPLAY, result[3].queueTier)
-    }
-
-    @Test
-    fun `buildJumpQueue to a middle autoplay track keeps the autoplay after it`() {
-        val timeline = listOf(
-            testSong("now", tier = QueueTier.CONTEXT),
-            testSong("u1", tier = QueueTier.USER_QUEUE),
-            testSong("c1", tier = QueueTier.CONTEXT),
-            testSong("a1", tier = QueueTier.AUTOPLAY),
-            testSong("a2", tier = QueueTier.AUTOPLAY),
-            testSong("a3", tier = QueueTier.AUTOPLAY),
-        )
-
-        val result = QueueCoordinator.buildJumpQueue(timeline, currentIndex = 0, targetIndex = 4)!!
-
-        // a1 was skipped over and c1 was the old context; a3 is still to come.
-        assertEquals(listOf("a2", "u1", "a3"), result.map { it.videoId })
-        assertEquals(QueueTier.CONTEXT, result[0].queueTier)
-        assertEquals(QueueTier.AUTOPLAY, result[2].queueTier)
-    }
-
-    @Test
-    fun `buildJumpQueue to context track with interleaved user queue preserves all user queue items`() {
-        val timeline = listOf(
-            testSong("now", tier = QueueTier.CONTEXT),
-            testSong("c1", tier = QueueTier.CONTEXT),
-            testSong("u1", tier = QueueTier.USER_QUEUE, entryId = "entry-u1"),
-            testSong("c2", tier = QueueTier.CONTEXT),
-            testSong("u2", tier = QueueTier.USER_QUEUE, entryId = "entry-u2"),
-            testSong("c3", tier = QueueTier.CONTEXT),
-        )
-
-        // User jumps to c2 (index 3)
-        val result = QueueCoordinator.buildJumpQueue(timeline, currentIndex = 0, targetIndex = 3)
-        assertNotNull(result)
-        result!!
-
-        // Expected: [c2] + [u1, u2] + [c3]
-        assertEquals(4, result.size)
-        assertEquals("c2", result[0].videoId)
-        assertEquals(QueueTier.CONTEXT, result[0].queueTier)
-
-        assertEquals("u1", result[1].videoId)
-        assertEquals(QueueTier.USER_QUEUE, result[1].queueTier)
-
-        assertEquals("u2", result[2].videoId)
-        assertEquals(QueueTier.USER_QUEUE, result[2].queueTier)
-
-        assertEquals("c3", result[3].videoId)
-        assertEquals(QueueTier.CONTEXT, result[3].queueTier)
-    }
-
-    @Test
-    fun `buildJumpQueue to user queue track drops skipped user queue items but retains remaining`() {
-        val timeline = listOf(
-            testSong("now", tier = QueueTier.CONTEXT),
-            testSong("u1", tier = QueueTier.USER_QUEUE),
-            testSong("u2", tier = QueueTier.USER_QUEUE),
-            testSong("u3", tier = QueueTier.USER_QUEUE),
-            testSong("c1", tier = QueueTier.CONTEXT),
-            testSong("a1", tier = QueueTier.AUTOPLAY),
-        )
-
-        // User jumps to u2 (index 2), skipping u1
-        val result = QueueCoordinator.buildJumpQueue(timeline, currentIndex = 0, targetIndex = 2)
-        assertNotNull(result)
-        result!!
-
-        // Expected: [u2] + [u3] + [c1] + [a1] (u1 was skipped and dropped)
-        assertEquals(4, result.size)
-        assertEquals("u2", result[0].videoId)
-        assertEquals(QueueTier.USER_QUEUE, result[0].queueTier)
-
-        assertEquals("u3", result[1].videoId)
-        assertEquals(QueueTier.USER_QUEUE, result[1].queueTier)
-
-        assertEquals("c1", result[2].videoId)
-        assertEquals(QueueTier.CONTEXT, result[2].queueTier)
-
-        assertEquals("a1", result[3].videoId)
-        assertEquals(QueueTier.AUTOPLAY, result[3].queueTier)
-    }
-
-    @Test
-    fun `buildJumpQueue returns null for backward, same, or out-of-bounds jumps`() {
-        val timeline = listOf(
-            testSong("s0"),
-            testSong("s1"),
-            testSong("s2"),
-        )
-
-        // Same track
-        assertEquals(null, QueueCoordinator.buildJumpQueue(timeline, currentIndex = 1, targetIndex = 1))
-
-        // Backward jump
-        assertEquals(null, QueueCoordinator.buildJumpQueue(timeline, currentIndex = 2, targetIndex = 1))
-
-        // Out of bounds
-        assertEquals(null, QueueCoordinator.buildJumpQueue(timeline, currentIndex = 0, targetIndex = 10))
-        assertEquals(null, QueueCoordinator.buildJumpQueue(timeline, currentIndex = -1, targetIndex = 1))
-        assertEquals(null, QueueCoordinator.buildJumpQueue(timeline, currentIndex = 0, targetIndex = -1))
-    }
-
-    @Test
-    fun `jumpToQueueItem updates player retaining history and setting new upcoming items`() {
-        var activeIndex = 0
-        val songs = listOf(
-            testSong("history0", tier = QueueTier.CONTEXT),
-            testSong("u1", tier = QueueTier.USER_QUEUE, entryId = "entry-u1"),
-            testSong("c1", tier = QueueTier.CONTEXT),
-            testSong("a1", tier = QueueTier.AUTOPLAY),
-        )
-        val items = songs.map { it.toMediaItem() }.toMutableList()
-
-        val player = Proxy.newProxyInstance(
-            Player::class.java.classLoader,
-            arrayOf(Player::class.java),
-        ) { _, method, args ->
-            when (method.name) {
-                "getCurrentMediaItemIndex" -> activeIndex
-                "getMediaItemCount" -> items.size
-                "getMediaItemAt" -> items[args[0] as Int]
-                "getCurrentMediaItem" -> items.getOrNull(activeIndex)
-                "setMediaItems" -> {
-                    val newItems = args[0] as List<MediaItem>
-                    val startIndex = args[1] as Int
-                    items.clear()
-                    items.addAll(newItems)
-                    activeIndex = startIndex
-                    null
-                }
-                "replaceMediaItems" -> {
-                    val from = args[0] as Int
-                    val to = args[1] as Int
-                    @Suppress("UNCHECKED_CAST")
-                    val newItems = args[2] as List<MediaItem>
-                    repeat(to - from) { items.removeAt(from) }
-                    items.addAll(from, newItems)
-                    null
-                }
-                "seekTo" -> {
-                    activeIndex = args[0] as Int
-                    null
-                }
-                "prepare" -> null
-                "play" -> null
-                else -> null
-            }
-        } as Player
-
-        // Jump to a1 (index 3). The timeline is passed in because a MediaItem's
-        // tier can't be read back on the JVM; the promotion of a1 to CONTEXT is
-        // covered by the buildJumpQueue tests.
-        QueueCoordinator.jumpToQueueItem(player, targetIndex = 3, cachedTimeline = songs)
-
-        // Playlist should now be: [history0 (retained), a1 (now active), u1 (preserved)]
-        assertEquals(3, items.size)
-        assertEquals(1, activeIndex)
-        assertEquals(listOf("history0", "a1", "u1"), items.map { it.mediaId })
+    fun `nextInQueueCount counts only the hand-queued rows directly under the playing one`() {
+        val u = QueueTier.USER_QUEUE
+        val c = QueueTier.CONTEXT
+        val a = QueueTier.AUTOPLAY
+        assertEquals(2, QueueTimeline.nextInQueueCount(listOf(c, u, u, c, u, a), currentIndex = 0))
+        assertEquals(0, QueueTimeline.nextInQueueCount(listOf(c, c, u, c), currentIndex = 0))
+        assertEquals(0, QueueTimeline.nextInQueueCount(listOf(u, c), currentIndex = 1))
+        assertEquals(listOf(1, 2), QueueTimeline.upcomingUserQueueIndices(listOf(c, u, u, c, u, a), currentIndex = 0))
+        assertEquals(emptyList<Int>(), QueueTimeline.upcomingUserQueueIndices(listOf(c, c, u), currentIndex = 0))
     }
 
     @Test
@@ -803,7 +609,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
         val testPlayer = TestPlayer(items, activeIndex = 0)
 
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4)
 
         assertEquals(1, testPlayer.seekCallCount)
         assertEquals(0, testPlayer.queueEditCallCount)
@@ -824,7 +630,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
         val testPlayer = TestPlayer(items, activeIndex = 0)
 
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 2, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 2)
 
         assertEquals(1, testPlayer.seekCallCount)
         assertEquals(0, testPlayer.queueEditCallCount)
@@ -845,7 +651,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
         val testPlayer = TestPlayer(items, activeIndex = 3)
 
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 1, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 1)
 
         assertEquals(1, testPlayer.seekCallCount)
         assertEquals(0, testPlayer.queueEditCallCount)
@@ -854,181 +660,117 @@ class QueueCoordinatorTest {
         assertEquals(listOf("c0", "c1", "c2", "c3", "c4"), testPlayer.items.map { it.mediaId })
     }
 
-    @Test
-    fun `jumpToQueueItem to context track crossing user queue reorders user queue after target and preserves preceding context in history (Timelines A, B, C, D)`() {
-        fun makeItem(song: Song, cIdx: Int?): MediaItem =
-            QueueShuffle.withQueueMetadata(song.toMediaItem(), newEntryId = song.queueEntryId, newCanonicalIndex = cIdx, newTier = song.queueTier)
-
-        // Timeline A: [C0, U1, C1, U2, C2] -> tap C2
-        run {
-            val songs = listOf(
-                testSong("c0", QueueTier.CONTEXT, "e-c0"),
-                testSong("u1", QueueTier.USER_QUEUE, "e-u1"),
-                testSong("c1", QueueTier.CONTEXT, "e-c1"),
-                testSong("u2", QueueTier.USER_QUEUE, "e-u2"),
-                testSong("c2", QueueTier.CONTEXT, "e-c2"),
-            )
-            val items = mutableListOf(
-                makeItem(songs[0], 0),
-                makeItem(songs[1], null),
-                makeItem(songs[2], 1),
-                makeItem(songs[3], null),
-                makeItem(songs[4], 2),
-            )
-            val p = TestPlayer(items, activeIndex = 0)
-            QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 4, cachedTimeline = songs)
-
-            assertEquals(1, p.queueEditCallCount)
-            assertEquals(2, p.activeIndex)
-            assertEquals(listOf("c0", "c1", "c2", "u1", "u2"), p.items.map { it.mediaId })
-            assertEquals("e-u1", p.items[3].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[3].queueTier)
-            assertEquals("e-u2", p.items[4].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[4].queueTier)
-        }
-
-        // Timeline B: [C0, U1, U2, C1, C2] -> tap C2
-        run {
-            val songs = listOf(
-                testSong("c0", QueueTier.CONTEXT, "e-c0"),
-                testSong("u1", QueueTier.USER_QUEUE, "e-u1"),
-                testSong("u2", QueueTier.USER_QUEUE, "e-u2"),
-                testSong("c1", QueueTier.CONTEXT, "e-c1"),
-                testSong("c2", QueueTier.CONTEXT, "e-c2"),
-            )
-            val items = mutableListOf(
-                makeItem(songs[0], 0),
-                makeItem(songs[1], null),
-                makeItem(songs[2], null),
-                makeItem(songs[3], 1),
-                makeItem(songs[4], 2),
-            )
-            val p = TestPlayer(items, activeIndex = 0)
-            QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 4, cachedTimeline = songs)
-
-            assertEquals(1, p.queueEditCallCount)
-            assertEquals(2, p.activeIndex)
-            assertEquals(listOf("c0", "c1", "c2", "u1", "u2"), p.items.map { it.mediaId })
-            assertEquals("e-u1", p.items[3].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[3].queueTier)
-            assertEquals("e-u2", p.items[4].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[4].queueTier)
-        }
-
-        // Timeline C: [C0, C1, U1, U2, C2, C3] -> tap C2
-        run {
-            val songs = listOf(
-                testSong("c0", QueueTier.CONTEXT, "e-c0"),
-                testSong("c1", QueueTier.CONTEXT, "e-c1"),
-                testSong("u1", QueueTier.USER_QUEUE, "e-u1"),
-                testSong("u2", QueueTier.USER_QUEUE, "e-u2"),
-                testSong("c2", QueueTier.CONTEXT, "e-c2"),
-                testSong("c3", QueueTier.CONTEXT, "e-c3"),
-            )
-            val items = mutableListOf(
-                makeItem(songs[0], 0),
-                makeItem(songs[1], 1),
-                makeItem(songs[2], null),
-                makeItem(songs[3], null),
-                makeItem(songs[4], 2),
-                makeItem(songs[5], 3),
-            )
-            val p = TestPlayer(items, activeIndex = 0)
-            QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 4, cachedTimeline = songs)
-
-            assertEquals(1, p.queueEditCallCount)
-            assertEquals(2, p.activeIndex)
-            assertEquals(listOf("c0", "c1", "c2", "u1", "u2", "c3"), p.items.map { it.mediaId })
-            assertEquals("e-u1", p.items[3].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[3].queueTier)
-            assertEquals("e-u2", p.items[4].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[4].queueTier)
-            assertEquals(QueueTier.CONTEXT, p.items[5].queueTier)
-        }
-
-        // Timeline D: [C0, U1, C1, C2, U2, C3] -> tap C1
-        run {
-            val songs = listOf(
-                testSong("c0", QueueTier.CONTEXT, "e-c0"),
-                testSong("u1", QueueTier.USER_QUEUE, "e-u1"),
-                testSong("c1", QueueTier.CONTEXT, "e-c1"),
-                testSong("c2", QueueTier.CONTEXT, "e-c2"),
-                testSong("u2", QueueTier.USER_QUEUE, "e-u2"),
-                testSong("c3", QueueTier.CONTEXT, "e-c3"),
-            )
-            val items = mutableListOf(
-                makeItem(songs[0], 0),
-                makeItem(songs[1], null),
-                makeItem(songs[2], 1),
-                makeItem(songs[3], 2),
-                makeItem(songs[4], null),
-                makeItem(songs[5], 3),
-            )
-            val p = TestPlayer(items, activeIndex = 0)
-            QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 2, cachedTimeline = songs)
-
-            assertEquals(1, p.queueEditCallCount)
-            assertEquals(1, p.activeIndex)
-            assertEquals(listOf("c0", "c1", "u1", "u2", "c2", "c3"), p.items.map { it.mediaId })
-            assertEquals("e-u1", p.items[2].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[2].queueTier)
-            assertEquals("e-u2", p.items[3].queueEntryId)
-            assertEquals(QueueTier.USER_QUEUE, p.items[3].queueTier)
-            assertEquals(listOf("c2", "c3"), p.items.drop(4).map { it.mediaId })
-        }
-    }
-
-    @Test
-    fun `jumpToQueueItem to user queue track consumes bypassed user queue items and preserves following context`() {
-        val songs = listOf(
-            testSong("c0", QueueTier.CONTEXT, "e-c0"),
-            testSong("u1", QueueTier.USER_QUEUE, "e-u1"),
-            testSong("u2", QueueTier.USER_QUEUE, "e-u2"),
-            testSong("u3", QueueTier.USER_QUEUE, "e-u3"),
-            testSong("c1", QueueTier.CONTEXT, "e-c1"),
-        )
-        val items = songs.mapIndexed { idx, s ->
-            QueueShuffle.withQueueMetadata(s.toMediaItem(), newEntryId = s.queueEntryId, newCanonicalIndex = if (s.queueTier == QueueTier.CONTEXT) idx else null, newTier = s.queueTier)
-        }.toMutableList()
-        val testPlayer = TestPlayer(items, activeIndex = 0)
-
-        // Tap U2 (index 2)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 2, cachedTimeline = songs)
-
-        assertEquals(1, testPlayer.queueEditCallCount)
-        assertEquals(1, testPlayer.activeIndex)
-        assertEquals(listOf("c0", "u2", "u3", "c1"), testPlayer.items.map { it.mediaId })
-        assertEquals("e-u2", testPlayer.items[1].queueEntryId)
-        assertEquals("e-u3", testPlayer.items[2].queueEntryId)
-        assertEquals(QueueTier.USER_QUEUE, testPlayer.items[1].queueTier)
-        assertEquals(QueueTier.USER_QUEUE, testPlayer.items[2].queueTier)
-        assertEquals(QueueTier.CONTEXT, testPlayer.items[3].queueTier)
-    }
-
-    @Test
-    fun `jumpToQueueItem to autoplay track promotes target to context, drops old context, and preserves user queue`() {
+    /** [c0, u1 (added by hand), c1, c2, a1] with the album's rows anchored, playing [playing]. */
+    private fun playerWithAnAddedSong(playing: Int): TestPlayer {
         val songs = listOf(
             testSong("c0", QueueTier.CONTEXT, "e-c0"),
             testSong("u1", QueueTier.USER_QUEUE, "e-u1"),
             testSong("c1", QueueTier.CONTEXT, "e-c1"),
+            testSong("c2", QueueTier.CONTEXT, "e-c2"),
             testSong("a1", QueueTier.AUTOPLAY, "e-a1"),
-            testSong("a2", QueueTier.AUTOPLAY, "e-a2"),
         )
-        val items = songs.mapIndexed { idx, s ->
-            QueueShuffle.withQueueMetadata(s.toMediaItem(), newEntryId = s.queueEntryId, newCanonicalIndex = if (s.queueTier == QueueTier.CONTEXT) idx else null, newTier = s.queueTier)
+        val canonical = mapOf("c0" to 0, "c1" to 1, "c2" to 2)
+        val items = songs.map { s ->
+            QueueShuffle.withQueueMetadata(
+                s.toMediaItem(),
+                newEntryId = s.queueEntryId,
+                newCanonicalIndex = canonical[s.videoId],
+                newTier = s.queueTier,
+            )
         }.toMutableList()
-        val testPlayer = TestPlayer(items, activeIndex = 0)
+        return TestPlayer(items, activeIndex = playing)
+    }
 
-        // Tap A2 (index 4)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4, cachedTimeline = songs)
+    private fun TestPlayer.assertOnlyThePlayheadMoved(to: Int) {
+        assertEquals(0, queueEditCallCount)
+        assertEquals(1, seekCallCount)
+        assertEquals(to, activeIndex)
+        assertEquals(listOf("c0", "u1", "c1", "c2", "a1"), items.map { it.mediaId })
+        assertEquals(listOf("e-c0", "e-u1", "e-c1", "e-c2", "e-a1"), items.map { it.queueEntryId })
+        assertEquals(QueueTier.USER_QUEUE, items[1].queueTier)
+    }
 
-        assertEquals(1, testPlayer.queueEditCallCount)
-        assertEquals(1, testPlayer.activeIndex)
-        assertEquals(listOf("c0", "a2", "u1"), testPlayer.items.map { it.mediaId })
-        assertEquals(QueueTier.CONTEXT, testPlayer.items[1].queueTier)
-        assertEquals("e-a2", testPlayer.items[1].queueEntryId)
-        assertEquals(QueueTier.USER_QUEUE, testPlayer.items[2].queueTier)
-        assertEquals("e-u1", testPlayer.items[2].queueEntryId)
+    @Test
+    fun `a tap on a row below an added song leaves the added song where it is`() {
+        val p = playerWithAnAddedSong(playing = 0)
+
+        // c2, two rows below the song that was added
+        QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 3)
+
+        p.assertOnlyThePlayheadMoved(to = 3)
+    }
+
+    @Test
+    fun `a tap on a row above an added song leaves the added song where it is`() {
+        // Playing c1, with the added song already passed.
+        val p = playerWithAnAddedSong(playing = 2)
+
+        QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 0)
+
+        p.assertOnlyThePlayheadMoved(to = 0)
+    }
+
+    @Test
+    fun `a tap on the added song itself plays it where it is`() {
+        val p = playerWithAnAddedSong(playing = 0)
+
+        QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 1)
+
+        p.assertOnlyThePlayheadMoved(to = 1)
+    }
+
+    @Test
+    fun `a tap on an AutoPlay row below an added song moves no row`() {
+        val p = playerWithAnAddedSong(playing = 0)
+
+        QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 4)
+
+        p.assertOnlyThePlayheadMoved(to = 4)
+        assertEquals(QueueTier.AUTOPLAY, p.items[4].queueTier)
+    }
+
+    @Test
+    fun `a tap outside the queue does nothing`() {
+        val p = playerWithAnAddedSong(playing = 0)
+
+        QueueCoordinator.jumpToQueueItem(p.player, targetIndex = 9)
+        QueueCoordinator.jumpToQueueItem(p.player, targetIndex = -1)
+
+        assertEquals(0, p.seekCallCount)
+        assertEquals(0, p.activeIndex)
+    }
+
+    @Test
+    fun `a tap past several added songs keeps each one in its place (Timelines A, B, C, D)`() {
+        fun check(ids: String, target: Int) {
+            // "c" rows belong to the album, "u" rows were added by hand.
+            val songs = ids.split(" ").map { id ->
+                testSong(id, if (id.startsWith("u")) QueueTier.USER_QUEUE else QueueTier.CONTEXT, "e-$id")
+            }
+            var nextCanonical = 0
+            val items = songs.map { s ->
+                QueueShuffle.withQueueMetadata(
+                    s.toMediaItem(),
+                    newEntryId = s.queueEntryId,
+                    newCanonicalIndex = if (s.queueTier == QueueTier.CONTEXT) nextCanonical++ else null,
+                    newTier = s.queueTier,
+                )
+            }.toMutableList()
+            val p = TestPlayer(items, activeIndex = 0)
+
+            QueueCoordinator.jumpToQueueItem(p.player, targetIndex = target)
+
+            assertEquals(0, p.queueEditCallCount)
+            assertEquals(target, p.activeIndex)
+            assertEquals(ids.split(" "), p.items.map { it.mediaId })
+            assertEquals(songs.map { it.queueTier }, p.items.map { it.queueTier })
+        }
+        check("c0 u1 c1 u2 c2", target = 4)
+        check("c0 u1 u2 c1 c2", target = 4)
+        check("c0 c1 u1 u2 c2 c3", target = 4)
+        check("c0 u1 c1 c2 u2 c3", target = 2)
+        // The second of three added songs: the first is not dropped.
+        check("c0 u1 u2 u3 c1", target = 2)
     }
 
     @Test
@@ -1039,7 +781,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
         val testPlayer = TestPlayer(items, activeIndex = 0)
 
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4)
         assertEquals(4, testPlayer.activeIndex)
 
         assertTrue(testPlayer.player.hasPreviousMediaItem())
@@ -1062,7 +804,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
         val testPlayer = TestPlayer(items, activeIndex = 0, repeatMode = Player.REPEAT_MODE_ALL)
 
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4)
         assertEquals(4, testPlayer.activeIndex)
 
         assertTrue(testPlayer.player.hasNextMediaItem())
@@ -1081,7 +823,7 @@ class QueueCoordinatorTest {
         QueueShuffle.setEnabled(true)
 
         val testPlayer = TestPlayer(items, activeIndex = 0)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4)
         assertEquals(4, testPlayer.activeIndex)
 
         QueueShuffle.toggle(testPlayer.player)
@@ -1102,7 +844,7 @@ class QueueCoordinatorTest {
         QueueShuffle.setEnabled(false)
 
         val testPlayer = TestPlayer(items, activeIndex = 0)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 2, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 2)
         assertEquals(2, testPlayer.activeIndex)
 
         QueueShuffle.toggle(testPlayer.player)
@@ -1128,7 +870,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
 
         val testPlayer = TestPlayer(items, activeIndex = 0)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 2, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 2)
 
         assertEquals(2, testPlayer.activeIndex)
         val active = testPlayer.items[testPlayer.activeIndex]
@@ -1155,7 +897,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
 
         val testPlayer = TestPlayer(items, activeIndex = 0)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 3, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 3)
 
         val c0 = testPlayer.items.first { it.mediaId == "c0" }
         val c1 = testPlayer.items.first { it.mediaId == "c1" }
@@ -1180,7 +922,7 @@ class QueueCoordinatorTest {
         }.toMutableList()
 
         val testPlayer = TestPlayer(items, activeIndex = 0)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4)
 
         for (item in testPlayer.items) {
             val originalSong = songs.first { it.videoId == item.mediaId }
@@ -1202,13 +944,11 @@ class QueueCoordinatorTest {
         }.toMutableList()
 
         val testPlayer = TestPlayer(items, activeIndex = 0)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 4)
 
-        assertEquals(QueueTier.CONTEXT, testPlayer.items[0].queueTier)
-        assertEquals(QueueTier.CONTEXT, testPlayer.items[1].queueTier)
-        assertEquals(QueueTier.CONTEXT, testPlayer.items[2].queueTier)
-        assertEquals(QueueTier.USER_QUEUE, testPlayer.items[3].queueTier)
-        assertEquals(QueueTier.USER_QUEUE, testPlayer.items[4].queueTier)
+        // Every row is where it was, with the tier it had.
+        assertEquals(songs.map { it.videoId }, testPlayer.items.map { it.mediaId })
+        assertEquals(songs.map { it.queueTier }, testPlayer.items.map { it.queueTier })
     }
 
     @Test
@@ -1230,8 +970,8 @@ class QueueCoordinatorTest {
         val albumPlayer = TestPlayer(albumItems, activeIndex = 0)
         val playlistPlayer = TestPlayer(playlistItems, activeIndex = 0)
 
-        QueueCoordinator.jumpToQueueItem(albumPlayer.player, targetIndex = 4, cachedTimeline = albumTracks)
-        QueueCoordinator.jumpToQueueItem(playlistPlayer.player, targetIndex = 4, cachedTimeline = playlistTracks)
+        QueueCoordinator.jumpToQueueItem(albumPlayer.player, targetIndex = 4)
+        QueueCoordinator.jumpToQueueItem(playlistPlayer.player, targetIndex = 4)
 
         assertEquals(albumPlayer.seekCallCount, playlistPlayer.seekCallCount)
         assertEquals(albumPlayer.queueEditCallCount, playlistPlayer.queueEditCallCount)
@@ -1357,7 +1097,7 @@ class QueueCoordinatorTest {
         assertEquals("c3", testPlayer.items[testPlayer.activeIndex].mediaId)
 
         // Now user jumps forward in context queue to c7 (index 7)
-        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 7, cachedTimeline = songs)
+        QueueCoordinator.jumpToQueueItem(testPlayer.player, targetIndex = 7)
         assertEquals(7, testPlayer.activeIndex)
         assertEquals("c7", testPlayer.items[testPlayer.activeIndex].mediaId)
         assertEquals(10, testPlayer.items.size)

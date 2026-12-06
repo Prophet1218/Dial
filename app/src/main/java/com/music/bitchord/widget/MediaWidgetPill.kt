@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.graphics.Bitmap
+import android.view.View
 import android.widget.RemoteViews
 import com.music.bitchord.MainActivity
 import com.music.bitchord.R
@@ -87,6 +88,13 @@ class MediaWidgetPill : AppWidgetProvider() {
         private suspend fun render(context: Context, ids: IntArray) {
             val manager = runCatching { AppWidgetManager.getInstance(context) }.getOrNull() ?: return
             val snapshot = MediaWidgetSnapshot.load(context)
+            // The accent behind the controls, where switched on in Settings > Widget.
+            val overlay = WidgetOverlayConfig.from(
+                context = context,
+                values = WidgetSettings.read(context),
+                wide = true,
+                pxPerDp = context.resources.displayMetrics.density,
+            )
             val key = snapshot.artworkUrl
             val resources = context.resources
             val discPx = resources.getDimensionPixelSize(R.dimen.widget_pill_art)
@@ -94,7 +102,7 @@ class MediaWidgetPill : AppWidgetProvider() {
             for (id in ids) {
                 val widthPx = widthPx(context, manager, id)
                 val cachedDisc = key?.let { MediaWidgetArt.peekCircle(it, discPx) }
-                val cachedBody = key?.let { MediaWidgetArt.peekPill(it, widthPx, heightPx) }
+                val cachedBody = key?.let { MediaWidgetArt.peekPill(it, widthPx, heightPx, overlay) }
                 if (cachedDisc == null || cachedBody == null) {
                     // With what this widget last drew, not with nothing: a
                     // RemoteViews replaces the whole tree. See MediaWidget.render.
@@ -104,7 +112,7 @@ class MediaWidgetPill : AppWidgetProvider() {
                     val disc = cachedDisc ?: key?.let {
                         MediaWidgetArt.circle(context, snapshot.artworkUrl, discPx, it)
                     }
-                    disc to (cachedBody ?: MediaWidgetArt.pill(context, snapshot.artworkUrl, widthPx, heightPx, key))
+                    disc to (cachedBody ?: MediaWidgetArt.pill(context, snapshot.artworkUrl, widthPx, heightPx, key, overlay))
                 } ?: continue
                 val (disc, body) = drawn
                 // A track with no cover, or one that failed, shows the
@@ -146,14 +154,17 @@ class MediaWidgetPill : AppWidgetProvider() {
                 views.setInt(R.id.widget_pill_bg, "setBackgroundResource", 0)
             }
 
-            views.setTextViewText(
-                R.id.widget_title,
-                when {
-                    !snapshot.hasTrack -> context.getString(R.string.widget_nothing_played)
-                    snapshot.artist.isBlank() -> snapshot.title
-                    else -> "${snapshot.title} - ${snapshot.artist}"
-                },
-            )
+            val values = WidgetSettings.read(context)
+            val text = when {
+                !snapshot.hasTrack -> context.getString(R.string.widget_nothing_played)
+                else -> listOfNotNull(
+                    snapshot.title.takeIf { values.showSongName },
+                    snapshot.artist.takeIf { values.showArtist && it.isNotBlank() },
+                ).joinToString(" - ")
+            }
+            views.setTextViewText(R.id.widget_title, text)
+            views.setViewVisibility(R.id.widget_title, if (text.isBlank()) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_pill_controls, if (values.showControls) View.VISIBLE else View.GONE)
 
             views.setImageViewResource(
                 R.id.widget_toggle,
@@ -181,7 +192,7 @@ class MediaWidgetPill : AppWidgetProvider() {
                 context.getString(if (snapshot.shuffleEnabled) R.string.shuffle_on else R.string.shuffle_off),
             )
 
-            val open = openPlayer(context)
+            val open = openAppOrPlayer(context, openPlayer = snapshot.isPlaying)
             views.setOnClickPendingIntent(R.id.widget_pill, open)
 
             if (snapshot.hasTrack) {
@@ -213,18 +224,13 @@ class MediaWidgetPill : AppWidgetProvider() {
         private fun RemoteViews.setImageAlpha(viewId: Int, alpha: Int) =
             setInt(viewId, "setImageAlpha", alpha)
 
-        /** Same intent as [MediaWidget]'s, and why it has no action is explained there. */
-        private fun openPlayer(context: Context): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra(PlayerDeepLink.EXTRA_OPEN_PLAYER, true)
-            return PendingIntent.getActivity(
-                context,
-                REQUEST_OPEN_PLAYER,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        /** The same as [MediaWidget]'s: the full player while a song plays, else the app as its icon opens it. */
+        private fun openAppOrPlayer(context: Context, openPlayer: Boolean): PendingIntent =
+            launcherPendingIntent(
+                context = context,
+                requestCode = if (openPlayer) REQUEST_OPEN_PLAYER else REQUEST_OPEN_APP,
+                openPlayer = openPlayer,
             )
-        }
 
         private fun AppWidgetManager.push(id: Int, views: RemoteViews) {
             runCatching { updateAppWidget(id, views) }
@@ -258,6 +264,7 @@ class MediaWidgetPill : AppWidgetProvider() {
         private const val ALPHA_ENABLED = 255
         private const val ALPHA_DISABLED = 90
 
-        private const val REQUEST_OPEN_PLAYER = 0
+        private const val REQUEST_OPEN_PLAYER = 2
+        private const val REQUEST_OPEN_APP = 3
     }
 }

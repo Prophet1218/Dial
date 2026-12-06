@@ -86,12 +86,16 @@ object PetitLyrics {
     }
 
     private fun tag(xml: String, name: String): String? =
-        Regex("""<$name>(.*?)</$name>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        TAGS.getOrPut(name) {
+            Regex("""<$name>(.*?)</$name>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        }
             .find(xml)?.groupValues?.get(1)
             ?.let { it.removePrefix("<![CDATA[").removeSuffix("]]>") }
 
     private fun unescape(text: String) = EnhancedLrc.decodeEntities(text)
 
+    /** One regex for each tag name asked for, of which there are four: [tag] is asked three times a word. */
+    private val TAGS = java.util.concurrent.ConcurrentHashMap<String, Regex>()
     private val LINE = Regex("""<line>(.*?)</line>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
     private val WORD = Regex("""<word>(.*?)</word>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
 }

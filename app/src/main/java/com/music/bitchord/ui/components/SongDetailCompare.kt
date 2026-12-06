@@ -89,6 +89,8 @@ internal fun SongDetailCompare(
     initial: SongDetailChoices,
     fromFile: Boolean,
     canSaveToFile: Boolean,
+    /** The song is a file on the device, which can be matched to the found song. */
+    canLink: Boolean = false,
     onBack: () -> Unit,
     onUse: (SongDetailChoices) -> Unit,
 ) {
@@ -255,6 +257,36 @@ internal fun SongDetailCompare(
                         }
                     }
                 }
+            }
+        }
+        if (canLink) {
+            Row(
+                Modifier
+                    .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 14.dp)
+                    .fillMaxWidth()
+                    .clip(CellShape)
+                    .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f))
+                    .clickable { choices = choices.copy(linkToFound = !choices.linkToFound) }
+                    .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.song_fix_compare_link),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        text = stringResource(R.string.song_fix_compare_link_about),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                IosSwitch(
+                    checked = choices.linkToFound,
+                    onCheckedChange = { choices = choices.copy(linkToFound = it) },
+                )
             }
         }
         if (canSaveToFile) {

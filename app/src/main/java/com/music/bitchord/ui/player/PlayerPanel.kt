@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,6 +38,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -74,6 +79,10 @@ import com.music.bitchord.ui.components.surfaceEdgeColor
 import com.music.bitchord.ui.components.liquidGlass
 import com.music.bitchord.ui.components.miniPlayerProgress
 import com.music.bitchord.ui.components.pageAccent
+import com.music.bitchord.ui.components.cookieArt
+import com.music.bitchord.ui.components.miniPlayerAccentFill
+import com.music.bitchord.ui.components.PageChromeTheme
+import com.music.bitchord.ui.components.MiniPlayerAccentTheme
 import com.music.bitchord.playback.PlaybackPosition
 import com.music.bitchord.ui.components.rememberRemoteArtworkUrl
 import com.music.bitchord.ui.components.thumbnailBorder
@@ -140,6 +149,43 @@ fun PlayerPanel(
     overlay: @Composable BoxScope.() -> Unit = {},
     content: @Composable () -> Unit,
 ) {
+    // The pill's own colours, the whole way: the Google theme's accent pill
+    // (and a page's colours in the Solid style), as the mini player wears them,
+    // so the panel that grows out of it and shrinks back into it is that pill
+    // from the first frame to the last, words and all.
+    val accentFill = if (glass) null else miniPlayerAccentFill(pageAccent(), song.thumbnailUrl)
+    PageChromeTheme(
+        restTone = com.music.bitchord.ui.components.solidBarRest(),
+        followPage = !com.music.bitchord.ui.components.googleTheme(),
+    ) {
+        MiniPlayerAccentTheme(accentFill) {
+            PlayerPanelBody(
+                dock, motion, song, isPlaying, isLoading, glass, hazeState, position, durationMs, scrimAlpha,
+                onLaidOut, modifier, accentFill, overlay, content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerPanelBody(
+    dock: PlayerDock,
+    motion: PlayerSheetMotion,
+    song: Song,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    glass: Boolean,
+    hazeState: HazeState,
+    position: PlaybackPosition?,
+    durationMs: Long,
+    scrimAlpha: Float,
+    onLaidOut: (IntSize) -> Unit,
+    modifier: Modifier,
+    /** The Google theme's accent pill, which the panel stays in until the player covers it. */
+    accentFill: androidx.compose.ui.graphics.Color?,
+    overlay: @Composable BoxScope.() -> Unit,
+    content: @Composable () -> Unit,
+) {
     // Whatever takes the panel away, the pill comes back with it.
     DisposableEffect(dock) {
         onDispose { dock.releasePanel() }
@@ -148,6 +194,8 @@ fun PlayerPanel(
     val shape = remember(dock) { RoundedCornerShape(PanelCorner(dock)) }
     val lightTheme = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val pillUntil = if (lightTheme) PILL_UNTIL_LIGHT else PILL_UNTIL_DARK
+    // For the player's flying words, which fade out as the row's fade in.
+    SideEffect { dock.pillRowUntil = pillUntil }
     // Fully up, the player's own background covers everything: no material,
     // no fill, nothing under it to pay for.
     val covered by remember(dock) {
@@ -156,9 +204,23 @@ fun PlayerPanel(
     val pillVisible by remember(dock, pillUntil) {
         derivedStateOf { dock.panelFill(pillUntil) < 1f }
     }
+    // The pill's words stay up for longer while they travel with the
+    // player's: they hand over to those half way.
+    val rowShown by remember(dock, pillUntil) {
+        derivedStateOf {
+            dock.panelFill(pillUntil) < 1f ||
+                (dock.wordsFlying && dock.openFraction() < DOCK_TEXT_CROSS_UNTIL)
+        }
+    }
     val material = when {
         covered || !pillVisible -> Modifier
-        glass -> Modifier.liquidGlass(shape)
+        // The glass bar's pill casts no shadow: the tab bar clips its
+        // accessory to its shape before the glass is drawn. The panel's glass,
+        // unclipped, cast its full shadow from the first frame of a pull to the
+        // last of a close, so it popped on and off. It comes in as the panel
+        // grows instead, and goes as it shrinks back into the pill.
+        glass -> Modifier.liquidGlass(shape, shadowFade = { panelShadowFade(dock.openFraction()) })
+        accentFill != null -> Modifier.clip(shape).background(accentFill)
         else -> Modifier.plainPillSurface(shape, hazeState)
     }
 
@@ -204,7 +266,8 @@ fun PlayerPanel(
                     Modifier
                         .matchParentSize()
                         .graphicsLayer { alpha = dock.panelFill(pillUntil) }
-                        .background(PanelFill, shape),
+                        // The accent pill keeps its colour as it grows: no dark card over it.
+                        .background(accentFill ?: PanelFill, shape),
                 )
             }
             Box(Modifier.fillMaxSize().clip(shape)) {
@@ -220,7 +283,7 @@ fun PlayerPanel(
                             alpha = if (dock.attached) 1f else dock.panelFill(pillUntil)
                         },
                 ) { content() }
-                if (pillVisible) {
+                if (rowShown) {
                     val density = LocalDensity.current
                     val windowWidth = LocalWindowInfo.current.containerSize.width
                     val pill = remember(dock) { dock.miniPillInWindow() }
@@ -241,16 +304,14 @@ fun PlayerPanel(
                             .align(Alignment.TopStart)
                             .fillMaxWidth()
                             .height(rowHeight)
-                            .graphicsLayer {
-                                alpha = (1f - dock.openFraction() / pillUntil).coerceIn(0f, 1f)
-                            },
+                            .graphicsLayer { alpha = dock.pillRowAlpha(PillRowPart.ROW) },
                     )
                 }
             }
             if (pillVisible) {
                 // The pill's playhead, along the panel's own bottom edge and
                 // round its corners as they grow, fading with the pill's row.
-                val playhead = pageAccent()
+                val playhead = com.music.bitchord.ui.player.googleSongColors()?.primary ?: pageAccent()
                 val px = LocalDensity.current.density
                 Box(
                     Modifier
@@ -267,6 +328,7 @@ fun PlayerPanel(
                             corner = { _ ->
                                 if (glass) dock.panelCornerPx(SHEET_CORNER.value * px, px) else 0f
                             },
+                            roundEnd = com.music.bitchord.ui.components.googleTheme(),
                         ),
                 )
             }
@@ -389,13 +451,45 @@ private fun PanelMiniRow(
                 contentScale = if (song.isVideo) ContentScale.Crop else thumbnailContentScale(),
                 modifier = Modifier
                     .size(width = artWidth, height = artSize)
-                    .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else 1f }
-                    .clip(RoundedCornerShape(artCorner))
-                    // The plain pill's cover has a hairline; so does its stand-in.
-                    .then(if (glass) Modifier else Modifier.thumbnailBorder(RoundedCornerShape(artCorner)))
+                    .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else dock.pillRowAlpha(PillRowPart.OTHERS) }
+                    .then(
+                        // The circular pill's turning cookie, the same one, not a plain circle.
+                        if (!glass && dock.miniArtCookie != null && artWidth == artSize) {
+                            Modifier.cookieArt(com.music.bitchord.ui.components.MiniCookieArt.state)
+                        } else {
+                            Modifier
+                                .clip(RoundedCornerShape(artCorner))
+                                // The plain pill's cover has a hairline; so does its stand-in.
+                                .then(if (glass) Modifier else Modifier.thumbnailBorder(RoundedCornerShape(artCorner)))
+                        },
+                    )
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
             Spacer(Modifier.width(if (inline) 8.dp else 10.dp))
+            // The words move over for the flying cover as it grows out of the
+            // pill's, and back as it lands: it grew straight across them.
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            // With the player's own flying words, where those fly: the two are
+            // the same words, in one place while one fades into the other.
+            val besideCover = Modifier
+                .graphicsLayer {
+                    alpha = dock.pillRowAlpha(PillRowPart.WORDS)
+                    // Its own layer only while it is part see-through.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
+                .drawWithContent {
+                    val shift = dock.textShift(rtl)
+                    val grown = dock.textScale()
+                    if (shift == Offset.Zero && grown == 1f) {
+                        drawContent()
+                    } else {
+                        translate(left = shift.x, top = shift.y) {
+                            scale(grown, grown, pivot = Offset(if (rtl) size.width else 0f, 0f)) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                    }
+                }
             if (inline) {
                 Text(
                     text = song.title,
@@ -403,10 +497,10 @@ private fun PanelMiniRow(
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).then(besideCover),
                 )
             } else {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).then(besideCover)) {
                     ExplicitSongTitle(song = song, style = MaterialTheme.typography.titleMedium, color = contentColor)
                     Text(
                         text = song.artist,
@@ -417,7 +511,18 @@ private fun PanelMiniRow(
                     )
                 }
             }
-            Box(Modifier.size(glyphSlot), contentAlignment = Alignment.Center) {
+            // The buttons keep level with the words while those are on their
+            // way: the row is one line, wherever on the panel it is.
+            val levelWithWords = Modifier
+                .graphicsLayer {
+                    alpha = dock.pillRowAlpha(PillRowPart.OTHERS)
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                }
+                .drawWithContent {
+                    val down = dock.textShift(rtl).y
+                    if (down == 0f) drawContent() else translate(top = down) { this@drawWithContent.drawContent() }
+                }
+            Box(Modifier.size(glyphSlot).then(levelWithWords), contentAlignment = Alignment.Center) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         color = contentColor,
@@ -435,7 +540,7 @@ private fun PanelMiniRow(
             }
             if (!inline && showNext) {
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.size(glyphSlot), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(glyphSlot).then(levelWithWords), contentAlignment = Alignment.Center) {
                     MiniPlayerNextGlyph(tint = contentColor)
                 }
             }
@@ -484,3 +589,13 @@ internal fun Modifier.playerPullDown(motion: PlayerSheetMotion): Modifier {
             onDragStopped = { velocity -> motion.releasePull(velocity) },
         )
 }
+
+/**
+ * How much of the glass panel's own drop shadow is cast when the player is
+ * [open] of the way up: none on the pill (which casts none), all of it a
+ * quarter of the way, in step with the pull either way. Pure, for the tests.
+ */
+fun panelShadowFade(open: Float): Float = (open / PANEL_SHADOW_RAMP).coerceIn(0f, 1f)
+
+/** How far up the player is when the glass panel's shadow is all in. */
+const val PANEL_SHADOW_RAMP = 0.25f

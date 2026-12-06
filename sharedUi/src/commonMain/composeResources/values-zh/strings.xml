@@ -23,14 +23,20 @@
     <string name="channel_count">%1$d 声道</string>
     <string name="choose_lyrics_provider">选择歌词来源</string>
     <string name="clear">清除</string>
+    <string name="download">下载</string>
+    <string name="save_to_playlist">保存</string>
+    <string name="start_radio">电台</string>
     <string name="close_lyrics">关闭歌词</string>
     <string name="comments">评论</string>
+    <string name="comments_from_music_video">来自这首歌的音乐视频</string>
     <string name="comments_off">评论已关闭</string>
     <string name="comments_unavailable">无法加载评论</string>
     <string name="more_comments">更多评论</string>
+    <string name="replies">回复</string>
     <string name="no_comments">暂无评论</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">不喜欢</string>
     <string name="downgraded_from">↓ 来自 %1$s</string>
     <string name="drag_to_reorder">拖动以重新排序</string>
     <string name="failed">失败</string>
@@ -87,7 +93,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">单声道</string>
     <string name="more">更多</string>
-    <string name="next_from">接下来来自：%1$s</string>
     <string name="next_in_queue">队列中的下一首</string>
     <string name="no_lyrics_for_track">此曲目没有歌词</string>
     <string name="no_lyrics_found">未找到歌词</string>
@@ -98,8 +103,9 @@
     <string name="played_by">Played by %1$s</string>
     <string name="playing_from">Playing from %1$s</string>
     <string name="playing_radio">正在播放 %1$s 电台</string>
+    <string name="radio_named">%1$s 电台</string>
     <string name="queue">播放队列</string>
-    <string name="remove_from_liked">从喜欢的音乐中移除</string>
+    <string name="remove_from_liked">取消喜欢</string>
     <string name="remove_from_queue">从播放队列中移除</string>
     <string name="repeat_all">全部循环</string>
     <string name="repeat_off">循环已关闭</string>
@@ -136,6 +142,10 @@
     <string name="on_device">设备内</string>
     <string name="personalized_recommendations">获取个性化推荐</string>
     <string name="pinned">已固定</string>
+    <string name="pin_to_top">置顶</string>
+    <string name="unpin_from_top">取消置顶</string>
+    <string name="move_to_front">移到最前</string>
+    <string name="explore_all_categories">所有类别</string>
     <string name="play_next">下一首播放</string>
     <string name="playlist">播放列表</string>
     <string name="playlist_action">播放列表</string>
@@ -194,4 +204,7 @@
     <string name="search_addons_hint">Search your addons</string>
     <string name="search_addons_empty">Search every enabled addon at once. Tracks play straight from the addon.</string>
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
+    <string name="play_all">全部播放</string>
+    <string name="episode_video">视频</string>
+    <string name="fx_audio_effects">音频效果</string>
 </resources>

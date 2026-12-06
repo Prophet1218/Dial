@@ -227,26 +227,15 @@ fun MeshGradientBackground(
 @Composable
 fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): MeshPalette {
     val context = LocalPlatformContext.current
-    var palette by remember(imageUrl) { mutableStateOf(MeshPalette(FallbackColors)) }
+    // Held across a change of artwork: the last sleeve's colours stay until the
+    // new one is read (see [heldPalette]). Reset to the stock colours on each
+    // new URL, every colour taken from it flashed through them, once for each
+    // URL a song's cover went through, before landing on its own.
+    var palette by remember { mutableStateOf(MeshPalette(FallbackColors)) }
 
     LaunchedEffect(imageUrl) {
         if (imageUrl == null) return@LaunchedEffect
-        val request = ImageRequest.Builder(context)
-            .data(imageUrl.artworkAt(CARD_ART_PX)) // the copy lists already hold
-            .size(128) // palette quality is fine at thumbnail size, and it's fast
-            .forPixelAccess() // Palette needs pixel access
-            .build()
-        val loader = SingletonImageLoader.get(context)
-        val bitmap = (loader.execute(request) as? SuccessResult)?.image?.toImageBitmap()
-            // Not every artwork URL takes a size; try it as it is before
-            // giving up and leaving the stock colours up.
-            ?: (
-                loader.execute(
-                    ImageRequest.Builder(context).data(imageUrl).size(128).forPixelAccess().build(),
-                ) as? SuccessResult
-                )?.image?.toImageBitmap()
-            ?: return@LaunchedEffect
-        palette = withContext(Dispatchers.Default) { MeshPalette(paletteOf(bitmap), artSwatches(bitmap)) }
+        palette = heldPalette(palette, loadArtworkColors(context, imageUrl))
     }
 
     LaunchedEffect(canvasFrame) {
@@ -259,6 +248,51 @@ fun rememberArtworkColors(imageUrl: String?, canvasFrame: ImageBitmap? = null): 
     }
     return palette
 }
+
+/**
+ * The artwork at [imageUrl]'s palette, read off a thumbnail-sized copy; null
+ * where it could not be read.
+ */
+internal suspend fun loadArtworkColors(context: coil3.PlatformContext, imageUrl: String): MeshPalette? {
+    val request = ImageRequest.Builder(context)
+        .data(imageUrl.artworkAt(CARD_ART_PX)) // the copy lists already hold
+        .size(128) // palette quality is fine at thumbnail size, and it's fast
+        .forPixelAccess() // Palette needs pixel access
+        .build()
+    val loader = SingletonImageLoader.get(context)
+    val bitmap = (loader.execute(request) as? SuccessResult)?.image?.toImageBitmap()
+        // Not every artwork URL takes a size; try it as it is before giving up.
+        ?: (
+            loader.execute(
+                ImageRequest.Builder(context).data(imageUrl).size(128).forPixelAccess().build(),
+            ) as? SuccessResult
+            )?.image?.toImageBitmap()
+        ?: return null
+    return withContext(Dispatchers.Default) { MeshPalette(paletteOf(bitmap), artSwatches(bitmap)) }
+}
+
+/**
+ * The artwork at [imageUrl]'s palette once it has been read, and null until
+ * then (and for a sleeve that could not be read): never another sleeve's,
+ * never the stock colours. For [PublishSongPalette], which waits for it.
+ */
+@Composable
+internal fun rememberArtworkColorsOrNull(imageUrl: String?): MeshPalette? {
+    val context = LocalPlatformContext.current
+    var palette by remember(imageUrl) { mutableStateOf<MeshPalette?>(null) }
+    LaunchedEffect(imageUrl) {
+        if (imageUrl == null) return@LaunchedEffect
+        palette = loadArtworkColors(context, imageUrl)
+    }
+    return palette
+}
+
+/**
+ * The palette shown next: the one just read where there is one, else the one
+ * already showing. Nothing between two sleeves (no stock colours, no half-read
+ * cover) is ever shown; only a sleeve that was read replaces the last.
+ */
+fun heldPalette(showing: MeshPalette, read: MeshPalette?): MeshPalette = read ?: showing
 
 /**
  * How far the blobs travel in one settle. A shade under half a turn: enough

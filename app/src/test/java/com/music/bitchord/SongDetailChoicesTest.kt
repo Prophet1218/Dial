@@ -140,4 +140,23 @@ class SongDetailChoicesTest {
         assertEquals("03 night drive (final mix)", SongMetadataFixes.fixOf(song)!!.original.title)
         SongMetadataFixes.load(emptyMap())
     }
+
+    @Test
+    fun `details kept from the file still use the found song`() {
+        // Every text detail and the cover kept from the file: the song's own id stays the match's.
+        val fromFile = start.useAll(foundSide = false)
+        assertTrue(fromFile.linkToFound)
+        assertEquals("abcdefghijk", fromFile.resolve(match).videoId)
+    }
+
+    @Test
+    fun `the link switch opens as it was left`() {
+        // A song not fixed yet: on.
+        assertTrue(SongDetailChoices.linkedBefore(fixed = false, fixLinked = false, linkedNow = false))
+        // Fixed and used as its song, or linked on the device (a fix from before the link was kept with it).
+        assertTrue(SongDetailChoices.linkedBefore(fixed = true, fixLinked = true, linkedNow = false))
+        assertTrue(SongDetailChoices.linkedBefore(fixed = true, fixLinked = false, linkedNow = true))
+        // Fixed with the switch off: off.
+        assertFalse(SongDetailChoices.linkedBefore(fixed = true, fixLinked = false, linkedNow = false))
+    }
 }

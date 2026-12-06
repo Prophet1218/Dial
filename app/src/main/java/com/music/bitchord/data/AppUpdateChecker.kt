@@ -32,18 +32,50 @@ import java.io.File
  */
 object AppUpdateChecker {
 
+    /**
+     * Whether the notice for [latest] comes up by itself: always, unless the
+     * listener skipped a version ([skipped]) and [latest] is not newer than it.
+     * Settings' Check for updates shows it whatever this says.
+     */
+    fun noticeWanted(latest: String, skipped: String?): Boolean = skipped.isNullOrBlank() || isNewer(latest, skipped)
+
+    /** Skips [version]: no notice comes up by itself again until a newer one is out. */
+    fun skip(version: String) = com.music.bitchord.data.settings.CustomizationSettings.setSkippedUpdate(version)
+
+    /** The first picture in a release's Markdown or HTML notes, or null with none. */
+    fun releaseHeaderImage(notes: String?): String? {
+        if (notes.isNullOrBlank()) return null
+        MARKDOWN_IMAGE.find(notes)?.let { return it.groupValues[1].trim() }
+        return HTML_IMAGE.find(notes)?.groupValues?.get(1)?.trim()
+    }
+
+    /** [notes] with the picture at [url] taken out (it heads the notice instead). */
+    internal fun withoutImage(notes: String, url: String?): String {
+        if (url == null) return notes
+        val md = MARKDOWN_IMAGE.find(notes)?.takeIf { it.groupValues[1].trim() == url }
+        if (md != null) return notes.removeRange(md.range).trim()
+        val html = HTML_IMAGE_TAG.find(notes)?.takeIf { it.value.contains(url) }
+        return if (html != null) notes.removeRange(html.range).trim() else notes
+    }
+
+    private val MARKDOWN_IMAGE = Regex("""!\[[^\]]*]\(\s*([^)\s]+)[^)]*\)""")
+    private val HTML_IMAGE = Regex("""<img[^>]*\bsrc\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+    private val HTML_IMAGE_TAG = Regex("""<img[^>]*>""", RegexOption.IGNORE_CASE)
+
     data class UpdateInfo(
         val version: String,
         val releaseUrl: String,
         val apkUrl: String?,
         /** The release's own Markdown body, shown as this update's "what's new". */
         val notes: String?,
+        /** The first picture in the release's notes, shown at the head of the notice; null for the built-in one. */
+        val headerImage: String? = null,
     )
 
     private const val CACHE_SUBDIR = "updates"
 
     private const val LATEST_RELEASE_URL =
-        "https://api.github.com/repos/steeben/Dial/releases/latest"
+        "https://api.github.com/repos/shteeeb/Dial/releases/latest"
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -84,10 +116,13 @@ object AppUpdateChecker {
             val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching CheckResult.FAILED
             val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching CheckResult.FAILED
             val apkUrl = apkAssetUrl(release)
-            val notes = release["body"]?.jsonPrimitive?.contentOrNull?.let(::dialReleaseNotes)
+            val notesBody = release["body"]?.jsonPrimitive?.contentOrNull
+            val header = releaseHeaderImage(notesBody)
+            // The picture heads the notice; the notes go on without it.
+            val notes = notesBody?.let { withoutImage(it, header) }?.let(::dialReleaseNotes)?.let(::withoutVersionTitle)?.takeIf { it.isNotBlank() }
             val latest = tag.removePrefix("v")
             if (isNewer(latest, BuildConfig.VERSION_NAME)) {
-                _available.value = UpdateInfo(latest, url, apkUrl, notes)
+                _available.value = UpdateInfo(latest, url, apkUrl, notes, header)
                 CheckResult.UPDATE
             } else {
                 CheckResult.UP_TO_DATE
@@ -239,7 +274,7 @@ object AppUpdateChecker {
      * the tag it was testing toward. Without this, a beta and the release it
      * matches compare equal and testers never get nudged onto the real build.
      */
-    private fun isNewer(latest: String, current: String): Boolean {
+    internal fun isNewer(latest: String, current: String): Boolean {
         val l = parseVersion(latest)
         val c = parseVersion(current)
         for (i in 0 until maxOf(l.parts.size, c.parts.size)) {

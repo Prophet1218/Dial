@@ -36,9 +36,6 @@ import com.music.bitchord.download.Downloads
 import com.music.bitchord.download.SavedCollection
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.ReplayCardRowSkeleton
-import com.music.bitchord.ui.replay.ReplayCardRow
-import com.music.bitchord.ui.replay.ReplayHeroCard
-import com.music.bitchord.ui.replay.ReplayStoryPage
 
 // The phone's halves of the shared Library page: its list of folders, what
 // sits on its "On device" shelf, and the way in to Replay at its head.
@@ -138,7 +135,17 @@ val LibrarySource.browseId: String
         LibrarySource.YOUTUBE_MUSIC -> YT_MUSIC_LIBRARY_BROWSE_ID
         LibrarySource.LOCAL -> LOCAL_LIBRARY_BROWSE_ID
         LibrarySource.ALL -> ALL_LIBRARY_BROWSE_ID
+        LibrarySource.PLEX -> com.music.bitchord.data.plex.PlexConfig.BROWSE_ID
+        LibrarySource.JELLYFIN -> com.music.bitchord.data.jellyfin.JellyfinConfig.BROWSE_ID
     }
+
+/** Whether [this] library has the YouTube Music account's songs and playlists in it. */
+val LibrarySource.hasYouTube: Boolean
+    get() = this == LibrarySource.YOUTUBE_MUSIC || this == LibrarySource.ALL
+
+/** Whether [this] library has the device's files, downloads and the app's own playlists in it. */
+val LibrarySource.hasDevice: Boolean
+    get() = this == LibrarySource.LOCAL || this == LibrarySource.ALL
 
 @Composable
 fun LibrarySource.label(): String = stringResource(
@@ -146,8 +153,60 @@ fun LibrarySource.label(): String = stringResource(
         LibrarySource.YOUTUBE_MUSIC -> R.string.youtube_music
         LibrarySource.LOCAL -> R.string.library_source_local
         LibrarySource.ALL -> R.string.library_source_all
+        LibrarySource.PLEX -> R.string.plex
+        LibrarySource.JELLYFIN -> R.string.jellyfin
     },
 )
+
+/**
+ * The cards on the Playlists page for [source]: the account's playlists on
+ * YouTube Music's side, the releases downloaded whole and the app's own
+ * playlists on the device's, and the server's music playlists for Plex and
+ * Jellyfin.
+ */
+@Composable
+fun libraryPlaylistItems(
+    source: LibrarySource,
+    youTube: List<ShelfItem>,
+    device: List<ShelfItem>,
+): List<ShelfItem> {
+    val plex by com.music.bitchord.data.plex.PlexLibrary.playlists.collectAsStateWithLifecycle()
+    val counts = plex.map { androidx.compose.ui.res.pluralStringResource(R.plurals.song_count_plural, it.count, it.count) }
+    val jellyfin by com.music.bitchord.data.jellyfin.JellyfinLibrary.playlists.collectAsStateWithLifecycle()
+    val jellyfinCounts = jellyfin.map { androidx.compose.ui.res.pluralStringResource(R.plurals.song_count_plural, it.count, it.count) }
+    return buildList {
+        if (source.hasYouTube) addAll(youTube)
+        if (source.hasDevice) addAll(device)
+        if (source == LibrarySource.PLEX) {
+            plex.forEachIndexed { index, list ->
+                add(
+                    ShelfItem(
+                        title = list.title,
+                        subtitle = counts.getOrNull(index).takeIf { list.count > 0 }.orEmpty(),
+                        thumbnailUrl = com.music.bitchord.data.plex.PlexStore.serverId
+                            ?.let { com.music.bitchord.data.plex.PlexConfig.artUrl(it, list.thumb) },
+                        videoId = null,
+                        browseId = com.music.bitchord.data.plex.PlexConfig.playlistPageId(list.ratingKey),
+                    ),
+                )
+            }
+        }
+        if (source == LibrarySource.JELLYFIN) {
+            val server = com.music.bitchord.data.jellyfin.JellyfinStore.serverId
+            jellyfin.forEachIndexed { index, list ->
+                add(
+                    ShelfItem(
+                        title = list.name,
+                        subtitle = jellyfinCounts.getOrNull(index).takeIf { list.count > 0 }.orEmpty(),
+                        thumbnailUrl = server?.let { com.music.bitchord.data.jellyfin.JellyfinConfig.artUrl(it, list.id.takeIf { list.artTag != null }, list.artTag) },
+                        videoId = null,
+                        browseId = com.music.bitchord.data.jellyfin.JellyfinConfig.playlistPageId(list.id),
+                    ),
+                )
+            }
+        }
+    }
+}
 
 /**
  * A library's mark: YouTube Music's own for that one, the Downloads arrow for
@@ -164,6 +223,18 @@ fun LibrarySourceIcon(source: LibrarySource, tint: Color, modifier: Modifier = M
         )
         LibrarySource.LOCAL -> Icon(
             imageVector = BitChordIcons.Download,
+            contentDescription = null,
+            tint = tint,
+            modifier = modifier,
+        )
+        LibrarySource.PLEX -> Icon(
+            painter = painterResource(R.drawable.ic_plex),
+            contentDescription = null,
+            tint = tint,
+            modifier = modifier,
+        )
+        LibrarySource.JELLYFIN -> Icon(
+            painter = painterResource(R.drawable.ic_jellyfin),
             contentDescription = null,
             tint = tint,
             modifier = modifier,
@@ -185,29 +256,3 @@ const val SPOTIFY_BROWSE_ID = "app:spotify"
 /** The Cached songs folder's page id — one of the `local:` device folders. */
 const val CACHE_FOLDER_BROWSE_ID = "local:cache"
 
-/**
- * The phone's way in to Replay: its row of headline cards, placeholders for
- * them while the history is read, and nothing at all while there is not yet
- * enough listening to deal them — Settings still opens Replay either way.
- */
-@Composable
-fun LibraryReplayEntry(
-    cards: List<ReplayHeroCard>,
-    loading: Boolean,
-    holder: String,
-    memberSince: String?,
-    onOpenReplay: (ReplayStoryPage) -> Unit,
-) {
-    if (loading) {
-        ReplayCardRowSkeleton()
-    } else if (cards.isNotEmpty()) {
-        ReplayCardRow(
-            cards = cards,
-            holder = holder,
-            memberSince = memberSince,
-            onCardClick = onOpenReplay,
-            modifier = Modifier.padding(vertical = 6.dp),
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        )
-    }
-}

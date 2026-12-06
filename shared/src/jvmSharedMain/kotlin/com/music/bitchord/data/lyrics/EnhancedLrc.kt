@@ -7,7 +7,7 @@ package com.music.bitchord.data.lyrics
  * [00:27.39]<00:27.39>I <00:27.54>been <00:27.74>tryna <00:28.07>call
  * ```
  *
- * This is what Musixmatch's rich sync becomes, and it is what SimpMusic
+ * This is what SimpMusic
  * serves. Only starts are written down, so each word runs until the next one
  * begins, and the last word of a line until the next line does.
  */
@@ -15,6 +15,10 @@ object EnhancedLrc {
 
     private val LINE = Regex("""^\[(\d{1,3}):(\d{2})[.:](\d{2,3})](.*)$""")
     private val WORD = Regex("""<(\d{1,3}):(\d{2})[.:](\d{2,3})>([^<]*)""")
+
+    // Made once: [decodeEntities] is asked for every word that has an `&`.
+    private val HEX_ENTITY = Regex("&#x([0-9a-fA-F]+);")
+    private val DECIMAL_ENTITY = Regex("&#(\\d+);")
 
     /** Empty when [lrc] carries no word stamps — the caller can then fall back. */
     fun parse(lrc: String): List<LyricLine> {
@@ -80,8 +84,8 @@ object EnhancedLrc {
     fun decodeEntities(text: String): String {
         if ('&' !in text) return text
         return text
-            .replace(Regex("&#x([0-9a-fA-F]+);")) { it.groupValues[1].toInt(16).toChar().toString() }
-            .replace(Regex("&#(\\d+);")) { it.groupValues[1].toInt().toChar().toString() }
+            .replace(HEX_ENTITY) { it.groupValues[1].toInt(16).toChar().toString() }
+            .replace(DECIMAL_ENTITY) { it.groupValues[1].toInt().toChar().toString() }
             .replace("&apos;", "'")
             .replace("&quot;", "\"")
             .replace("&nbsp;", " ")

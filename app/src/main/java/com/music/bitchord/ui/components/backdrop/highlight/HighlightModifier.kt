@@ -91,7 +91,14 @@ internal class HighlightNode(
 
     private val runtimeShaderCache = RuntimeShaderCacheImpl()
 
-    private var prevStyle: HighlightStyle? = null
+    /**
+     * What the layer was last recorded for. The rim is recorded again only
+     * when one of these changes: recorded on every draw, its blurred stroke
+     * was rasterised again on the CPU on every frame, for every tile of every
+     * dial page, and a swipe between the pages ran at a third of the screen's
+     * rate.
+     */
+    private var recordedFor: List<Any?>? = null
 
     override fun ContentDrawScope.draw() {
         val highlight = highlight()
@@ -121,18 +128,21 @@ internal class HighlightNode(
                     null
                 }
 
-            configurePaint(highlight)
-
             highlightLayer.alpha = highlight.alpha
             highlightLayer.blendMode = highlight.style.blendMode
-            highlightLayer.record(safeSize) {
-                translate(1f, 1f) {
-                    val canvas = drawContext.canvas
-                    canvas.save()
-                    canvas.clipOutline(outline, clipPath)
-                    canvas.drawOutline(outline, paint)
-                    canvas.restore()
+            val key = listOf(safeSize, shapeProvider.shape, highlight, layoutDirection, density.density)
+            if (key != recordedFor) {
+                configurePaint(highlight)
+                highlightLayer.record(safeSize) {
+                    translate(1f, 1f) {
+                        val canvas = drawContext.canvas
+                        canvas.save()
+                        canvas.clipOutline(outline, clipPath)
+                        canvas.drawOutline(outline, paint)
+                        canvas.restore()
+                    }
                 }
+                recordedFor = key
             }
 
             translate(-1f, -1f) {
@@ -143,7 +153,12 @@ internal class HighlightNode(
 
     override fun onAttach() {
         val graphicsContext = requireGraphicsContext()
-        highlightLayer = graphicsContext.createGraphicsLayer()
+        // Drawn once into a buffer of its own and kept: the blurred stroke
+        // is not drawn again while nothing about it changes.
+        highlightLayer = graphicsContext.createGraphicsLayer().apply {
+            compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen
+        }
+        recordedFor = null
     }
 
     override fun onDetach() {
@@ -153,8 +168,8 @@ internal class HighlightNode(
             highlightLayer = null
         }
         clipPath = null
+        recordedFor = null
         runtimeShaderCache.clear()
-        prevStyle = null
     }
 
     private fun DrawScope.configurePaint(highlight: Highlight) {

@@ -35,6 +35,8 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
         val path = displayPath(uri.toString()) ?: throw IOException("Not an SMB track: $uri")
         try {
             val handle = SmbClient.openFile(path)
+            // Kept before the next call can throw, so close() releases it after a failed open.
+            file = handle
             val length = handle.length
             position = dataSpec.position.coerceAtLeast(0)
             endPosition = if (dataSpec.length != -1L) {
@@ -42,7 +44,6 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
             } else {
                 length
             }.coerceAtLeast(position)
-            file = handle
             openedUri = uri
         } catch (e: IOException) {
             throw e
@@ -85,21 +86,34 @@ class SmbDataSource : BaseDataSource(/* isNetwork = */ true) {
     internal fun displayPath(url: String): String? =
         SmbConfig.relativePath(url, com.music.bitchord.data.smb.SmbAuth.share)
 
-    /** Routes `smb` to [SmbDataSource] and everything else to [downstream]. */
+    /**
+     * Routes `smb` to [SmbDataSource], `plex` to [PlexDataSource],
+     * `jellyfin` to [JellyfinDataSource] and
+     * everything else to [downstream].
+     */
     class RoutingFactory(private val downstream: DataSource.Factory) : DataSource.Factory {
         override fun createDataSource(): DataSource = RoutingDataSource(downstream.createDataSource())
 
         private class RoutingDataSource(private val inner: DataSource) : DataSource {
             private val smb = SmbDataSource()
+            private val plex = PlexDataSource()
+            private val jellyfin = JellyfinDataSource()
             private var active: DataSource = inner
 
             override fun addTransferListener(transferListener: androidx.media3.datasource.TransferListener) {
                 inner.addTransferListener(transferListener)
                 smb.addTransferListener(transferListener)
+                plex.addTransferListener(transferListener)
+                jellyfin.addTransferListener(transferListener)
             }
 
             override fun open(dataSpec: DataSpec): Long {
-                active = if (dataSpec.uri.scheme == SmbConfig.SCHEME) smb else inner
+                active = when (dataSpec.uri.scheme) {
+                    SmbConfig.SCHEME -> smb
+                    com.music.bitchord.data.plex.PlexConfig.SCHEME -> plex
+                    com.music.bitchord.data.jellyfin.JellyfinConfig.SCHEME -> jellyfin
+                    else -> inner
+                }
                 return active.open(dataSpec)
             }
 

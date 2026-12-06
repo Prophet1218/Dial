@@ -131,8 +131,8 @@
     <string name="source_unreachable">目前無法訪問 · %1$s</string>
     <string name="checking">正在檢查…</string>
     <string name="failed">失敗</string>
-    <string name="widget_square_label">正在播放 2×2</string>
-    <string name="widget_wide_label">正在播放 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">帶有播放控制元件的正方形專輯封面。</string>
     <string name="widget_wide_description">帶有曲目和播放控制元件的全寬專輯封面。</string>
     <string name="widget_play">播放</string>
@@ -144,7 +144,7 @@
     <string name="widget_open_bitchord">開啟 Dial</string>
     <string name="widget_preview_title">歌曲標題</string>
     <string name="widget_preview_artist">藝人</string>
-    <string name="widget_pill_label">正在播放 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">單行顯示曲目，以及喜歡、隨機播放和播放控制元件。</string>
     <string name="widget_preview_pill">歌曲標題 - 藝人</string>
     <string name="download_quality">下載質量</string>
@@ -153,8 +153,6 @@
     <string name="spatial_audio_subtitle">拓寬立體聲音軌，帶來更沉浸的體驗</string>
     <string name="spatial_audio_atmos_subtitle">此曲目已暫停 — Dolby Atmos 本身就是空間音訊</string>
     <string name="animated_cover_cellular">在移動資料下播放動態封面</string>
-    <string name="replay">Replay</string>
-    <string name="replay_subtitle">你的熱門歌曲、藝人、專輯和流派</string>
     <string name="work_out_genres">推算流派</string>
     <string name="export_data">匯出資料</string>
     <string name="export_data_subtitle">將設定和收聽記錄匯出為一個 JSON 檔案</string>
@@ -193,6 +191,9 @@
     <string name="switch_to_list_view">切換到列表檢視</string>
     <string name="audio_quality">音訊質量</string>
     <string name="playback">播放</string>
+    <string name="player_settings">播放器</string>
+    <string name="lyrics_settings">歌詞</string>
+    <string name="mini_player_settings">迷你播放器</string>
     <string name="appearance">外觀</string>
     <string name="storage">儲存空間</string>
     <string name="your_data">你的資料</string>
@@ -222,18 +223,16 @@
     <string name="reduce_dynamic_blur_subtitle">在整個應用中用純色填充替代磨砂玻璃效果</string>
     <string name="full_screen_cover_art">全屏封面</string>
     <string name="animated_cover_art">動態封面</string>
-    <string name="synced_lyrics">同步歌詞</string>
-    <string name="synced_lyrics_subtitle">隨著演唱在播放器上高亮顯示歌詞</string>
     <string name="lyrics_sources">歌詞來源</string>
     <string name="song_cache_limit">快取上限</string>
     <string name="clear_song_cache">清除歌曲快取</string>
-    <string name="clear_song_cache_subtitle">釋放已下載音訊佔用的空間</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">清除圖片快取</string>
-    <string name="clear_image_cache_subtitle">釋放專輯封面佔用的空間</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">滑動時下一首播放</string>
     <string name="dont_repeat_songs">本次會話中不重複播放歌曲</string>
     <string name="stop_music_on_close">從最近任務中關閉時停止音樂</string>
-    <string name="stop_music_on_close_subtitle">從最近任務中划走應用時停止播放</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">隱藏音量條</string>
     <string name="hide_volume_bar_subtitle">從主播放器中移除音量滑塊</string>
     <string name="hide_song_status">隱藏歌曲狀態</string>
@@ -249,7 +248,6 @@
     <string name="system">跟隨系統</string>
     <string name="light">淺色</string>
     <string name="dark">深色</string>
-    <string name="full_screen_cover_art_subtitle">讓封面延伸至播放器邊緣，而不是顯示為方形</string>
     <string name="animated_cover_art_subtitle">播放部分發行版自帶的迴圈影片，而不是靜態封面</string>
     <string name="dont_repeat_songs_subtitle">自動播放不會在本次會話中重複推薦已播放或已推薦過的歌曲</string>
     <string name="download_quality_subtitle">無論何種網路連線，每首曲目均為%1$s</string>
@@ -257,14 +255,11 @@
     <string name="filter_non_music_audio_subtitle">隱藏時長低於 30 秒的片段、WAV 檔案、語音備忘錄、錄音和系統提示音</string>
     <string name="performance">效能</string>
     <string name="video_quality">影片畫質</string>
-    <string name="video_quality_subtitle">適用於音樂影片，以及作為歌曲 Canvas 顯示的音樂影片。最高畫質最高使用 4K，會消耗更多數據和電量，在效能較弱的手機上可能較慢。</string>
     <string name="video_quality_mobile">行動數據</string>
     <string name="video_quality_mobile_off_note">使用行動數據時不播放 Canvas 或影片。播放器顯示封面，音樂照常播放。隨已下載歌曲儲存的 Canvas 仍會播放。</string>
-    <string name="bluetooth_video_delay">藍牙影片延遲</string>
-    <string name="bluetooth_video_delay_subtitle">聲音透過藍牙輸出時，將影片延後這段時間，因為藍牙聲音會較晚到達。如果畫面比聲音快，請調高數值。</string>
     <string name="video_quality_max">最高畫質</string>
     <string name="high_performance_mode">高效能模式</string>
-    <string name="high_performance_subtitle">請求更高的螢幕重新整理率</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">已請求 %1$d Hz。Android 可能會在需要時降低此數值。</string>
     <string name="beta">測試版</string>
     <string name="refresh_rate">重新整理率</string>
@@ -275,7 +270,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">從搜尋、首頁、合輯和電台中移除已知 AI 藝人的歌曲。此篩選器並非 100% 有效。</string>
     <string name="hide_ai_music_sources">清單：Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist。Dial 每天更新一次清單。</string>
     <string name="static_background">靜態背景顏色</string>
-    <string name="static_background_subtitle">停止應用程式頁面背後顏色的移動</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">啟用</string>
     <string name="activity">活動</string>
     <string name="activity_competing">競賽</string>
@@ -419,10 +414,11 @@
     <string name="listening_history">收聽記錄</string>
     <string name="lyrics_sources_order">系統會按此順序嘗試各個來源。拖動即可調整順序。除非優先使用逐字歌詞，否則會採用第一個找到歌詞的來源。</string>
     <string name="max_delay">最大延遲</string>
-    <string name="max_delay_subtitle">Scrobble 的最大延遲（秒）</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">最短歌曲時長</string>
     <string name="min_song_duration_subtitle">短於此時長的歌曲不會被 Scrobble</string>
     <string name="monthly_listeners">%1$s 位月度聽眾</string>
+    <string name="stat_failed_to_fetch">無法取得。</string>
     <string name="name">名稱</string>
     <string name="no_playlists_yet">還沒有播放列表，使用上方的選項建立一個吧。</string>
     <string name="no_tracks_here">這裡沒有曲目</string>
@@ -443,7 +439,7 @@
     <string name="quality_per_track">%1$s · 每首曲目 %2$s</string>
     <string name="queued">已加入佇列</string>
     <string name="remove">移除</string>
-    <string name="remove_from_liked">從喜歡的音樂中移除</string>
+    <string name="remove_from_liked">取消喜歡</string>
     <string name="remove_from_playlist">從此播放列表中移除</string>
     <string name="rename_playlist">重新命名播放列表</string>
     <string name="reorder_songs">重新排序歌曲</string>
@@ -476,7 +472,7 @@
     <string name="start_sleep_timer">開始計時</string>
     <string name="sources_no_lossless">已啟用的來源均無法提供無損音訊。新增自定義模組即可播放可用的無損檔案，而無需轉碼。</string>
     <string name="sources_order_footer">如果某個來源沒有該曲目或無法訪問，Dial 會嘗試下一個來源。排在 YouTube 之前的來源如果返回更好的版本，可以替換其錄音。</string>
-    <string name="sources_order_header">來源，按此順序嘗試</string>
+    <string name="sources_order_header">來源和外掛程式</string>
     <string name="sources_quality_capped">此連線的設定低於高品質，因此串流會被轉碼以符合該限制，下載不受影響。</string>
     <string name="jiosaavn_mismatch_warning">可能匹配到歌曲的錯誤版本。啟用風險自負。</string>
     <string name="monochrome_source_detail">無損 FLAC。</string>
@@ -519,9 +515,7 @@
         <item quantity="other">%1$d 分鐘</item>
     </plurals>
     <string name="biggest_day_note">你收聽最多的一天是 %1$s，共收聽了 %2$s。</string>
-    <string name="close_replay">關閉 Replay</string>
     <string name="couldnt_draw_picture">無法生成圖片</string>
-    <string name="default_replay_holder">Dial 聽眾</string>
     <string name="different_albums">不同專輯</string>
     <string name="genres_pending">隨著收聽記錄增多，流派資訊會逐漸顯示</string>
     <string name="hour_am">上午%1$d點</string>
@@ -544,40 +538,12 @@
     <string name="not_enough_listening">收聽記錄還不夠多</string>
     <string name="not_enough_this_month">本月再多播放幾首歌曲即可解鎖你的 Replay。</string>
     <string name="pinned">已固定</string>
-    <string name="replay_across">跨越</string>
-    <string name="replay_album_end">佔據了你的關注。</string>
-    <string name="replay_album_focus">同一張專輯</string>
-    <string name="replay_album_start">這一次，</string>
-    <string name="replay_artist_end">讓你一聽再聽。</string>
-    <string name="replay_artist_focus">同一位藝人</string>
-    <string name="replay_artist_start">整月裡，</string>
     <string name="replay_empty_description">再多聽一會兒，Dial 就會把你的收聽記錄變成一份 Replay。</string>
-    <string name="replay_genre_end">塑造了你的聽感。</string>
-    <string name="replay_genre_focus">你的流派</string>
-    <string name="replay_genre_start">總的來說，</string>
-    <string name="replay_habits_middle"> 來自 </string>
-    <string name="replay_habits_start">你探索了 </string>
-    <string name="replay_hours_across">%1$s 小時</string>
-    <string name="replay_intro_end"> 已準備就緒。</string>
-    <string name="replay_intro_start">你的 </string>
-    <string name="replay_minutes_end"> 的時間聆聽音樂。</string>
-    <string name="replay_minutes_start">你花了 </string>
     <string name="replay_minutes_value">%1$s</string>
-    <plurals name="replay_minutes_unit">
-        <item quantity="other">%1$s 分鐘</item>
-    </plurals>
     <string name="replay_mostly_around">，主要集中在%1$s左右。</string>
-    <string name="replay_private_counting">根據你在此裝置上的收聽記錄私密生成</string>
-    <string name="replay_share_card_description">一張精美的卡片，展示你的主要收聽亮點。</string>
-    <string name="replay_share_summary_description">完整呈現歌曲、藝人、專輯、流派和收聽習慣。</string>
-    <string name="replay_songs_end"> 填滿了你的這個月。</string>
-    <string name="replay_songs_start">總共，</string>
-    <string name="replay_summary_start">你的收聽呈現出 </string>
     <string name="saved">已儲存</string>
     <string name="saved_bang">已儲存！</string>
-    <string name="share_my_replay">分享我的 Replay</string>
     <string name="share_your_lyrics">傳送歌詞卡片</string>
-    <string name="share_your_replay">分享你的 Replay</string>
     <string name="tap_share_for_picture">點按分享以生成圖片</string>
     <string name="top_album">熱門專輯</string>
     <string name="top_artist">熱門藝人</string>
@@ -587,15 +553,8 @@
     <string name="your_biggest_day">你收聽最多的一天：%1$s</string>
     <string name="your_listening_experience">你的收聽體驗</string>
     <string name="your_lyrics_card">你的歌詞卡片</string>
-    <string name="your_replay">你的 Replay</string>
-    <plurals name="replay_artist_count">
-        <item quantity="other">%1$s 位藝人</item>
-    </plurals>
     <plurals name="replay_play_count">
         <item quantity="other">%1$s 次播放</item>
-    </plurals>
-    <plurals name="replay_song_count">
-        <item quantity="other">%1$s 首歌曲</item>
     </plurals>
     <string name="all_audio_folders">所有音訊資料夾</string>
     <string name="local_music_folder">本地音樂資料夾</string>
@@ -611,7 +570,7 @@
     <string name="sort_newest_first">最新優先</string>
     <string name="sort_oldest_first">最舊優先</string>
     <string name="use_all_audio_folders">使用所有音訊資料夾</string>
-    <string name="use_all_audio_folders_subtitle">取消資料夾限制，掃描整個裝置上的音樂</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">專輯</string>
     <string name="artist">藝人</string>
     <string name="webdav">WebDAV</string>
@@ -662,7 +621,6 @@
     <string name="automix_disabled_subtitle">自動把控過渡的時機與混合效果，無需手動調節。在效能較弱的裝置上效果可能有所不同。</string>
     <string name="advanced_automix">高階自動混音</string>
     <string name="advanced_automix_subtitle">像 DJ 一樣混音：保持節拍同步，每次切換都踩在拍子上，並在不搭的歌曲之間直接切換。無需額外處理。</string>
-    <string name="no_lyrics_sources_enabled">無。將不會獲取歌詞。</string>
     <string name="song_cache_large_subtitle">最多在磁碟上保留 %1$s 的已下載音訊，這可能會佔用較多可用空間。</string>
     <string name="song_cache_limit_subtitle">將已下載的音訊保留在磁碟上，以便即時跳轉和重播</string>
     <string name="replay_genres_enabled_subtitle">向 Last.fm 請求藝人的流派資訊，僅會傳送藝人名稱。</string>
@@ -682,9 +640,13 @@
         <item quantity="other">%1$d 個月的收聽記錄</item>
     </plurals>
     <string name="no_local_albums">這裡還沒有任何屬於專輯或播放列表的內容。下載完整的專輯或播放列表後，它們會顯示在這裡。</string>
-    <string name="play_your_replay">播放你的 Replay</string>
     <string name="counted_on_device_with_bitchord">由 Dial 在此裝置上統計</string>
     <string name="this_month">本月</string>
+    <string name="stats_period_week">週</string>
+    <string name="stats_period_month">月</string>
+    <string name="stats_period_year">年</string>
+    <string name="stats_period_all">全部</string>
+    <string name="stats_your_stats">你的統計</string>
     <string name="this_year">今年</string>
     <string name="all_time">全部時間</string>
 
@@ -809,7 +771,6 @@
 
     <string name="add_addon_detail">將 Dial 指向你自建或獲取連結的外掛伺服器</string>
 
-    <string name="addon_url_description">貼上外掛網址 — 根目錄或 manifest.json 均可。Dial 會讀取其搜尋和流式播放內容，並透過標準 HTTP 請求曲目。</string>
 
     <string name="advanced_options">高階選項</string>
 
@@ -834,7 +795,6 @@
 
     <string name="blur_unfocused_lyrics">虛化非焦點歌詞</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">突出顯示當前歌詞行</string>
 
     <string name="brand_account">品牌賬號</string>
 
@@ -879,14 +839,37 @@
 
     <string name="player_theme_simple">簡潔</string>
 
-    <string name="player_blur_style_subtitle">專輯封面下方模糊效果的樣式</string>
+    <string name="player_layout">播放器版面配置</string>
+    <string name="player_layout_subtitle"></string>
+    <string name="player_style">播放器樣式</string>
+    <string name="player_style_subtitle"></string>
+    <string name="player_style_follow">跟隨應用程式</string>
+    <string name="match_files">將檔案配對到 YT Music</string>
+    <string name="match_files_subtitle">為每個檔案尋找 YT Music 上的歌曲，以顯示喜歡數、留言和播放清單</string>
+    <string name="match_files_progress">已檢查 %1$d／%2$d</string>
+    <string name="match_files_result">已配對 %1$d 首 · 待確認 %2$d 首</string>
+    <string name="match_files_failed">掃描已停止。請檢查網路連線。</string>
+    <string name="match_files_access">點選即可允許 Dial 讀取你的音樂檔案</string>
+    <string name="match_files_none">沒有要配對的檔案。每個檔案都已配對。</string>
+    <string name="lyric_word_pop">放大正在唱的字詞</string>
+    <string name="lyric_word_pop_subtitle">字詞會一次亮起並稍微放大，而不是由左至右逐漸亮起。適用於逐字同步的歌詞。</string>
+    <string name="song_fix_compare_link">作為 YT Music 上的這首歌</string>
+    <string name="song_fix_compare_link_about">顯示這首歌的喜歡數和留言，並開啟它的專輯和藝人頁面。仍然播放這個檔案。</string>
+    <string name="match_review">待確認的配對</string>
+    <string name="match_review_about">Dial 不確定這些配對。如果兩者是同一首歌，請點選「同一首歌」。</string>
+    <string name="match_doubt_runtime">長度不同</string>
+    <string name="match_doubt_artist">藝人不同</string>
+    <string name="match_doubt_version">版本不同</string>
+    <string name="match_doubt_title">歌名不同</string>
+    <string name="match_same_song">同一首歌</string>
+    <string name="match_not_this">不是這首歌</string>
+    <string name="match_choose_other">選擇其他歌曲</string>
 
     <string name="liquid_glass">液態玻璃 (Liquid Glass)</string>
 
     <string name="liquid_glass_subtitle">浮動導航欄上的折射玻璃效果。僅限 Android 12+；會佔用更多 GPU。</string>
 
     <string name="liquid_glass_unavailable">需要 Android 12 或更高版本</string>
-    <string name="glass_options_subtitle">調整玻璃的透明度、色調和模糊程度</string>
     <string name="glass_transparency">透明度</string>
     <string name="glass_blur">模糊</string>
     <string name="glass_saturation">飽和度</string>
@@ -1050,7 +1033,7 @@
 
     <string name="unsubscribe">取消訂閱</string>
 
-    <string name="upgrade_quality">提升音質</string>
+    <string name="upgrade_quality">選擇音訊來源</string>
 
     <string name="use_this_channel">使用此頻道</string>
 
@@ -1270,6 +1253,35 @@
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">已新增到播放列表</string>
     <string name="song_already_in_playlist">已在播放列表中</string>
+    <string name="could_not_add_to_playlist">無法加入 %1$s</string>
+    <string name="could_not_remove_from_playlist">無法從 %1$s 移除</string>
+    <string name="undo">復原</string>
+    <string name="could_not_undo">無法復原</string>
+    <string name="hide_folder_art">在 Google 相簿中隱藏</string>
+    <string name="hide_folder_art_subtitle">以隱藏名稱儲存 Music/Dial 中的 Canvas 影片和封面，讓 Google 相簿等圖庫應用程式略過它們。你的音樂仍然可見；其他播放器將看不到這些封面。</string>
+    <string name="hide_folder_art_needs_export">僅適用於匯出的下載。請先開啟「匯出相容的下載」。</string>
+    <string name="logging_notification_channel">記錄</string>
+    <string name="logging_notification_title">記錄已開啟</string>
+    <string name="logging_notification_text">輕觸「停止」結束記錄</string>
+    <string name="logging_stop">停止記錄</string>
+    <string name="download_from">下載來源</string>
+    <string name="choose_download_source">選擇下載來源</string>
+    <string name="downloading_from">正在從 %1$s 下載</string>
+    <string name="download_source_not_keepable">%1$s · 無法儲存到此裝置</string>
+    <string name="more_destinations">更多頁面</string>
+    <string name="audio_effects">音訊效果</string>
+    <string name="fx_lock_on">保留至之後的歌曲</string>
+    <string name="fx_lock_off">僅限這首歌</string>
+    <string name="fx_speed">速度</string>
+    <string name="fx_normal">正常</string>
+    <string name="fx_pitch_shifted">變調</string>
+    <string name="fx_reverb">混響</string>
+    <string name="fx_muffle">悶音</string>
+    <string name="fx_circle">8D</string>
+    <string name="fx_reset">重設</string>
+    <string name="fx_not_on_output">位元完美輸出不會套用這些效果。</string>
+    <string name="artist_cannot_be_found">找不到藝人</string>
+    <string name="album_cannot_be_found">找不到專輯</string>
     <plurals name="add_to_playlists_count">
         <item quantity="other">新增到 %1$d 個播放列表</item>
     </plurals>
@@ -1278,11 +1290,8 @@
     </plurals>
     <string name="party_queue_full">佇列已滿（派對最多 %d 首歌曲）</string>
 
-    <string name="paxsenix_api_key">PaxSenix API key</string>
 
-    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
 
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
 
 
 
@@ -1298,6 +1307,8 @@
     <string name="source_needs_lossless_bt_codec">需要無損輸出 · 藍芽當前為 %1$s；請使用支援無損的裝置</string>
     <string name="source_needs_lossless_bt_unknown">需要無損輸出 · 無法識別正在使用的藍芽編解碼器</string>
     <string name="source_downloads_off">僅限線上播放</string>
+    <string name="source_downloads_on">允許下載</string>
+    <string name="addon_quality_automatic">自動</string>
     <string name="lossless_output_permission">檢查藍芽編解碼器</string>
     <string name="lossless_output_permission_detail">允許“附近的裝置”許可權，LDAC 或 LHDC 耳機即可解鎖僅限無損的外掛</string>
     <string name="cached_songs">已快取的歌曲</string>
@@ -1343,8 +1354,6 @@
     <string name="spotify_library_subtitle">你的 Spotify 播放列表</string>
     <string name="spotify_sign_in">使用 Spotify 登入</string>
     <string name="spotify_track_unavailable">在 YouTube Music 上找不到該歌曲</string>
-    <string name="lyrics_original_title">用原標題搜歌詞</string>
-    <string name="lyrics_original_title_desc">先還原 YouTube 原標題再搜歌詞，翻譯過的標題也能找到</string>
     <string name="local_only">本機</string>
     <string name="nothing_on_device_for_artist">此裝置上還沒有該藝人的內容</string>
     <string name="artist_radio_title">%1$s 電台</string>
@@ -1379,8 +1388,8 @@
     <string name="pause_at_zero_volume_subtitle">音量調高後繼續播放</string>
     <string name="korean">韓語</string>
     <string name="direct_source_stream_in_party">在 Listen Together 派對中時關閉</string>
-    <string name="direct_source_stream">直接從來源串流</string>
-    <string name="direct_source_stream_subtitle">從第一個音符就由你的附加元件播放，而不是先從 YouTube 開始，再於歌曲中途切換到更高音質</string>
+    <string name="direct_source_stream">等待外掛程式來源</string>
+    <string name="direct_source_stream_subtitle">找到外掛程式來源後才開始播放。如果沒有外掛程式找到相符項目，則改用 YT Music。</string>
     <string name="show_listen_together_button">顯示「一起聽」按鈕</string>
     <string name="show_listen_together_button_subtitle">播放器控制項下方的輸出與 Listen Together 按鈕</string>
     <string name="sync_downloaded_playlists">保持播放清單更新</string>
@@ -1453,7 +1462,6 @@
     <string name="canvas_fix_resync_failed">無法將 Canvas 與這首歌對齊</string>
     <string name="canvas_fix_reset_done">已復原這首歌的修正</string>
     <string name="speed_dials_setting">快速撥號</string>
-    <string name="speed_dials_setting_subtitle">在快速撥號頁面開啟首頁。關閉後，首頁僅顯示區塊列表</string>
     <string name="glass_style">樣式</string>
     <string name="glass_style_classic">經典</string>
     <string name="glass_style_new">新版</string>
@@ -1484,8 +1492,6 @@
     <string name="old_app_notice_body">舊應用程式中的設定、資料庫、收聽紀錄和登入資訊不會自動搬移。在舊應用程式中開啟「設定」>「你的資料」，點選「匯出資料」。接著在這裡點選「匯入資料」並選擇該檔案。你需要重新登入。</string>
     <string name="old_app_notice_take_me_there">帶我前往</string>
     <string name="old_app_notice_got_it">知道了</string>
-    <string name="upcoming_update_notice_title">下週將推出大型更新</string>
-    <string name="upcoming_update_notice_body">本次更新僅包含錯誤修正。下週 Dial 將推出包含新功能的大型更新。感謝你使用 Dial。</string>
     <string name="episode_info">資訊</string>
     <string name="episode_play_video">播放影片</string>
     <string name="search_podcasts_hint">搜尋 Podcast</string>
@@ -1507,4 +1513,215 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">免費</string>
     <string name="youtube_premium_audio_needs_premium">僅限 YouTube Music Premium</string>
+    <string name="home_sections">首頁區塊</string>
+    <string name="home_sections_subtitle"></string>
+    <string name="home_section_categories">類別標籤</string>
+    <string name="home_section_recents">最近</string>
+    <string name="home_section_top_picks">為你精選</string>
+    <string name="home_section_moods">尋找你的心情</string>
+    <string name="home_section_feed">YouTube Music 推薦</string>
+    <string name="no_file_manager">這支手機上沒有可開啟此資料夾的應用程式</string>
+    <string name="delete_download_question">確定要刪除已下載的檔案嗎？</string>
+    <string name="yes">是</string>
+    <string name="no">否</string>
+    <string name="theme_vibrant">鮮豔</string>
+    <string name="app_color_primary">主色</string>
+    <string name="app_color_secondary">輔色</string>
+    <string name="app_color_default">預設</string>
+    <string name="top_bar_blur">頂端列下方模糊</string>
+    <string name="canvas_cover_thumbnail">Canvas 播放時在標題旁顯示封面</string>
+    <string name="canvas_cover_thumbnail_subtitle">Canvas 播放時，專輯封面會以小圖顯示在歌曲名稱旁。</string>
+    <string name="downloads_kept_private">下載內容保存在 Dial 內部，檔案管理員無法看到。若要儲存到 Music/Dial，請在 設定 &gt; 下載 中開啟「匯出相容的下載」。</string>
+    <string name="addon_disclaimer">Dial 不提供、不認可，也不支援任何第三方外掛程式。</string>
+    <string name="ui_flip">介面反轉</string>
+    <string name="ui_flip_subtitle">在明亮的封面上，文字和按鈕會變暗</string>
+    <string name="toggle_visibility">顯示內容</string>
+    <string name="vis_volume_bar">音量列</string>
+    <string name="vis_song_status">歌曲狀態</string>
+    <string name="vis_status_bar">狀態列</string>
+    <string name="vis_canvas_thumbnail">Canvas 縮圖</string>
+    <string name="vis_queue_history">佇列記錄</string>
+    <string name="vis_listen_together">一起聽按鈕</string>
+    <string name="vis_nerd_stats">技術資訊</string>
+    <string name="vis_lyrics_line">歌詞行</string>
+    <string name="vis_canvas_controls">Canvas 控制項</string>
+
+    <!-- Monochrome sign-in and like sync -->
+    <string name="monochrome_signed_in">已登入</string>
+    <string name="monochrome_sign_in_title">登入 Monochrome</string>
+    <string name="monochrome_sign_in_body">使用你的 Monochrome 帳號電子郵件和密碼。</string>
+    <string name="monochrome_email">電子郵件</string>
+    <string name="monochrome_continue_with">使用 %1$s 繼續</string>
+    <string name="monochrome_or">或</string>
+    <string name="monochrome_copy">將我的 YouTube Music 媒體庫複製到 Monochrome</string>
+    <string name="monochrome_copy_summary">複製你喜歡的歌曲和播放清單。再次複製只會加入缺少的歌曲。</string>
+    <string name="monochrome_copy_confirm_title">複製你的媒體庫？</string>
+    <string name="monochrome_copy_confirm_body">Dial 會在 Monochrome 上尋找每首喜歡的歌曲和播放清單中的歌曲，並加入你的 Monochrome 帳號。Dial 不會刪除任何內容。這可能需要幾分鐘。</string>
+    <string name="monochrome_copy_start">複製</string>
+    <string name="monochrome_copy_loading">正在讀取 YouTube Music 媒體庫…</string>
+    <string name="monochrome_copy_matching">正在尋找歌曲：%1$d / %2$d</string>
+    <string name="monochrome_copy_saving">正在儲存到 Monochrome…</string>
+    <string name="monochrome_copy_done">已加入 %1$d 首歌曲和 %2$d 個播放清單。</string>
+    <string name="monochrome_copy_unmatched">Monochrome 上找不到 %1$d 首歌曲：</string>
+    <string name="monochrome_copy_failed">複製已停止：%1$s</string>
+    <string name="monochrome_like_sync">同步喜歡</string>
+    <string name="monochrome_like_sync_summary">在 Dial、Monochrome 或 Spotify 上喜歡一首歌時，Dial 會在所有平台上喜歡它。</string>
+    <string name="monochrome_sync_now">立即同步</string>
+    <string name="monochrome_last_sync">上次同步：%1$s</string>
+    <string name="monochrome_never_synced">尚未同步</string>
+    <string name="monochrome_last_error">上次錯誤：%1$s</string>
+    <string name="monochrome_syncing">正在同步…</string>
+    <string name="monochrome_social_failed">登入失敗：%1$s</string>
+    <string name="spotify_likes_in">將 Spotify 的喜歡帶到 Dial</string>
+    <string name="spotify_likes_in_summary">在 Spotify 上喜歡一首歌時，Dial 也會在 YouTube Music 上喜歡它。</string>
+    <string name="bluetooth_delay">藍牙延遲</string>
+    <string name="bluetooth_delay_subtitle">使用藍牙耳機時，影片和歌詞等待聲音的時間。若聲音比畫面晚，請調長。</string>
+    <string name="bluetooth_delay_auto">自動</string>
+    <string name="playlist_belongs_to_you">這個播放清單是你的！</string>
+    <string name="block_artist">封鎖藝人</string>
+    <string name="unblock_artist">解除封鎖藝人</string>
+    <string name="artist_blocked">已封鎖 %1$s：不會再出現在推薦或自動播放中</string>
+    <string name="artist_unblocked">已解除封鎖 %1$s</string>
+    <string name="download_canvases_subtitle">需要授予 Dial 完整檔案存取權，才能將影片檔放入「音樂」資料夾。</string>
+    <string name="app_icon_color_glass">玻璃</string>
+    <string name="app_font">字型</string>
+    <string name="app_font_classic">經典</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">自訂字型</string>
+    <string name="font_weight">字重</string>
+    <string name="font_roundness">圓潤度</string>
+    <string name="font_optical_size">光學尺寸</string>
+    <string name="font_defaults">預設值</string>
+    <string name="font_revert">還原</string>
+    <string name="font_hide_sliders">隱藏滑桿</string>
+    <string name="font_show_sliders">顯示滑桿</string>
+    <string name="font_sample_song">歌曲名稱</string>
+    <string name="font_sample_artist">演出者</string>
+    <string name="font_sample_album">專輯名稱</string>
+    <string name="song_removed_from_playlist">已從播放清單移除</string>
+    <string name="delete_local_files_question">確定要刪除本機檔案嗎？</string>
+    <string name="widget_settings">小工具</string>
+    <string name="widget_show_controls">控制項</string>
+    <string name="widget_show_song_name">歌曲名稱</string>
+    <string name="widget_show_artist">演出者</string>
+    <string name="widget_text_position">歌曲和演出者的位置</string>
+    <string name="widget_position_bottom">底部</string>
+    <string name="widget_position_top">頂部</string>
+    <string name="widget_icon_when_closed">應用程式關閉時顯示應用程式圖示</string>
+    <string name="widget_icon_when_closed_subtitle">Dial 關閉時取代封面顯示</string>
+    <string name="widget_icon_when_paused">暫停時顯示應用程式圖示</string>
+    <string name="widget_icon_when_paused_subtitle">歌曲暫停時取代封面顯示</string>
+    <string name="widget_text_alignment">文字對齊</string>
+    <string name="widget_align_left">左</string>
+    <string name="widget_align_center">置中</string>
+    <string name="widget_align_right">右</string>
+    <string name="widget_controls_accent_gradient">控制按鈕後的強調色漸層</string>
+    <string name="widget_controls_accent_gradient_subtitle">用強調色為播放按鈕後的漸層著色</string>
+    <string name="widget_show_logo_over_art">在專輯封面上顯示標誌</string>
+    <string name="widget_show_logo_over_art_subtitle">將 Dial 的 3×4 標誌放在強調色漸層上的一角</string>
+    <string name="widget_logo_corner">標誌位置</string>
+    <string name="widget_corner_top_left">左上</string>
+    <string name="widget_corner_top_right">右上</string>
+    <string name="widget_corner_bottom_left">左下</string>
+    <string name="widget_corner_bottom_right">右下</string>
+    <string name="plex_empty">在 Plex 媒體庫中找不到歌曲。請到「設定 › 帳號」檢查伺服器。</string>
+    <string name="plex_playlist_empty">這個 Plex 播放清單是空的。</string>
+    <string name="plex_library_subtitle">你的 Plex 伺服器上的音樂</string>
+    <string name="plex_waiting">請在瀏覽器的 Plex 頁面登入，然後回到這裡。點按可取消。</string>
+    <string name="plex_working">正在連線到 Plex…</string>
+    <string name="plex_server">Plex 伺服器</string>
+    <string name="plex_choose_server">選擇 Plex 伺服器</string>
+    <string name="plex_choose_library">選擇音樂媒體庫</string>
+    <string name="plex_no_servers">這個帳號下找不到 Plex Media Server。</string>
+    <string name="plex_no_music">%1$s 沒有音樂媒體庫。</string>
+    <string name="plex_failed">無法連線到 Plex：%1$s</string>
+    <string name="plex_match">將 Plex 歌曲配對到 YT Music</string>
+    <string name="plex_match_subtitle">把每首 Plex 歌曲連結到 YT Music 上的對應歌曲，用於歌詞、喜歡和電台</string>
+    <string name="plex_match_result">已配對 %1$d 首 · 無配對 %2$d 首</string>
+    <string name="plex_match_no_library">無法讀取 Plex 媒體庫。請檢查伺服器。</string>
+    <string name="plex_match_none">沒有需要檢查的了。每首歌曲都已配對，或在下方清單中。</string>
+    <string name="plex_matched_count">已配對 %1$d / %2$d 首 · 點按開始掃描</string>
+    <string name="plex_unmatched">無配對的歌曲</string>
+    <string name="plex_unmatched_about">點按歌曲即可在 YT Music 中搜尋並選擇配對。</string>
+    <string name="plex_unmatched_empty">每首歌曲都已配對。</string>
+    <string name="plex_pick_title">選擇 YT Music 歌曲</string>
+    <string name="plex_search_hint">搜尋 YT Music</string>
+    <string name="plex_search_none">YT Music 找不到結果。請換個說法試試。</string>
+    <string name="plex_rescan">重新掃描</string>
+    <string name="plex_rescan_stop">停止</string>
+    <string name="quick_themes">快速主題</string>
+    <string name="quick_themes_subtitle">一鍵設定 App 外觀</string>
+    <string name="lucky_die_style">骰子樣式</string>
+    <string name="lucky_die_accent">強調色</string>
+    <string name="player_theme_color">純色</string>
+    <string name="player_style_locked_material_you">Material You 版面一律使用純色</string>
+    <string name="material_you_colors">Material You 配色</string>
+    <string name="ambient_follows_artwork">動態色彩強調色</string>
+    <string name="mini_player_color">顏色</string>
+    <string name="skip_this_update">略過此更新</string>
+    <string name="update_new_version_body">有新版本可用。</string>
+    <string name="update_changelog">更新紀錄</string>
+    <string name="quick_theme_locked_ask">使用快速主題時此設定已鎖定。要切換到自訂主題嗎？</string>
+    <string name="app_icon_color_adaptive">自適應</string>
+    <string name="multi_select">多選</string>
+    <string name="menu_artist">藝人</string>
+    <string name="menu_album">專輯</string>
+    <string name="tablet_layout">平板電腦版面配置</string>
+    <string name="tablet_layout_split">分割</string>
+    <string name="tablet_layout_classic">經典</string>
+    <string name="tablet_layout_subtitle">在大螢幕上，播放器會一直在應用程式旁邊開啟</string>
+    <string name="player_full_screen">全螢幕播放器</string>
+    <string name="player_exit_full_screen">結束全螢幕</string>
+    <string name="player_nothing_playing">沒有播放中的內容</string>
+    <string name="player_nothing_playing_hint">播放一首歌曲後就會顯示在這裡</string>
+    <string name="seasonal_decorations">節日裝飾</string>
+    <string name="seasonal_decorations_subtitle">節日的特別點綴，例如十二月的雪</string>
+    <string name="jellyfin_empty">Jellyfin 媒體庫中找不到歌曲。請在「設定 › 帳戶」中檢查伺服器。</string>
+    <string name="jellyfin_playlist_empty">這個 Jellyfin 播放清單是空的。</string>
+    <string name="jellyfin_library_subtitle">你的 Jellyfin 伺服器上的音樂</string>
+    <string name="jellyfin_working">正在連線至 Jellyfin…</string>
+    <string name="jellyfin_sign_in_title">登入 Jellyfin</string>
+    <string name="jellyfin_server_address">伺服器位址</string>
+    <string name="jellyfin_beta_note">Jellyfin 支援仍在測試階段。如有問題,請回報給我們。</string>
+    <string name="jellyfin_report">回報問題</string>
+    <string name="jellyfin_quick_connect">使用 Quick Connect</string>
+    <string name="jellyfin_quick_connect_code">在已登入 Jellyfin 的裝置上開啟你的個人檔案,再進入 Quick Connect,輸入這個代碼。</string>
+    <string name="jellyfin_quick_connect_off">這台伺服器已關閉 Quick Connect。請使用使用者名稱和密碼登入。</string>
+    <string name="jellyfin_plain_title">這個伺服器位址未加密</string>
+    <string name="jellyfin_plain_body">你的密碼和音樂會以明文在網路上傳送。請只在你信任的網路上繼續。</string>
+    <string name="jellyfin_continue">繼續</string>
+    <string name="jellyfin_bad_address">請輸入伺服器位址,例如 192.168.1.20:8096。</string>
+    <string name="jellyfin_no_server">這個位址沒有 Jellyfin 伺服器回應。</string>
+    <string name="jellyfin_bad_login">使用者名稱或密碼不正確。</string>
+    <string name="jellyfin_failed">無法連線至 Jellyfin:%1$s</string>
+    <string name="jellyfin_expired">已登出。請重新登入。</string>
+    <string name="jellyfin_signed_in">%2$s 上的 %1$s</string>
+    <string name="jellyfin_libraries">音樂媒體庫</string>
+    <string name="jellyfin_libraries_all">全部</string>
+    <string name="jellyfin_no_music">這台伺服器沒有音樂媒體庫。</string>
+    <string name="jellyfin_match">將 Jellyfin 歌曲與 YouTube Music 配對</string>
+    <string name="jellyfin_match_no_library">無法讀取 Jellyfin 媒體庫。請檢查伺服器。</string>
+    <string name="jellyfin_copy_log">複製 Jellyfin 記錄</string>
+    <string name="jellyfin_log_copied">已複製 Jellyfin 記錄</string>
+    <string name="jellyfin_match_subtitle">把每首 Jellyfin 歌曲連結到 YT Music 上的對應歌曲，用於歌詞、喜歡和電台</string>
+    <string name="sponsorblock_subtitle">略過 YouTube 影片中不是音樂的部分，例如片頭和贊助商訊息。資料來自 SponsorBlock 社群。</string>
+    <string name="sponsorblock_music_offtopic">非音樂部分</string>
+    <string name="sponsorblock_sponsor">贊助</string>
+    <string name="sponsorblock_selfpromo">自我推廣</string>
+    <string name="sponsorblock_interaction">互動提醒</string>
+    <string name="sponsorblock_intro">片頭</string>
+    <string name="sponsorblock_outro">片尾 / 工作人員名單</string>
+    <string name="sponsorblock_preview">預告 / 回顧</string>
+    <string name="sponsorblock_filler">填充內容</string>
+    <string name="sponsorblock_part">部分</string>
+    <string name="sponsorblock_toast">略過時顯示訊息</string>
+    <string name="sponsorblock_podcasts">用於 Podcast</string>
+    <string name="sponsorblock_about">使用 SponsorBlock API。只會傳送影片 ID 的簡短雜湊。</string>
+    <string name="sponsorblock_skipped">已略過：%1$s</string>
+    <string name="sponsorblock_attribution">使用 SponsorBlock 資料，來自</string>
+    <string name="sponsorblock_license">資料授權：</string>
+    <string name="fx_always_song">一律用於這首歌</string>
+    <string name="fx_always_song_and_next">一律用於這首歌和後面的歌曲</string>
+    <string name="fx_lock_desc">一律套用到這首歌</string>
+    <string name="fx_chain_desc">在歌曲之間保留</string>
 </resources>

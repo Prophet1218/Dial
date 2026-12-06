@@ -37,6 +37,40 @@ enum class PlayerTheme {
 
     /** The cover blurred across the whole screen, as the lyrics and queue are. */
     SIMPLE,
+
+    /** One flat colour: the song's accent, darkened well below its controls. */
+    COLOR,
+}
+
+/**
+ * How the full player is laid out in an upright window. A landscape window
+ * has one layout of its own, which does not change with this.
+ */
+enum class PlayerLayout {
+    /**
+     * The layout the player always had, after Apple Music: the cover, the
+     * controls, and one row of buttons that opens the lyrics and the queue
+     * in the place of the cover.
+     */
+    APPLE_MUSIC,
+
+    /**
+     * After YouTube Music: a row of option chips under the title, and the
+     * queue in a sheet at the foot of the screen that opens in two steps.
+     */
+    YT_MUSIC,
+
+    /**
+     * The YT Music layout in Material You's dress: solid surfaces only, the
+     * chips filled with the song's accent, a squircle play button that turns
+     * into a slowly spinning cookie while the music plays, shaped controls in
+     * the song's second accent, and an accent tab where the queue pulls up.
+     */
+    MATERIAL_YOU,
+    ;
+
+    /** Laid out as the YT Music layout is: [YT_MUSIC] and [MATERIAL_YOU]. */
+    val ytBased: Boolean get() = this != APPLE_MUSIC
 }
 
 /** The surface that was last open inside the expanded player. */
@@ -44,4 +78,21 @@ enum class LastPlayerScreen {
     MAIN,
     LYRICS,
     QUEUE,
+}
+
+/**
+ * The colours of the Material You layout: [DARK], a deep tone of the song's
+ * accent with light words; [LIGHT], the bright accent with dark words; or
+ * [MATCH_APP], whichever of the two the app's own theme is.
+ */
+enum class MaterialYouScheme { MATCH_APP, DARK, LIGHT }
+
+/**
+ * Whether [scheme] is the dark one, where the app's theme is dark when
+ * [appDark] is (for the System theme, the phone's own dark or light).
+ */
+fun materialYouSchemeIsDark(scheme: MaterialYouScheme, appDark: Boolean): Boolean = when (scheme) {
+    MaterialYouScheme.MATCH_APP -> appDark
+    MaterialYouScheme.DARK -> true
+    MaterialYouScheme.LIGHT -> false
 }

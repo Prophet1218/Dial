@@ -90,6 +90,7 @@ fun EpisodeFilterMenuHost(hazeState: HazeState) {
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .groupedRow()
                         .heightIn(min = 44.dp)
                         .clickable(role = Role.Button) {
                             haptics.play(Haptic.Select)

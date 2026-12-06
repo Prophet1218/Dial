@@ -221,10 +221,6 @@ object LastFM {
             )
     }
 
-    fun currentConfig(): RuntimeConfig = runtimeConfig
-
-    fun isInitialized(): Boolean = runtimeConfig.apiKey.isNotEmpty() && runtimeConfig.secret.isNotEmpty()
-
     fun normalizeEndpoint(endpoint: String): String {
         val uri = URI(endpoint.trim())
         val scheme = uri.scheme?.lowercase(Locale.ROOT)
@@ -291,8 +287,4 @@ object LastFM {
         }
         return responseText
     }
-
-    const val DEFAULT_SCROBBLE_DELAY_PERCENT = 0.5f
-    const val DEFAULT_SCROBBLE_MIN_SONG_DURATION = 30
-    const val DEFAULT_SCROBBLE_DELAY_SECONDS = 180
 }

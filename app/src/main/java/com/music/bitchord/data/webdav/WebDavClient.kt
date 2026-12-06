@@ -105,13 +105,6 @@ object WebDavClient {
         }
     }
 
-    suspend fun listAudioFiles(
-        baseUrl: String,
-        username: String,
-        password: String,
-        maxFiles: Int = 10_000,
-    ): Result<List<Entry>> = listLibrary(baseUrl, username, password, maxFiles).map { it.audio }
-
     fun isImageFile(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
         return ext == "jpg" || ext == "jpeg" || ext == "png" || ext == "webp"
@@ -235,7 +228,16 @@ object WebDavClient {
     fun parseMultistatus(xml: String, dirUrl: String): List<Entry> {
         if (xml.isBlank()) return emptyList()
         val doc = runCatching {
-            val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            val factory = DocumentBuilderFactory.newInstance().apply {
+                isNamespaceAware = true
+                // No DTD and no external entities: the XML comes from a server the
+                // user typed in. A parser that does not know a feature refuses it
+                // (Android's knows none of these and fetches no entity anyway).
+                runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+                runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+                runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+                runCatching { isExpandEntityReferences = false }
+            }
             factory.newDocumentBuilder().parse(xml.byteInputStream(Charsets.UTF_8))
         }.getOrNull() ?: return emptyList()
         val responses = doc.getElementsByTagNameNS("*", "response")
@@ -267,7 +269,7 @@ object WebDavClient {
             return trimmed
         }
         val base = WebDavConfig.normalizeUrl(baseUrl)
-        val schemeHost = base.substringBefore('/', "").let {
+        val schemeHost = run {
             // Keep "https://host" (and port) only.
             val schemeEnd = base.indexOf("://")
             if (schemeEnd < 0) return trimmed
@@ -340,6 +342,9 @@ object WebDavClient {
     ) : RequestBody() {
         override fun contentType(): MediaType? = mime
         override fun contentLength(): Long = length
+
+        // The stream can be read once only, so OkHttp must not send this body again.
+        override fun isOneShot(): Boolean = true
 
         override fun writeTo(sink: BufferedSink) {
             var written = 0L

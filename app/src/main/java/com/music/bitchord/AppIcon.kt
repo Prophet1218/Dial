@@ -14,6 +14,10 @@ enum class AppIconColor(val labelRes: Int) {
     Purple(R.string.app_icon_color_purple),
     Yellow(R.string.app_icon_color_yellow),
     Mono(R.string.app_icon_color_mono),
+    Glass(R.string.app_icon_color_glass),
+
+    /** Material's adaptive icon in the wallpaper's colours; follows Themed icons too. */
+    Adaptive(R.string.app_icon_color_adaptive),
 }
 
 /**
@@ -39,7 +43,11 @@ enum class AppIcon(val alias: String, val iconRes: Int, val color: AppIconColor,
     YellowDark("LauncherYellowDark", R.mipmap.ic_launcher_yellow_dark, AppIconColor.Yellow, true),
     Yellow("LauncherYellow", R.mipmap.ic_launcher_yellow, AppIconColor.Yellow, false),
     MonoDark("LauncherMonoDark", R.mipmap.ic_launcher_mono_dark, AppIconColor.Mono, true),
-    Mono("LauncherMono", R.mipmap.ic_launcher_mono, AppIconColor.Mono, false);
+    Mono("LauncherMono", R.mipmap.ic_launcher_mono, AppIconColor.Mono, false),
+    GlassDark("LauncherGlassIconDark", R.mipmap.ic_launcher_glass_dark, AppIconColor.Glass, true),
+    Glass("LauncherGlassIcon", R.mipmap.ic_launcher_glass, AppIconColor.Glass, false),
+    AdaptiveDark("LauncherAdaptiveDark", R.mipmap.ic_launcher_adaptive_dark, AppIconColor.Adaptive, true),
+    Adaptive("LauncherAdaptive", R.mipmap.ic_launcher_adaptive, AppIconColor.Adaptive, false);
 
     // The aliases are declared against the namespace, not the flavour's
     // applicationId, so the class name is fixed while the package is not.
@@ -51,40 +59,60 @@ enum class AppIcon(val alias: String, val iconRes: Int, val color: AppIconColor,
         fun of(color: AppIconColor, dark: Boolean): AppIcon =
             entries.first { it.color == color && it.dark == dark }
 
+        /**
+         * The answer of [current], kept: each question is one call into the
+         * package manager per icon, and the widget asks at every refresh. Only
+         * [apply] changes which alias is on, and it writes the new answer here.
+         */
+        @Volatile
+        private var known: AppIcon? = null
+
         fun current(context: Context): AppIcon {
+            known?.let { return it }
             val pm = context.packageManager
-            return entries.firstOrNull {
+            return (entries.firstOrNull {
                 pm.getComponentEnabledSetting(it.component(context)) ==
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } ?: Dark
+            } ?: Dark).also { known = it }
         }
 
         /**
-         * The Glass and Glass Dark icons, and later all of BitChord's own icons,
+         * An earlier pair of Glass icons, and later all of BitChord's own icons,
          * were removed; their aliases stay in the manifest (drawn with the Dark
          * icon) only so an install that had picked one is never left without a
          * home-screen entry. Moves such an install onto Dark and switches the
          * retired alias off.
          */
         fun migrateRetired(context: Context) {
+            // Once per list of retired aliases, not at every launch: the check
+            // is one call into the package manager for each of them, on the
+            // main thread, and nothing in the app can switch a retired alias
+            // back on.
+            val prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
+            val done = RETIRED_ALIASES.hashCode()
+            if (prefs.getInt(KEY_RETIRED_MIGRATED, 0) == done) return
             val pm = context.packageManager
             val retired = RETIRED_ALIASES.map { ComponentName(context.packageName, "com.music.bitchord.$it") }
             val anyRetiredEnabled = retired.any {
                 runCatching { pm.getComponentEnabledSetting(it) }.getOrNull() ==
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             }
-            if (!anyRetiredEnabled) return
-            apply(context, Dark)
-            retired.forEach {
-                runCatching {
-                    pm.setComponentEnabledSetting(
-                        it,
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                        PackageManager.DONT_KILL_APP,
-                    )
+            if (anyRetiredEnabled) {
+                apply(context, Dark)
+                retired.forEach {
+                    runCatching {
+                        pm.setComponentEnabledSetting(
+                            it,
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            PackageManager.DONT_KILL_APP,
+                        )
+                    }
                 }
             }
+            prefs.edit().putInt(KEY_RETIRED_MIGRATED, done).apply()
         }
+
+        private const val KEY_RETIRED_MIGRATED = "app_icon_retired_migrated"
 
         private val RETIRED_ALIASES = listOf(
             "LauncherGlassLight",
@@ -116,6 +144,9 @@ enum class AppIcon(val alias: String, val iconRes: Int, val color: AppIconColor,
 
         /** Enables [icon] before disabling the rest so there is never a moment with no launcher entry. */
         fun apply(context: Context, icon: AppIcon) {
+            // Unknown until every alias is set: a failure half way leaves the
+            // package manager as the only one that knows.
+            known = null
             val pm = context.packageManager
             pm.setComponentEnabledSetting(
                 icon.component(context),
@@ -129,6 +160,7 @@ enum class AppIcon(val alias: String, val iconRes: Int, val color: AppIconColor,
                     PackageManager.DONT_KILL_APP,
                 )
             }
+            known = icon
         }
     }
 }

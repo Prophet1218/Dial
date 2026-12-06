@@ -124,7 +124,24 @@ enum class DownloadQuality(
 }
 
 enum class ThemeMode(val label: String) {
-    SYSTEM("System"), LIGHT("Light"), DARK("Dark")
+    SYSTEM("System"), LIGHT("Light"), DARK("Dark"),
+
+    /**
+     * Dark's light text, on a background of the playing song's accent
+     * (or the app's own colours), made darker: see `vibrantBackground`.
+     */
+    VIBRANT("Vibrant"),
+}
+
+/**
+ * Whether the app is dark in [mode], as the app's own theme decides it:
+ * Light is light; Dark and Vibrant (light words on a darkened accent) are
+ * dark; null for System, which follows the phone's dark or light.
+ */
+fun appThemeDarkOf(mode: ThemeMode): Boolean? = when (mode) {
+    ThemeMode.SYSTEM -> null
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK, ThemeMode.VIBRANT -> true
 }
 
 /**
@@ -310,6 +327,9 @@ object AppSettings {
      */
     val downloadCanvases = MutableStateFlow(false)
 
+    /** Storage's "Hide from Google Photos": covers and Canvas videos under hidden names; see FolderArt. */
+    val hideFolderArt = MutableStateFlow(false)
+
     /**
      * Check the playlists downloaded whole for newly added songs and download
      * them, in the background. Off by default: it spends data and storage
@@ -354,6 +374,53 @@ object AppSettings {
 
     /** Pause when the media volume reaches zero, and resume when it comes back up. */
     val pauseAtZeroVolume = MutableStateFlow(true)
+
+    /**
+     * SponsorBlock: skip the parts of YouTube videos the SponsorBlock
+     * community marked (see data/sponsorblock). Off at first: it asks a
+     * server outside YouTube.
+     */
+    val sponsorBlockEnabled = MutableStateFlow(false)
+
+    /** The SponsorBlock categories skipped, by their API names. */
+    val sponsorBlockCategories = MutableStateFlow(com.music.bitchord.data.sponsorblock.SponsorBlock.Category.defaultKeys)
+
+    /** A message (with Undo) when a part is skipped. */
+    val sponsorBlockToast = MutableStateFlow(true)
+
+    /** SponsorBlock for podcast episodes too, not only music. */
+    val sponsorBlockPodcasts = MutableStateFlow(true)
+
+    /** Debug builds' "sponsorblock_unsaved": the SponsorBlock settings changed but not written (nor synced). */
+    @Volatile
+    private var sponsorBlockUnsaved = false
+
+    fun keepSponsorBlockUnsaved(on: Boolean) {
+        sponsorBlockUnsaved = on
+    }
+
+    fun sponsorBlockUnsaved(): Boolean = sponsorBlockUnsaved
+
+    fun setSponsorBlockEnabled(value: Boolean) {
+        sponsorBlockEnabled.value = value
+        if (!sponsorBlockUnsaved) prefs.edit().putBoolean(KEY_SPONSORBLOCK_ENABLED, value).apply()
+    }
+
+    fun setSponsorBlockCategory(key: String, on: Boolean) {
+        val next = if (on) sponsorBlockCategories.value + key else sponsorBlockCategories.value - key
+        sponsorBlockCategories.value = next
+        if (!sponsorBlockUnsaved) prefs.edit().putString(KEY_SPONSORBLOCK_CATEGORIES, next.sorted().joinToString(",")).apply()
+    }
+
+    fun setSponsorBlockToast(value: Boolean) {
+        sponsorBlockToast.value = value
+        if (!sponsorBlockUnsaved) prefs.edit().putBoolean(KEY_SPONSORBLOCK_TOAST, value).apply()
+    }
+
+    fun setSponsorBlockPodcasts(value: Boolean) {
+        sponsorBlockPodcasts.value = value
+        if (!sponsorBlockUnsaved) prefs.edit().putBoolean(KEY_SPONSORBLOCK_PODCASTS, value).apply()
+    }
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
     val outputPcmMode = MutableStateFlow(OutputPcmMode.PCM_16)
@@ -497,6 +564,35 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+
+    /**
+     * The Play button's hold control: whether [playbackSpeed] changes the
+     * pitch with it (a record played fast or slow) rather than keeping it.
+     */
+    val playbackPitchShift = MutableStateFlow(false)
+
+    /** Audio Effects: the reverb under the song, 0 to 100 (%). */
+    val playbackReverb = MutableStateFlow(0)
+
+    /** Audio Effects: Muffle, a low-pass, 0 (off) to 100. */
+    val playbackMuffle = MutableStateFlow(0)
+
+    /** Audio Effects: 8D, the song circling the head, 0 (off) to 100 (fastest). */
+    val playbackCircle = MutableStateFlow(0)
+
+    /**
+     * Audio Effects' chain: connected, the effects carry on from song to song;
+     * broken (the default), the next song starts back at normal. Stored under
+     * the key the old lock used, which meant just this: a device that had the
+     * lock on has the chain connected. (The lock is now per song: see [SongAudioFx].)
+     */
+    val playbackFxChain = MutableStateFlow(false)
+
+    /** The effects the chain carries on to the next songs: the last saved with it connected. */
+    @Volatile
+    private var carriedFx = AudioFx.NORMAL
+
+    fun carriedAudioFx(): AudioFx = carriedFx
     val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
 
     /** Keep playing similar music once the queue runs out. */
@@ -546,6 +642,13 @@ object AppSettings {
      * low on memory starts with it off.
      */
     val keepHome = MutableStateFlow(true)
+
+    /**
+     * The main tabs blur what scrolls up under the top of the screen, more
+     * and more toward the top. Off in Settings › Performance: the blur is
+     * drawn again on every frame of a scroll.
+     */
+    val topBarBlur = MutableStateFlow(true)
     private var lowRamDevice = false
 
     /**
@@ -561,6 +664,25 @@ object AppSettings {
      * [com.music.bitchord.data.aimusic.HideAiMusic].
      */
     val hideAiMusic = MutableStateFlow(false)
+
+    /** Artists blocked from their artist page, by channel id to name: see AiMusicFilter.setBlocked. */
+    val blockedArtists = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Blocks the artist [channelId] ([name]), or unblocks it when [blocked] is false. */
+    fun setArtistBlocked(channelId: String, name: String, blocked: Boolean) {
+        val next = if (blocked) blockedArtists.value + (channelId to name) else blockedArtists.value - channelId
+        blockedArtists.value = next
+        com.music.bitchord.data.aimusic.AiMusicFilter.setBlocked(next)
+        val json = org.json.JSONObject().apply { next.forEach { (id, n) -> put(id, n) } }
+        prefs.edit().putString(KEY_BLOCKED_ARTISTS, json.toString()).apply()
+    }
+
+    /**
+     * YouTube Music channels the listener marked as AI by hand (artist page,
+     * ⋯). They carry the AI badge always, and are left out like a listed act
+     * while "Hide AI music" is on.
+     */
+    val aiMarkedChannels = MutableStateFlow<Set<String>>(emptySet())
 
     /** Preferred UI refresh rate while [highPerformanceMode] is enabled. */
     val performanceRefreshRate = MutableStateFlow(DEFAULT_PERFORMANCE_REFRESH_RATE)
@@ -597,8 +719,43 @@ object AppSettings {
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
-    /** Positive values delay synced lyrics; negative values bring them forward. */
+    /** The Pop style for word-synced lyrics: the word being sung lights up whole and grows a little. */
+    val lyricWordPop = MutableStateFlow(false)
+
+    /** The cover, small, beside the song's name while a Canvas has the player's screen. */
+    val canvasCoverThumbnail = MutableStateFlow(true)
+
+    /**
+     * The Apple Music layout's text and buttons turn dark over a bright cover
+     * (the "UI flip"). Off, they stay light as the YT Music layout's do.
+     */
+    val uiFlip = MutableStateFlow(false)
+
+    /** The one line of lyrics on the player's main page. */
+    val lyricsLine = MutableStateFlow(true)
+
+    /**
+     * How long the video and the lyrics wait for the sound on Bluetooth, in
+     * ms; 0 lets Dial measure it (see OutputLatency.videoDelayMs). Set by
+     * hand for a headset whose delay the phone reports short.
+     */
+    val bluetoothDelayMs = MutableStateFlow(0)
+
+    /** Previous, play and next stay on screen while the controls stand down over a Canvas. */
+    val canvasControls = MutableStateFlow(false)
+
+    /**
+     * The playing song's lyrics offset: positive values delay synced lyrics,
+     * negative values bring them forward. Each song keeps its own (see
+     * [setLyricsOffsetSong]); a song never adjusted is at 0.
+     */
     val lyricsOffsetMs = MutableStateFlow(0)
+
+    /** Each song's lyrics offset, by video id, for the songs that have one. */
+    private val lyricsOffsets = LinkedHashMap<String, Int>()
+
+    /** The song [lyricsOffsetMs] is for. */
+    private var lyricsOffsetSong: String? = null
 
     /**
      * Which language the lyrics translate button translates *into*.
@@ -651,14 +808,6 @@ object AppSettings {
 
     /** The video quality on mobile data, which is a metered connection. */
     val videoQualityMobile = MutableStateFlow(VideoQuality.MOBILE_DEFAULT)
-
-    /**
-     * How far the music video picture is held back while the sound goes to a
-     * Bluetooth output, from Settings, Performance. Bluetooth sound comes out
-     * late, and on many headsets the phone does not know by how much, so the
-     * audio position runs ahead of what is heard. Zero is off.
-     */
-    val bluetoothVideoDelayMs = MutableStateFlow(DEFAULT_BLUETOOTH_VIDEO_DELAY_MS)
 
     /** The video quality for the connection the phone has now. */
     val videoQualityNow: VideoQuality
@@ -751,6 +900,22 @@ object AppSettings {
      */
     val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
 
+    /**
+     * How the full player is laid out — see [PlayerLayout].
+     * [PlayerLayout.YT_MUSIC] by default, for a listener who has not picked
+     * one. A layout picked in Settings is kept.
+     */
+    val playerLayout = MutableStateFlow(PlayerLayout.YT_MUSIC)
+
+    /** The Material You layout's colours: see [MaterialYouScheme]. Match App by default. */
+    val materialYouScheme = MutableStateFlow(MaterialYouScheme.MATCH_APP)
+
+    /**
+     * What the full player's surfaces are made of — see [PlayerStyle].
+     * [PlayerStyle.FOLLOW_APP] by default: the player wears the app's style.
+     */
+    val playerStyle = MutableStateFlow(PlayerStyle.FOLLOW_APP)
+
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
 
@@ -762,17 +927,6 @@ object AppSettings {
      * a switch, and [lyricsSources] narrows which of them get asked.
      */
     val syncedLyrics = MutableStateFlow(true)
-
-    /**
-     * The line being sung, shown in place of the artist on the notification,
-     * the lock screen and a Bluetooth display.
-     *
-     * Off by default. It used to simply follow [syncedLyrics], which meant the
-     * playback service fetched lyrics for every track and rewrote the media
-     * session's metadata every few seconds for the whole of a listen, screen
-     * off and phone in a pocket included, for a line most listeners never saw.
-     */
-    val lyricsInNotification = MutableStateFlow(false)
 
     /** The databases [syncedLyrics] may ask. Empty is the same as off. */
     val lyricsSources = MutableStateFlow(LyricsSource.offered.toSet())
@@ -809,9 +963,6 @@ object AppSettings {
 
     /** Treat an answer of two lines or fewer as no answer: almost always a stub or a wrong match. */
     val ignoreShortLyrics = MutableStateFlow(true)
-
-    /** User-issued credential required by api.paxsenix.org. */
-    val paxSenixApiKey = MutableStateFlow("")
 
     /**
      * Disk budget for cached audio. [AudioCache][com.music.bitchord.playback.AudioCache] evicts past it.
@@ -867,8 +1018,6 @@ object AppSettings {
 
     val localMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
-    val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
-    val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     /** Layout used by the Recents shelf on Play; compact tracks are the default. */
     val homeRecentsViewType = MutableStateFlow(LibraryViewType.LIST)
     val librarySort = MutableStateFlow(LibrarySort.DEFAULT)
@@ -1090,6 +1239,7 @@ object AppSettings {
         com.music.bitchord.data.CustomCovers.init(context)
         com.music.bitchord.data.AlbumArtChoices.init(context)
         com.music.bitchord.data.LocalLinks.init(context)
+        com.music.bitchord.data.LocalMatchScan.init(context)
         com.music.bitchord.data.OfflinePlaylists.init(
             context,
             likedTitle = context.getString(com.music.bitchord.R.string.auto_liked),
@@ -1133,6 +1283,7 @@ object AppSettings {
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
         downloadCanvases.value = prefs.getBoolean(KEY_DOWNLOAD_CANVASES, false)
+        hideFolderArt.value = prefs.getBoolean(KEY_HIDE_FOLDER_ART, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
@@ -1144,6 +1295,12 @@ object AppSettings {
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         pauseAtZeroVolume.value = prefs.getBoolean(KEY_PAUSE_AT_ZERO_VOLUME, true)
+        sponsorBlockEnabled.value = prefs.getBoolean(KEY_SPONSORBLOCK_ENABLED, false)
+        sponsorBlockCategories.value = prefs.getString(KEY_SPONSORBLOCK_CATEGORIES, null)
+            ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+            ?: com.music.bitchord.data.sponsorblock.SponsorBlock.Category.defaultKeys
+        sponsorBlockToast.value = prefs.getBoolean(KEY_SPONSORBLOCK_TOAST, true)
+        sponsorBlockPodcasts.value = prefs.getBoolean(KEY_SPONSORBLOCK_PODCASTS, true)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
                 prefs.getString(KEY_OUTPUT_PCM_MODE, OutputPcmMode.PCM_16.name)
@@ -1173,6 +1330,18 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        playbackPitchShift.value = prefs.getBoolean(KEY_PITCH_SHIFT, false)
+        playbackReverb.value = prefs.getInt(KEY_REVERB, 0).coerceIn(0, 100)
+        playbackMuffle.value = prefs.getInt(KEY_MUFFLE, 0).coerceIn(0, 100)
+        playbackCircle.value = prefs.getInt(KEY_CIRCLE, 0).coerceIn(0, 100)
+        playbackFxChain.value = prefs.getBoolean(KEY_FX_LOCK, false)
+        carriedFx = AudioFx(
+            speed = playbackSpeed.value,
+            pitchShift = playbackPitchShift.value,
+            reverb = playbackReverb.value,
+            muffle = playbackMuffle.value,
+            circle = playbackCircle.value,
+        )
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "SYSTEM")
         }.getOrDefault(ThemeMode.SYSTEM)
@@ -1185,6 +1354,15 @@ object AppSettings {
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         disableHaptics.value = prefs.getBoolean(KEY_DISABLE_HAPTICS, false)
+        blockedArtists.value = prefs.getString(KEY_BLOCKED_ARTISTS, null)?.let { stored ->
+            runCatching {
+                val json = org.json.JSONObject(stored)
+                json.keys().asSequence().associateWith { json.optString(it) }
+            }.getOrNull()
+        }.orEmpty()
+        com.music.bitchord.data.aimusic.AiMusicFilter.setBlocked(blockedArtists.value)
+        aiMarkedChannels.value = prefs.getStringSet(KEY_AI_MARKED_CHANNELS, null)?.toSet().orEmpty()
+        com.music.bitchord.data.aimusic.HideAiMusic.applyMarks(aiMarkedChannels.value)
         val hideAi = prefs.getBoolean(KEY_HIDE_AI_MUSIC, false)
         // An import that changes it: put the filter in step. At launch init does that.
         if (hideAi != hideAiMusic.value) {
@@ -1208,13 +1386,45 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
-        lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
-            .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
+        lyricWordPop.value = prefs.getBoolean(KEY_LYRIC_WORD_POP, false)
+        canvasCoverThumbnail.value = prefs.getBoolean(KEY_CANVAS_COVER_THUMBNAIL, true)
+        uiFlip.value = prefs.getBoolean(KEY_UI_FLIP, false)
+        lyricsLine.value = prefs.getBoolean(KEY_LYRICS_LINE, true)
+        bluetoothDelayMs.value = prefs.getInt(KEY_BLUETOOTH_DELAY, 0)
+        canvasControls.value = prefs.getBoolean(KEY_CANVAS_CONTROLS, false)
+        // The lyrics' baseline moved 350 ms forward (LYRICS_BASELINE_OFFSET_MS).
+        // An offset the listener set by hand is counted from the new baseline
+        // once, so their lyrics stay where they put them: -0.35 becomes 0.00.
+        if (!prefs.getBoolean(KEY_LYRICS_BASELINE_MOVED, false)) {
+            val set = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
+            val editor = prefs.edit().putBoolean(KEY_LYRICS_BASELINE_MOVED, true)
+            if (set != 0) {
+                editor.putInt(KEY_LYRICS_OFFSET_MS, (set + 350).coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS))
+            }
+            editor.apply()
+        }
+        // One offset for every song until now: it was set for whatever was
+        // playing, and is not carried over to every other song.
+        if (prefs.contains(KEY_LYRICS_OFFSET_MS)) prefs.edit().remove(KEY_LYRICS_OFFSET_MS).apply()
+        lyricsOffsets.clear()
+        prefs.getString(KEY_LYRICS_OFFSETS, null)?.let { stored ->
+            runCatching {
+                val json = org.json.JSONObject(stored)
+                json.keys().forEach { id ->
+                    val ms = json.optInt(id, 0).coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
+                    if (ms != 0) lyricsOffsets[id] = ms
+                }
+            }
+        }
+        lyricsOffsetMs.value = lyricsOffsetSong?.let { lyricsOffsets[it] } ?: 0
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         contentCountry.value = prefs.getString(KEY_CONTENT_COUNTRY, "").orEmpty()
-        animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
+        // On for good: its switch is gone, and the switches of the three kinds
+        // of clip (Appearance > Animated cover art's list) say which play.
+        animatedCanvas.value = true
         performanceMode.value = prefs.getBoolean(KEY_PERFORMANCE_MODE, false)
         keepHome.value = prefs.getBoolean(KEY_KEEP_HOME, !lowRamDevice)
+        topBarBlur.value = prefs.getBoolean(KEY_TOP_BAR_BLUR, true)
         canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
         videoQualityWifi.value =
             VideoQuality.decode(
@@ -1229,8 +1439,6 @@ object AppSettings {
                 allowed = VideoQuality.MOBILE_CHOICES,
             )
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
-        bluetoothVideoDelayMs.value = prefs.getInt(KEY_BLUETOOTH_VIDEO_DELAY_MS, DEFAULT_BLUETOOTH_VIDEO_DELAY_MS)
-            .coerceIn(0, MAX_BLUETOOTH_VIDEO_DELAY_MS)
         prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, false)
         animatedArt.value = com.music.bitchord.data.canvas.AnimatedArtPrefs(
             // Before the order existed, the Spotify screen's switch was the
@@ -1271,20 +1479,31 @@ object AppSettings {
         }.getOrElse {
             if (prefs.getBoolean(KEY_LEGACY_MESH_GRADIENT, false)) PlayerTheme.LEGACY else PlayerTheme.DEFAULT
         }
+        playerLayout.value = runCatching {
+            PlayerLayout.valueOf(prefs.getString(KEY_PLAYER_LAYOUT, null).orEmpty())
+        }.getOrDefault(PlayerLayout.YT_MUSIC)
+        materialYouScheme.value = runCatching {
+            MaterialYouScheme.valueOf(prefs.getString(KEY_MATERIAL_YOU_SCHEME, null).orEmpty())
+        }.getOrDefault(MaterialYouScheme.MATCH_APP)
+        playerStyle.value = runCatching {
+            PlayerStyle.valueOf(prefs.getString(KEY_PLAYER_STYLE, null).orEmpty())
+        }.getOrDefault(PlayerStyle.FOLLOW_APP)
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
             )
         }.getOrDefault(LastPlayerScreen.MAIN)
-        syncedLyrics.value = prefs.getBoolean(KEY_SYNCED_LYRICS, true)
-        lyricsInNotification.value = prefs.getBoolean(KEY_LYRICS_IN_NOTIFICATION, false)
+        // Not a setting any more (removed from Settings, Player): synced
+        // lyrics are always on, whatever an older build saved.
+        syncedLyrics.value = true
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         instrumentalTracks.value = prefs.getStringSet(KEY_INSTRUMENTAL_TRACKS, null)?.toSet().orEmpty()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, true)
         ignoreShortLyrics.value = prefs.getBoolean(KEY_IGNORE_SHORT_LYRICS, true)
-        paxSenixApiKey.value = prefs.getString(KEY_PAXSENIX_API_KEY, "").orEmpty()
-        com.music.bitchord.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
+        // A key for a lyrics source this build no longer has: delete it, so
+        // the old credential does not stay on the device.
+        if (prefs.contains(KEY_REMOVED_LYRICS_API_KEY)) prefs.edit().remove(KEY_REMOVED_LYRICS_API_KEY).apply()
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
@@ -1314,8 +1533,6 @@ object AppSettings {
         )
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
-        localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
-        downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
         homeRecentsViewType.value = readLibraryViewType(KEY_HOME_RECENTS_VIEW_TYPE)
         librarySort.value = prefs.getString(KEY_LIBRARY_SORT, null)
             ?.let { saved -> LibrarySort.entries.firstOrNull { it.name == saved } }
@@ -1376,7 +1593,9 @@ object AppSettings {
      */
     fun consumeVersionUpdate(currentVersionCode: Int): Boolean {
         val last = prefs.getInt(KEY_LAST_VERSION_CODE, currentVersionCode)
-        if (last != currentVersionCode) {
+        // Also when nothing is stored yet: the default above is not a write, and
+        // without one the next build would again compare against itself.
+        if (last != currentVersionCode || !prefs.contains(KEY_LAST_VERSION_CODE)) {
             prefs.edit().putInt(KEY_LAST_VERSION_CODE, currentVersionCode).apply()
         }
         return currentVersionCode > last
@@ -1619,7 +1838,109 @@ object AppSettings {
 
     fun setPlaybackSpeed(value: Float) {
         playbackSpeed.value = value
+        if (playbackFxUnsaved) return
         prefs.edit().putFloat(KEY_SPEED, value).apply()
+    }
+
+    fun setPlaybackPitchShift(value: Boolean) {
+        playbackPitchShift.value = value
+        if (playbackFxUnsaved) return
+        prefs.edit().putBoolean(KEY_PITCH_SHIFT, value).apply()
+    }
+
+    fun setPlaybackReverb(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        playbackReverb.value = clamped
+        if (playbackFxUnsaved) return
+        prefs.edit().putInt(KEY_REVERB, clamped).apply()
+    }
+
+    fun setPlaybackMuffle(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        playbackMuffle.value = clamped
+        if (playbackFxUnsaved) return
+        prefs.edit().putInt(KEY_MUFFLE, clamped).apply()
+    }
+
+    fun setPlaybackCircle(value: Int) {
+        val clamped = value.coerceIn(0, 100)
+        playbackCircle.value = clamped
+        if (playbackFxUnsaved) return
+        prefs.edit().putInt(KEY_CIRCLE, clamped).apply()
+    }
+
+    fun setPlaybackFxChain(value: Boolean) {
+        playbackFxChain.value = value
+        if (playbackFxUnsaved) return
+        prefs.edit().putBoolean(KEY_FX_LOCK, value).apply()
+    }
+
+    /** What Audio Effects is set to now, heard. */
+    fun audioFx(): AudioFx = AudioFx(
+        speed = playbackSpeed.value,
+        pitchShift = playbackPitchShift.value,
+        reverb = playbackReverb.value,
+        muffle = playbackMuffle.value,
+        circle = playbackCircle.value,
+    )
+
+    /** [fx] heard at once and not written: Audio Effects' live preview, or its undo on a dismiss. */
+    fun previewAudioFx(fx: AudioFx) {
+        // The pitch first, so the speed lands with it.
+        playbackPitchShift.value = fx.pitchShift
+        playbackSpeed.value = fx.speed
+        playbackReverb.value = fx.reverb.coerceIn(0, 100)
+        playbackMuffle.value = fx.muffle.coerceIn(0, 100)
+        playbackCircle.value = fx.circle.coerceIn(0, 100)
+    }
+
+    /**
+     * Audio Effects' Save: [fx] with its two switches.
+     * - [lock] closed: [fx] are [songId]'s own, every time it plays; open: its own go.
+     * - [chain] connected: [fx] carry on to the next songs (kept, as before).
+     * - Chain broken, lock open: [fx] for this play (kept, and put back to
+     *   normal at the next song, as before).
+     * - Chain broken, lock closed: heard now, and nothing else is changed:
+     *   what the chain carried stays what it was.
+     */
+    fun saveAudioFx(fx: AudioFx, chain: Boolean, lock: Boolean, songId: String?) {
+        val rule = AudioFx.saveRule(chain, lock)
+        if (songId != null) {
+            if (rule.forSong) SongAudioFx.put(songId, fx) else SongAudioFx.remove(songId)
+        }
+        setPlaybackFxChain(chain)
+        if (rule.keep) {
+            writeAudioFx(fx)
+            if (rule.carry) carriedFx = fx
+        } else {
+            previewAudioFx(fx)
+        }
+    }
+
+    /** [fx] heard and kept. */
+    private fun writeAudioFx(fx: AudioFx) {
+        setPlaybackPitchShift(fx.pitchShift)
+        setPlaybackSpeed(fx.speed)
+        setPlaybackReverb(fx.reverb)
+        setPlaybackMuffle(fx.muffle)
+        setPlaybackCircle(fx.circle)
+    }
+
+    /** The next song starting back at normal (the chain broken): normal heard and kept. */
+    fun resetAudioFxToNormal() = writeAudioFx(AudioFx.NORMAL)
+
+    /**
+     * Debug builds' "fx_unsaved": speed, pitch and reverb changes heard but not
+     * written (nor synced) until a restart. Off otherwise.
+     */
+    @Volatile
+    private var playbackFxUnsaved = false
+
+    fun playbackFxUnsaved(): Boolean = playbackFxUnsaved
+
+    fun keepPlaybackFxUnsaved(on: Boolean) {
+        playbackFxUnsaved = on
+        SongAudioFx.unsaved = on
     }
 
     fun setShowNerdStats(value: Boolean) {
@@ -1748,6 +2069,11 @@ object AppSettings {
         performanceMode.value = value
     }
 
+    fun setTopBarBlur(value: Boolean) {
+        topBarBlur.value = value
+        prefs.edit().putBoolean(KEY_TOP_BAR_BLUR, value).apply()
+    }
+
     fun setKeepHome(value: Boolean) {
         keepHome.value = value
         prefs.edit().putBoolean(KEY_KEEP_HOME, value).apply()
@@ -1757,6 +2083,15 @@ object AppSettings {
         hideAiMusic.value = value
         com.music.bitchord.data.aimusic.HideAiMusic.apply(value)
         prefs.edit().putBoolean(KEY_HIDE_AI_MUSIC, value).apply()
+    }
+
+    /** Marks the YouTube Music artist [channelId] as AI (or takes the mark off). */
+    fun setAiMarked(channelId: String, marked: Boolean) {
+        val next = if (marked) aiMarkedChannels.value + channelId else aiMarkedChannels.value - channelId
+        if (next == aiMarkedChannels.value) return
+        aiMarkedChannels.value = next
+        com.music.bitchord.data.aimusic.HideAiMusic.applyMarks(next)
+        prefs.edit().putStringSet(KEY_AI_MARKED_CHANNELS, next).apply()
     }
 
     fun setDisableHaptics(value: Boolean) {
@@ -1776,11 +2111,56 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LYRICS_BLUR, value).apply()
     }
 
+    fun setCanvasCoverThumbnail(value: Boolean) {
+        canvasCoverThumbnail.value = value
+        prefs.edit().putBoolean(KEY_CANVAS_COVER_THUMBNAIL, value).apply()
+    }
+
+    fun setUiFlip(value: Boolean) {
+        uiFlip.value = value
+        prefs.edit().putBoolean(KEY_UI_FLIP, value).apply()
+    }
+
+    fun setBluetoothDelayMs(value: Int) {
+        bluetoothDelayMs.value = value
+        prefs.edit().putInt(KEY_BLUETOOTH_DELAY, value).apply()
+    }
+
+    fun setLyricsLine(value: Boolean) {
+        lyricsLine.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_LINE, value).apply()
+    }
+
+    fun setCanvasControls(value: Boolean) {
+        canvasControls.value = value
+        prefs.edit().putBoolean(KEY_CANVAS_CONTROLS, value).apply()
+    }
+
+    fun setLyricWordPop(value: Boolean) {
+        lyricWordPop.value = value
+        prefs.edit().putBoolean(KEY_LYRIC_WORD_POP, value).apply()
+    }
+
+    /** Sets the playing song's lyrics offset: see [lyricsOffsetMs]. */
     fun setLyricsOffsetMs(value: Int) {
         val normalized = value.coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         if (lyricsOffsetMs.value == normalized) return
         lyricsOffsetMs.value = normalized
-        prefs.edit().putInt(KEY_LYRICS_OFFSET_MS, normalized).apply()
+        val song = lyricsOffsetSong ?: return
+        lyricsOffsets.remove(song)
+        if (normalized != 0) lyricsOffsets[song] = normalized
+        // The songs adjusted most lately, and no more than this many.
+        while (lyricsOffsets.size > MAX_LYRICS_OFFSETS) lyricsOffsets.remove(lyricsOffsets.keys.first())
+        val json = org.json.JSONObject()
+        lyricsOffsets.forEach { (id, ms) -> json.put(id, ms) }
+        prefs.edit().putString(KEY_LYRICS_OFFSETS, json.toString()).apply()
+    }
+
+    /** The song now playing, whose own offset [lyricsOffsetMs] is from now on. */
+    fun setLyricsOffsetSong(videoId: String?) {
+        if (lyricsOffsetSong == videoId) return
+        lyricsOffsetSong = videoId
+        lyricsOffsetMs.value = videoId?.let { lyricsOffsets[it] } ?: 0
     }
 
     /** Blank restores "follow the app language"; see [translationLanguage]. */
@@ -1793,16 +2173,6 @@ object AppSettings {
     fun setContentCountry(value: String) {
         contentCountry.value = value
         prefs.edit().putString(KEY_CONTENT_COUNTRY, value).apply()
-    }
-
-    fun setSyncedLyrics(value: Boolean) {
-        syncedLyrics.value = value
-        prefs.edit().putBoolean(KEY_SYNCED_LYRICS, value).apply()
-    }
-
-    fun setLyricsInNotification(value: Boolean) {
-        lyricsInNotification.value = value
-        prefs.edit().putBoolean(KEY_LYRICS_IN_NOTIFICATION, value).apply()
     }
 
     fun setLyricsSources(value: Set<LyricsSource>) {
@@ -1851,12 +2221,10 @@ object AppSettings {
      */
     private val LEGACY_SOURCES = setOf(
         LyricsSource.LYRICS_PLUS,
-        LyricsSource.PAXSENIX,
         LyricsSource.BETTER_LYRICS,
         LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
-        LyricsSource.MUSIXMATCH,
         LyricsSource.GENIUS,
     )
 
@@ -1896,13 +2264,6 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, value).apply()
     }
 
-    fun setPaxSenixApiKey(value: String) {
-        val normalized = com.music.bitchord.data.lyrics.normalizePaxSenixApiKey(value)
-        paxSenixApiKey.value = normalized
-        prefs.edit().putString(KEY_PAXSENIX_API_KEY, normalized).apply()
-        com.music.bitchord.data.lyrics.PaxSenix.setApiKey(normalized)
-    }
-
     /**
      * Puts the source list, its order and [prioritizeSyllableSync] back the
      * way a fresh install finds them. [syncedLyrics] itself is left alone —
@@ -1938,13 +2299,6 @@ object AppSettings {
     fun setVideoQualityMobile(value: VideoQuality) {
         videoQualityMobile.value = value
         prefs.edit().putString(KEY_VIDEO_QUALITY_MOBILE, value.name).apply()
-    }
-
-    fun setBluetoothVideoDelayMs(value: Int) {
-        val normalized = value.coerceIn(0, MAX_BLUETOOTH_VIDEO_DELAY_MS)
-        if (bluetoothVideoDelayMs.value == normalized) return
-        bluetoothVideoDelayMs.value = normalized
-        prefs.edit().putInt(KEY_BLUETOOTH_VIDEO_DELAY_MS, normalized).apply()
     }
 
     fun setSpotifyCanvasAutoHide(value: Boolean) {
@@ -2035,6 +2389,26 @@ object AppSettings {
         prefs.edit().putString(KEY_PLAYER_THEME, value.name).apply()
     }
 
+    fun setPlayerLayout(value: PlayerLayout) {
+        // Switching Material You on puts the seek bar in its Squiggle, once:
+        // it can be changed afterwards, and leaving the layout keeps it.
+        if (switchesSquiggleOn(from = playerLayout.value, to = value)) {
+            CustomizationSettings.setProgressBarStyle(ProgressBarStyle.SQUIGGLE)
+        }
+        playerLayout.value = value
+        prefs.edit().putString(KEY_PLAYER_LAYOUT, value.name).apply()
+    }
+
+    fun setMaterialYouScheme(value: MaterialYouScheme) {
+        materialYouScheme.value = value
+        prefs.edit().putString(KEY_MATERIAL_YOU_SCHEME, value.name).apply()
+    }
+
+    fun setPlayerStyle(value: PlayerStyle) {
+        playerStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_STYLE, value.name).apply()
+    }
+
     fun setLastPlayerScreen(value: LastPlayerScreen) {
         if (lastPlayerScreen.value == value) return
         lastPlayerScreen.value = value
@@ -2083,11 +2457,6 @@ object AppSettings {
     fun setLastfmSecret(value: String) {
         lastfmSecret.value = value
         prefs.edit().putString(KEY_LASTFM_SECRET, value).apply()
-    }
-
-    fun setLastfmEndpoint(value: String) {
-        lastfmEndpoint.value = value
-        prefs.edit().putString(KEY_LASTFM_ENDPOINT, value).apply()
     }
 
     fun setSpotifySpdcToken(value: String) {
@@ -2149,6 +2518,11 @@ object AppSettings {
     fun setExportDownloads(value: Boolean) {
         exportDownloads.value = value
         prefs.edit().putBoolean(KEY_EXPORT_DOWNLOADS, value).apply()
+    }
+
+    fun setHideFolderArt(value: Boolean) {
+        hideFolderArt.value = value
+        prefs.edit().putBoolean(KEY_HIDE_FOLDER_ART, value).apply()
     }
 
     fun setDownloadCanvases(value: Boolean) {
@@ -2324,16 +2698,6 @@ object AppSettings {
             KEY_DETAIL_SONG_SORTS,
             detailSongSorts.value.entries.joinToString(",") { (id, sort) -> "$id=${sort.name}" },
         ).apply()
-    }
-
-    fun setLocalMusicViewType(value: LibraryViewType) {
-        localMusicViewType.value = value
-        prefs.edit().putString(KEY_LOCAL_MUSIC_VIEW_TYPE, value.name).apply()
-    }
-
-    fun setDownloadedMusicViewType(value: LibraryViewType) {
-        downloadedMusicViewType.value = value
-        prefs.edit().putString(KEY_DOWNLOADED_MUSIC_VIEW_TYPE, value.name).apply()
     }
 
     fun setHomeRecentsViewType(value: LibraryViewType) {
@@ -2552,7 +2916,7 @@ object AppSettings {
         KEY_LASTFM_SECRET,
         KEY_LISTENBRAINZ_TOKEN,
         KEY_SPOTIFY_SPDC_TOKEN,
-        KEY_PAXSENIX_API_KEY,
+        KEY_REMOVED_LYRICS_API_KEY,
     )
 
     /**
@@ -2585,8 +2949,6 @@ object AppSettings {
 
     const val MIN_LYRICS_OFFSET_MS = -5_000
     const val MAX_LYRICS_OFFSET_MS = 5_000
-    const val DEFAULT_BLUETOOTH_VIDEO_DELAY_MS = 150
-    const val MAX_BLUETOOTH_VIDEO_DELAY_MS = 500
 
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 3
     const val MIN_UPGRADE_LENGTH_SLACK_SECONDS = 0
@@ -2605,7 +2967,7 @@ object AppSettings {
     private const val KEY_WIFI_ONLY_DOWNLOADS = "wifi_only_downloads"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
     private const val KEY_DOWNLOAD_CANVASES = "download_canvases"
-    private const val KEY_LOSSLESS = "lossless_audio"
+    private const val KEY_HIDE_FOLDER_ART = "hide_folder_art"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_CROSSFADE = "crossfade_seconds"
     private const val KEY_SMART_FADE = "smart_fade_enabled"
@@ -2613,6 +2975,10 @@ object AppSettings {
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_PAUSE_AT_ZERO_VOLUME = "pause_at_zero_volume"
+    private const val KEY_SPONSORBLOCK_ENABLED = "sponsorblock_enabled"
+    private const val KEY_SPONSORBLOCK_CATEGORIES = "sponsorblock_categories"
+    private const val KEY_SPONSORBLOCK_TOAST = "sponsorblock_toast"
+    private const val KEY_SPONSORBLOCK_PODCASTS = "sponsorblock_podcasts"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"
     private const val KEY_BIT_PERFECT_MODE = "bit_perfect_mode"
@@ -2632,6 +2998,11 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_PITCH_SHIFT = "playback_pitch_shift"
+    private const val KEY_REVERB = "playback_reverb"
+    private const val KEY_MUFFLE = "playback_muffle"
+    private const val KEY_CIRCLE = "playback_circle"
+    private const val KEY_FX_LOCK = "playback_fx_lock"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
@@ -2644,10 +3015,13 @@ object AppSettings {
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_DISABLE_HAPTICS = "disable_haptics"
     private const val KEY_HIDE_AI_MUSIC = "hide_ai_music"
+    private const val KEY_BLOCKED_ARTISTS = "blocked_artists"
+    private const val KEY_AI_MARKED_CHANNELS = "ai_marked_channels"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_PERFORMANCE_MODE = "performance_mode"
     private const val KEY_PERFORMANCE_MODE_SAVED = "performance_mode_saved"
     private const val KEY_KEEP_HOME = "keep_home"
+    private const val KEY_TOP_BAR_BLUR = "top_bar_blur"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
     private const val KEY_HIDE_VOLUME_BAR = "hide_volume_bar"
     private const val KEY_HIDE_SONG_STATUS = "hide_song_status"
@@ -2659,14 +3033,22 @@ object AppSettings {
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
+    private const val KEY_LYRIC_WORD_POP = "lyric_word_pop"
+    private const val KEY_CANVAS_COVER_THUMBNAIL = "canvas_cover_thumbnail"
+    private const val KEY_UI_FLIP = "ui_flip"
+    private const val KEY_LYRICS_LINE = "lyrics_line"
+    private const val KEY_BLUETOOTH_DELAY = "bluetooth_delay_ms"
+    private const val KEY_CANVAS_CONTROLS = "canvas_controls"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"
+    private const val KEY_LYRICS_OFFSETS = "lyrics_offsets_by_song"
+    private const val MAX_LYRICS_OFFSETS = 1000
+    private const val KEY_LYRICS_BASELINE_MOVED = "lyrics_baseline_moved"
     private const val KEY_TRANSLATION_LANGUAGE = "translation_language"
     private const val KEY_CONTENT_COUNTRY = "content_country"
     private const val KEY_ANIMATED_CANVAS = "animated_canvas"
     private const val KEY_CANVAS_OVER_CELLULAR = "canvas_over_cellular"
     private const val KEY_VIDEO_QUALITY_WIFI = "video_quality_wifi"
     private const val KEY_VIDEO_QUALITY_MOBILE = "video_quality_mobile"
-    private const val KEY_BLUETOOTH_VIDEO_DELAY_MS = "bluetooth_video_delay_ms"
     private const val KEY_SPOTIFY_CANVAS_AUTO_HIDE = "spotify_canvas_auto_hide"
     private const val KEY_PRIORITIZE_SPOTIFY_CANVAS = "prioritize_spotify_canvas"
     private const val KEY_ANIMATED_ART_ORDER = "animated_art_order"
@@ -2677,17 +3059,19 @@ object AppSettings {
     private const val KEY_SPOTIFY_PLAYED_KEEP = "spotify_played_keep"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
     private const val KEY_PLAYER_THEME = "player_theme"
+    private const val KEY_PLAYER_LAYOUT = "player_layout"
+    private const val KEY_MATERIAL_YOU_SCHEME = "material_you_scheme"
+    private const val KEY_PLAYER_STYLE = "player_style"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
-    private const val KEY_SYNCED_LYRICS = "synced_lyrics"
-    private const val KEY_LYRICS_IN_NOTIFICATION = "lyrics_in_notification"
     private const val KEY_LYRICS_SOURCES = "lyrics_sources"
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"
     private const val KEY_LYRICS_SOURCE_ORDER = "lyrics_source_order"
     private const val KEY_INSTRUMENTAL_TRACKS = "instrumental_tracks"
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_IGNORE_SHORT_LYRICS = "ignore_short_lyrics"
-    private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
+    /** Only read to delete it; see where the lyrics settings load. */
+    private const val KEY_REMOVED_LYRICS_API_KEY = "paxsenix_api_key"
     private const val KEY_REPLAY_GENRES = "replay_genres"
     private const val KEY_WRITE_SONG_FIX_TO_FILE = "write_song_fix_to_file"
     private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"
@@ -2700,8 +3084,6 @@ object AppSettings {
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"
-    private const val KEY_LOCAL_MUSIC_VIEW_TYPE = "local_music_view_type"
-    private const val KEY_DOWNLOADED_MUSIC_VIEW_TYPE = "downloaded_music_view_type"
     private const val KEY_HOME_RECENTS_VIEW_TYPE = "home_recents_view_type"
     private const val KEY_LOCAL_MUSIC_FOLDER_URI = "local_music_folder_uri"
     private const val KEY_WEBDAV_URL = "webdav_url"
@@ -2749,5 +3131,10 @@ object AppSettings {
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
 }
 
+/** Whether a switch of the player layout from [from] to [to] turns the Squiggle seek bar on: only into Material You. */
+internal fun switchesSquiggleOn(from: PlayerLayout, to: PlayerLayout): Boolean =
+    to == PlayerLayout.MATERIAL_YOU && from != PlayerLayout.MATERIAL_YOU
 
-
+/** The player style Settings shows: Solid while the layout is Material You (which is always Solid), the chosen one otherwise. */
+internal fun shownPlayerStyle(layout: PlayerLayout, chosen: PlayerStyle): PlayerStyle =
+    if (layout == PlayerLayout.MATERIAL_YOU) PlayerStyle.SOLID else chosen

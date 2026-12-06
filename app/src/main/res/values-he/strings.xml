@@ -138,8 +138,8 @@
     <string name="source_unreachable">לא ניתן להתחבר כרגע · %1$s</string>
     <string name="checking">בודק…</string>
     <string name="failed">נכשל</string>
-    <string name="widget_square_label">מתנגן כעת 2×2</string>
-    <string name="widget_wide_label">מתנגן כעת 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">עטיפת אלבום עם פקדי הפעלה, בריבוע.</string>
     <string name="widget_wide_description">עטיפת אלבום עם פרטי הרצועה ופקדי הפעלה, ברוחב מלא.</string>
     <string name="widget_play">הפעלה</string>
@@ -151,7 +151,7 @@
     <string name="widget_open_bitchord">פתיחת Dial</string>
     <string name="widget_preview_title">שם השיר</string>
     <string name="widget_preview_artist">אמן</string>
-    <string name="widget_pill_label">מתנגן כעת 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">הרצועה עם לייק, ערבוב ופקדי הפעלה, בשורה אחת.</string>
     <string name="widget_preview_pill">שם השיר - אמן</string>
     <string name="download_quality">איכות הורדה</string>
@@ -160,8 +160,6 @@
     <string name="spatial_audio_subtitle">מרחיב רצועות סטריאו לתחושה סוחפת יותר</string>
     <string name="spatial_audio_atmos_subtitle">מושהה עבור הרצועה הזו — Dolby Atmos כבר מרחבי</string>
     <string name="animated_cover_cellular">הפעלת עטיפה מונפשת ברשת הסלולרית</string>
-    <string name="replay">Replay</string>
-    <string name="replay_subtitle">השירים, האמנים, האלבומים והז\'אנרים המובילים שלך</string>
     <string name="work_out_genres">חישוב ז\'אנרים</string>
     <string name="export_data">ייצוא נתונים</string>
     <string name="export_data_subtitle">הגדרות והיסטוריית האזנה, כקובץ JSON אחד</string>
@@ -197,6 +195,9 @@
     <string name="switch_to_list_view">מעבר לתצוגת רשימה</string>
     <string name="audio_quality">איכות אודיו</string>
     <string name="playback">השמעה</string>
+    <string name="player_settings">נגן</string>
+    <string name="lyrics_settings">מילים</string>
+    <string name="mini_player_settings">נגן מוקטן</string>
     <string name="appearance">מראה</string>
     <string name="storage">אחסון</string>
     <string name="your_data">הנתונים שלך</string>
@@ -227,18 +228,16 @@
     <string name="reduce_dynamic_blur_subtitle">מחליף אפקט זכוכית מטושטשת במילוי אחיד בכל האפליקציה</string>
     <string name="full_screen_cover_art">עטיפת אלבום במסך מלא</string>
     <string name="animated_cover_art">עטיפת אלבום מונפשת</string>
-    <string name="synced_lyrics">מילות שיר מסונכרנות</string>
-    <string name="synced_lyrics_subtitle">מדגיש את המילים בנגן בזמן שהן מושרות</string>
     <string name="lyrics_sources">מקורות מילות שיר</string>
     <string name="song_cache_limit">מגבלת מטמון</string>
     <string name="clear_song_cache">ניקוי מטמון שירים</string>
-    <string name="clear_song_cache_subtitle">משחרר שטח שתפוס על ידי אודיו שהורד</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">ניקוי מטמון תמונות</string>
-    <string name="clear_image_cache_subtitle">משחרר שטח שתפוס על ידי עטיפות אלבומים</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">נגן הבא בהחלקה</string>
     <string name="dont_repeat_songs">מניעת חזרה על שירים באותה הפעלה</string>
     <string name="stop_music_on_close">עצירת מוזיקה בסגירה מהאפליקציות האחרונות</string>
-    <string name="stop_music_on_close_subtitle">עוצר את ההשמעה כשמחליקים את האפליקציה החוצה ממסך האפליקציות האחרונות</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">הסתרת סרגל עוצמת הקול</string>
     <string name="hide_volume_bar_subtitle">מסיר את מחוון עוצמת הקול מהנגן הראשי</string>
     <string name="hide_song_status">הסתרת סטטוס השיר</string>
@@ -254,7 +253,6 @@
     <string name="system">מערכת</string>
     <string name="light">בהיר</string>
     <string name="dark">כהה</string>
-    <string name="full_screen_cover_art_subtitle">מותח את העטיפה עד לקצוות הנגן במקום עטיפה מרובעת</string>
     <string name="animated_cover_art_subtitle">מנגן את סרטון הלופ שמגיע עם חלק מההוצאות במקום עטיפה סטטית</string>
     <string name="dont_repeat_songs_subtitle">ההשמעה האוטומטית לא תציע שיר שכבר הושמע או הוצע בהפעלה הנוכחית</string>
     <string name="download_quality_subtitle">%1$s לרצועה, ללא קשר לחיבור</string>
@@ -262,14 +260,11 @@
     <string name="filter_non_music_audio_subtitle">מסתיר קטעים קצרים מ-30 שניות, קבצי WAV, הודעות קוליות, הקלטות וצלילי מערכת</string>
     <string name="performance">ביצועים</string>
     <string name="video_quality">איכות וידאו</string>
-    <string name="video_quality_subtitle">לקליפים ולקליפ שמוצג כ-Canvas של שיר. איכות מרבית משתמשת בעד 4K. היא צורכת הרבה יותר נתונים וסוללה, ועלולה להיות איטית בטלפונים חלשים.</string>
     <string name="video_quality_mobile">נתונים סלולריים</string>
     <string name="video_quality_mobile_off_note">בנתונים סלולריים לא מתנגן Canvas או וידאו. הנגן מציג את תמונת העטיפה והמוזיקה מתנגנת כרגיל. Canvas שנשמר עם שיר שהורד עדיין מתנגן.</string>
-    <string name="bluetooth_video_delay">השהיית וידאו ב-Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">משהה את הווידאו בזמן הזה כשהצליל עובר ל-Bluetooth, כי צליל Bluetooth מגיע באיחור. אם התמונה מקדימה את הצליל, הגדירו ערך גבוה יותר.</string>
     <string name="video_quality_max">איכות מרבית</string>
     <string name="high_performance_mode">מצב ביצועים גבוהים</string>
-    <string name="high_performance_subtitle">מבקש קצב רענון מסך גבוה יותר</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d הרץ התבקש. מערכת אנדרואיד עשויה להפחית זאת במידת הצורך.</string>
     <string name="beta">בטא</string>
     <string name="refresh_rate">קצב רענון</string>
@@ -280,7 +275,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">מסיר שירים של אמני AI ידועים מהחיפוש, מדף הבית, מהמיקסים ומהרדיו. המסנן הזה לא יעיל ב-100%.</string>
     <string name="hide_ai_music_sources">רשימות: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial מעדכן את הרשימות פעם ביום.</string>
     <string name="static_background">צבעי רקע סטטיים</string>
-    <string name="static_background_subtitle">עוצר את תנועת הצבעים שמאחורי דפי האפליקציה</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">הפעל</string>
     <string name="activity">פעילות</string>
     <string name="activity_competing">מתחרה</string>
@@ -397,10 +392,11 @@
     <string name="listening_history">היסטוריית האזנה</string>
     <string name="lyrics_sources_order">המקורות נבדקים בסדר זה. גרור כדי לשנות סדר. המקור הראשון עם מילים מנצח, אלא אם ניתנת עדיפות למילים לפי הברות.</string>
     <string name="max_delay">השהיה מקסימלית</string>
-    <string name="max_delay_subtitle">עיכוב scrobble מקסימלי בשניות</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">משך שיר מינימלי</string>
     <string name="min_song_duration_subtitle">שירים קצרים יותר לא יתועדו</string>
     <string name="monthly_listeners">%1$s מאזינים חודשיים</string>
+    <string name="stat_failed_to_fetch">האחזור נכשל.</string>
     <string name="name">שם</string>
     <string name="no_playlists_yet">עדיין אין רשימות השמעה. השתמש בשורה למעלה כדי ליצור אחת.</string>
     <string name="no_tracks_here">אין כאן רצועות</string>
@@ -421,7 +417,7 @@
     <string name="quality_per_track">%1$s · %2$s לרצועה</string>
     <string name="queued">בתור</string>
     <string name="remove">הסר</string>
-    <string name="remove_from_liked">הסר ממוזיקה שאהבתי</string>
+    <string name="remove_from_liked">ביטול לייק</string>
     <string name="remove_from_playlist">הסר מרשימת השמעה זו</string>
     <string name="rename_playlist">שנה שם רשימת ההשמעה</string>
     <string name="reorder_songs">שנה סדר שירים</string>
@@ -454,7 +450,7 @@
     <string name="start_sleep_timer">הפעל טיימר</string>
     <string name="sources_no_lossless">שום מקור מופעל אינו יכול לספק שמע ללא אובדן נתונים. הוסף מודול מותאם אישית כדי להפעיל קבצים זמינים ללא אובדן נתונים ללא המרה.</string>
     <string name="sources_order_footer">אם למקור אין רצועה, Dial מנסה את הבא. מקורות מעל YouTube יכולים להחליפו כשהם מוצאים גרסה טובה יותר.</string>
-    <string name="sources_order_header">מקורות, נוסו בסדר זה</string>
+    <string name="sources_order_header">מקורות ותוספים</string>
     <string name="sources_quality_capped">חיבור זה מוגדר מתחת לאיכות גבוהה, ולכן השידורים מומרים כדי להתאים למגבלה. הורדות אינן מושפעות.</string>
     <string name="jiosaavn_mismatch_warning">עלול להתאים גרסה שגויה של שיר. ההפעלה על אחריותכם.</string>
     <string name="monochrome_source_detail">FLAC ללא אובדן.</string>
@@ -497,9 +493,7 @@
     <string name="verb_playing">משחק</string>
     <string name="verb_watching">צופה ב-</string>
     <string name="biggest_day_note">היום הגדול ביותר שלך היה %1$s עם %2$s של האזנה.</string>
-    <string name="close_replay">סגור Replay</string>
     <string name="couldnt_draw_picture">לא ניתן ליצור תמונה</string>
-    <string name="default_replay_holder">מאזין Dial</string>
     <string name="different_albums">אלבומים שונים</string>
     <string name="genres_pending">ז\'אנרים יופיעו ככל שהיסטוריית ההאזנה שלך תגדל</string>
     <string name="hour_am">%1$d AM</string>
@@ -522,41 +516,12 @@
     <string name="not_enough_listening">אין עדיין מספיק האזנה</string>
     <string name="not_enough_this_month">הפעל עוד כמה שירים החודש כדי לבטל את הנעילה של ה-Replay שלך.</string>
     <string name="pinned">נעוץ</string>
-    <string name="replay_across"> בקרב </string>
-    <string name="replay_album_end"> משך את תשומת ליבך.</string>
-    <string name="replay_album_focus">אלבום אחד</string>
-    <string name="replay_album_start">הפעם, </string>
-    <string name="replay_artist_end"> המשיך לחזור.</string>
-    <string name="replay_artist_focus">אמן אחד</string>
-    <string name="replay_artist_start">כל החודש, </string>
     <string name="replay_empty_description">האזן קצת יותר ו-Dial יהפוך את ההיסטוריה שלך ל-Replay.</string>
-    <string name="replay_genre_end"> עיצבו את הצליל שלך.</string>
-    <string name="replay_genre_focus">הז\'אנרים שלך</string>
-    <string name="replay_genre_start">ביחד, </string>
-    <string name="replay_habits_middle"> מתוך </string>
-    <string name="replay_habits_start">חקרת </string>
-    <string name="replay_hours_across">%1$s שעות</string>
-    <string name="replay_intro_end"> מוכן.</string>
-    <string name="replay_intro_start">ה-</string>
-    <string name="replay_minutes_end"> עם מוזיקה.</string>
-    <string name="replay_minutes_start">בילית </string>
     <string name="replay_minutes_value">%1$s</string>
-    <plurals name="replay_minutes_unit">
-        <item quantity="one">%1$s דקה</item>
-        <item quantity="other">%1$s דקות</item>
-    </plurals>
     <string name="replay_mostly_around">, רובם סביב %1$s.</string>
-    <string name="replay_private_counting">נבנה באופן פרטי מההיסטוריה המקומית שלך</string>
-    <string name="replay_share_card_description">כרטיס מלוטש עם דגשי ההאזנה העיקריים שלך.</string>
-    <string name="replay_share_summary_description">תמונה מלאה עם שירים, אמנים ועוד.</string>
-    <string name="replay_songs_end"> מילאו את החודש שלך.</string>
-    <string name="replay_songs_start">בסך הכל, </string>
-    <string name="replay_summary_start">לסגנון ההאזנה שלך הייתה אווירה </string>
     <string name="saved">נשמר</string>
     <string name="saved_bang">נשמר!</string>
-    <string name="share_my_replay">שתף את ה-Replay שלי</string>
     <string name="share_your_lyrics">שליחת כרטיס המילים</string>
-    <string name="share_your_replay">שתף את ה-Replay שלך</string>
     <string name="tap_share_for_picture">הקש שתף כדי ליצור תמונה</string>
     <string name="top_album">אלבום מוביל</string>
     <string name="top_artist">אמן מוביל</string>
@@ -566,7 +531,6 @@
     <string name="your_biggest_day">היום הגדול ביותר שלך: %1$s</string>
     <string name="your_listening_experience">חווית ההאזנה שלך</string>
     <string name="your_lyrics_card">כרטיס המילים שלך</string>
-    <string name="your_replay">ה-Replay שלך</string>
     <string name="all_audio_folders">כל תיקיות האודיו</string>
     <string name="local_music_folder">תיקיית מוזיקה מקומית</string>
     <string name="sort_music">מיין מוזיקה</string>
@@ -581,7 +545,7 @@
     <string name="sort_newest_first">מהחדש לישן</string>
     <string name="sort_oldest_first">מהישן לחדש</string>
     <string name="use_all_audio_folders">השתמש בכל תיקיות השמע</string>
-    <string name="use_all_audio_folders_subtitle">מבטל את מגבלת התיקייה וסורק מוזיקה בכל המכשיר</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">אלבום</string>
     <string name="artist">אמן</string>
     <string name="webdav">WebDAV</string>
@@ -632,7 +596,6 @@
     <string name="automix_disabled_subtitle">מתזמן ומשלב מעברים באופן אוטומטי, ללא מחוון. הביצועים עשויים להשתנות במכשירים איטיים.</string>
     <string name="advanced_automix">Automix מתקדם</string>
     <string name="advanced_automix_subtitle">מערבב כמו די-ג׳יי: שומר על הקצב מסונכרן, מבצע כל מעבר על הפעמה וחותך בין שירים שלא מתמזגים. ללא עיבוד נוסף.</string>
-    <string name="no_lyrics_sources_enabled">אין. מילים לא יורדו.</string>
     <string name="song_cache_large_subtitle">שומר עד %1$s של שמע שהורד בכונן. זה יכול לתפוס נתח משמעותי מהמקום הפנוי שלך.</string>
     <string name="song_cache_limit_subtitle">שומר שמע שהורד בכונן לחיפוש מיידי ולהשמעות חוזרות</string>
     <string name="replay_genres_enabled_subtitle">מבקש מ-Last.fm את הז\'אנרים של האמן. רק שם האמן נשלח.</string>
@@ -649,9 +612,13 @@
     <string name="unknown_error">שגיאה לא ידועה</string>
     <string name="no_listening_history">אין היסטוריית האזנה</string>
     <string name="no_local_albums">שום דבר כאן לא שייך עדיין לאלבום או רשימת השמעה. הורד אלבום מלא או רשימת השמעה והם יופיעו כאן.</string>
-    <string name="play_your_replay">הפעל את ה-Replay שלך</string>
     <string name="counted_on_device_with_bitchord">נספר במכשיר זה עם Dial</string>
     <string name="this_month">החודש</string>
+    <string name="stats_period_week">שבוע</string>
+    <string name="stats_period_month">חודש</string>
+    <string name="stats_period_year">שנה</string>
+    <string name="stats_period_all">הכול</string>
+    <string name="stats_your_stats">הנתונים שלך</string>
     <string name="this_year">השנה</string>
     <string name="all_time">כל הזמן</string>
     <plurals name="downloads_failed_count">
@@ -694,17 +661,9 @@
         <item quantity="one">דקה %1$d</item>
         <item quantity="other">%1$d דקות</item>
     </plurals>
-    <plurals name="replay_artist_count">
-        <item quantity="one">אמן %1$s</item>
-        <item quantity="other">%1$s אמנים</item>
-    </plurals>
     <plurals name="replay_play_count">
         <item quantity="one">הפעלה %1$s</item>
         <item quantity="other">%1$s הפעלות</item>
-    </plurals>
-    <plurals name="replay_song_count">
-        <item quantity="one">שיר %1$s</item>
-        <item quantity="other">%1$s שירים</item>
     </plurals>
     <plurals name="listening_month_count">
         <item quantity="one">חודש %1$d של האזנה</item>
@@ -834,7 +793,6 @@
 
     <string name="add_addon_detail">חבר את Dial לשרת תוספים</string>
 
-    <string name="addon_url_description">הדבק את כתובת ה-URL של התוסף — תיקיית שורש או manifest.json.</string>
 
     <string name="advanced_options">אפשרויות מתקדמות</string>
 
@@ -859,7 +817,6 @@
 
     <string name="blur_unfocused_lyrics">טשטש מילים שאינן בפוקוס</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">שומר על המיקוד בשורה הנוכחית</string>
 
     <string name="brand_account">חשבון מותג</string>
 
@@ -904,14 +861,37 @@
 
     <string name="player_theme_simple">פשוט</string>
 
-    <string name="player_blur_style_subtitle">סגנון הטשטוש מתחת לעטיפת האלבום</string>
+    <string name="player_layout">פריסת הנגן</string>
+    <string name="player_layout_subtitle"></string>
+    <string name="player_style">סגנון הנגן</string>
+    <string name="player_style_subtitle"></string>
+    <string name="player_style_follow">אפליקציה</string>
+    <string name="match_files">התאמת קבצים ל-YT Music</string>
+    <string name="match_files_subtitle">מציאת השיר ב-YT Music לכל קובץ, עבור לייקים, תגובות ופלייליסטים</string>
+    <string name="match_files_progress">נבדקו %1$d מתוך %2$d</string>
+    <string name="match_files_result">%1$d הותאמו · %2$d לבדיקה</string>
+    <string name="match_files_failed">הסריקה נעצרה. יש לבדוק את החיבור.</string>
+    <string name="match_files_access">יש להקיש כדי ש-Dial יוכל לקרוא את קובצי המוזיקה</string>
+    <string name="match_files_none">אין קבצים להתאמה. כל קובץ כבר הותאם.</string>
+    <string name="lyric_word_pop">הבלטת המילה המושרת</string>
+    <string name="lyric_word_pop_subtitle">המילה נדלקת בבת אחת וגדלה מעט, במקום להתמלא בהדרגה. למילות שיר מסונכרנות לפי מילה.</string>
+    <string name="song_fix_compare_link">שימוש כשיר הזה ב-YT Music</string>
+    <string name="song_fix_compare_link_about">מוצגים הלייקים והתגובות שלו, ונפתחים דפי האלבום והאמן שלו. הקובץ ממשיך להתנגן.</string>
+    <string name="match_review">התאמות לבדיקה</string>
+    <string name="match_review_about">Dial לא בטוח לגבי אלה. יש להקיש על \"אותו שיר\" אם שניהם זהים.</string>
+    <string name="match_doubt_runtime">אורך שונה</string>
+    <string name="match_doubt_artist">אמן שונה</string>
+    <string name="match_doubt_version">גרסה שונה</string>
+    <string name="match_doubt_title">שם שונה</string>
+    <string name="match_same_song">אותו שיר</string>
+    <string name="match_not_this">לא השיר הזה</string>
+    <string name="match_choose_other">בחירת שיר אחר</string>
 
     <string name="liquid_glass">זכוכית נוזלית</string>
 
     <string name="liquid_glass_subtitle">אפקט זכוכית בסרגל הניווט. Android 12+ בלבד.</string>
 
     <string name="liquid_glass_unavailable">דורש Android 12 ומעלה</string>
-    <string name="glass_options_subtitle">כוונון השקיפות, הגוון והטשטוש של הזכוכית</string>
     <string name="glass_transparency">שקיפות</string>
     <string name="glass_blur">טשטוש</string>
     <string name="glass_saturation">רוויה</string>
@@ -1075,7 +1055,7 @@
 
     <string name="unsubscribe">בטל מנוי</string>
 
-    <string name="upgrade_quality">שדרג איכות</string>
+    <string name="upgrade_quality">בחירת מקור אודיו</string>
 
     <string name="use_this_channel">השתמש בערוץ זה</string>
 
@@ -1295,6 +1275,35 @@
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">נוסף לרשימת ההשמעה</string>
     <string name="song_already_in_playlist">כבר ברשימת ההשמעה</string>
+    <string name="could_not_add_to_playlist">לא ניתן להוסיף אל %1$s</string>
+    <string name="could_not_remove_from_playlist">לא ניתן להסיר מ־%1$s</string>
+    <string name="undo">ביטול</string>
+    <string name="could_not_undo">לא ניתן לבטל</string>
+    <string name="hide_folder_art">הסתרה מ-Google Photos</string>
+    <string name="hide_folder_art_subtitle">שומר סרטוני Canvas ועטיפות ב-Music/Dial בשמות מוסתרים, כך שאפליקציות גלריה כמו Google Photos מדלגות עליהם. המוזיקה נשארת גלויה; נגנים אחרים לא יראו את העטיפות האלה.</string>
+    <string name="hide_folder_art_needs_export">רק להורדות מיוצאות. יש להפעיל קודם את ייצוא הורדות תואמות.</string>
+    <string name="logging_notification_channel">רישום</string>
+    <string name="logging_notification_title">הרישום פועל</string>
+    <string name="logging_notification_text">הקש על עצירה כדי לסיים את הרישום</string>
+    <string name="logging_stop">עצירת הרישום</string>
+    <string name="download_from">הורדה מ</string>
+    <string name="choose_download_source">בחירת מקור ההורדה</string>
+    <string name="downloading_from">מוריד מ-%1$s</string>
+    <string name="download_source_not_keepable">%1$s · לא ניתן לשמור במכשיר זה</string>
+    <string name="more_destinations">עוד דפים</string>
+    <string name="audio_effects">אפקטים לשמע</string>
+    <string name="fx_lock_on">לשמור לשירים הבאים</string>
+    <string name="fx_lock_off">רק לשיר הזה</string>
+    <string name="fx_speed">מהירות</string>
+    <string name="fx_normal">רגיל</string>
+    <string name="fx_pitch_shifted">גובה משתנה</string>
+    <string name="fx_reverb">הדהוד</string>
+    <string name="fx_muffle">עמום</string>
+    <string name="fx_circle">8D</string>
+    <string name="fx_reset">איפוס</string>
+    <string name="fx_not_on_output">פלט ביט-מושלם מתנגן בלי האפקטים האלה.</string>
+    <string name="artist_cannot_be_found">לא ניתן למצוא את האמן</string>
+    <string name="album_cannot_be_found">לא ניתן למצוא את האלבום</string>
     <plurals name="add_to_playlists_count">
         <item quantity="one">הוסף לרשימת השמעה %1$d</item>
         <item quantity="other">הוסף ל-%1$d רשימות השמעה</item>
@@ -1305,11 +1314,8 @@
     </plurals>
     <string name="party_queue_full">התור מלא (עד %d שירים במסיבה)</string>
 
-    <string name="paxsenix_api_key">PaxSenix API key</string>
 
-    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
 
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
 
 
 
@@ -1325,6 +1331,8 @@
     <string name="source_needs_lossless_bt_codec">דורש פלט ללא אובדן · ה‑Bluetooth משתמש ב‑%1$s; השתמשו במכשיר שתומך באודיו ללא אובדן</string>
     <string name="source_needs_lossless_bt_unknown">דורש פלט ללא אובדן · לא ניתן לדעת באיזה קודק Bluetooth נעשה שימוש</string>
     <string name="source_downloads_off">הזרמה בלבד</string>
+    <string name="source_downloads_on">הורדות מותרות</string>
+    <string name="addon_quality_automatic">אוטומטי</string>
     <string name="lossless_output_permission">בדיקת קודק Bluetooth</string>
     <string name="lossless_output_permission_detail">אפשרו מכשירים בקרבת מקום כדי שאוזניות LDAC או LHDC יפתחו תוספים ללא אובדן</string>
     <string name="cached_songs">שירים במטמון</string>
@@ -1405,8 +1413,8 @@
     <string name="remove_from_history_failed">לא ניתן להסיר מההיסטוריה</string>
     <string name="korean">קוריאנית</string>
     <string name="direct_source_stream_in_party">כבוי בזמן מסיבת Listen Together</string>
-    <string name="direct_source_stream">הזרמה ישירה מהמקור</string>
-    <string name="direct_source_stream_subtitle">ניגון מהתוסף שלך מהצליל הראשון, במקום להתחיל ב-YouTube ולעבור לאיכות גבוהה יותר באמצע השיר</string>
+    <string name="direct_source_stream">המתנה למקורות של תוספים</string>
+    <string name="direct_source_stream_subtitle">ההשמעה מתחילה רק אחרי שנמצא מקור של תוסף. אם אף תוסף לא מוצא התאמה, נעשה שימוש ב-YT Music.</string>
     <string name="show_listen_together_button">הצגת הכפתור להאזין ביחד</string>
     <string name="show_listen_together_button_subtitle">כפתור הפלט וההאזנה המשותפת מתחת לפקדי הנגן</string>
     <string name="sync_downloaded_playlists">שמירה על רשימות השמעה מעודכנות</string>
@@ -1479,7 +1487,6 @@
     <string name="canvas_fix_resync_failed">לא ניתן היה ליישר את ה-Canvas לשיר הזה</string>
     <string name="canvas_fix_reset_done">התיקונים לשיר הזה בוטלו</string>
     <string name="speed_dials_setting">חיוג מהיר</string>
-    <string name="speed_dials_setting_subtitle">פתיחת דף הבית בדפי החיוג המהיר. כשכבוי, דף הבית הוא רק רשימת המקטעים</string>
     <string name="glass_style">סגנון</string>
     <string name="glass_style_classic">קלאסי</string>
     <string name="glass_style_new">חדש</string>
@@ -1510,8 +1517,6 @@
     <string name="old_app_notice_body">ההגדרות, הספרייה, היסטוריית ההאזנה וההתחברויות מהאפליקציה הישנה לא עוברים מעצמם. באפליקציה הישנה פתחו הגדרות, ואז הנתונים שלך, והקישו על ייצוא נתונים. אחר כך הקישו כאן על ייבוא נתונים ובחרו את הקובץ. תצטרכו להתחבר מחדש.</string>
     <string name="old_app_notice_take_me_there">קח אותי לשם</string>
     <string name="old_app_notice_got_it">הבנתי</string>
-    <string name="upcoming_update_notice_title">עדכון גדול יגיע בשבוע הבא</string>
-    <string name="upcoming_update_notice_body">העדכון הזה כולל רק תיקוני באגים. בשבוע הבא Dial יקבל עדכון גדול עם תכונות חדשות. תודה שאתם משתמשים ב-Dial.</string>
     <string name="episode_info">מידע</string>
     <string name="episode_play_video">הפעלת וידאו</string>
     <string name="search_podcasts_hint">חיפוש פודקאסטים</string>
@@ -1533,4 +1538,215 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">חינם</string>
     <string name="youtube_premium_audio_needs_premium">רק עם YouTube Music Premium</string>
+    <string name="home_sections">מקטעי דף הבית</string>
+    <string name="home_sections_subtitle"></string>
+    <string name="home_section_categories">שבבי קטגוריות</string>
+    <string name="home_section_recents">אחרונים</string>
+    <string name="home_section_top_picks">הבחירות המובילות בשבילך</string>
+    <string name="home_section_moods">מצא את מצב הרוח שלך</string>
+    <string name="home_section_feed">המלצות של YouTube Music</string>
+    <string name="no_file_manager">אין בטלפון הזה אפליקציה שיכולה לפתוח את התיקייה</string>
+    <string name="delete_download_question">למחוק את הקובץ שהורד?</string>
+    <string name="yes">כן</string>
+    <string name="no">לא</string>
+    <string name="theme_vibrant">תוסס</string>
+    <string name="app_color_primary">צבע ראשי</string>
+    <string name="app_color_secondary">צבע משני</string>
+    <string name="app_color_default">ברירת מחדל</string>
+    <string name="top_bar_blur">טשטוש מתחת לסרגל העליון</string>
+    <string name="canvas_cover_thumbnail">עטיפה ליד שם השיר מעל Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">עטיפת האלבום מוצגת בקטן ליד שם השיר בזמן ש-Canvas מתנגן.</string>
+    <string name="downloads_kept_private">ההורדות נשמרות בתוך Dial, ומנהלי קבצים לא רואים אותן. כדי לשמור אותן ב-Music/Dial, הפעל את ייצוא הורדות תואמות בהגדרות &gt; הורדות.</string>
+    <string name="addon_disclaimer">Dial לא משיגה, לא ממליצה ולא נותנת תמיכה לתוספים של צד שלישי.</string>
+    <string name="ui_flip">היפוך ממשק</string>
+    <string name="ui_flip_subtitle">הטקסט והכפתורים נעשים כהים מעל עטיפה בהירה</string>
+    <string name="toggle_visibility">הצגה והסתרה</string>
+    <string name="vis_volume_bar">סרגל עוצמת קול</string>
+    <string name="vis_song_status">סטטוס השיר</string>
+    <string name="vis_status_bar">שורת המצב</string>
+    <string name="vis_canvas_thumbnail">תמונה ממוזערת של Canvas</string>
+    <string name="vis_queue_history">היסטוריית התור</string>
+    <string name="vis_listen_together">כפתור האזנה משותפת</string>
+    <string name="vis_nerd_stats">נתונים טכניים</string>
+    <string name="vis_lyrics_line">שורת מילים</string>
+    <string name="vis_canvas_controls">פקדי Canvas</string>
+
+    <!-- Monochrome sign-in and like sync -->
+    <string name="monochrome_signed_in">מחובר</string>
+    <string name="monochrome_sign_in_title">התחברות ל-Monochrome</string>
+    <string name="monochrome_sign_in_body">השתמשו באימייל ובסיסמה של חשבון Monochrome שלכם.</string>
+    <string name="monochrome_email">אימייל</string>
+    <string name="monochrome_continue_with">המשך עם %1$s</string>
+    <string name="monochrome_or">או</string>
+    <string name="monochrome_copy">העתקת ספריית YouTube Music שלי ל-Monochrome</string>
+    <string name="monochrome_copy_summary">מעתיק את השירים שאהבתם ואת הפלייליסטים. העתקה שנייה מוסיפה רק שירים חסרים.</string>
+    <string name="monochrome_copy_confirm_title">להעתיק את הספרייה?</string>
+    <string name="monochrome_copy_confirm_body">Dial מחפש ב-Monochrome כל שיר שאהבתם וכל שיר מפלייליסט ומוסיף אותו לחשבון Monochrome שלכם. Dial לא מוחק דבר. זה עשוי לקחת כמה דקות.</string>
+    <string name="monochrome_copy_start">העתקה</string>
+    <string name="monochrome_copy_loading">קורא את ספריית YouTube Music…</string>
+    <string name="monochrome_copy_matching">מחפש שירים: %1$d מתוך %2$d</string>
+    <string name="monochrome_copy_saving">שומר ב-Monochrome…</string>
+    <string name="monochrome_copy_done">נוספו %1$d שירים ו-%2$d פלייליסטים.</string>
+    <string name="monochrome_copy_unmatched">ל-Monochrome אין התאמה ל-%1$d שירים:</string>
+    <string name="monochrome_copy_failed">ההעתקה נעצרה: %1$s</string>
+    <string name="monochrome_like_sync">סנכרון לייקים</string>
+    <string name="monochrome_like_sync_summary">כשאתם עושים לייק לשיר ב-Dial, ב-Monochrome או ב-Spotify, Dial עושה לו לייק בכולם.</string>
+    <string name="monochrome_sync_now">סנכרון עכשיו</string>
+    <string name="monochrome_last_sync">סנכרון אחרון: %1$s</string>
+    <string name="monochrome_never_synced">עדיין לא סונכרן</string>
+    <string name="monochrome_last_error">שגיאה אחרונה: %1$s</string>
+    <string name="monochrome_syncing">מסנכרן…</string>
+    <string name="monochrome_social_failed">ההתחברות נכשלה: %1$s</string>
+    <string name="spotify_likes_in">הבאת לייקים מ-Spotify ל-Dial</string>
+    <string name="spotify_likes_in_summary">כשאתם עושים לייק לשיר ב-Spotify, Dial עושה לו לייק גם ב-YouTube Music.</string>
+    <string name="bluetooth_delay">השהיית Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">כמה זמן הווידאו והמילים מחכים לצליל באוזניות Bluetooth. הגדילו אם הצליל מגיע אחרי התמונה.</string>
+    <string name="bluetooth_delay_auto">אוטומטי</string>
+    <string name="playlist_belongs_to_you">הפלייליסט הזה שלך!</string>
+    <string name="block_artist">חסימת אמן</string>
+    <string name="unblock_artist">ביטול חסימת אמן</string>
+    <string name="artist_blocked">%1$s חסום: לא יופיע בהצעות או בהפעלה אוטומטית</string>
+    <string name="artist_unblocked">החסימה של %1$s בוטלה</string>
+    <string name="download_canvases_subtitle">נדרשת הרשאת גישה מלאה לקבצים ל-Dial כדי לשמור קובצי וידאו בתיקיית המוזיקה.</string>
+    <string name="app_icon_color_glass">זכוכית</string>
+    <string name="app_font">גופן</string>
+    <string name="app_font_classic">קלאסי</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">התאמת הגופן</string>
+    <string name="font_weight">עובי</string>
+    <string name="font_roundness">עיגול</string>
+    <string name="font_optical_size">גודל אופטי</string>
+    <string name="font_defaults">ברירת מחדל</string>
+    <string name="font_revert">ביטול שינויים</string>
+    <string name="font_hide_sliders">הסתרת המחוונים</string>
+    <string name="font_show_sliders">הצגת המחוונים</string>
+    <string name="font_sample_song">שם השיר</string>
+    <string name="font_sample_artist">אמן</string>
+    <string name="font_sample_album">שם האלבום</string>
+    <string name="song_removed_from_playlist">הוסר מהפלייליסט</string>
+    <string name="delete_local_files_question">למחוק את הקבצים המקומיים?</string>
+    <string name="widget_settings">ווידג׳ט</string>
+    <string name="widget_show_controls">פקדים</string>
+    <string name="widget_show_song_name">שם השיר</string>
+    <string name="widget_show_artist">אמן</string>
+    <string name="widget_text_position">מיקום השיר והאמן</string>
+    <string name="widget_position_bottom">למטה</string>
+    <string name="widget_position_top">למעלה</string>
+    <string name="widget_icon_when_closed">הצגת סמל האפליקציה כשהיא סגורה</string>
+    <string name="widget_icon_when_closed_subtitle">במקום העטיפה, כשהאפליקציה סגורה</string>
+    <string name="widget_icon_when_paused">הצג את סמל האפליקציה בהשהיה</string>
+    <string name="widget_icon_when_paused_subtitle">במקום העטיפה, כשהשיר מושהה</string>
+    <string name="widget_text_alignment">יישור טקסט</string>
+    <string name="widget_align_left">שמאל</string>
+    <string name="widget_align_center">מרכז</string>
+    <string name="widget_align_right">ימין</string>
+    <string name="widget_controls_accent_gradient">מעבר צבע הדגשה מאחורי הפקדים</string>
+    <string name="widget_controls_accent_gradient_subtitle">צביעת המעבר מאחורי כפתורי ההפעלה בצבע ההדגשה</string>
+    <string name="widget_show_logo_over_art">הצגת הלוגו מעל עטיפת האלבום</string>
+    <string name="widget_show_logo_over_art_subtitle">הצבת לוגו ה־3×4 של Dial בפינה מעל מעבר בצבע ההדגשה</string>
+    <string name="widget_logo_corner">פינת הלוגו</string>
+    <string name="widget_corner_top_left">למעלה משמאל</string>
+    <string name="widget_corner_top_right">למעלה מימין</string>
+    <string name="widget_corner_bottom_left">למטה משמאל</string>
+    <string name="widget_corner_bottom_right">למטה מימין</string>
+    <string name="plex_empty">לא נמצאו שירים בספריית Plex. בדוק את השרת בהגדרות › חשבונות.</string>
+    <string name="plex_playlist_empty">פלייליסט ה-Plex הזה ריק.</string>
+    <string name="plex_library_subtitle">מוזיקה בשרת ה-Plex שלך</string>
+    <string name="plex_waiting">היכנס בדף של Plex בדפדפן וחזור לכאן. הקש כדי לבטל.</string>
+    <string name="plex_working">מתחבר ל-Plex…</string>
+    <string name="plex_server">שרת Plex</string>
+    <string name="plex_choose_server">בחר שרת Plex</string>
+    <string name="plex_choose_library">בחר ספריית מוזיקה</string>
+    <string name="plex_no_servers">לא נמצא Plex Media Server בחשבון הזה.</string>
+    <string name="plex_no_music">ב-%1$s אין ספריית מוזיקה.</string>
+    <string name="plex_failed">אין גישה ל-Plex: %1$s</string>
+    <string name="plex_match">התאמת שירי Plex ל-YT Music</string>
+    <string name="plex_match_subtitle">מקשר כל שיר ב-Plex לשיר שלו ב-YT Music, בשביל מילים, לייקים ורדיו</string>
+    <string name="plex_match_result">%1$d הותאמו · %2$d ללא התאמה</string>
+    <string name="plex_match_no_library">לא ניתן לקרוא את ספריית Plex. בדוק את השרת.</string>
+    <string name="plex_match_none">לא נשאר מה לבדוק. לכל שיר יש התאמה או שהוא ברשימה למטה.</string>
+    <string name="plex_matched_count">%1$d מתוך %2$d שירים הותאמו · הקש לסריקה</string>
+    <string name="plex_unmatched">שירים ללא התאמה</string>
+    <string name="plex_unmatched_about">הקש על שיר כדי לחפש ב-YT Music ולבחור את ההתאמה שלו.</string>
+    <string name="plex_unmatched_empty">לכל שיר יש התאמה.</string>
+    <string name="plex_pick_title">בחר את השיר ב-YT Music</string>
+    <string name="plex_search_hint">חיפוש ב-YT Music</string>
+    <string name="plex_search_none">YT Music לא מצא כלום. נסה מילים אחרות.</string>
+    <string name="plex_rescan">סריקה חוזרת</string>
+    <string name="plex_rescan_stop">עצירה</string>
+    <string name="quick_themes">ערכות נושא מהירות</string>
+    <string name="quick_themes_subtitle">משנה את מראה האפליקציה בהקשה אחת</string>
+    <string name="lucky_die_style">סגנון הקובייה</string>
+    <string name="lucky_die_accent">צבע הדגשה</string>
+    <string name="player_theme_color">צבע</string>
+    <string name="player_style_locked_material_you">פריסת Material You תמיד משתמשת במצב אחיד</string>
+    <string name="material_you_colors">צבעי Material You</string>
+    <string name="ambient_follows_artwork">צבע הדגשה דינמי</string>
+    <string name="mini_player_color">צבע</string>
+    <string name="skip_this_update">דילוג על העדכון הזה</string>
+    <string name="update_new_version_body">גרסה חדשה זמינה.</string>
+    <string name="update_changelog">יומן שינויים</string>
+    <string name="quick_theme_locked_ask">ההגדרה הזו נעולה בזמן שימוש בערכת נושא מהירה. לעבור לערכת הנושא המותאמת?</string>
+    <string name="app_icon_color_adaptive">מותאם</string>
+    <string name="multi_select">בחירה מרובה</string>
+    <string name="menu_artist">אמן</string>
+    <string name="menu_album">אלבום</string>
+    <string name="tablet_layout">פריסת טאבלט</string>
+    <string name="tablet_layout_split">מפוצל</string>
+    <string name="tablet_layout_classic">קלאסי</string>
+    <string name="tablet_layout_subtitle">במסך גדול הנגן נשאר פתוח לצד האפליקציה</string>
+    <string name="player_full_screen">נגן במסך מלא</string>
+    <string name="player_exit_full_screen">יציאה ממסך מלא</string>
+    <string name="player_nothing_playing">שום דבר לא מתנגן</string>
+    <string name="player_nothing_playing_hint">הפעל שיר והוא יופיע כאן</string>
+    <string name="seasonal_decorations">קישוטים עונתיים</string>
+    <string name="seasonal_decorations_subtitle">נגיעות מיוחדות לחגים, כמו שלג בדצמבר</string>
+    <string name="jellyfin_empty">לא נמצאו שירים בספריית Jellyfin. בדקו את השרת בהגדרות › חשבונות.</string>
+    <string name="jellyfin_playlist_empty">רשימת ההשמעה הזו ב-Jellyfin ריקה.</string>
+    <string name="jellyfin_library_subtitle">מוזיקה בשרת ה-Jellyfin שלך</string>
+    <string name="jellyfin_working">מתחבר ל-Jellyfin…</string>
+    <string name="jellyfin_sign_in_title">התחברות ל-Jellyfin</string>
+    <string name="jellyfin_server_address">כתובת השרת</string>
+    <string name="jellyfin_beta_note">התמיכה ב-Jellyfin נמצאת בגרסת בטא. אם משהו לא עובד, נא לדווח.</string>
+    <string name="jellyfin_report">דיווח על בעיה</string>
+    <string name="jellyfin_quick_connect">שימוש ב-Quick Connect</string>
+    <string name="jellyfin_quick_connect_code">במכשיר שמחובר ל-Jellyfin, פתחו את הפרופיל, אחר כך Quick Connect, והקלידו את הקוד הזה.</string>
+    <string name="jellyfin_quick_connect_off">Quick Connect כבוי בשרת הזה. התחברו עם שם המשתמש והסיסמה.</string>
+    <string name="jellyfin_plain_title">כתובת השרת הזו אינה מוצפנת</string>
+    <string name="jellyfin_plain_body">הסיסמה והמוזיקה שלך עוברות ברשת כטקסט גלוי. המשיכו רק ברשת שאתם סומכים עליה.</string>
+    <string name="jellyfin_continue">המשך</string>
+    <string name="jellyfin_bad_address">הקלידו כתובת שרת, לדוגמה 192.168.1.20:8096.</string>
+    <string name="jellyfin_no_server">אף שרת Jellyfin לא ענה בכתובת הזו.</string>
+    <string name="jellyfin_bad_login">שם המשתמש או הסיסמה שגויים.</string>
+    <string name="jellyfin_failed">אין גישה ל-Jellyfin:‏ %1$s</string>
+    <string name="jellyfin_expired">התנתקת. התחברו שוב.</string>
+    <string name="jellyfin_signed_in">%1$s ב-%2$s</string>
+    <string name="jellyfin_libraries">ספריות מוזיקה</string>
+    <string name="jellyfin_libraries_all">הכול</string>
+    <string name="jellyfin_no_music">אין בשרת הזה ספריית מוזיקה.</string>
+    <string name="jellyfin_match">התאמת שירי Jellyfin ל-YouTube Music</string>
+    <string name="jellyfin_match_no_library">לא ניתן לקרוא את ספריית Jellyfin. בדקו את השרת.</string>
+    <string name="jellyfin_copy_log">העתקת יומן Jellyfin</string>
+    <string name="jellyfin_log_copied">יומן Jellyfin הועתק</string>
+    <string name="jellyfin_match_subtitle">מקשר כל שיר ב-Jellyfin לשיר שלו ב-YT Music, בשביל מילים, לייקים ורדיו</string>
+    <string name="sponsorblock_subtitle">מדלג על חלקים בסרטוני YouTube שאינם מוזיקה, כמו פתיחים והודעות חסות. נתונים מקהילת SponsorBlock.</string>
+    <string name="sponsorblock_music_offtopic">קטע שאינו מוזיקה</string>
+    <string name="sponsorblock_sponsor">חסות</string>
+    <string name="sponsorblock_selfpromo">קידום עצמי</string>
+    <string name="sponsorblock_interaction">תזכורת לאינטראקציה</string>
+    <string name="sponsorblock_intro">פתיח</string>
+    <string name="sponsorblock_outro">סיום / קרדיטים</string>
+    <string name="sponsorblock_preview">תצוגה מקדימה / סיכום</string>
+    <string name="sponsorblock_filler">מילוי</string>
+    <string name="sponsorblock_part">חלק</string>
+    <string name="sponsorblock_toast">הצגת הודעה כשחלק מדולג</string>
+    <string name="sponsorblock_podcasts">שימוש גם לפודקאסטים</string>
+    <string name="sponsorblock_about">משתמש ב-API של SponsorBlock. נשלח רק גיבוב קצר של מזהה הסרטון.</string>
+    <string name="sponsorblock_skipped">דולג: %1$s</string>
+    <string name="sponsorblock_attribution">משתמש בנתוני SponsorBlock מ-</string>
+    <string name="sponsorblock_license">הנתונים ברישיון</string>
+    <string name="fx_always_song">תמיד לשיר הזה</string>
+    <string name="fx_always_song_and_next">תמיד לשיר הזה ולשירים הבאים</string>
+    <string name="fx_lock_desc">להחיל תמיד על השיר הזה</string>
+    <string name="fx_chain_desc">לשמור בין שירים</string>
 </resources>

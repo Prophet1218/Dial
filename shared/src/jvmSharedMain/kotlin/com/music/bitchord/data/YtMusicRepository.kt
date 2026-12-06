@@ -24,6 +24,8 @@ import com.music.bitchord.data.model.MoodGenreSection
 import com.music.bitchord.data.model.PODCAST_SHOW_PREFIX
 import com.music.bitchord.data.model.playlistMoves
 import com.music.bitchord.data.model.PlaylistPrivacy
+import com.music.bitchord.data.model.RadioStation
+import com.music.bitchord.data.model.RadioStyle
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.ShelfItem
@@ -58,8 +60,10 @@ object YtMusicRepository {
     // answer makes the eventual player switch use the exact rendition whose
     // bytes were warmed, without repeating a 10–30 second catalogue search.
     private val audioVersionCache = ConcurrentHashMap<String, Song>()
-    // Cache for video version lookups from audio tracks (null means no video found).
-    private val videoVersionCache = ConcurrentHashMap<String, Song?>()
+    // Cache for video version lookups from audio tracks. Only matches are kept:
+    // a ConcurrentHashMap throws on a null value, and a miss can be a network
+    // failure, which the next lookup should be free to try again.
+    private val videoVersionCache = ConcurrentHashMap<String, Song>()
 
     fun cachedAudioVersion(videoId: String): Song? =
         CanvasAudioFixes.songPick(videoId) ?: audioVersionCache[videoId]
@@ -214,6 +218,16 @@ object YtMusicRepository {
             ?: InnertubeParser.collectSongsDeep(response)
     }
 
+    /** Every podcast the library holds (YouTube Music's library "Podcasts"), all pages: the Subscriptions page's first tab. */
+    suspend fun libraryPodcasts(): Result<List<ShelfItem>> = call("library:podcasts") {
+        itemsPaged(LIBRARY_PODCASTS)
+    }
+
+    /** The podcast channels the library holds (its "Channels"), all pages: the Subscriptions page's second tab. */
+    suspend fun libraryPodcastChannels(): Result<List<ShelfItem>> = call("library:podcast-channels") {
+        itemsPaged(LIBRARY_PODCAST_CHANNELS)
+    }
+
     /** The shows the account follows, as the library lists them: first page. */
     suspend fun followedShows(): Result<List<ShelfItem>> = call("podcasts:followed") {
         InnertubeParser.parseLibraryItems(Innertube.browse(LIBRARY_PODCASTS)).filter { it.isPodcastShow }
@@ -269,6 +283,9 @@ object YtMusicRepository {
 
     /** The library's list of followed shows. */
     private const val LIBRARY_PODCASTS = "FEmusic_library_non_music_audio_list"
+
+    /** The library's podcast channels, as YouTube Music lists them beside its podcasts. */
+    private const val LIBRARY_PODCAST_CHANNELS = "FEmusic_library_non_music_audio_channels_list"
 
     /**
      * The lead shelf: the account's listening history, newest first.
@@ -536,6 +553,34 @@ object YtMusicRepository {
     suspend fun search(query: String, filter: SearchFilter): Result<List<SearchResult>> =
         searchPage(query, filter).map { it.rows }
 
+    // ---- Signed out, for library match scans ------------------------------
+    //
+    // No cookie and the scans' own visitor id (see Innertube.searchSignedOut),
+    // and no session refresh on a 403: a refusal is the scan's to back off
+    // from, and it must never touch the account to "fix" it. The failure is
+    // returned as it came, so the scan can tell a 429 from a dropped socket.
+
+    suspend fun searchSignedOut(query: String, filter: SearchFilter): Result<List<SearchResult>> = signedOut {
+        InnertubeParser.parseSearchPage(Innertube.searchSignedOut(query, filter.params), includeVideos = false)
+            .rows.distinctBy { it.identityKey() }
+    }
+
+    /** An album's rows from its own page (one request), for matching a library's album to it. */
+    suspend fun albumTracksSignedOut(browseId: String): Result<List<Song>> = signedOut {
+        pageOf(Innertube.browseSignedOut(browseId)).songs
+    }
+
+    /** As [trackLinks], signed out. */
+    suspend fun trackLinksSignedOut(videoId: String): Result<Song> = signedOut {
+        InnertubeParser.parseWatchQueue(Innertube.nextSignedOut(videoId))
+            .firstOrNull { it.videoId == videoId }
+            ?: error("no watch entry for $videoId")
+    }
+
+    private suspend fun <T> signedOut(block: suspend () -> T): Result<T> = withContext(Dispatchers.IO) {
+        runCatching { block() }.onFailure { if (it is CancellationException) throw it }
+    }
+
     private fun SearchResult.identityKey(): String = when (this) {
         is SearchResult.TopTrack -> "v:${song.videoId}"
         is SearchResult.Track -> "v:${song.videoId}"
@@ -686,7 +731,6 @@ object YtMusicRepository {
             return match
         }
         Log.w(TAG, "video switch: no video match for '${song.title}' by '${song.artist}'")
-        videoVersionCache[song.videoId] = null
         return null
     }
 
@@ -696,7 +740,7 @@ object YtMusicRepository {
      * the player, which shows the song's credits either way.
      */
     private fun cachedVideoSource(videoId: String): Song? {
-        val audio = audioVersionCache.entries.firstOrNull { it.key == videoId }?.value ?: return null
+        val audio = audioVersionCache[videoId] ?: return null
         return audio.copy(videoId = videoId, isVideo = true, isVideoOrigin = true)
     }
 
@@ -748,6 +792,65 @@ object YtMusicRepository {
             .orEmpty()
         if (viaInnertube.isNotEmpty()) return@call viaInnertube
         InnertubeParser.parseAccountChannels(Innertube.accountSwitcher())
+    }.onSuccess { knownChannels = it }
+
+    /** The login's channels as last listed: see [asOwnerWhenDenied]. */
+    @Volatile
+    private var knownChannels: List<AccountChannel> = emptyList()
+
+    /** The login's channels as the app already has them (its saved profiles), until a list is fetched. */
+    fun knowChannels(channels: List<AccountChannel>) {
+        if (knownChannels.isEmpty() && channels.isNotEmpty()) knownChannels = channels
+    }
+
+    /**
+     * Runs a playlist edit, and if YouTube refuses it to the channel the app
+     * is acting as (403, "PERMISSION_DENIED") while the playlist's maker is
+     * another channel of the same login (a brand channel the listener also
+     * owns, named among [ownerNames]), runs it once more as that channel. The
+     * app stays on its own channel: only this edit goes out as the other.
+     *
+     * The playlist is that channel's, so the edit is one the listener could
+     * make by switching to it; YouTube gives one channel's playlists no edit
+     * right for another channel of the same login.
+     */
+    private suspend fun <T> asOwnerWhenDenied(ownerNames: List<String>, edit: suspend () -> T): T =
+        try {
+            edit()
+        } catch (failure: Exception) {
+            if (failure is CancellationException || !failure.isPermissionDenied()) throw failure
+            if (knownChannels.isEmpty()) accountChannels()
+            val owner = ownerChannel(knownChannels, ownerNames, Innertube.activePageId())
+            TrackLog.w(
+                "PlaylistEdit",
+                "refused to the active channel; maker ${ownerNames.joinToString("/").ifEmpty { "unknown" }} " +
+                    if (owner != null) "is another channel of this login, editing as it" else "is not one of this login's channels",
+            )
+            if (owner == null) throw failure
+            Innertube.actingAs(owner.pageId, owner.dataSyncId) { edit() }
+        }
+
+    /**
+     * Adds tracks to a playlist. Succeeds with the per-entry ids YouTube minted
+     * for them — see [Innertube.addToPlaylist]. A caller with nothing on screen
+     * to update can ignore the map; one splicing the row into a playlist it is
+     * looking at needs it for the row's "remove". [ownerNames]: who made the
+     * playlist, as far as is known, for [asOwnerWhenDenied].
+     */
+    suspend fun addToPlaylist(
+        playlistId: String,
+        videoIds: List<String>,
+        ownerNames: List<String> = emptyList(),
+    ): Result<Map<String, String>> =
+        call("playlist:add") { asOwnerWhenDenied(ownerNames) { Innertube.addToPlaylist(playlistId, videoIds) } }
+
+    /** [entries] are (setVideoId, videoId) pairs — see [Song.setVideoId]; [ownerNames] as for [addToPlaylist]. */
+    suspend fun removeFromPlaylist(
+        playlistId: String,
+        entries: List<Pair<String, String>>,
+        ownerNames: List<String> = emptyList(),
+    ): Result<Unit> = call("playlist:remove") {
+        asOwnerWhenDenied(ownerNames) { Innertube.removeFromPlaylist(playlistId, entries) }
     }
 
     /**
@@ -836,8 +939,36 @@ object YtMusicRepository {
      * video — a station played on from a video stays videos.
      */
     suspend fun radio(videoId: String, preferVideo: Boolean = false): Result<List<Song>> =
+        radioStation(videoId, preferVideo).map { it.songs }
+
+    /**
+     * [radio], with the styles YouTube Music offers for the same seed: the
+     * chips above its own radio queue. The two come from one response.
+     */
+    suspend fun radioStation(videoId: String, preferVideo: Boolean = false): Result<RadioStation> =
         call("radio:$videoId:$preferVideo") {
-            InnertubeParser.parseWatchQueue(Innertube.next(videoId), preferVideo = preferVideo)
+            val response = Innertube.next(videoId)
+            RadioStation(
+                songs = InnertubeParser.parseWatchQueue(response, preferVideo = preferVideo),
+                styles = InnertubeParser.parseRadioStyles(response),
+            )
+        }.map { it.copy(songs = AiMusicFilter.songs(it.songs, keepVideoId = videoId)) }
+
+    /**
+     * What YouTube Music would play on after [videoId] with [style] selected:
+     * the same radio, with a different selection of songs. As [radio], the
+     * seed comes back first.
+     */
+    suspend fun radioInStyle(
+        videoId: String,
+        style: RadioStyle,
+        preferVideo: Boolean = false,
+    ): Result<List<Song>> =
+        call("radio:$videoId:${style.id}:$preferVideo") {
+            InnertubeParser.parseWatchQueue(
+                Innertube.nextPlaylist(style.target.playlistId, videoId, style.target.params),
+                preferVideo = preferVideo,
+            )
         }.map { AiMusicFilter.songs(it, keepVideoId = videoId) }
 
     /**
@@ -864,6 +995,20 @@ object YtMusicRepository {
             .map { it.item }
             .firstOrNull { it.type == BrowseType.ARTIST && isExactArtistMatch(it.title, name) }
             ?.browseId
+    }
+
+    /**
+     * The picture of the artist called exactly [name] on YouTube Music, or null
+     * where none is that name (the same rule as [findArtistPageId]). Asked
+     * signed out, so a library's worth of names is no search history.
+     */
+    suspend fun artistPicture(name: String): Result<String?> = call("artistPicture:$name") {
+        if (normalizedArtistName(name).isEmpty()) return@call null
+        InnertubeParser.parseSearchPage(Innertube.search(name, SearchFilter.ARTISTS.params, anonymous = true)).rows
+            .filterIsInstance<SearchResult.Browse>()
+            .map { it.item }
+            .firstOrNull { it.type == BrowseType.ARTIST && isExactArtistMatch(it.title, name) }
+            ?.thumbnailUrl
     }
 
     /**
@@ -901,6 +1046,16 @@ object YtMusicRepository {
          * album, a continuation, or a page that doesn't say.
          */
         val owned: Boolean? = null,
+        /**
+         * Whether YouTube offers to take this page's rows out of the playlist
+         * for the signed-in channel — see
+         * [InnertubeParser.playlistRowsEditable]. True for its own playlists
+         * and for one shared with it to edit; null where the page has no rows
+         * to ask, or is no playlist.
+         */
+        val rowsEditable: Boolean? = null,
+        /** Who made the playlist, as its page names them; see [InnertubeParser.playlistOwnerName]. */
+        val ownerName: String? = null,
         /**
          * What the page calls itself — only needed by callers that opened it
          * with nothing but a browse id, i.e. a tapped link. Null on a
@@ -1007,8 +1162,15 @@ object YtMusicRepository {
         }
         // Only a playlist has an owner in the sense that matters — see
         // parsePlaylistOwned — and only its own first response can be asked.
-        return if (!browseId.startsWith("VL")) page
-        else page.copy(owned = InnertubeParser.parsePlaylistOwned(response))
+        if (!browseId.startsWith("VL")) return page
+        val owned = InnertubeParser.parsePlaylistOwned(response)
+        logOwner(browseId, owned, response)
+        val (editableRows, rows) = InnertubeParser.playlistRowsEditable(response)
+        return page.copy(
+            owned = owned,
+            rowsEditable = if (rows > 0) editableRows > 0 else null,
+            ownerName = InnertubeParser.playlistOwnerName(response),
+        )
     }
 
     /** Object keys of [element], three levels deep — arrays read as their first item. */
@@ -1126,7 +1288,17 @@ object YtMusicRepository {
      * a menu that would otherwise have to guess.
      */
     suspend fun playlistOwned(browseId: String): Result<Boolean?> = call("owner:$browseId") {
-        InnertubeParser.parsePlaylistOwned(Innertube.browse(browseId))
+        val response = Innertube.browse(browseId)
+        InnertubeParser.parsePlaylistOwned(response).also { logOwner(browseId, it, response) }
+    }
+
+    /** Says in the session log whether a playlist was read as this account's to edit, and from what. */
+    private fun logOwner(browseId: String, owned: Boolean?, response: kotlinx.serialization.json.JsonElement) {
+        TrackLog.i(
+            "PlaylistEdit",
+            "owner ${browseId.removePrefix("VL").take(6)}… owned=${owned ?: "unknown"} " +
+                InnertubeParser.playlistOwnerClues(response),
+        )
     }
 
     /** [show] is the podcast a continuation [response] pages through, if any — see [showByToken]. */
@@ -1363,25 +1535,6 @@ object YtMusicRepository {
         Innertube.createPlaylist(title, privacy, videoIds = videoIds)
     }
 
-    /**
-     * Adds tracks to a playlist. Succeeds with the per-entry ids YouTube minted
-     * for them — see [Innertube.addToPlaylist]. A caller with nothing on screen
-     * to update can ignore the map; one splicing the row into a playlist it is
-     * looking at needs it for the row's "remove".
-     */
-    suspend fun addToPlaylist(
-        playlistId: String,
-        videoIds: List<String>,
-    ): Result<Map<String, String>> =
-        call("playlist:add") { Innertube.addToPlaylist(playlistId, videoIds) }
-
-    /** [entries] are (setVideoId, videoId) pairs — see [Song.setVideoId]. */
-    suspend fun removeFromPlaylist(
-        playlistId: String,
-        entries: List<Pair<String, String>>,
-    ): Result<Unit> = call("playlist:remove") {
-        Innertube.removeFromPlaylist(playlistId, entries)
-    }
 
     /**
      * A playlist's entries in their current order, every page of them, for
@@ -1429,6 +1582,22 @@ object YtMusicRepository {
     }
 
     private const val MOVE_BATCH = 50
+
+    /**
+     * Moves one entry of a playlist to just before [before] (its set-video-id),
+     * or to the end with none: an undone removal back in its old place. As the
+     * maker's channel where YouTube refuses the active one: see [asOwnerWhenDenied].
+     */
+    suspend fun movePlaylistEntry(
+        playlistId: String,
+        setVideoId: String,
+        before: String?,
+        ownerNames: List<String> = emptyList(),
+    ): Result<Unit> = call("playlist:move") {
+        asOwnerWhenDenied(ownerNames) {
+            Innertube.movePlaylistItems(playlistId, listOf(com.music.bitchord.data.model.PlaylistMove(setVideoId, before)))
+        }
+    }
 
     suspend fun renamePlaylist(playlistId: String, title: String): Result<Unit> =
         call("playlist:rename") { Innertube.renamePlaylist(playlistId, title) }
@@ -1568,4 +1737,25 @@ object YtMusicRepository {
                 .onSuccess { Log.d(TAG, "$label ok") }
                 .onFailure { Log.w(TAG, "$label failed: ${it.message}") }
         }
+}
+
+/** Whether [this] is YouTube refusing an edit to the channel that asked: 403 or PERMISSION_DENIED. */
+internal fun Throwable.isPermissionDenied(): Boolean {
+    val text = message.orEmpty()
+    return text.contains("PERMISSION_DENIED") || Regex("\\b403\\b").containsMatchIn(text)
+}
+
+/**
+ * The channel of this login that made a playlist: one of [channels] named
+ * among [ownerNames] (as a playlist's page or card gives its maker), that is
+ * not the channel the app acts as now ([activePageId], null for the login's
+ * own). Null when the maker is no channel of this login. Pure, for the tests.
+ */
+fun ownerChannel(channels: List<AccountChannel>, ownerNames: List<String>, activePageId: String?): AccountChannel? {
+    val names = ownerNames.map { it.trim().removePrefix("@").lowercase() }.filter { it.isNotEmpty() }.toSet()
+    if (names.isEmpty()) return null
+    return channels.firstOrNull { channel ->
+        channel.pageId != activePageId &&
+            (channel.name.trim().removePrefix("@").lowercase() in names || channel.subtitle.trim().removePrefix("@").lowercase() in names)
+    }
 }

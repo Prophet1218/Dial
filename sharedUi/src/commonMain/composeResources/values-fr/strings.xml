@@ -23,14 +23,20 @@
     <string name="channel_count">%1$d canaux</string>
     <string name="choose_lyrics_provider">Choisir la source des paroles</string>
     <string name="clear">Effacer</string>
+    <string name="download">Télécharger</string>
+    <string name="save_to_playlist">Enregistrer</string>
+    <string name="start_radio">Radio</string>
     <string name="close_lyrics">Fermer les paroles</string>
     <string name="comments">Commentaires</string>
+    <string name="comments_from_music_video">Issus du clip de la chanson</string>
     <string name="comments_off">Les commentaires sont désactivés</string>
     <string name="comments_unavailable">Impossible de charger les commentaires</string>
     <string name="more_comments">Plus de commentaires</string>
+    <string name="replies">Réponses</string>
     <string name="no_comments">Aucun commentaire</string>
     <string name="data_saver">Data-Saver</string>
     <string name="decrease_lyrics_offset">Decrease lyrics offset</string>
+    <string name="dislike">Je n’aime pas</string>
     <string name="downgraded_from">↓ depuis %1$s</string>
     <string name="drag_to_reorder">Glisser pour réorganiser</string>
     <string name="failed">Échec</string>
@@ -87,7 +93,6 @@
     <string name="medium_quality">Medium Quality</string>
     <string name="mono">Mono</string>
     <string name="more">Plus</string>
-    <string name="next_from">À suivre depuis : %1$s</string>
     <string name="next_in_queue">Suivant dans la file d\'attente</string>
     <string name="no_lyrics_for_track">Aucune parole pour ce titre</string>
     <string name="no_lyrics_found">Aucune parole trouvée</string>
@@ -98,8 +103,9 @@
     <string name="played_by">Played by %1$s</string>
     <string name="playing_from">Playing from %1$s</string>
     <string name="playing_radio">Lecture de la radio %1$s</string>
+    <string name="radio_named">Radio %1$s</string>
     <string name="queue">File d\'attente</string>
-    <string name="remove_from_liked">Retirer de Musique que j\'aime</string>
+    <string name="remove_from_liked">Je n’aime plus</string>
     <string name="remove_from_queue">Retirer de la file d\'attente</string>
     <string name="repeat_all">Tout répéter</string>
     <string name="repeat_off">Répétition désactivée</string>
@@ -136,6 +142,10 @@
     <string name="on_device">Sur l\'appareil</string>
     <string name="personalized_recommendations">Recevez des recommandations personnalisées</string>
     <string name="pinned">Épinglé</string>
+    <string name="pin_to_top">Épingler en haut</string>
+    <string name="unpin_from_top">Désépingler du haut</string>
+    <string name="move_to_front">Placer en premier</string>
+    <string name="explore_all_categories">Toutes les catégories</string>
     <string name="play_next">Lire ensuite</string>
     <string name="playlist">playlist</string>
     <string name="playlist_action">Playlist</string>
@@ -194,4 +204,7 @@
     <string name="search_addons_hint">Search your addons</string>
     <string name="search_addons_empty">Search every enabled addon at once. Tracks play straight from the addon.</string>
     <string name="search_addons_no_results">No addon has “%1$s”.</string>
+    <string name="play_all">Tout lire</string>
+    <string name="episode_video">Vidéo</string>
+    <string name="fx_audio_effects">Effets audio</string>
 </resources>

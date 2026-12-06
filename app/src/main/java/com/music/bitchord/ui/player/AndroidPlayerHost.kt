@@ -12,7 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.CanvasAudioFixes
+import com.music.bitchord.data.canvas.AnimatedArtKind
 import com.music.bitchord.data.canvas.CanvasArtwork
+import com.music.bitchord.data.canvas.kind
 import com.music.bitchord.data.canvas.CanvasDownloads
 import com.music.bitchord.data.canvas.CanvasRepository
 import com.music.bitchord.download.Downloads
@@ -21,6 +23,7 @@ import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.appThemeDarkOf
 import com.music.bitchord.data.settings.LastPlayerScreen
 import com.music.bitchord.data.settings.VideoQuality
 import com.music.bitchord.playback.AudioOutputStatus
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -59,6 +63,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val audioQualityWifi get() = AppSettings.audioQualityWifi
         override val canvasOverCellular get() = AppSettings.canvasOverCellular
         override val fullBleedArtwork get() = AppSettings.fullBleedArtwork
+        override val cropThumbnails get() = com.music.bitchord.data.settings.CustomizationSettings.cropThumbnails
         override val hideSongStatus get() = AppSettings.hideSongStatus
         override val hidePlayerStatusBar get() = AppSettings.hidePlayerStatusBar
         override val showQueueHistory get() = AppSettings.showQueueHistory
@@ -69,11 +74,23 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             get() = com.music.bitchord.data.settings.CustomizationSettings.wavyProgressBar
         override val glowProgressBar
             get() = com.music.bitchord.data.settings.CustomizationSettings.glowProgressBar
+        override val squiggleProgressBar
+            get() = com.music.bitchord.data.settings.CustomizationSettings.squiggleProgressBar
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
         override val outputIcons
             get() = com.music.bitchord.data.settings.CustomizationSettings.outputIcons
         override val playerTheme get() = AppSettings.playerTheme
+        override val playerLayout get() = AppSettings.playerLayout
+        override val materialYouScheme get() = AppSettings.materialYouScheme
+        override val appThemeDark = AppSettings.themeMode
+            .map { appThemeDarkOf(it) }
+            .stateIn(scope, SharingStarted.Eagerly, appThemeDarkOf(AppSettings.themeMode.value))
         override val lyricsBlur get() = AppSettings.lyricsBlur
+        override val lyricWordPop get() = AppSettings.lyricWordPop
+        override val canvasCoverThumbnail get() = AppSettings.canvasCoverThumbnail
+        override val uiFlip get() = AppSettings.uiFlip
+        override val lyricsLine get() = AppSettings.lyricsLine
+        override val canvasControls get() = AppSettings.canvasControls
         override val lyricsOffsetMs get() = AppSettings.lyricsOffsetMs
         override val lyricsSourceOrder get() = AppSettings.lyricsSourceOrder
         override val preferredLyricsSource get() = AppSettings.preferredLyricsSource
@@ -87,7 +104,27 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val prioritizeSpotifyCanvas get() = AppSettings.prioritizeSpotifyCanvas
         override val animatedArt get() = AppSettings.animatedArt
         override val reduceAnimation get() = AppSettings.reduceAnimation
-        override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
+        // The player's own style where one is chosen for it, else the app's.
+        // The Material You layout is always the Solid style.
+        override val reduceDynamicBlur = combine(
+            AppSettings.liquidGlass,
+            AppSettings.reduceDynamicBlur,
+            AppSettings.playerStyle,
+            AppSettings.playerLayout,
+        ) { glass, reduce, style, layout ->
+            layout == com.music.bitchord.data.settings.PlayerLayout.MATERIAL_YOU ||
+                playerReducesBlur(glass, reduce, style)
+        }
+            .stateIn(
+                scope,
+                SharingStarted.Eagerly,
+                AppSettings.playerLayout.value == com.music.bitchord.data.settings.PlayerLayout.MATERIAL_YOU ||
+                    playerReducesBlur(
+                        AppSettings.liquidGlass.value,
+                        AppSettings.reduceDynamicBlur.value,
+                        AppSettings.playerStyle.value,
+                    ),
+            )
         override val showNerdStats get() = AppSettings.showNerdStats
         override val showListenTogetherButton get() = AppSettings.showListenTogetherButton
         override val smartAnalysis get() = AppSettings.smartAnalysis
@@ -105,6 +142,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
         override fun setLastPlayerScreen(value: LastPlayerScreen) = AppSettings.setLastPlayerScreen(value)
         override fun setLyricsOffsetMs(value: Int) = AppSettings.setLyricsOffsetMs(value)
+        override fun setLyricsOffsetSong(videoId: String?) = AppSettings.setLyricsOffsetSong(videoId)
+        override fun setSmartFadeEnabled(value: Boolean) = AppSettings.setSmartFadeEnabled(value)
         override fun setOutputIcon(key: String, icon: String?) =
             com.music.bitchord.data.settings.CustomizationSettings.setOutputIcon(key, icon)
         override fun setLyricsSourceOrder(value: List<com.music.bitchord.data.lyrics.LyricsSource>) = AppSettings.setLyricsSourceOrder(value)
@@ -117,18 +156,52 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     // it is the one the listener had when they downloaded it, and it costs
     // nothing to show. A saved music video answers "no clip" without a lookup,
     // which is what lets its picture stand in — see [CanvasDownloads].
-    override fun cachedCanvas(song: Song): CanvasArtwork? =
-        CanvasDownloads.storedCanvas(song.videoId)
-            ?: if (CanvasAudioFixes.showsAlbumArt(song.videoId)) CanvasRepository.cachedAlbum(song) else CanvasRepository.cached(song)
+    //
+    // Unless the saved one is of a kind ranked below one found now: a clip is
+    // saved as the lookup answered at the time, and that answer can be a
+    // lower kind (Spotify's Canvas, or the music video) when the source of
+    // the kind ranked above it was down. Saved, it then stood for good in
+    // front of the listener's first choice. Offline, or with nothing better
+    // found, the saved one still plays.
+    override fun cachedCanvas(song: Song): CanvasArtwork? {
+        val lookedUp = if (CanvasAudioFixes.showsAlbumArt(song.videoId)) {
+            CanvasRepository.cachedAlbum(song)
+        } else {
+            CanvasRepository.cached(song)
+        }
+        if (!CanvasDownloads.has(song.videoId)) return lookedUp
+        val saved = CanvasDownloads.storedCanvas(song.videoId)
+        return if (outranksSaved(lookedUp, saved)) lookedUp else saved
+    }
 
     override suspend fun canvasFor(song: Song): CanvasArtwork? {
-        if (CanvasDownloads.has(song.videoId)) return CanvasDownloads.storedCanvas(song.videoId)
-        if (song.videoId in Downloads.saved.value) CanvasDownloads.onDownloadedSongShown(song)
-        return if (CanvasAudioFixes.showsAlbumArt(song.videoId)) {
-            CanvasRepository.albumCanvasFor(song) ?: CanvasRepository.canvasFor(song)
-        } else {
-            CanvasRepository.canvasFor(song)
-        }
+        val saved = CanvasDownloads.storedCanvas(song.videoId)
+        val hasSaved = CanvasDownloads.has(song.videoId)
+        if (hasSaved && rank(saved?.kind ?: AnimatedArtKind.MUSIC_VIDEO) == 0) return saved
+        if (!hasSaved && song.videoId in Downloads.saved.value) CanvasDownloads.onDownloadedSongShown(song)
+        val lookedUp = runCatching {
+            if (CanvasAudioFixes.showsAlbumArt(song.videoId)) {
+                CanvasRepository.albumCanvasFor(song) ?: CanvasRepository.canvasFor(song)
+            } else {
+                CanvasRepository.canvasFor(song)
+            }
+        }.getOrNull()
+        if (!hasSaved) return lookedUp
+        return if (outranksSaved(lookedUp, saved)) lookedUp else saved
+    }
+
+    /**
+     * Whether [found] ranks above what is saved with the download: [saved],
+     * or the music video when the saved Canvas is the video's picture.
+     */
+    private fun outranksSaved(found: CanvasArtwork?, saved: CanvasArtwork?): Boolean =
+        found != null && rank(found.kind) < rank(saved?.kind ?: AnimatedArtKind.MUSIC_VIDEO)
+
+    /** Where [kind] stands in Appearance settings' order of the kinds turned on, 0 first. */
+    private fun rank(kind: AnimatedArtKind): Int {
+        val prefs = AppSettings.animatedArt.value
+        val on = prefs.order.filter { prefs.allows(it) }
+        return on.indexOf(kind).takeIf { it >= 0 } ?: on.size
     }
 
     override fun hasDownloadedCanvas(videoId: String): Boolean = CanvasDownloads.has(videoId)
@@ -189,6 +262,30 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         )
     }
 
+    override val audioOutputDelayMs: StateFlow<Long> by lazy {
+        val bluetooth = AudioOutputStatus.current
+            .map { it.routeKind == AudioRouting.Kind.BLUETOOTH }
+            .stateIn(scope, SharingStarted.Eagerly, false)
+        // Measured while on Bluetooth whether or not a music video is up: the
+        // video's own sync was the only thing that sampled it, so with no
+        // video the lyrics had only the fallback guess.
+        scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(OUTPUT_DELAY_SAMPLE_MS)
+                if (bluetooth.value) com.music.bitchord.playback.audio.OutputLatency.sample()
+            }
+        }
+        combine(
+            bluetooth,
+            com.music.bitchord.playback.audio.OutputLatency.reading,
+            com.music.bitchord.data.settings.AppSettings.bluetoothDelayMs,
+            // The clock fallen behind the sound: the lyrics come that much sooner.
+            com.music.bitchord.playback.audio.HeardClock.lagMs,
+        ) { onBluetooth, reading, manual, lag ->
+            com.music.bitchord.playback.audio.OutputLatency.heldBackMs(onBluetooth, reading, manual) - lag
+        }.stateIn(scope, SharingStarted.Eagerly, 0L)
+    }
+
     override val party: StateFlow<PartyUi> by lazy {
         ListenTogether.state
             .map { it.toPartyUi() }
@@ -218,7 +315,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         }
 
     override fun showMessage(message: String) {
-        main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }
+        main.post { com.music.bitchord.ui.components.DialToast.makeText(app, message, Toast.LENGTH_SHORT).show() }
     }
 
     override val castState: StateFlow<CastUi> by lazy {
@@ -350,3 +447,16 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
         _level.value = read()
     }
 }
+
+/** Whether the player draws solid fills rather than blur, with the app's style and the player's own. */
+private fun playerReducesBlur(
+    liquidGlass: Boolean,
+    reduceDynamicBlur: Boolean,
+    style: com.music.bitchord.data.settings.PlayerStyle,
+): Boolean = style.resolve(
+    com.music.bitchord.data.settings.AppStyle.of(liquidGlass, reduceDynamicBlur),
+    com.music.bitchord.ui.components.isGlassSupported(),
+) == com.music.bitchord.data.settings.AppStyle.SOLID
+
+/** How often the Bluetooth output delay is sampled while it is the output. */
+private const val OUTPUT_DELAY_SAMPLE_MS = 1_000L

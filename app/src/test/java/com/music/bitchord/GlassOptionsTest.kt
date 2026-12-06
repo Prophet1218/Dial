@@ -290,26 +290,8 @@ class GlassOptionsTest {
     }
 
     @Test
-    fun `the player's menu is dark in the dark theme whatever the style or sleeve`() {
-        for (style in AppStyle.entries) {
-            for (bright in listOf(true, false)) {
-                assertTrue(playerMenuDark(appThemeDark = true, style = style, sleeveBright = bright))
-            }
-        }
-    }
-
-    @Test
-    fun `the player's menu is light in the light theme in Frost and Solid`() {
-        for (style in listOf(AppStyle.FROST, AppStyle.SOLID)) {
-            for (bright in listOf(true, false)) {
-                assertFalse(playerMenuDark(appThemeDark = false, style = style, sleeveBright = bright))
-            }
-        }
-    }
-
-    @Test
-    fun `liquid glass in the light theme goes by the sleeve under the menu`() {
-        assertFalse(playerMenuDark(appThemeDark = false, style = AppStyle.GLASS, sleeveBright = true))
-        assertTrue(playerMenuDark(appThemeDark = false, style = AppStyle.GLASS, sleeveBright = false))
+    fun `the player's menu is dark unless the player's text has turned dark`() {
+        assertTrue(playerMenuDark(playerTextDark = false))
+        assertFalse(playerMenuDark(playerTextDark = true))
     }
 }

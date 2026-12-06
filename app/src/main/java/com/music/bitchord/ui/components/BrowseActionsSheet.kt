@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Image
@@ -200,6 +201,8 @@ fun BrowseActionsSheet(
      * also happens to be downloaded.
      */
     onDeleteDownload: (() -> Unit)? = null,
+    /** Starts picking several of the page's songs at once; the menu's last row. Null hides it. */
+    onMultiSelect: (() -> Unit)? = null,
     /**
      * [SongActionsPresentation.Menu] draws only the rows, compact, for the
      * popup a held card lifts into — [HeldContextMenu] shows the card itself,
@@ -253,7 +256,7 @@ fun BrowseActionsSheet(
         Column(
             modifier
                 .fillMaxWidth()
-                .then(if (menu) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+                .then(if (menu) Modifier.verticalScroll(rememberScrollState()).menuScrollPadding() else Modifier),
         ) {
             if (!menu) {
                 BrowseSheetHeader(target)
@@ -464,6 +467,9 @@ fun BrowseActionsSheet(
                     }
                 }
             }
+            onMultiSelect?.let {
+                ActionRow(Icons.Rounded.CheckCircle, stringResource(R.string.multi_select), onClick = it)
+            }
             if (!menu) Spacer(Modifier.height(24.dp))
         }
     }
@@ -503,7 +509,7 @@ private fun BrowseSheetHeader(target: BrowseTarget) {
                 // thing it is beats a blank line under the title. A card of
                 // unknown kind has neither, and gets the track count instead —
                 // which by then is the one thing actually known about it.
-                text = target.subtitle.ifBlank {
+                text = com.music.bitchord.ui.components.OwnerMask.hide(target.subtitle).ifBlank {
                     target.type.localizedNoun().replaceFirstChar { it.uppercase(Locale.getDefault()) }.ifBlank {
                         target.songs.size.takeIf { it > 0 }
                             ?.let { pluralStringResource(R.plurals.song_count_plural, it, it) }

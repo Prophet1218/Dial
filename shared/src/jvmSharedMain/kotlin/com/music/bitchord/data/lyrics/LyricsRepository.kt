@@ -19,9 +19,8 @@ import java.util.concurrent.ConcurrentHashMap
  *
  *  - [LrcRed] — Apple Music TTML filed by ISRC, and the catalogue
  *    [BiniLyrics] itself answers from.
- *  - [BetterLyrics], [PaxSenix] and [BiniLyrics] — Apple Music TTML,
- *    per-syllable, from three independent hosts so one having a bad day
- *    doesn't cost the timing.
+ *  - [BetterLyrics] and [BiniLyrics] — Apple Music TTML, per-syllable, from
+ *    independent hosts so one having a bad day doesn't cost the timing.
  *  - [SpotifyLyrics] — Spotify's own lyrics, with the listener's own Spotify
  *    sign-in; nothing at all when nobody is signed in.
  *  - [LyricsPlus] — the YouLy+ backend; finest timing of the lot, flakiest hosting.
@@ -31,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
  *  - [NetEase] and [PetitLyrics] — word-timed catalogues of their own, for
  *    the Chinese and Japanese releases the Apple hosts are thinnest on.
  *  - [KuGou] — word-timed where it has KRC, line-timed where it doesn't.
- *  - [LrcLib], [Musixmatch] — line-synced only, but almost always up.
+ *  - [LrcLib] — mostly line-synced, but almost always up.
  *
  * Every enabled source is asked *at the same time*, but their answers are
  * taken in [order]: the loop awaits them one at a time in that sequence, so a
@@ -227,11 +226,7 @@ object LyricsRepository {
             LyricsSource.YOUTUBE_TRANSCRIPT -> YouTubeTranscriptLyrics.lyrics(videoId)
             LyricsSource.YOUTUBE_MUSIC -> YouTubeMusicLyrics.lyrics(videoId)
             LyricsSource.LRCLIB -> LrcLib.lyrics(title, artist, durationMs)
-            LyricsSource.MUSIXMATCH -> Musixmatch.lyrics(title, artist, durationMs)
-            LyricsSource.PAXSENIX -> PaxSenix.lyrics(title, artist, durationMs, album)
             LyricsSource.SPOTIFY -> SpotifyLyrics.lyrics(title, artist, durationMs)
-            LyricsSource.PAXSENIX_SPOTIFY -> PaxSenix.spotifyLyrics(title, artist, durationMs)
-            LyricsSource.PAXSENIX_MUSIXMATCH -> PaxSenix.musixmatchLyrics(title, artist, durationMs)
             LyricsSource.KUGOU -> KuGou.lyrics(title, artist, durationMs, album)
             LyricsSource.NETEASE -> NetEase.lyrics(title, artist, durationMs, album)
             LyricsSource.PETIT_LYRICS -> PetitLyrics.lyrics(title, artist, durationMs, album)

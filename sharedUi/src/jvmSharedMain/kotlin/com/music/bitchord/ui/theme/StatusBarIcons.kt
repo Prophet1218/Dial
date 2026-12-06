@@ -49,3 +49,11 @@ expect fun stableStatusBarTop(): Dp
 object PageStatusBarIcons {
     var dark by mutableStateOf(false)
 }
+
+/**
+ * True where the status bar is not this part of the screen's to set: the
+ * player docked beside the pages on a tablet, which shares the bar with them.
+ * [StatusBarIcons] and [HideStatusBar] do nothing under it; the pages beside
+ * it keep the bar as their theme sets it.
+ */
+val LocalSystemBarsLeftAlone = androidx.compose.runtime.staticCompositionLocalOf { false }

@@ -1,9 +1,17 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.PlayCircleOutline
+import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.SaveAs
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Build
@@ -42,7 +50,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Apps
@@ -50,11 +57,9 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.AutoAwesome
 import com.music.bitchord.data.settings.AppStyle
-import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Cached
-import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Opacity
@@ -71,6 +76,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
@@ -79,6 +85,7 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.ViewDay
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.InvertColors
 import androidx.compose.material.icons.rounded.Groups
@@ -100,7 +107,12 @@ import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.SurroundSound
+import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -125,6 +137,7 @@ import androidx.compose.material3.SliderDefaults
 import com.music.bitchord.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -194,12 +207,15 @@ import com.music.bitchord.ui.performance.supportedPerformanceRefreshRates
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.AccountPlan
 import com.music.bitchord.ui.components.PlanBadge
+import com.music.bitchord.data.LocalMatchScan
 import com.music.bitchord.data.LocalMediaRepository
 import com.music.bitchord.data.NerdStats
 import com.music.bitchord.data.scrobbling.LastFM
 import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.settings.PlayerLayout
 import com.music.bitchord.data.settings.PlayerTheme
+import com.music.bitchord.data.settings.AppFont
 import com.music.bitchord.data.settings.CustomizationSettings
 import com.music.bitchord.data.settings.SpeedDialSource
 import com.music.bitchord.ui.components.frostedSurfaceColor
@@ -229,6 +245,7 @@ import com.music.bitchord.ui.player.fullBleedArtworkAvailable
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import java.util.Locale
+import androidx.compose.ui.graphics.graphicsLayer
 
 /**
  * Grouped settings, in the shape phones have taught people to expect: inset
@@ -248,7 +265,8 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     onAccountScrobbling: () -> Unit,
     onEqualizer: () -> Unit,
-    onOpenReplay: () -> Unit,
+    /** Dial Wrapped, the story of your listening (it replaced Replay). */
+    onOpenWrapped: () -> Unit,
     onLyricsSources: () -> Unit,
     onTranslationLanguage: () -> Unit,
     onSources: () -> Unit,
@@ -259,6 +277,8 @@ fun SettingsScreen(
     contentPadding: PaddingValues,
     /** Opens Liquid Glass's options, in a glass drawer over the page so they show as they change. */
     onLiquidGlassOptions: () -> Unit = {},
+    /** Opens the page where Allo's weight, roundness and optical size are set. */
+    onCustomizeFont: () -> Unit = {},
     modifier: Modifier = Modifier,
     /** Opens the update dialog, once a check has found one. */
     onShowUpdate: () -> Unit = {},
@@ -291,6 +311,11 @@ fun SettingsScreen(
      * on a category page.
      */
     mainScrollState: ScrollState? = null,
+    /**
+     * In two panes (a tablet on its side): the category open in the other
+     * pane, marked on this main page's list. Null on a phone.
+     */
+    selectedSection: SettingsCategory? = null,
 ) {
     val context = LocalContext.current
 
@@ -319,18 +344,16 @@ fun SettingsScreen(
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
+    val lyricWordPop by AppSettings.lyricWordPop.collectAsStateWithLifecycle()
     val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val videoQualityWifi by AppSettings.videoQualityWifi.collectAsStateWithLifecycle()
     val videoQualityMobile by AppSettings.videoQualityMobile.collectAsStateWithLifecycle()
-    val bluetoothVideoDelayMs by AppSettings.bluetoothVideoDelayMs.collectAsStateWithLifecycle()
     val fullBleedArtwork by AppSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val playerTheme by AppSettings.playerTheme.collectAsStateWithLifecycle()
-    val syncedLyrics by AppSettings.syncedLyrics.collectAsStateWithLifecycle()
-    val lyricsInNotification by AppSettings.lyricsInNotification.collectAsStateWithLifecycle()
-    val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
+    val playerLayout by AppSettings.playerLayout.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val contentCountry by AppSettings.contentCountry.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
@@ -364,6 +387,9 @@ fun SettingsScreen(
     val keepNavBarExpanded by CustomizationSettings.keepNavBarExpanded.collectAsStateWithLifecycle()
     val miniPlayerNextButton by CustomizationSettings.miniPlayerNextButton.collectAsStateWithLifecycle()
     val progressBarStyle by CustomizationSettings.progressBarStyle.collectAsStateWithLifecycle()
+    // A Quick Theme is picked: the settings it decides are greyed until Custom.
+    val quickTheme = activeQuickTheme()
+    val quickLocked = quickTheme != null
     val cropThumbnails by CustomizationSettings.cropThumbnails.collectAsStateWithLifecycle()
     val generatePlaylistImages by CustomizationSettings.generatePlaylistImages.collectAsStateWithLifecycle()
     val speedDials by CustomizationSettings.speedDials.collectAsStateWithLifecycle()
@@ -381,6 +407,11 @@ fun SettingsScreen(
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val hideCombinedDuplicates by AppSettings.hideCombinedDuplicates.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
+    val matchScan by LocalMatchScan.state.collectAsStateWithLifecycle()
+    val matchUnsure by LocalMatchScan.unsure.collectAsStateWithLifecycle()
+    var reviewingMatches by remember { mutableStateOf(false) }
+    // The match whose song is being picked by hand, over the list.
+    var choosingMatch by remember { mutableStateOf<LocalMatchScan.Unsure?>(null) }
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
     val currentDisplay = LocalView.current.display
@@ -431,6 +462,11 @@ fun SettingsScreen(
     var confirmClearSongCache by remember { mutableStateOf(false) }
     val backupScope = rememberCoroutineScope()
 
+    // Asked for by the match scan when the app may not read the music files yet.
+    val matchAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Refused, this records that there is no access, and the row says so.
+        LocalMatchScan.start(context)
+    }
     val localMusicFolderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { folder ->
@@ -545,11 +581,39 @@ fun SettingsScreen(
             .verticalScroll(scrollState)
             .padding(contentPadding),
     ) {
+        val pageTitle = stringResource(section?.title ?: R.string.settings)
+        // A page's name docks in the top bar as it scrolls up: see [SettingsTitleDock].
+        // Not the main page's, whose search field docks there instead.
+        if (section != null) {
+            androidx.compose.runtime.SideEffect {
+                SettingsTitleDock.title = pageTitle
+                SettingsTitleDock.scroll = { scrollState.value.toFloat() }
+            }
+            androidx.compose.runtime.DisposableEffect(pageTitle) {
+                onDispose { if (SettingsTitleDock.title == pageTitle) SettingsTitleDock.title = null }
+            }
+        }
         Text(
-            text = stringResource(section?.title ?: R.string.settings),
+            text = pageTitle,
             style = MaterialTheme.typography.displayLarge,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
+            modifier = Modifier
+                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
+                .then(
+                    if (section != null) {
+                        Modifier
+                            .onGloballyPositioned { title ->
+                                val at = title.positionInRoot()
+                                SettingsTitleDock.restLeft = at.x
+                                // Where it rests with the page at its top.
+                                SettingsTitleDock.restTop = at.y + scrollState.value
+                            }
+                            // The app's copy takes over as soon as the name moves off its place.
+                            .graphicsLayer { alpha = if (SettingsTitleDock.progress() > 0f) 0f else 1f }
+                    } else {
+                        Modifier
+                    },
+                ),
         )
         if (section == null) {
             // The search field's space. The field is drawn over it by the top
@@ -588,20 +652,23 @@ fun SettingsScreen(
                         onClick = onAccountScrobbling,
                     )
                 }
-                // Sits with the account rather than with Playback: a party is up to
-                // five signed-in people, and being signed in is the whole of what
-                // the row needs before it will do anything.
-                val listenTogetherTitle = stringResource(R.string.listen_together)
-                row(listenTogetherTitle, "jam", "party", "sync", "friends") {
-                    SettingsRow(
-                        icon = Icons.Rounded.Groups,
-                        title = listenTogetherTitle,
-                        subtitle = party.code?.let {
-                            stringResource(R.string.listen_together_in_party, it)
-                        } ?: stringResource(R.string.listen_together_subtitle),
-                        badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
-                        onClick = onListenTogether,
+                // Cloud Sync and Backup (once "Your Data", in the list below):
+                // its page is still a category, opened from here.
+                val cloudSyncTitle = stringResource(R.string.cloud_sync_title)
+                row(cloudSyncTitle, "sync", "backup", "google drive", "webdav", "your data", "export", "import", "restore") {
+                    CloudSyncEntryRow(
+                        title = cloudSyncTitle,
+                        selected = selectedSection == SettingsCategory.YOUR_DATA,
+                        onOpen = { onOpenSection(SettingsCategory.YOUR_DATA) },
                     )
+                }
+                // Listen Together is in the list of categories now; a search
+                // still finds it here, where the list is not shown.
+                if (searching) {
+                    val listenTogetherTitle = stringResource(R.string.listen_together)
+                    row(listenTogetherTitle, "jam", "party", "sync", "friends") {
+                        ListenTogetherRow(listenTogetherTitle, party, onListenTogether)
+                    }
                 }
             }
 
@@ -620,27 +687,6 @@ fun SettingsScreen(
                         title = sourceTitle,
                         subtitle = sourceSubtitle,
                         onClick = onSources,
-                    )
-                }
-                // It qualifies the row above rather than being a setting of its
-                // own, so it reads as part of Sources. Off, a track starts on
-                // whichever copy answers first and upgrades mid-song; on, it waits
-                // for the addon and plays that one copy to the end.
-                val directSourceTitle = stringResource(R.string.direct_source_stream)
-                // Drawn like the animated-cover cellular line: no icon, no divider.
-                row(directSourceTitle, "addon", "direct", "prefetch", "read-ahead", "upgrade", "transition", divided = false) {
-                    // Off for the length of a party: holding every fetch until a
-                    // track is about to play would leave this phone behind the
-                    // others at each sync — see [DirectSourceGate.isActive].
-                    SettingsSubRow(
-                        title = directSourceTitle,
-                        checked = directSourceStream && !party.inParty,
-                        onCheckedChange = AppSettings::setDirectSourceStream,
-                        subtitle = stringResource(
-                            if (party.inParty) R.string.direct_source_stream_in_party
-                            else R.string.direct_source_stream_subtitle,
-                        ),
-                        enabled = !party.inParty,
                     )
                 }
                 val onWifiTitle = stringResource(R.string.on_wifi)
@@ -703,7 +749,14 @@ fun SettingsScreen(
             // The rest of Settings, a category to a page: the main page lists
             // them, until a search lays out what answers from every one of them.
             if (!searching) {
-                SettingsCategoryList(onOpen = onOpenSection)
+                SettingsCategoryList(
+                    onOpen = onOpenSection,
+                    selected = selectedSection,
+                    // Where Your Data was, between Storage and Widget.
+                    listenTogether = {
+                        ListenTogetherRow(stringResource(R.string.listen_together), party, onListenTogether)
+                    },
+                )
             }
         }
 
@@ -1041,9 +1094,402 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+        // SponsorBlock: a page of its own, under Playback in the list.
+        if (shows(SettingsCategory.SPONSORBLOCK)) SponsorBlockSettingsGroup(search, searching = section != SettingsCategory.SPONSORBLOCK)
+
+        // The full-screen player, its lyrics and the mini-player, on one page.
+        // These rows were on Appearance, Layout, Miscellaneous and Advanced.
+        // Only the page changed: each row keeps its stored setting.
+        if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.player_settings)) {
+            // The player layout choice goes first in this group.
+            val playerLayoutTitle = stringResource(R.string.player_layout)
+            row(
+                playerLayoutTitle, "player", "layout", "theme", "apple music", "yt music", "youtube music",
+                "queue", "chips",
+                // Apple sets its layout when picked but leaves it free.
+                locked = quickTheme != null && !com.music.bitchord.data.settings.QuickThemes.freePlayerLayout(quickTheme),
+            ) {
+                SettingsRow(
+                    icon = Icons.Rounded.ViewDay,
+                    title = playerLayoutTitle,
+                    subtitle = stringResource(R.string.player_layout_subtitle),
+                )
+                SegmentedControl(
+                    options = PlayerLayout.entries.map {
+                        stringResource(
+                            when (it) {
+                                PlayerLayout.APPLE_MUSIC -> R.string.player_layout_apple_music
+                                PlayerLayout.YT_MUSIC -> R.string.player_layout_yt_music
+                                PlayerLayout.MATERIAL_YOU -> R.string.player_layout_material_you
+                            },
+                        )
+                    },
+                    selectedIndex = PlayerLayout.entries.indexOf(playerLayout),
+                    onSelect = { AppSettings.setPlayerLayout(PlayerLayout.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            // Material You's own colours slide out under it while it is picked;
+            // no preset decides them, so they stay free with one.
+            row(playerLayoutTitle, "material you", "colors", "colours", "dark", "light", divided = false) {
+                MaterialYouSchemeChoice(shown = playerLayout == PlayerLayout.MATERIAL_YOU, inset = ROW_INSET)
+            }
+            // The YT Music layout never flips: only the Apple Music one asks.
+            if (playerLayout == PlayerLayout.APPLE_MUSIC) {
+                val uiFlipTitle = stringResource(R.string.ui_flip)
+                row(uiFlipTitle, "flip", "dark", "light", "text", "ink", "apple music", divided = false) {
+                    val uiFlip by AppSettings.uiFlip.collectAsStateWithLifecycle()
+                    SettingsSubRow(
+                        title = uiFlipTitle,
+                        subtitle = stringResource(R.string.ui_flip_subtitle),
+                        checked = uiFlip,
+                        onCheckedChange = AppSettings::setUiFlip,
+                    )
+                }
+            }
+            // What the player's buttons and panels are made of, apart from
+            // the app: its own pick, or the app's style.
+            val playerStyleTitle = stringResource(R.string.player_style)
+            row(
+                playerStyleTitle, "player", "style", "glass", "frost", "solid", "blur", "liquid", "theme",
+                locked = quickTheme != null && !com.music.bitchord.data.settings.QuickThemes.freePlayerStyle(quickTheme),
+            ) {
+                val chosenPlayerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = playerStyleTitle,
+                    subtitle = stringResource(R.string.player_style_subtitle),
+                )
+                val playerStyles = com.music.bitchord.data.settings.PlayerStyle.choices(liquidGlassSupported)
+                // Material You is always Solid: the picker shows that, and the
+                // other choices wait, dimmed, for another layout.
+                val styleLocked = playerLayout == PlayerLayout.MATERIAL_YOU
+                val shownPlayerStyle = com.music.bitchord.data.settings.shownPlayerStyle(playerLayout, chosenPlayerStyle)
+                SegmentedControl(
+                    options = playerStyles.map {
+                        stringResource(
+                            when (it) {
+                                com.music.bitchord.data.settings.PlayerStyle.FOLLOW_APP -> R.string.player_style_follow
+                                com.music.bitchord.data.settings.PlayerStyle.GLASS -> R.string.app_style_glass
+                                com.music.bitchord.data.settings.PlayerStyle.FROST -> R.string.app_style_frost
+                                com.music.bitchord.data.settings.PlayerStyle.SOLID -> R.string.app_style_solid
+                            },
+                        )
+                    },
+                    selectedIndex = playerStyles.indexOf(shownPlayerStyle).coerceAtLeast(0),
+                    onSelect = { if (!styleLocked) AppSettings.setPlayerStyle(playerStyles[it]) },
+                    disabledOptions = if (styleLocked) {
+                        playerStyles.indices.filterTo(HashSet()) { playerStyles[it] != com.music.bitchord.data.settings.PlayerStyle.SOLID }
+                    } else {
+                        emptySet()
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = if (styleLocked) 4.dp else 14.dp),
+                )
+                if (styleLocked) {
+                    Text(
+                        text = stringResource(R.string.player_style_locked_material_you),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                }
+            }
+            val playerBlurStyleTitle = stringResource(R.string.player_blur_style)
+            // The Google theme holds it at Color, the one background its player has.
+            row(
+                playerBlurStyleTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur", "theme",
+                locked = quickTheme?.let { com.music.bitchord.data.settings.QuickThemes.values(it).playerTheme } != null,
+            ) {
+                SettingsRow(
+                    icon = Icons.Rounded.Gradient,
+                    title = playerBlurStyleTitle,
+                )
+                SegmentedControl(
+                    options = PlayerTheme.entries.map {
+                        stringResource(
+                            when (it) {
+                                PlayerTheme.DEFAULT -> R.string.player_theme_default
+                                PlayerTheme.LEGACY -> R.string.player_theme_legacy
+                                PlayerTheme.SIMPLE -> R.string.player_theme_simple
+                                PlayerTheme.COLOR -> R.string.player_theme_color
+                            },
+                        )
+                    },
+                    selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
+                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            // Left out where the player won't honour it: a window too wide for
+            // the player to fill and too narrow to stand a page beside it keeps
+            // the sleeve either way. A docked pane is a phone's width, so it does
+            // honour it — see [fullBleedArtworkAvailable].
+            if (fullBleedArtworkAvailable(windowWidth)) {
+                val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
+                row(fullScreenCoverArtTitle, "artwork", "player") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Fullscreen,
+                        title = fullScreenCoverArtTitle,
+                        trailing = {
+                            IosSwitch(
+                                checked = fullBleedArtwork,
+                                onCheckedChange = AppSettings::setFullBleedArtwork,
+                            )
+                        },
+                        onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
+                    )
+                }
+            }
+            val progressBarTitle = stringResource(R.string.progress_bar_style)
+            row(
+                progressBarTitle, "player", "progress", "seek", "bar", "wave", "glow", "plain",
+                "one ui", "samsung", "oneplus", "oxygenos",
+                locked = quickTheme != null && !com.music.bitchord.data.settings.QuickThemes.freeProgressBar(quickTheme),
+            ) {
+                SettingsRow(icon = Icons.Rounded.LinearScale, title = progressBarTitle)
+                ProgressBarStylePicker(
+                    selected = progressBarStyle,
+                    onSelect = CustomizationSettings::setProgressBarStyle,
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            // The three kinds of clip have a switch each, so there is no
+            // switch for all of them. Defaults to off: a clip loops for as long
+            // as its track plays, so on cellular this is not a one-time video
+            // cost but that cost repeated on every loop — see
+            // AppSettings.canvasOverCellular.
+            run {
+                val coverCellularTitle = stringResource(R.string.animated_cover_cellular)
+                row(coverCellularTitle, "canvas", "cellular", "animated", "cover", "video") {
+                    SettingsSubRow(
+                        title = coverCellularTitle,
+                        checked = canvasOverCellular,
+                        onCheckedChange = AppSettings::setCanvasOverCellular,
+                    )
+                }
+                row(
+                    stringResource(R.string.animated_art_cover),
+                    stringResource(R.string.animated_art_canvas),
+                    stringResource(R.string.animated_art_music_video),
+                    "priority", "order", "canvas", "video",
+                    divided = false,
+                ) {
+                    AnimatedArtPriorityRows()
+                }
+                val spotifyCanvasTitle = stringResource(R.string.integrate_spotify_canvas)
+                row(spotifyCanvasTitle, "spotify", "canvas", divided = false) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onSpotifyCanvasAuth)
+                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = spotifyCanvasTitle,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Chevron()
+                    }
+                }
+            }
+            val reduceAnimationTitle = stringResource(R.string.reduce_animation)
+            row(reduceAnimationTitle, "motion") {
+                SettingsRow(
+                    icon = Icons.Rounded.MotionPhotosOff,
+                    title = reduceAnimationTitle,
+                    subtitle = stringResource(R.string.reduce_animation_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = reduceAnimation,
+                            onCheckedChange = AppSettings::setReduceAnimation,
+                        )
+                    },
+                    onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
+                )
+            }
+            // For a headset whose delay the phone reports short: the video
+            // and the lyrics then come before the sound. All the way left is
+            // Auto, Dial's own measure.
+            val bluetoothDelayTitle = stringResource(R.string.bluetooth_delay)
+            row(bluetoothDelayTitle, "bluetooth", "delay", "latency", "sync", "video", "lyrics", "headphones") {
+                val bluetoothDelay by AppSettings.bluetoothDelayMs.collectAsStateWithLifecycle()
+                SliderRow(
+                    icon = Icons.Rounded.Bluetooth,
+                    title = bluetoothDelayTitle,
+                    subtitle = stringResource(R.string.bluetooth_delay_subtitle),
+                    value = if (bluetoothDelay == 0) stringResource(R.string.bluetooth_delay_auto) else "$bluetoothDelay ms",
+                    sliderValue = bluetoothDelay.toFloat(),
+                    onSliderValue = { AppSettings.setBluetoothDelayMs((it / BLUETOOTH_DELAY_STEP_MS).roundToInt() * BLUETOOTH_DELAY_STEP_MS) },
+                    valueRange = 0f..BLUETOOTH_DELAY_MAX_MS.toFloat(),
+                    steps = BLUETOOTH_DELAY_MAX_MS / BLUETOOTH_DELAY_STEP_MS - 1,
+                )
+            }
+        }
+
+        // Each part of the player that can be shown or hidden, on one line:
+        // on is shown. These were "Hide …" switches among the Player rows.
+        if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.toggle_visibility)) {
+            val lyricsLine by AppSettings.lyricsLine.collectAsStateWithLifecycle()
+            val canvasControls by AppSettings.canvasControls.collectAsStateWithLifecycle()
+            val canvasCover by AppSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
+            // Also on the Spotify screen; it is for every clip behind the
+            // player (a Canvas, an animated cover, a music video), so here too.
+            val autoHide by AppSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
+            val visRow: @Composable (Int, androidx.compose.ui.graphics.vector.ImageVector, Boolean, (Boolean) -> Unit, Array<String>) -> Unit =
+                { titleRes, icon, shown, onShown, keys ->
+                    val title = stringResource(titleRes)
+                    row(title, *keys) {
+                        SettingsRow(
+                            icon = icon,
+                            title = title,
+                            trailing = { IosSwitch(checked = shown, onCheckedChange = onShown) },
+                            onClick = { onShown(!shown) },
+                        )
+                    }
+                }
+            visRow(R.string.vis_volume_bar, Icons.Rounded.VolumeUp, !hideVolumeBar, { AppSettings.setHideVolumeBar(!it) }, arrayOf("volume", "player", "hide"))
+            visRow(R.string.vis_lyrics_line, Icons.Rounded.Lyrics, lyricsLine, AppSettings::setLyricsLine, arrayOf("lyrics", "line", "strip", "player", "hide"))
+            visRow(R.string.vis_song_status, Icons.Rounded.Visibility, !hideSongStatus, { AppSettings.setHideSongStatus(!it) }, arrayOf("player", "playing from", "played by", "hide"))
+            visRow(R.string.vis_status_bar, Icons.Rounded.Fullscreen, !hidePlayerStatusBar, { AppSettings.setHidePlayerStatusBar(!it) }, arrayOf("player", "status bar", "full screen", "immersive", "hide"))
+            visRow(R.string.vis_canvas_thumbnail, Icons.Rounded.Album, canvasCover, AppSettings::setCanvasCoverThumbnail, arrayOf("player", "canvas", "cover", "album art", "thumbnail", "artwork"))
+            visRow(R.string.vis_canvas_controls, Icons.Rounded.PlayCircle, canvasControls, AppSettings::setCanvasControls, arrayOf("player", "canvas", "controls", "transport", "play", "idle", "hide"))
+            visRow(R.string.spotify_canvas_auto_hide, Icons.Rounded.Timer, autoHide, AppSettings::setSpotifyCanvasAutoHide, arrayOf("player", "canvas", "music video", "controls", "auto", "hide", "minimize", "idle"))
+            visRow(R.string.vis_queue_history, Icons.Rounded.History, showQueueHistory, AppSettings::setShowQueueHistory, arrayOf("player", "queue", "history", "previously played"))
+            visRow(R.string.vis_listen_together, Icons.Rounded.Groups, listenTogetherButton, AppSettings::setShowListenTogetherButton, arrayOf("party", "jam", "listen together", "player"))
+            visRow(R.string.vis_nerd_stats, Icons.Rounded.BarChart, nerdStats, AppSettings::setShowNerdStats, arrayOf("debug", "bitrate", "codec", "stats for nerds"))
+        }
+
+        if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.lyrics_settings)) {
+            // Shown whether or not the strip is on: lyrics are still looked
+            // up for the lyrics button, from these same third-party services.
+            val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
+            row(lyricsBlurTitle, "lyrics", "blur") {
+                SettingsRow(
+                    icon = Icons.Rounded.BlurOn,
+                    title = lyricsBlurTitle,
+                    trailing = {
+                        IosSwitch(
+                            checked = lyricsBlur,
+                            onCheckedChange = AppSettings::setLyricsBlur,
+                        )
+                    },
+                    onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
+                )
+            }
+            val lyricWordPopTitle = stringResource(R.string.lyric_word_pop)
+            row(lyricWordPopTitle, "lyrics", "word", "pop", "karaoke", "highlight", "style") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = lyricWordPopTitle,
+                    subtitle = stringResource(R.string.lyric_word_pop_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lyricWordPop,
+                            onCheckedChange = AppSettings::setLyricWordPop,
+                        )
+                    },
+                    onClick = { AppSettings.setLyricWordPop(!lyricWordPop) },
+                )
+            }
+            val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
+            row(lyricsSourcesTitle, "lyrics", "lrclib") {
+                SettingsRow(
+                    icon = Icons.Rounded.Language,
+                    title = lyricsSourcesTitle,
+                    trailing = { Chevron() },
+                    onClick = onLyricsSources,
+                )
+            }
+            val translationLanguageTitle = stringResource(R.string.translation_language)
+            row(translationLanguageTitle, "lyrics", "translate") {
+                SettingsRow(
+                    icon = Icons.Rounded.Translate,
+                    title = translationLanguageTitle,
+                    subtitle = if (translationLanguage.isBlank()) {
+                        stringResource(R.string.translation_language_subtitle)
+                    } else {
+                        translationLanguageName(
+                            translationLanguage,
+                            AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault(),
+                        )
+                    },
+                    trailing = { Chevron() },
+                    onClick = onTranslationLanguage,
+                )
+            }
+        }
+
+        if (shows(SettingsCategory.PLAYER)) SearchableSettingsGroup(search, header = stringResource(R.string.mini_player_settings)) {
+            val miniShapeTitle = stringResource(R.string.mini_player_shape)
+            // Google sets its circle but leaves the shape free.
+            val miniShapeLocked = quickTheme != null && com.music.bitchord.data.settings.QuickThemes.heldMiniShape(quickTheme)
+            row(miniShapeTitle, "mini player", "rounded", "square", "pill", locked = miniShapeLocked) {
+                SettingsRow(icon = Icons.Rounded.CropSquare, title = miniShapeTitle)
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.mini_player_shape_circular),
+                        stringResource(R.string.mini_player_shape_squared),
+                    ),
+                    selectedIndex = MiniPlayerShape.entries.indexOf(miniPlayerShape),
+                    onSelect = { CustomizationSettings.setMiniPlayerShape(MiniPlayerShape.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            // Only with the Google quick theme: the bar in the second accent or as usual.
+            val miniColorTitle = stringResource(R.string.mini_player_color)
+            val googleTheme = activeQuickTheme() == com.music.bitchord.data.settings.QuickTheme.GOOGLE
+            row(miniColorTitle, "mini player", "colour", "color", "accent", "google", shown = googleTheme) {
+                val miniColor by CustomizationSettings.miniPlayerColor.collectAsStateWithLifecycle()
+                SettingsRow(icon = Icons.Rounded.Palette, title = miniColorTitle)
+                SegmentedControl(
+                    options = listOf(stringResource(R.string.player_theme_default), stringResource(R.string.glass_tint_accent)),
+                    selectedIndex = com.music.bitchord.data.settings.MiniPlayerColor.entries.indexOf(miniColor),
+                    onSelect = { CustomizationSettings.setMiniPlayerColor(com.music.bitchord.data.settings.MiniPlayerColor.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val miniNextTitle = stringResource(R.string.mini_player_next_button)
+            row(miniNextTitle, "mini player", "skip", "next", "button") {
+                SettingsRow(
+                    // The glyph the mini player itself shows.
+                    iconPainter = org.jetbrains.compose.resources.painterResource(
+                        com.music.bitchord.sharedui.resources.Res.drawable.ic_player_next,
+                    ),
+                    title = miniNextTitle,
+                    trailing = {
+                        IosSwitch(
+                            checked = miniPlayerNextButton,
+                            onCheckedChange = CustomizationSettings::setMiniPlayerNextButton,
+                        )
+                    },
+                    onClick = { CustomizationSettings.setMiniPlayerNextButton(!miniPlayerNextButton) },
+                )
+            }
+        }
+
+        // Quick Themes on a card of its own, the rest of Appearance on the next.
+        val quickThemesCard = shows(SettingsCategory.APPEARANCE) &&
+            SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+                val quickThemesTitle = stringResource(R.string.quick_themes)
+                row(quickThemesTitle, "preset", "default", "apple", "google", "look") {
+                    QuickThemesRow(quickThemesTitle)
+                }
+            }
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.appearance),
+            topSpacing = QUICK_THEMES_GAP,
+            showHeader = !quickThemesCard,
+        ) {
             val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode") {
+            // Default and Apple set System when picked but leave the theme free.
+            val themeLocked = quickTheme != null && !com.music.bitchord.data.settings.QuickThemes.freeThemeMode(quickTheme)
+            row(themeTitle, "dark mode", "light mode", locked = themeLocked) {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
                 SegmentedControl(
                     options = ThemeMode.entries.map { it.localizedLabel() },
@@ -1121,41 +1567,39 @@ fun SettingsScreen(
                     }
                 }
             }
-            val reduceAnimationTitle = stringResource(R.string.reduce_animation)
-            row(reduceAnimationTitle, "motion") {
-                SettingsRow(
-                    icon = Icons.Rounded.MotionPhotosOff,
-                    title = reduceAnimationTitle,
-                    subtitle = stringResource(R.string.reduce_animation_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = reduceAnimation,
-                            onCheckedChange = AppSettings::setReduceAnimation,
-                        )
-                    },
-                    onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
+            // Classic is SF Pro; Allo is a variable face, whose own page opens
+            // from a row that slides out below the choice once it is picked.
+            val fontTitle = stringResource(R.string.app_font)
+            row(fontTitle, "typeface", "allo", "classic", "weight", "roundness", "optical size", "text", locked = quickLocked) {
+                val appFont by CustomizationSettings.appFont.collectAsStateWithLifecycle()
+                SettingsRow(icon = Icons.Rounded.TextFields, title = fontTitle)
+                SegmentedControl(
+                    options = listOf(stringResource(R.string.app_font_classic), stringResource(R.string.app_font_allo)),
+                    selectedIndex = AppFont.entries.indexOf(appFont),
+                    onSelect = { CustomizationSettings.setAppFont(AppFont.entries[it]) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
-            }
-            val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)
-            row(listenTogetherButtonTitle, "party", "jam", "output", "headphones", "player") {
-                SettingsRow(
-                    icon = Icons.Rounded.Groups,
-                    title = listenTogetherButtonTitle,
-                    subtitle = stringResource(R.string.show_listen_together_button_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = listenTogetherButton,
-                            onCheckedChange = AppSettings::setShowListenTogetherButton,
-                        )
-                    },
-                    onClick = { AppSettings.setShowListenTogetherButton(!listenTogetherButton) },
-                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = appFont == AppFont.ALLO,
+                    enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+                ) {
+                    SettingsRow(
+                        icon = Icons.Rounded.Tune,
+                        title = stringResource(R.string.customize_font),
+                        trailing = { Chevron() },
+                        onClick = onCustomizeFont,
+                    )
+                }
             }
             // One choice for what the app's bars, menus and cards are made of,
             // in place of the Liquid Glass and "reduce dynamic blur" switches.
             val appStyleTitle = stringResource(R.string.app_style)
             val appStyle = AppStyle.of(liquidGlass && liquidGlassSupported, reduceDynamicBlur)
-            row(appStyleTitle, "glass", "frost", "solid", "blur", "liquid", "performance") {
+            row(
+                appStyleTitle, "glass", "frost", "solid", "blur", "liquid", "performance",
+                locked = quickTheme != null && !com.music.bitchord.data.settings.QuickThemes.freeAppStyle(quickTheme),
+            ) {
                 SettingsRow(icon = Icons.Rounded.AutoAwesome, title = appStyleTitle)
                 val styles = AppStyle.choices(liquidGlassSupported)
                 SegmentedControl(
@@ -1174,11 +1618,11 @@ fun SettingsScreen(
                 )
             }
             val adjustGlassTitle = stringResource(R.string.adjust_glass_effect)
-            row(adjustGlassTitle, "glass", "liquid", "tint", "transparency", "blur") {
+            // Slides out with Glass picked, and away for Frost or Solid.
+            row(adjustGlassTitle, "glass", "liquid", "tint", "transparency", "blur", shown = appStyle == AppStyle.GLASS) {
                 SettingsRow(
                     icon = Icons.Rounded.Tune,
                     title = adjustGlassTitle,
-                    subtitle = stringResource(R.string.adjust_glass_effect_subtitle),
                     enabled = appStyle == AppStyle.GLASS,
                     trailing = { Chevron() },
                     onClick = onLiquidGlassOptions,
@@ -1189,7 +1633,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.UnfoldMore,
                     title = animatedNavTitle,
-                    subtitle = stringResource(R.string.animated_nav_bar_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = !keepNavBarExpanded,
@@ -1200,11 +1643,12 @@ fun SettingsScreen(
                 )
             }
             val ambientTitle = stringResource(R.string.ambient_background)
-            row(ambientTitle, "background", "colour", "color", "blobs", "gradient") {
+            // Apple sets it off but leaves it free.
+            val ambientLocked = quickTheme != null && !com.music.bitchord.data.settings.QuickThemes.freeAmbient(quickTheme)
+            row(ambientTitle, "background", "colour", "color", "blobs", "gradient", locked = ambientLocked) {
                 SettingsRow(
                     icon = Icons.Rounded.BubbleChart,
                     title = ambientTitle,
-                    subtitle = stringResource(R.string.ambient_background_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = ambientBackground,
@@ -1214,9 +1658,13 @@ fun SettingsScreen(
                     onClick = { CustomizationSettings.setAmbientBackground(!ambientBackground) },
                 )
             }
-            if (ambientBackground) {
+            // Dynamic Color Accent: the app's accent from the playing song, or
+            // the colours picked below. Always here: it is the app's accent,
+            // not only the coloured background's. Apple leaves it free.
+            run {
                 val ambientArtTitle = stringResource(R.string.ambient_follows_artwork)
-                row(ambientArtTitle, "background", "album art", "artwork", "colour", "color") {
+                val dynamicLocked = quickTheme != null && !com.music.bitchord.data.settings.QuickThemes.freeDynamicAccent(quickTheme)
+                row(ambientArtTitle, "background", "album art", "artwork", "colour", "color", "dynamic", "accent", locked = dynamicLocked) {
                     SettingsRow(
                         icon = Icons.Rounded.Palette,
                         title = ambientArtTitle,
@@ -1230,130 +1678,35 @@ fun SettingsScreen(
                         onClick = { CustomizationSettings.setAmbientFollowsArtwork(!ambientFollowsArtwork) },
                     )
                 }
-            }
-            // Left out where the player won't honour it: a window too wide for
-            // the player to fill and too narrow to stand a page beside it keeps
-            // the sleeve either way. A docked pane is a phone's width, so it does
-            // honour it — see [fullBleedArtworkAvailable].
-            if (fullBleedArtworkAvailable(windowWidth)) {
-                val fullScreenCoverArtTitle = stringResource(R.string.full_screen_cover_art)
-                row(fullScreenCoverArtTitle, "artwork", "player") {
-                    SettingsRow(
-                        icon = Icons.Rounded.Fullscreen,
-                        title = fullScreenCoverArtTitle,
-                        subtitle = stringResource(R.string.full_screen_cover_art_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = fullBleedArtwork,
-                                onCheckedChange = AppSettings::setFullBleedArtwork,
-                            )
-                        },
-                        onClick = { AppSettings.setFullBleedArtwork(!fullBleedArtwork) },
-                    )
-                }
-            }
-            val playerBlurStyleTitle = stringResource(R.string.player_blur_style)
-            row(playerBlurStyleTitle, "background", "player", "mesh", "gradient", "legacy", "simple", "blur", "theme") {
-                SettingsRow(
-                    icon = Icons.Rounded.Gradient,
-                    title = playerBlurStyleTitle,
-                    subtitle = stringResource(R.string.player_blur_style_subtitle),
-                )
-                SegmentedControl(
-                    options = PlayerTheme.entries.map {
-                        stringResource(
-                            when (it) {
-                                PlayerTheme.DEFAULT -> R.string.player_theme_default
-                                PlayerTheme.LEGACY -> R.string.player_theme_legacy
-                                PlayerTheme.SIMPLE -> R.string.player_theme_simple
-                            },
+                // Dynamic Theme off: the app's two colours, picked by hand. They
+                // slide out as it is turned off and away as it is turned on.
+                run {
+                    val pickedPrimary by CustomizationSettings.appColorPrimary.collectAsStateWithLifecycle()
+                    val pickedSecondary by CustomizationSettings.appColorSecondary.collectAsStateWithLifecycle()
+                    val primaryTitle = stringResource(R.string.app_color_primary)
+                    row(primaryTitle, "background", "colour", "color", "primary", "accent", "theme", shown = !ambientFollowsArtwork) {
+                        SettingsRow(icon = Icons.Rounded.Palette, title = primaryTitle)
+                        AppColorPicker(
+                            picked = pickedPrimary,
+                            onPick = { CustomizationSettings.setAppColor(primary = true, argb = it) },
                         )
-                    },
-                    selectedIndex = PlayerTheme.entries.indexOf(playerTheme),
-                    onSelect = { AppSettings.setPlayerTheme(PlayerTheme.entries[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            val progressBarTitle = stringResource(R.string.progress_bar_style)
-            row(
-                progressBarTitle, "player", "progress", "seek", "bar", "wave", "glow", "plain",
-                "one ui", "samsung", "oneplus", "oxygenos",
-            ) {
-                SettingsRow(icon = Icons.Rounded.LinearScale, title = progressBarTitle)
-                ProgressBarStylePicker(
-                    selected = progressBarStyle,
-                    onSelect = CustomizationSettings::setProgressBarStyle,
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
-            // Carries the keywords of the rows that only appear once it is on,
-            // so searching "spotify" with animated covers switched off turns up
-            // the switch that brings the Spotify row back rather than nothing.
-            row(animatedCoverArtTitle, "canvas", "video", "spotify") {
-                SettingsRow(
-                    icon = Icons.Rounded.Animation,
-                    title = animatedCoverArtTitle,
-                    subtitle = stringResource(R.string.animated_cover_art_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = animatedCanvas,
-                            onCheckedChange = AppSettings::setAnimatedCanvas,
+                    }
+                    val secondaryTitle = stringResource(R.string.app_color_secondary)
+                    row(secondaryTitle, "background", "colour", "color", "secondary", "accent", "theme", shown = !ambientFollowsArtwork) {
+                        SettingsRow(icon = Icons.Rounded.Palette, title = secondaryTitle)
+                        AppColorPicker(
+                            picked = pickedSecondary,
+                            onPick = { CustomizationSettings.setAppColor(primary = false, argb = it) },
                         )
-                    },
-                    onClick = { AppSettings.setAnimatedCanvas(!animatedCanvas) },
-                )
-            }
-            // Reads as part of the Animated cover art option above it, not
-            // as a separate setting. Nothing to narrow while the clip itself
-            // is off. Defaults to off: a clip loops for as long as its track
-            // plays, so on cellular this is not a one-time video cost but
-            // that cost repeated on every loop — see AppSettings.canvasOverCellular.
-            if (animatedCanvas) {
-                val coverCellularTitle = stringResource(R.string.animated_cover_cellular)
-                row(coverCellularTitle, "canvas", "cellular", divided = false) {
-                    SettingsSubRow(
-                        title = coverCellularTitle,
-                        checked = canvasOverCellular,
-                        onCheckedChange = AppSettings::setCanvasOverCellular,
-                    )
-                }
-                row(
-                    stringResource(R.string.animated_art_cover),
-                    stringResource(R.string.animated_art_canvas),
-                    stringResource(R.string.animated_art_music_video),
-                    "priority", "order", "canvas", "video",
-                    divided = false,
-                ) {
-                    AnimatedArtPriorityRows()
-                }
-                val spotifyCanvasTitle = stringResource(R.string.integrate_spotify_canvas)
-                row(spotifyCanvasTitle, "spotify", "canvas", divided = false) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onSpotifyCanvasAuth)
-                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = spotifyCanvasTitle,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Chevron()
                     }
                 }
             }
+            // Shown on artists' pages and Home, not in the player.
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
             row(artistSignaturesTitle, "signature", "artist", "logo") {
                 SettingsRow(
                     icon = Icons.Rounded.Draw,
                     title = artistSignaturesTitle,
-                    subtitle = stringResource(R.string.artist_signatures_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = signatureApiEnabled,
@@ -1387,101 +1740,44 @@ fun SettingsScreen(
                     }
                 }
             }
-            val syncedLyricsTitle = stringResource(R.string.synced_lyrics)
-            // Only the current-line strip on the player: lyrics still load
-            // and open from the lyrics button with this off.
-            row(syncedLyricsTitle, "lyrics", "translation", "lrclib", "musixmatch") {
+            // Last in Appearance: the holiday touches, each in its own season.
+            val seasonalTitle = stringResource(R.string.seasonal_decorations)
+            row(seasonalTitle, "seasonal", "holiday", "christmas", "snow", "decorations", "festive") {
+                val seasonal by CustomizationSettings.seasonalDecorations.collectAsStateWithLifecycle()
                 SettingsRow(
-                    icon = Icons.AutoMirrored.Rounded.Notes,
-                    title = syncedLyricsTitle,
-                    subtitle = stringResource(R.string.synced_lyrics_subtitle),
+                    icon = Icons.Rounded.AcUnit,
+                    title = seasonalTitle,
+                    subtitle = stringResource(R.string.seasonal_decorations_subtitle),
                     trailing = {
                         IosSwitch(
-                            checked = syncedLyrics,
-                            onCheckedChange = AppSettings::setSyncedLyrics,
+                            checked = seasonal,
+                            onCheckedChange = CustomizationSettings::setSeasonalDecorations,
                         )
                     },
-                    onClick = { AppSettings.setSyncedLyrics(!syncedLyrics) },
-                )
-            }
-            // The same line on the notification, lock screen and Bluetooth
-            // displays. Its own switch, off by default: see the setting.
-            val notificationLyricsTitle = stringResource(R.string.lyrics_in_notification)
-            row(notificationLyricsTitle, "lyrics", "notification", "bluetooth", "lock screen") {
-                SettingsRow(
-                    icon = Icons.AutoMirrored.Rounded.Notes,
-                    title = notificationLyricsTitle,
-                    subtitle = stringResource(R.string.lyrics_in_notification_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = lyricsInNotification && syncedLyrics,
-                            onCheckedChange = AppSettings::setLyricsInNotification,
-                            enabled = syncedLyrics,
-                        )
-                    },
-                    onClick = { if (syncedLyrics) AppSettings.setLyricsInNotification(!lyricsInNotification) },
-                )
-            }
-            // Shown whether or not the strip is on: lyrics are still looked
-            // up for the lyrics button, from these same third-party services.
-            val lyricsBlurTitle = stringResource(R.string.blur_unfocused_lyrics)
-            row(lyricsBlurTitle, "lyrics", "blur") {
-                SettingsRow(
-                    icon = Icons.Rounded.BlurOn,
-                    title = lyricsBlurTitle,
-                    subtitle = stringResource(R.string.blur_unfocused_lyrics_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = lyricsBlur,
-                            onCheckedChange = AppSettings::setLyricsBlur,
-                        )
-                    },
-                    onClick = { AppSettings.setLyricsBlur(!lyricsBlur) },
-                )
-            }
-            val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
-            row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch") {
-                SettingsRow(
-                    icon = Icons.Rounded.Language,
-                    title = lyricsSourcesTitle,
-                    subtitle = lyricsSources
-                        .sortedBy { it.ordinal }
-                        .joinToString(", ") { it.label }
-                        .ifEmpty { stringResource(R.string.no_lyrics_sources_enabled) },
-                    trailing = { Chevron() },
-                    onClick = onLyricsSources,
-                )
-            }
-            val translationLanguageTitle = stringResource(R.string.translation_language)
-            row(translationLanguageTitle, "lyrics", "translate") {
-                SettingsRow(
-                    icon = Icons.Rounded.Translate,
-                    title = translationLanguageTitle,
-                    subtitle = if (translationLanguage.isBlank()) {
-                        stringResource(R.string.translation_language_subtitle)
-                    } else {
-                        translationLanguageName(
-                            translationLanguage,
-                            AppCompatDelegate.getApplicationLocales().get(0) ?: Locale.getDefault(),
-                        )
-                    },
-                    trailing = { Chevron() },
-                    onClick = onTranslationLanguage,
+                    onClick = { CustomizationSettings.setSeasonalDecorations(!seasonal) },
                 )
             }
         }
 
         if (shows(SettingsCategory.LAYOUT)) SearchableSettingsGroup(search, header = stringResource(R.string.layout_settings)) {
-            val miniShapeTitle = stringResource(R.string.mini_player_shape)
-            row(miniShapeTitle, "mini player", "rounded", "square", "pill") {
-                SettingsRow(icon = Icons.Rounded.CropSquare, title = miniShapeTitle)
+            // A tablet or an open foldable only: the pages and the player side
+            // by side, or as a phone has them.
+            val tabletLayoutTitle = stringResource(R.string.tablet_layout)
+            val largeScreen = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
+            row(tabletLayoutTitle, "tablet", "split", "classic", "foldable", "player", "side", shown = largeScreen) {
+                val tabletLayout by CustomizationSettings.tabletLayout.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = Icons.Rounded.CropSquare,
+                    title = tabletLayoutTitle,
+                    subtitle = stringResource(R.string.tablet_layout_subtitle),
+                )
                 SegmentedControl(
                     options = listOf(
-                        stringResource(R.string.mini_player_shape_circular),
-                        stringResource(R.string.mini_player_shape_squared),
+                        stringResource(R.string.tablet_layout_split),
+                        stringResource(R.string.tablet_layout_classic),
                     ),
-                    selectedIndex = MiniPlayerShape.entries.indexOf(miniPlayerShape),
-                    onSelect = { CustomizationSettings.setMiniPlayerShape(MiniPlayerShape.entries[it]) },
+                    selectedIndex = com.music.bitchord.data.settings.TabletLayout.entries.indexOf(tabletLayout),
+                    onSelect = { CustomizationSettings.setTabletLayout(com.music.bitchord.data.settings.TabletLayout.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
@@ -1528,6 +1824,32 @@ fun SettingsScreen(
                     options = listOf("3 × 3", "3 × 4"),
                     selectedIndex = speedDialRows - 3,
                     onSelect = { CustomizationSettings.setSpeedDialRows(it + 3) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val playCountsTitle = stringResource(R.string.play_count_source)
+            row(playCountsTitle, "play count", "plays", "views", "top songs", "most played", "youtube", "yt music", "spotify") {
+                SettingsRow(
+                    icon = Icons.Rounded.BarChart,
+                    title = playCountsTitle,
+                    subtitle = stringResource(R.string.play_count_source_subtitle),
+                )
+                val playCountSource by com.music.bitchord.data.settings.DialSettings.playCountSource
+                    .collectAsStateWithLifecycle()
+                val spotifyToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
+                val sources = com.music.bitchord.data.playcount.PlayCountSource.choices(spotifyToken.isNotBlank())
+                SegmentedControl(
+                    options = sources.map { source ->
+                        stringResource(
+                            when (source) {
+                                com.music.bitchord.data.playcount.PlayCountSource.OFF -> R.string.off
+                                com.music.bitchord.data.playcount.PlayCountSource.YOUTUBE -> R.string.speed_dial_source_youtube
+                                com.music.bitchord.data.playcount.PlayCountSource.SPOTIFY -> R.string.spotify
+                            },
+                        )
+                    },
+                    selectedIndex = sources.indexOf(playCountSource.effective(spotifyToken.isNotBlank())),
+                    onSelect = { com.music.bitchord.data.settings.DialSettings.setPlayCountSource(sources[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
@@ -1586,23 +1908,37 @@ fun SettingsScreen(
                     )
                 }
             }
-            val miniNextTitle = stringResource(R.string.mini_player_next_button)
-            row(miniNextTitle, "mini player", "skip", "next", "button") {
+            val homeSectionsTitle = stringResource(R.string.home_sections)
+            val homeSectionTitles = listOf(
+                com.music.bitchord.data.settings.HomeSection.CATEGORIES to stringResource(R.string.home_section_categories),
+                com.music.bitchord.data.settings.HomeSection.RECENTS to stringResource(R.string.home_section_recents),
+                com.music.bitchord.data.settings.HomeSection.TOP_PICKS to stringResource(R.string.home_section_top_picks),
+                com.music.bitchord.data.settings.HomeSection.MOODS to stringResource(R.string.home_section_moods),
+                com.music.bitchord.data.settings.HomeSection.FEED to stringResource(R.string.home_section_feed),
+            )
+            row(
+                homeSectionsTitle, "home", "sections", "show", "hide", "top picks", "mood", "recents", "chips",
+                "categories", "recommendations", *homeSectionTitles.map { it.second }.toTypedArray(),
+            ) {
+                val hiddenSections by CustomizationSettings.hiddenHomeSections.collectAsStateWithLifecycle()
                 SettingsRow(
-                    // The glyph the mini player itself shows.
-                    iconPainter = org.jetbrains.compose.resources.painterResource(
-                        com.music.bitchord.sharedui.resources.Res.drawable.ic_player_next,
-                    ),
-                    title = miniNextTitle,
-                    subtitle = stringResource(R.string.mini_player_next_button_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = miniPlayerNextButton,
-                            onCheckedChange = CustomizationSettings::setMiniPlayerNextButton,
-                        )
-                    },
-                    onClick = { CustomizationSettings.setMiniPlayerNextButton(!miniPlayerNextButton) },
+                    icon = Icons.Rounded.Home,
+                    title = homeSectionsTitle,
+                    subtitle = stringResource(R.string.home_sections_subtitle),
                 )
+                homeSectionTitles.forEach { (section, label) ->
+                    val shown = section !in hiddenSections
+                    SettingsRow(
+                        title = label,
+                        trailing = {
+                            IosSwitch(
+                                checked = shown,
+                                onCheckedChange = { CustomizationSettings.setHomeSectionShown(section, it) },
+                            )
+                        },
+                        onClick = { CustomizationSettings.setHomeSectionShown(section, !shown) },
+                    )
+                }
             }
             val cropThumbnailsTitle = stringResource(R.string.crop_thumbnails)
             row(cropThumbnailsTitle, "artwork", "thumbnail", "letterbox", "bars", "fill", "crop") {
@@ -1639,7 +1975,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Apps,
                     title = speedDialsTitle,
-                    subtitle = stringResource(R.string.speed_dials_setting_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = speedDials,
@@ -1655,7 +1990,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Person,
                     title = artistDialTitle,
-                    subtitle = stringResource(R.string.artist_dial_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = artistDial,
@@ -1694,6 +2028,9 @@ fun SettingsScreen(
                     },
                     onClick = { CustomizationSettings.setFeelingLucky(!feelingLucky) },
                 )
+                if (feelingLucky) {
+                    LuckyDieStyleChoice(Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp))
+                }
             }
         }
 
@@ -1705,6 +2042,10 @@ fun SettingsScreen(
             val keepHomeTitle = stringResource(R.string.keep_home)
             row(keepHomeTitle, "home", "memory", "ram", "stutter", "load", "smooth") {
                 KeepHomeRow(keepHomeTitle)
+            }
+            val topBarBlurTitle = stringResource(R.string.top_bar_blur)
+            row(topBarBlurTitle, "blur", "progressive", "header", "top bar", "scroll", "stutter", "smooth") {
+                TopBarBlurRow(topBarBlurTitle)
             }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
@@ -1745,7 +2086,6 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Videocam,
                     title = videoQualityTitle,
-                    subtitle = stringResource(R.string.video_quality_subtitle),
                 )
                 VideoQualityChoice(
                     label = stringResource(R.string.video_quality_wifi),
@@ -1775,29 +2115,6 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
                     )
                 }
-            }
-            val bluetoothVideoDelayTitle = stringResource(R.string.bluetooth_video_delay)
-            row(
-                bluetoothVideoDelayTitle, "bluetooth", "delay", "latency", "sync", "lip sync", "video",
-                "headphones", "earbuds", "audio", "late",
-            ) {
-                SliderRow(
-                    icon = Icons.Rounded.Bluetooth,
-                    title = bluetoothVideoDelayTitle,
-                    subtitle = stringResource(R.string.bluetooth_video_delay_subtitle),
-                    value = if (bluetoothVideoDelayMs == 0) {
-                        stringResource(R.string.off)
-                    } else {
-                        "$bluetoothVideoDelayMs ms"
-                    },
-                    sliderValue = bluetoothVideoDelayMs.toFloat(),
-                    onSliderValue = { value ->
-                        AppSettings.setBluetoothVideoDelayMs((value / 10f).roundToInt() * 10)
-                    },
-                    valueRange = 0f..AppSettings.MAX_BLUETOOTH_VIDEO_DELAY_MS.toFloat(),
-                    // 10 ms stops.
-                    steps = AppSettings.MAX_BLUETOOTH_VIDEO_DELAY_MS / 10 - 1,
-                )
             }
             val staticBackgroundTitle = stringResource(R.string.static_background)
             row(staticBackgroundTitle, "background", "colour", "color", "ambient", "blobs", "animation", "still", "move") {
@@ -1831,12 +2148,70 @@ fun SettingsScreen(
                     )
                 }
             }
+            // The scan that finds each file's song on YouTube Music. A tap
+            // starts it, and stops it while it runs; it goes on when the
+            // listener leaves Settings.
+            val matchFilesTitle = stringResource(R.string.match_files)
+            row(matchFilesTitle, "match", "scan", "link", "youtube", "likes", "comments") {
+                SettingsRow(
+                    icon = Icons.Rounded.LibraryMusic,
+                    title = matchFilesTitle,
+                    subtitle = when {
+                        matchScan.running && matchScan.total > 0 ->
+                            stringResource(R.string.match_files_progress, matchScan.checked, matchScan.total)
+                        matchScan.running -> stringResource(R.string.match_files_subtitle)
+                        matchScan.noAccess -> stringResource(R.string.match_files_access)
+                        matchScan.failed -> stringResource(R.string.match_files_failed)
+                        matchScan.finished && matchScan.total == 0 && matchUnsure.isEmpty() ->
+                            stringResource(R.string.match_files_none)
+                        matchScan.finished ->
+                            stringResource(R.string.match_files_result, matchScan.matched, matchUnsure.size)
+                        else -> stringResource(R.string.match_files_subtitle)
+                    },
+                    trailing = if (matchScan.running) {
+                        {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = 2.dp,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        when {
+                            matchScan.running -> LocalMatchScan.stop()
+                            // The files are read first: ask for that, and the scan starts when it is given.
+                            !LocalMediaRepository.hasStoragePermission(context) -> matchAccess.launch(
+                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                                    android.Manifest.permission.READ_MEDIA_AUDIO
+                                } else {
+                                    android.Manifest.permission.READ_EXTERNAL_STORAGE
+                                },
+                            )
+                            else -> LocalMatchScan.start(context)
+                        }
+                    },
+                )
+            }
+            if (matchUnsure.isNotEmpty()) {
+                val matchReviewTitle = stringResource(R.string.match_review)
+                row(matchReviewTitle, "match", "scan", "link", "youtube", "unsure") {
+                    SettingsRow(
+                        icon = Icons.Rounded.FilterAlt,
+                        title = matchReviewTitle,
+                        value = matchUnsure.size.toString(),
+                        trailing = { Chevron() },
+                        onClick = { reviewingMatches = true },
+                    )
+                }
+            }
             val hideDuplicatesTitle = stringResource(R.string.hide_combined_duplicates)
             row(hideDuplicatesTitle, "duplicate", "combined", "library", "all") {
                 SettingsRow(
                     icon = Icons.Rounded.FilterAlt,
                     title = hideDuplicatesTitle,
-                    subtitle = stringResource(R.string.hide_combined_duplicates_subtitle),
                     // The switch turns hiding on and off; the rest of the row
                     // opens the duplicates it found, to sort out one by one.
                     trailing = {
@@ -1928,6 +2303,10 @@ fun SettingsScreen(
             row(downloadCanvasesTitle, "canvas", "video", "offline", "downloads") {
                 DownloadCanvasesRow(downloadCanvasesTitle)
             }
+            val hideFolderArtTitle = stringResource(R.string.hide_folder_art)
+            row(hideFolderArtTitle, "google photos", "gallery", "nomedia", "covers", "canvas", "hide") {
+                HideFolderArtRow(hideFolderArtTitle)
+            }
             val clearSongCacheTitle = stringResource(R.string.clear_song_cache)
             row(clearSongCacheTitle, "cache", "free space") {
                 SettingsRow(
@@ -1947,7 +2326,7 @@ fun SettingsScreen(
                         val loader = SingletonImageLoader.get(context)
                         loader.memoryCache?.clear()
                         loader.diskCache?.clear()
-                        Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
+                        com.music.bitchord.ui.components.DialToast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
                     },
                 )
             }
@@ -1958,14 +2337,16 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.your_data)) {
-            val replayTitle = stringResource(R.string.replay)
-            row(replayTitle, "stats", "history", "wrapped") {
+        // The page's own groups first (provider, sync, devices, transfer, backups); see CloudSyncSettings.kt.
+        if (shows(SettingsCategory.YOUR_DATA)) CloudSyncGroups(search)
+        if (shows(SettingsCategory.YOUR_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.cloud_sync_data_header)) {
+            val wrappedTitle = stringResource(R.string.dial_wrapped)
+            row(wrappedTitle, "stats", "history", "wrapped", "replay") {
                 SettingsRow(
                     icon = Icons.Rounded.BarChart,
-                    title = replayTitle,
-                    subtitle = stringResource(R.string.replay_subtitle),
-                    onClick = onOpenReplay,
+                    title = wrappedTitle,
+                    subtitle = stringResource(R.string.wrapped_intro_subtitle),
+                    onClick = onOpenWrapped,
                 )
             }
             val workOutGenresTitle = stringResource(R.string.work_out_genres)
@@ -2034,53 +2415,165 @@ fun SettingsScreen(
                     onClick = { confirmImport = true },
                 )
             }
-            val autoBackupTitle = stringResource(R.string.auto_backup)
-            row(autoBackupTitle, "backup", "automatic", "schedule", "daily", "weekly", "monthly", "folder") {
-                AutoBackupRows(autoBackupTitle)
-            }
+            // Automatic backup moved up, to Backups: it writes to the sync provider now.
         }
 
         // No footer: it only restated the stop-on-close row's own subtitle,
         // which sits four rows above it and says the same thing in fewer words.
+        if (shows(SettingsCategory.WIDGET)) SearchableSettingsGroup(search, header = stringResource(R.string.widget_settings)) {
+            val showControls by com.music.bitchord.widget.WidgetSettings.showControls.collectAsStateWithLifecycle()
+            val showSongName by com.music.bitchord.widget.WidgetSettings.showSongName.collectAsStateWithLifecycle()
+            val showArtist by com.music.bitchord.widget.WidgetSettings.showArtist.collectAsStateWithLifecycle()
+            val textPosition by com.music.bitchord.widget.WidgetSettings.textPosition.collectAsStateWithLifecycle()
+            val iconWhenClosed by com.music.bitchord.widget.WidgetSettings.iconWhenClosed.collectAsStateWithLifecycle()
+            val iconWhenPaused by com.music.bitchord.widget.WidgetSettings.iconWhenPaused.collectAsStateWithLifecycle()
+            val showLogoOverArt by com.music.bitchord.widget.WidgetSettings.showLogoOverArt.collectAsStateWithLifecycle()
+            val logoCorner by com.music.bitchord.widget.WidgetSettings.logoCorner.collectAsStateWithLifecycle()
+            val controlsAccentGradient by com.music.bitchord.widget.WidgetSettings.controlsAccentGradient.collectAsStateWithLifecycle()
+            val widgetSwitch: @Composable (Int, androidx.compose.ui.graphics.vector.ImageVector, Boolean, (Boolean) -> Unit, Array<String>, Int?) -> Unit =
+                { titleRes, icon, on, onChange, keys, subtitleRes ->
+                    val title = stringResource(titleRes)
+                    row(title, "widget", *keys) {
+                        SettingsRow(
+                            icon = icon,
+                            title = title,
+                            subtitle = subtitleRes?.let { stringResource(it) },
+                            trailing = { IosSwitch(checked = on, onCheckedChange = onChange) },
+                            onClick = { onChange(!on) },
+                        )
+                    }
+                }
+            // Controls, and under them (while they are on) the accent behind them.
+            val controlsTitle = stringResource(R.string.widget_show_controls)
+            row(controlsTitle, "widget", "controls", "buttons", "transport", "hide", "gradient", "accent", "color") {
+                SettingsRow(
+                    icon = Icons.Rounded.PlayCircle,
+                    title = controlsTitle,
+                    trailing = {
+                        IosSwitch(
+                            checked = showControls,
+                            onCheckedChange = com.music.bitchord.widget.WidgetSettings::setShowControls,
+                        )
+                    },
+                    onClick = { com.music.bitchord.widget.WidgetSettings.setShowControls(!showControls) },
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showControls,
+                    enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+                ) {
+                    SettingsRow(
+                        icon = Icons.Rounded.Gradient,
+                        title = stringResource(R.string.widget_controls_accent_gradient),
+                        subtitle = stringResource(R.string.widget_controls_accent_gradient_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = controlsAccentGradient,
+                                onCheckedChange = com.music.bitchord.widget.WidgetSettings::setControlsAccentGradient,
+                            )
+                        },
+                        onClick = {
+                            com.music.bitchord.widget.WidgetSettings.setControlsAccentGradient(!controlsAccentGradient)
+                        },
+                    )
+                }
+            }
+            widgetSwitch(
+                R.string.widget_show_song_name, Icons.Rounded.MusicNote, showSongName,
+                com.music.bitchord.widget.WidgetSettings::setShowSongName, arrayOf("song", "title", "name", "hide"), null,
+            )
+            widgetSwitch(
+                R.string.widget_show_artist, Icons.Rounded.Mic, showArtist,
+                com.music.bitchord.widget.WidgetSettings::setShowArtist, arrayOf("artist", "hide"), null,
+            )
+            val positionTitle = stringResource(R.string.widget_text_position)
+            row(positionTitle, "widget", "song", "artist", "top", "bottom", "text") {
+                SettingsRow(icon = Icons.Rounded.VerticalAlignBottom, title = positionTitle)
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.widget_position_bottom),
+                        stringResource(R.string.widget_position_top),
+                    ),
+                    selectedIndex = com.music.bitchord.widget.WidgetSettings.TextPosition.entries.indexOf(textPosition),
+                    onSelect = {
+                        com.music.bitchord.widget.WidgetSettings.setTextPosition(
+                            com.music.bitchord.widget.WidgetSettings.TextPosition.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val alignTitle = stringResource(R.string.widget_text_alignment)
+            val textAlign by com.music.bitchord.widget.WidgetSettings.textAlign.collectAsStateWithLifecycle()
+            row(alignTitle, "widget", "song", "artist", "text", "left", "center", "centre", "right", "align") {
+                SettingsRow(icon = Icons.AutoMirrored.Rounded.FormatAlignLeft, title = alignTitle)
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.widget_align_left),
+                        stringResource(R.string.widget_align_center),
+                        stringResource(R.string.widget_align_right),
+                    ),
+                    selectedIndex = com.music.bitchord.widget.WidgetSettings.TextAlign.entries.indexOf(textAlign),
+                    onSelect = {
+                        com.music.bitchord.widget.WidgetSettings.setTextAlign(
+                            com.music.bitchord.widget.WidgetSettings.TextAlign.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            // Dial's 3x4 mark over the cover, and (while on) which corner.
+            val logoOverlayTitle = stringResource(R.string.widget_show_logo_over_art)
+            row(logoOverlayTitle, "widget", "logo", "mark", "grid", "corner", "gradient", "accent", "art", "album") {
+                SettingsRow(
+                    icon = Icons.Rounded.Apps,
+                    title = logoOverlayTitle,
+                    subtitle = stringResource(R.string.widget_show_logo_over_art_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = showLogoOverArt,
+                            onCheckedChange = com.music.bitchord.widget.WidgetSettings::setShowLogoOverArt,
+                        )
+                    },
+                    onClick = { com.music.bitchord.widget.WidgetSettings.setShowLogoOverArt(!showLogoOverArt) },
+                )
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = showLogoOverArt,
+                    enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                    exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.widget_logo_corner),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        WidgetLogoCornerPicker(
+                            selected = logoCorner,
+                            onSelect = com.music.bitchord.widget.WidgetSettings::setLogoCorner,
+                        )
+                    }
+                }
+            }
+            widgetSwitch(
+                R.string.widget_icon_when_closed, Icons.Rounded.Apps, iconWhenClosed,
+                com.music.bitchord.widget.WidgetSettings::setIconWhenClosed,
+                arrayOf("icon", "closed", "2x2", "cover", "app"), R.string.widget_icon_when_closed_subtitle,
+            )
+            widgetSwitch(
+                R.string.widget_icon_when_paused, Icons.Rounded.Apps, iconWhenPaused,
+                com.music.bitchord.widget.WidgetSettings::setIconWhenPaused,
+                arrayOf("icon", "paused", "pause", "cover", "app"), R.string.widget_icon_when_paused_subtitle,
+            )
+        }
+
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.miscellaneous)) {
             val hideAiMusicTitle = stringResource(R.string.hide_ai_music)
             row(hideAiMusicTitle, "ai", "artificial", "generated", "suno", "udio", "slop", "filter", "block", "hide") {
                 HideAiMusicRow(title = hideAiMusicTitle)
-            }
-            val checkUpdatesTitle = stringResource(R.string.check_for_updates)
-            row(checkUpdatesTitle, "update", "version", "release", "upgrade", "new version") {
-                val update by com.music.bitchord.data.AppUpdateChecker.available.collectAsStateWithLifecycle()
-                var checking by remember { mutableStateOf(false) }
-                var lastResult by remember { mutableStateOf<com.music.bitchord.data.AppUpdateChecker.CheckResult?>(null) }
-                val updateScope = rememberCoroutineScope()
-                SettingsRow(
-                    icon = Icons.Rounded.SystemUpdate,
-                    title = checkUpdatesTitle,
-                    subtitle = when {
-                        checking -> stringResource(R.string.checking_for_updates)
-                        update != null -> stringResource(R.string.update_ready, update?.version.orEmpty())
-                        lastResult == com.music.bitchord.data.AppUpdateChecker.CheckResult.UP_TO_DATE ->
-                            stringResource(R.string.up_to_date, com.music.bitchord.BuildConfig.VERSION_NAME)
-                        lastResult == com.music.bitchord.data.AppUpdateChecker.CheckResult.NO_RELEASES ->
-                            stringResource(R.string.no_releases_yet)
-                        lastResult == com.music.bitchord.data.AppUpdateChecker.CheckResult.FAILED ->
-                            stringResource(R.string.update_check_failed)
-                        else -> stringResource(R.string.current_version, com.music.bitchord.BuildConfig.VERSION_NAME)
-                    },
-                    onClick = {
-                        if (update != null) {
-                            onShowUpdate()
-                        } else if (!checking) {
-                            checking = true
-                            updateScope.launch {
-                                val result = com.music.bitchord.data.AppUpdateChecker.check()
-                                checking = false
-                                lastResult = result
-                                if (result == com.music.bitchord.data.AppUpdateChecker.CheckResult.UPDATE) onShowUpdate()
-                            }
-                        }
-                    },
-                )
             }
             val dontRepeatSongsTitle = stringResource(R.string.dont_repeat_songs)
             row(dontRepeatSongsTitle, "radio", "suggestions") {
@@ -2110,66 +2603,6 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setStopOnTaskRemoved(!stopOnTaskRemoved) },
-                )
-            }
-            val hideVolumeBarTitle = stringResource(R.string.hide_volume_bar)
-            row(hideVolumeBarTitle, "volume", "player") {
-                SettingsRow(
-                    icon = Icons.Rounded.VolumeOff,
-                    title = hideVolumeBarTitle,
-                    subtitle = stringResource(R.string.hide_volume_bar_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideVolumeBar,
-                            onCheckedChange = AppSettings::setHideVolumeBar,
-                        )
-                    },
-                    onClick = { AppSettings.setHideVolumeBar(!hideVolumeBar) },
-                )
-            }
-            val hideSongStatusTitle = stringResource(R.string.hide_song_status)
-            row(hideSongStatusTitle, "player", "playing from", "played by") {
-                SettingsRow(
-                    icon = Icons.Rounded.VisibilityOff,
-                    title = hideSongStatusTitle,
-                    subtitle = stringResource(R.string.hide_song_status_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideSongStatus,
-                            onCheckedChange = AppSettings::setHideSongStatus,
-                        )
-                    },
-                    onClick = { AppSettings.setHideSongStatus(!hideSongStatus) },
-                )
-            }
-            val hidePlayerStatusBarTitle = stringResource(R.string.hide_player_status_bar)
-            row(hidePlayerStatusBarTitle, "player", "status bar", "full screen", "immersive", "vignette") {
-                SettingsRow(
-                    icon = Icons.Rounded.Fullscreen,
-                    title = hidePlayerStatusBarTitle,
-                    subtitle = stringResource(R.string.hide_player_status_bar_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hidePlayerStatusBar,
-                            onCheckedChange = AppSettings::setHidePlayerStatusBar,
-                        )
-                    },
-                    onClick = { AppSettings.setHidePlayerStatusBar(!hidePlayerStatusBar) },
-                )
-            }
-            val showQueueHistoryTitle = stringResource(R.string.show_queue_history)
-            row(showQueueHistoryTitle, "player", "queue", "history", "previously played") {
-                SettingsRow(
-                    icon = Icons.Rounded.History,
-                    title = showQueueHistoryTitle,
-                    subtitle = stringResource(R.string.show_queue_history_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = showQueueHistory,
-                            onCheckedChange = AppSettings::setShowQueueHistory,
-                        )
-                    },
-                    onClick = { AppSettings.setShowQueueHistory(!showQueueHistory) },
                 )
             }
         }
@@ -2224,21 +2657,6 @@ fun SettingsScreen(
                     onClick = { AppSettings.setSmartVersionAlignment(!smartVersionAlignment) },
                 )
             }
-            val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)
-            row(showNerdStatsTitle, "debug", "bitrate", "codec") {
-                SettingsRow(
-                    icon = Icons.Rounded.BarChart,
-                    title = showNerdStatsTitle,
-                    subtitle = stringResource(R.string.show_nerd_stats_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = nerdStats,
-                            onCheckedChange = AppSettings::setShowNerdStats,
-                        )
-                    },
-                    onClick = { AppSettings.setShowNerdStats(!nerdStats) },
-                )
-            }
             val enableLoggingTitle = stringResource(R.string.enable_logging)
             row(enableLoggingTitle, "log", "debug", "bug", "report", "share") {
                 EnableLoggingRow(enableLoggingTitle)
@@ -2272,6 +2690,22 @@ fun SettingsScreen(
                 val developerOnboardingTitle = stringResource(R.string.developer_onboarding)
                 row(developerOnboardingTitle, "developer", "tour", "tutorial", "welcome", "first launch") {
                     DeveloperOnboardingRow(developerOnboardingTitle)
+                }
+                val chipTunerTitle = stringResource(R.string.developer_chip_tuner)
+                row(chipTunerTitle, "developer", "chips", "opacity", "frost", "glass", "tune") {
+                    val tuning by com.music.bitchord.ui.player.YtChipTuning.shown.collectAsStateWithLifecycle()
+                    SettingsRow(
+                        icon = Icons.Rounded.Opacity,
+                        title = chipTunerTitle,
+                        subtitle = stringResource(R.string.developer_chip_tuner_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = tuning,
+                                onCheckedChange = { com.music.bitchord.ui.player.YtChipTuning.shown.value = it },
+                            )
+                        },
+                        onClick = { com.music.bitchord.ui.player.YtChipTuning.shown.value = !tuning },
+                    )
                 }
                 val stockSettingsTitle = stringResource(R.string.developer_stock_settings)
                 row(stockSettingsTitle, "developer", "default", "reset", "stock") {
@@ -2320,6 +2754,30 @@ fun SettingsScreen(
                     picking = null
                 },
             )
+        }
+    }
+
+    if (reviewingMatches) {
+        SlideDownBottomSheet(
+            onDismissRequest = { reviewingMatches = false },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            com.music.bitchord.ui.components.MatchReviewSheet(
+                onChooseOther = { choosingMatch = it },
+                onDone = { reviewingMatches = false },
+            )
+        }
+    }
+    choosingMatch?.let { match ->
+        SlideDownBottomSheet(
+            onDismissRequest = { choosingMatch = null },
+            containerColor = MaterialTheme.colorScheme.background,
+        ) {
+            com.music.bitchord.ui.components.LinkToYouTubeSheet(file = match.file) {
+                // A song picked by hand: the scan's doubt about it is over.
+                LocalMatchScan.settled(match.key)
+                choosingMatch = null
+            }
         }
     }
 
@@ -2422,7 +2880,7 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     confirmClearSongCache = false
                     AudioCache.clear {
-                        Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
+                        com.music.bitchord.ui.components.DialToast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
                     }
                 }) {
                     Text(stringResource(R.string.clear))
@@ -2444,7 +2902,7 @@ fun SettingsScreen(
             onDismissRequest = { confirmImport = false },
             title = { Text(stringResource(R.string.import_backup_title)) },
             text = {
-                Text(stringResource(R.string.import_backup_warning))
+                Text(stringResource(R.string.cloud_sync_import_warning))
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -2633,7 +3091,7 @@ private fun AutoBackupRows(title: String) {
             subtitle = stringResource(R.string.auto_backup_now_subtitle, com.music.bitchord.data.stats.AutoBackup.KEEP),
             onClick = {
                 com.music.bitchord.data.stats.AutoBackup.backUpNow(context)
-                android.widget.Toast.makeText(context, R.string.auto_backup_started, android.widget.Toast.LENGTH_SHORT).show()
+                com.music.bitchord.ui.components.DialToast.makeText(context, R.string.auto_backup_started, android.widget.Toast.LENGTH_SHORT).show()
             },
         )
     }
@@ -2688,6 +3146,7 @@ private fun ThemeMode.localizedLabel(): String = stringResource(
         ThemeMode.SYSTEM -> R.string.system
         ThemeMode.LIGHT -> R.string.light
         ThemeMode.DARK -> R.string.dark
+        ThemeMode.VIBRANT -> R.string.theme_vibrant
     },
 )
 
@@ -2713,7 +3172,7 @@ internal fun openEqualizer(context: Context, sessionId: Int) {
         putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
     }
     runCatching { context.startActivity(intent) }.onFailure {
-        Toast.makeText(context, context.getString(R.string.no_equalizer), Toast.LENGTH_SHORT).show()
+        com.music.bitchord.ui.components.DialToast.makeText(context, context.getString(R.string.no_equalizer), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -3271,11 +3730,6 @@ internal fun LiquidGlassOptions() {
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Text(
-                    text = stringResource(R.string.glass_options_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
         HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
@@ -3484,6 +3938,110 @@ internal fun LiquidGlassOptions() {
     }
 }
 
+/** The colours offered for the app's own two: the app's red first, then round the wheel. */
+private val APP_COLOR_CHOICES = listOf(
+    0xFFF9263E, 0xFFFF6B35, 0xFFFF9F0A, 0xFFFFD60A, 0xFF34C759, 0xFF00C7BE,
+    0xFF32ADE6, 0xFF0A84FF, 0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF375F, 0xFF8E8E93,
+).map { it.toInt() }
+
+/**
+ * One of the app's colours, picked by hand: "Default" (the app's own), a row
+ * of ready colours, and a slider through every hue for one that is not there.
+ */
+@Composable
+private fun AppColorPicker(picked: Int?, onPick: (Int?) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The app's own colour.
+        val defaultRing by androidx.compose.animation.animateColorAsState(
+            if (picked == null) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+            label = "appColorDefaultRing",
+        )
+        Box(
+            modifier = Modifier
+                .height(34.dp)
+                .clip(RoundedCornerShape(17.dp))
+                .border(2.dp, defaultRing, RoundedCornerShape(17.dp))
+                .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f))
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPick(null)
+                }
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.app_color_default),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        APP_COLOR_CHOICES.forEach { choice ->
+            val ring by androidx.compose.animation.animateColorAsState(
+                if (picked == choice) MaterialTheme.colorScheme.onBackground else Color.Transparent,
+                label = "appColorRing",
+            )
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .border(2.dp, ring, CircleShape)
+                    .padding(4.dp)
+                    .clip(CircleShape)
+                    .background(Color(choice))
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onPick(choice)
+                    },
+            )
+        }
+    }
+    // Any hue: the slider's own track shows them, and the thumb is where the pick is.
+    val hsv = remember(picked) {
+        FloatArray(3).also { android.graphics.Color.colorToHSV(picked ?: APP_COLOR_CHOICES.first(), it) }
+    }
+    var hue by remember(picked) { mutableFloatStateOf(hsv[0]) }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp)
+            .height(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        (0..12).map { Color.hsv(it * 30f % 360f, 0.85f, 0.95f) },
+                    ),
+                ),
+        )
+        androidx.compose.material3.Slider(
+            value = hue,
+            onValueChange = { hue = it },
+            onValueChangeFinished = {
+                onPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0.85f, 0.95f)))
+            },
+            valueRange = 0f..359f,
+            colors = androidx.compose.material3.SliderDefaults.colors(
+                thumbColor = Color.hsv(hue, 0.85f, 0.95f),
+                activeTrackColor = Color.Transparent,
+                inactiveTrackColor = Color.Transparent,
+            ),
+        )
+    }
+}
+
 /** The "Match the playing song" swatch: a rainbow from the middle out. */
 private val SONG_TINT_SWATCH = Brush.radialGradient(
     0f to Color(0xFFFF3B30),
@@ -3600,12 +4158,16 @@ private fun DownloadQualitySheet(
 enum class SettingsCategory(@param:StringRes val title: Int) {
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
+    SPONSORBLOCK(R.string.sponsorblock),
+    PLAYER(R.string.player_settings),
     APPEARANCE(R.string.appearance),
     LAYOUT(R.string.layout_settings),
     PERFORMANCE(R.string.performance),
     LOCAL_MUSIC(R.string.local_music),
     STORAGE(R.string.storage),
-    YOUR_DATA(R.string.your_data),
+    /** Cloud Sync and Backup, once "Your Data": opened from the first group, not listed. */
+    YOUR_DATA(R.string.cloud_sync_title),
+    WIDGET(R.string.widget_settings),
     MISCELLANEOUS(R.string.miscellaneous),
     LANGUAGE(R.string.language_and_location),
     ADVANCED(R.string.advanced_options),
@@ -3615,29 +4177,66 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
         get() = when (this) {
             DOWNLOADS -> Icons.Rounded.Download
             PLAYBACK -> Icons.Rounded.PlayCircleOutline
+            SPONSORBLOCK -> Icons.Rounded.FastForward
+            PLAYER -> Icons.Rounded.Album
             APPEARANCE -> Icons.Rounded.Palette
+            WIDGET -> Icons.Rounded.Widgets
             LAYOUT -> Icons.Rounded.Dashboard
             PERFORMANCE -> Icons.Rounded.Speed
             LOCAL_MUSIC -> Icons.Rounded.LibraryMusic
             STORAGE -> Icons.Rounded.Storage
-            YOUR_DATA -> Icons.Rounded.Inventory2
+            YOUR_DATA -> Icons.Rounded.CloudSync
             MISCELLANEOUS -> Icons.Rounded.MoreHoriz
             LANGUAGE -> Icons.Rounded.Language
             ADVANCED -> Icons.Rounded.Build
         }
 }
 
+/** Listen Together's row: the party's code and members when in one. */
+@Composable
+private fun ListenTogetherRow(title: String, party: ListenTogether.State, onClick: () -> Unit) {
+    SettingsRow(
+        icon = Icons.Rounded.Groups,
+        title = title,
+        // Only while in a party: its code. No description otherwise.
+        subtitle = party.code?.let {
+            stringResource(R.string.listen_together_in_party, it)
+        },
+        badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
+        onClick = onClick,
+    )
+}
+
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
 @Composable
-private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
+private fun SettingsCategoryList(
+    onOpen: (SettingsCategory) -> Unit,
+    selected: SettingsCategory? = null,
+    listenTogether: @Composable () -> Unit = {},
+) {
     SettingsGroup {
         SettingsCategory.entries.forEachIndexed { index, category ->
             if (index > 0) RowDivider()
-            SettingsRow(
-                icon = category.icon,
-                title = stringResource(category.title),
-                onClick = { onOpen(category) },
+            if (category == SettingsCategory.YOUR_DATA) {
+                listenTogether()
+                return@forEachIndexed
+            }
+            // The category open beside the list, in two panes, is marked.
+            val mark by androidx.compose.animation.animateColorAsState(
+                targetValue = if (category == selected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                } else {
+                    Color.Transparent
+                },
+                label = "settingsCategoryMark",
             )
+            Box(Modifier.background(mark)) {
+                SettingsRow(
+                    icon = category.icon,
+                    title = stringResource(category.title),
+                    onClick = { onOpen(category) },
+                )
+            }
         }
     }
 }
@@ -3662,7 +4261,7 @@ internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
  * every group has had its turn, which is why this is made fresh on each pass
  * rather than remembered.
  */
-private class SettingsSearch(query: String) {
+internal class SettingsSearch(query: String) {
     // Trimmed, because a trailing space is a typo rather than a search for
     // something ending in one — and on a phone keyboard it is one keystroke
     // away from every word typed.
@@ -3680,11 +4279,12 @@ private class SettingsSearch(query: String) {
 }
 
 /** Collects the rows of one group that survived the search. */
-private class SettingsGroupScope(
+internal class SettingsGroupScope(
     private val search: SettingsSearch,
     private val header: String?,
 ) {
-    class Entry(val divided: Boolean, val content: @Composable () -> Unit)
+    /** [shown]: null for a row that is simply there; else it slides out and away with it (see [SettingsSlide]). */
+    class Entry(val divided: Boolean, val shown: Boolean?, val locked: Boolean, val content: @Composable () -> Unit)
 
     val entries = mutableListOf<Entry>()
 
@@ -3701,11 +4301,15 @@ private class SettingsGroupScope(
     fun row(
         vararg keywords: String?,
         divided: Boolean = true,
+        /** Given, the row (with its divider) slides out while true and away while false. */
+        shown: Boolean? = null,
+        /** A setting the picked Quick Theme decides: greyed and not to be changed (see [QuickThemeLock]). */
+        locked: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         // The header counts for every row beneath it: searching "playback"
         // should turn up the playback group entire, not nothing at all.
-        if (search.matches(header, *keywords)) entries += Entry(divided, content)
+        if (search.matches(header, *keywords)) entries += Entry(divided, shown, locked, content)
     }
 }
 
@@ -3722,29 +4326,39 @@ private class SettingsGroupScope(
  * only came or went whenever something else recomposed the screen.
  */
 @Composable
-private inline fun SearchableSettingsGroup(
+internal inline fun SearchableSettingsGroup(
     search: SettingsSearch,
     header: String? = null,
     footer: String? = null,
     topSpacing: Dp = 26.dp,
+    /** False for a card that goes on under the one above it: its [header] is searched but not drawn. */
+    showHeader: Boolean = true,
     content: @Composable SettingsGroupScope.() -> Unit,
-) {
+): Boolean {
     val scope = SettingsGroupScope(search, header)
     scope.content()
-    if (scope.entries.isEmpty()) return
-    SettingsGroup(header = header, footer = footer, topSpacing = topSpacing) {
+    if (scope.entries.isEmpty()) return false
+    SettingsGroup(header = header.takeIf { showHeader }, footer = footer, topSpacing = topSpacing) {
         scope.entries.forEachIndexed { index, entry ->
-            when {
-                index > 0 && entry.divided -> RowDivider()
-                // An undivided row is drawn tight to the top because something
-                // it belongs to is usually above it. Filtered down to itself it
-                // has nothing to sit under, so it is given that room back.
-                index == 0 && !entry.divided -> Spacer(Modifier.height(10.dp))
+            val drawn: @Composable () -> Unit = {
+                when {
+                    index > 0 && entry.divided -> RowDivider()
+                    // An undivided row is drawn tight to the top because something
+                    // it belongs to is usually above it. Filtered down to itself it
+                    // has nothing to sit under, so it is given that room back.
+                    index == 0 && !entry.divided -> Spacer(Modifier.height(10.dp))
+                }
+                QuickThemeLock(entry.locked) { entry.content() }
             }
-            entry.content()
+            val shown = entry.shown
+            if (shown == null) drawn() else SettingsSlide(visible = shown) { Column { drawn() } }
         }
     }
+    return true
 }
+
+/** The room between the Quick Themes card and the rest of Appearance. */
+private val QUICK_THEMES_GAP = 16.dp
 
 /**
  * One inset card of rows, with an uppercase header above and an optional
@@ -3756,20 +4370,30 @@ internal fun SettingsGroup(
     footer: String? = null,
     /** Room above the card, where there is no [header] to provide it. */
     topSpacing: Dp = 26.dp,
+    /** A small chip after the [header], such as [BetaChip] for a feature in beta. */
+    headerBadge: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     if (header != null) {
-        Text(
-            text = header.uppercase(Locale.ROOT),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
                 top = 26.dp,
                 bottom = 8.dp,
             ),
-        )
+        ) {
+            Text(
+                text = header.uppercase(Locale.ROOT),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (headerBadge != null) {
+                Spacer(Modifier.width(8.dp))
+                headerBadge()
+            }
+        }
     } else {
         Spacer(Modifier.height(topSpacing))
     }
@@ -3796,14 +4420,13 @@ internal fun SettingsGroup(
     }
 }
 
+/**
+ * Between two rows of a group: nothing, as in the lists of songs. The rows
+ * were split by a hairline; every settings screen calls this, so they all
+ * lose it together.
+ */
 @Composable
-internal fun RowDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = TEXT_INSET),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
-    )
-}
+internal fun RowDivider() = Unit
 
 /**
  * The standard row: glyph, title, optional subtitle, and on the right either
@@ -3824,6 +4447,8 @@ internal fun SettingsRow(
     badge: String? = null,
     enabled: Boolean = true,
     iconPainter: Painter? = null,
+    /** False for a painter in its own colours (a brand's logo): drawn as it is, not in the row's ink. */
+    iconPainterTinted: Boolean = true,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     /** Red title and glyph, for a row that logs out or disconnects — see [destructiveRed]. */
@@ -3845,7 +4470,7 @@ internal fun SettingsRow(
             Icon(
                 painter = iconPainter,
                 contentDescription = null,
-                tint = ink,
+                tint = if (iconPainterTinted) ink else Color.Unspecified,
                 modifier = Modifier.size(ICON_SIZE),
             )
         } else if (icon != null) {
@@ -3877,7 +4502,7 @@ internal fun SettingsRow(
             }
             if (subtitleContent != null) {
                 subtitleContent()
-            } else if (subtitle != null) {
+            } else if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
@@ -3940,7 +4565,7 @@ internal fun SettingsSubRow(
                     Badge(badge)
                 }
             }
-            if (subtitle != null) {
+            if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
@@ -4014,7 +4639,7 @@ internal fun SliderRow(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                if (subtitle != null) {
+                if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
@@ -4083,6 +4708,66 @@ internal fun DestructiveRow(
 internal fun destructiveRed(): Color =
     if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color(0xFFFF453A) else Color(0xFFFF3B30)
 
+/**
+ * Which corner of a widget's cover Dial's 3x4 mark sits in: two by two, as the
+ * corners are, the one picked in the accent with the mark beside its name.
+ */
+@Composable
+private fun WidgetLogoCornerPicker(
+    selected: com.music.bitchord.widget.WidgetSettings.LogoCorner,
+    onSelect: (com.music.bitchord.widget.WidgetSettings.LogoCorner) -> Unit,
+) {
+    val accent = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    val haptics = com.music.bitchord.ui.haptics.rememberHaptics()
+    val corners = listOf(
+        listOf(
+            com.music.bitchord.widget.WidgetSettings.LogoCorner.TOP_LEFT to R.string.widget_corner_top_left,
+            com.music.bitchord.widget.WidgetSettings.LogoCorner.TOP_RIGHT to R.string.widget_corner_top_right,
+        ),
+        listOf(
+            com.music.bitchord.widget.WidgetSettings.LogoCorner.BOTTOM_LEFT to R.string.widget_corner_bottom_left,
+            com.music.bitchord.widget.WidgetSettings.LogoCorner.BOTTOM_RIGHT to R.string.widget_corner_bottom_right,
+        ),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (pair in corners) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                for ((corner, labelRes) in pair) {
+                    val active = corner == selected
+                    val shape = RoundedCornerShape(12.dp)
+                    val bg = if (active) accent.copy(alpha = 0.20f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                    val border = if (active) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                    val contentColor = if (active) accent else MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shape)
+                            .background(bg)
+                            .border(1.dp, border, shape)
+                            .clickable {
+                                if (!active) haptics.play(com.music.bitchord.ui.haptics.Haptic.Select)
+                                onSelect(corner)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        if (active) {
+                            SquareLogo(color = contentColor, modifier = Modifier.padding(end = 7.dp).height(14.dp))
+                        }
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (active) MaterialTheme.colorScheme.onSurface else contentColor,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** One line of the video quality setting: the connection name above its choices. */
 @Composable
 private fun VideoQualityChoice(
@@ -4107,16 +4792,26 @@ private fun VideoQualityChoice(
 }
 
 /** This app's own repository, linked from the foot of the page. */
-private const val REPO_URL = "https://github.com/steeben/Dial"
+private const val REPO_URL = "https://github.com/shteeeb/Dial"
+
+/** The GPL-3.0 licence in the repository, word for word. */
+private const val LICENSE_URL = "$REPO_URL/blob/main/LICENSE"
+
+/** The attribution and GPL-3.0 section 7 notices in the repository. */
+private const val NOTICE_URL = "$REPO_URL/blob/main/NOTICE.md"
+
+/** The app's community on Reddit, linked beside the repository. */
+private const val COMMUNITY_URL = "https://www.reddit.com/r/DialMusic/"
 
 /** The least time the logo spins for, so a quick check still reads as one: a lap. */
 private const val MIN_CHECK_SPIN_MS = 1_100L
 
 /**
- * The foot of the main settings page: Home's pixel "DIAL", large,
- * the version and a link to the repository under it, a frosted glass button
- * that checks for an update, and the 3x4 mark, small, below that. The mark
- * runs Home's refresh spinner for as long as the check takes.
+ * The foot of the main settings page: the 3x4 mark beside Home's pixel
+ * "DIAL", large, the version and a link to the repository under them, a
+ * frosted glass button that checks for an update, and the app's legal notice
+ * (GPL-3.0's "Appropriate Legal Notices") under that. The mark runs Home's
+ * refresh spinner for as long as the check takes.
  */
 @Composable
 private fun SettingsColophon(version: String, onShowUpdate: () -> Unit) {
@@ -4138,7 +4833,7 @@ private fun SettingsColophon(version: String, onShowUpdate: () -> Unit) {
         if (logoTaps.tap(android.os.SystemClock.uptimeMillis())) {
             val already = com.music.bitchord.data.settings.DeveloperOptions.enabled.value
             if (!already) com.music.bitchord.data.settings.DeveloperOptions.setEnabled(context, true)
-            Toast.makeText(
+            com.music.bitchord.ui.components.DialToast.makeText(
                 context,
                 context.getString(
                     if (already) R.string.developer_options_already else R.string.developer_options_enabled,
@@ -4154,18 +4849,30 @@ private fun SettingsColophon(version: String, onShowUpdate: () -> Unit) {
             .fillMaxWidth()
             .padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 12.dp),
     ) {
-        Text(
+        // The mark to the left of the wordmark; ten taps on either still
+        // switch developer options on.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = logoTap,
-            // Just the pixel "DIAL" from Home's title, set larger than it
-            // ever is there, rather than the whole app name.
-            text = "DIAL",
-            color = dialColor,
-            fontFamily = Tiny5Lcd,
-            fontWeight = FontWeight.W400,
-            fontSize = 52.sp,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-        )
+        ) {
+            SquareLogo(
+                color = dialColor,
+                refreshing = checking,
+                modifier = Modifier.height(34.dp),
+            )
+            Text(
+                // Just the pixel "DIAL" from Home's title, set larger than it
+                // ever is there, rather than the whole app name.
+                text = "DIAL",
+                color = dialColor,
+                fontFamily = Tiny5Lcd,
+                fontWeight = FontWeight.W400,
+                fontSize = 52.sp,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
+        }
         Text(
             text = buildAnnotatedString {
                 append("v$version  ·  ")
@@ -4181,6 +4888,20 @@ private fun SettingsColophon(version: String, onShowUpdate: () -> Unit) {
                     ),
                 ) {
                     append("GitHub")
+                }
+                append("  ·  ")
+                withLink(
+                    LinkAnnotation.Url(
+                        COMMUNITY_URL,
+                        TextLinkStyles(
+                            style = SpanStyle(
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                            ),
+                        ),
+                    ),
+                ) {
+                    append("Reddit")
                 }
             },
             style = MaterialTheme.typography.labelMedium,
@@ -4246,13 +4967,43 @@ private fun SettingsColophon(version: String, onShowUpdate: () -> Unit) {
             )
         }
 
-        SquareLogo(
-            color = dialColor,
-            refreshing = checking,
+        // GPL-3.0's Appropriate Legal Notices: who it is by, the licence and
+        // no warranty, with links to the licence and to NOTICE.md.
+        val linkStyle = TextLinkStyles(
+            style = SpanStyle(
+                color = MaterialTheme.colorScheme.primary,
+                textDecoration = TextDecoration.Underline,
+            ),
+        )
+        val copyrightPrefix = stringResource(R.string.legal_notice_copyright_prefix)
+        val legalBody = stringResource(R.string.legal_notice_body)
+        val attributionPrefix = stringResource(R.string.legal_notice_attribution_prefix)
+        val viewLicenseLabel = stringResource(R.string.legal_notice_view_license)
+        val creditsLabel = stringResource(R.string.legal_notice_credits)
+        Text(
+            text = buildAnnotatedString {
+                append(copyrightPrefix)
+                withLink(LinkAnnotation.Url(REPO_URL, linkStyle)) { append("shteeeb") }
+                append("\n")
+                append(legalBody)
+                append("\n")
+                append(attributionPrefix)
+                // The two links on a line of their own under the paragraph.
+                append("\n")
+                withLink(LinkAnnotation.Url(LICENSE_URL, linkStyle)) { append(viewLicenseLabel) }
+                append("  ·  ")
+                withLink(LinkAnnotation.Url(NOTICE_URL, linkStyle)) { append(creditsLabel) }
+            },
+            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.sp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            textAlign = TextAlign.Center,
             modifier = Modifier
-                .padding(top = 20.dp)
-                .then(logoTap)
-                .height(28.dp),
+                .fillMaxWidth()
+                .padding(top = 20.dp, start = 8.dp, end = 8.dp),
         )
     }
 }
+
+/** The Bluetooth delay slider: 0 (Auto) to 800 ms, by 20 ms. */
+private const val BLUETOOTH_DELAY_MAX_MS = 800
+private const val BLUETOOTH_DELAY_STEP_MS = 20

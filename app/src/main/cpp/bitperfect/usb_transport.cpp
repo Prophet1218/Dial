@@ -157,6 +157,21 @@ public:
     std::unique_ptr<Slot> feedbackSlot;
 
     Session(int fd, const std::vector<Candidate> &candidates) {
+        try {
+            open(fd, candidates);
+        } catch (...) {
+            // A constructor that throws gets no destructor, so what open() took
+            // is let go here. Nothing was submitted yet, so there is no drain.
+            slots.clear();
+            feedbackSlot.reset();
+            release();
+            if (handle) libusb_close(handle);
+            if (context) libusb_exit(context);
+            throw;
+        }
+    }
+
+    void open(int fd, const std::vector<Candidate> &candidates) {
         // NO_DEVICE_DISCOVERY is required on Android: the USB permission grant
         // is the file descriptor, not a scan of /dev.
         libusb_init_option option{};

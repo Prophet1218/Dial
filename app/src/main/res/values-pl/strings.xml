@@ -139,8 +139,8 @@
     <string name="source_unreachable">Nie można się teraz połączyć · %1$s</string>
     <string name="checking">Sprawdzanie…</string>
     <string name="failed">Błąd</string>
-    <string name="widget_square_label">Now playing 2×2</string>
-    <string name="widget_wide_label">Now playing 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Okładka albumu z kontrolkami odtwarzania, w kwadracie.</string>
     <string name="widget_wide_description">Okładka albumu z utworem i kontrolkami odtwarzania, na pełną szerokość.</string>
     <string name="widget_play">Graj</string>
@@ -152,7 +152,7 @@
     <string name="widget_open_bitchord">Open Dial</string>
     <string name="widget_preview_title">Tytuł utworu</string>
     <string name="widget_preview_artist">Artysta</string>
-    <string name="widget_pill_label">Now playing 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Utwór z polubieniem, losowaniem i kontrolkami odtwarzania w jednym wierszu.</string>
     <string name="widget_preview_pill">Tytuł utworu - Artysta</string>
     <string name="download_quality">Jakość pobierania</string>
@@ -161,8 +161,6 @@
     <string name="spatial_audio_subtitle">Większa immersja dzięki poszerzeniu utworów stereo</string>
     <string name="spatial_audio_atmos_subtitle">Wstrzymane dla tego utworu – Dolby Atmos już jest przestrzenny</string>
     <string name="animated_cover_cellular">Odtwarzaj animowaną okładkę w sieci komórkowej</string>
-    <string name="replay">Replay</string>
-    <string name="replay_subtitle">Twoje top utwory, artyści, albumy i gatunki</string>
     <string name="work_out_genres">Gatunki do ćwiczeń</string>
     <string name="export_data">Wyeksportuj dane</string>
     <string name="export_data_subtitle">Ustawienia i historia słuchania jako jeden plik JSON</string>
@@ -194,6 +192,9 @@
     <string name="show_all">Pokaż wszystkie</string>
     <string name="audio_quality">Jakość audio</string>
     <string name="playback">Odtwarzanie</string>
+    <string name="player_settings">Odtwarzacz</string>
+    <string name="lyrics_settings">Teksty</string>
+    <string name="mini_player_settings">Miniodtwarzacz</string>
     <string name="appearance">Wygląd</string>
     <string name="storage">Pamięć masowa</string>
     <string name="your_data">Twoje dane</string>
@@ -224,18 +225,16 @@
     <string name="reduce_dynamic_blur_subtitle">Zastępuje matowe szkło jednolitymi wypełnieniami w całej aplikacji</string>
     <string name="full_screen_cover_art">Pełnoekranowa okładka</string>
     <string name="animated_cover_art">Animowana okładka</string>
-    <string name="synced_lyrics">Zsynchronizowany tekst</string>
-    <string name="synced_lyrics_subtitle">Podświetla słowa na odtwarzaczu w miarę ich śpiewania</string>
     <string name="lyrics_sources">Źródła tekstów</string>
     <string name="song_cache_limit">Limit pamięci podręcznej</string>
     <string name="clear_song_cache">Wyczyść pamięć podręczną utworów</string>
-    <string name="clear_song_cache_subtitle">Zwalnia miejsce zajmowane przez pobrane pliki audio</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Wyczyść pamięć podręczną obrazów</string>
-    <string name="clear_image_cache_subtitle">Zwalnia miejsce zajmowane przez okładki albumów</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Graj następny po przesunięciu</string>
     <string name="dont_repeat_songs">Nie powtarzaj utworów w bieżącej sesji</string>
     <string name="stop_music_on_close">Zatrzymaj muzykę po wyjściu z ostatnich</string>
-    <string name="stop_music_on_close_subtitle">Zatrzymuje odtwarzanie po usunięciu z listy ostatnich aplikacji</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Ukryj pasek głośności</string>
     <string name="hide_volume_bar_subtitle">Usuwa suwak głośności z głównego odtwarzacza</string>
     <string name="hide_song_status">Ukryj status utworu</string>
@@ -251,7 +250,6 @@
     <string name="system">System</string>
     <string name="light">Jasny</string>
     <string name="dark">Ciemny</string>
-    <string name="full_screen_cover_art_subtitle">Wyświetla okładkę na całym ekranie odtwarzacza zamiast kwadratowej okładki</string>
     <string name="animated_cover_art_subtitle">Odtwarza animowaną okładkę dostępną w niektórych wydaniach zamiast statycznej</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay nie zaproponuje utworu, który został już odtworzony lub zaproponowany w tej sesji</string>
     <string name="download_quality_subtitle">%1$s na utwór, niezależnie od połączenia</string>
@@ -259,14 +257,11 @@
     <string name="filter_non_music_audio_subtitle">Ukrywa klipy krótsze niż 30 sekund, pliki WAV, notatki głosowe, nagrania i dźwięki systemowe</string>
     <string name="performance">Wydajność</string>
     <string name="video_quality">Jakość wideo</string>
-    <string name="video_quality_subtitle">Dla teledysków i dla teledysku pokazywanego jako Canvas utworu. Maksymalna jakość używa do 4K. Zużywa dużo więcej danych i baterii i może działać wolno na słabszych telefonach.</string>
     <string name="video_quality_mobile">Dane komórkowe</string>
     <string name="video_quality_mobile_off_note">Na danych komórkowych nie jest odtwarzany żaden Canvas ani film. Odtwarzacz pokazuje okładkę, a muzyka gra jak zwykle. Canvas zapisany z pobranym utworem nadal jest odtwarzany.</string>
-    <string name="bluetooth_video_delay">Opóźnienie wideo przez Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Opóźnia wideo o ten czas, gdy dźwięk idzie do Bluetooth, bo dźwięk Bluetooth przychodzi później. Jeśli obraz wyprzedza dźwięk, ustaw wyższą wartość.</string>
     <string name="video_quality_max">Maksymalna jakość</string>
     <string name="high_performance_mode">Tryb wysokiej wydajności</string>
-    <string name="high_performance_subtitle">Żąda wyższej częstotliwości odświeżania ekranu</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Zażądano %1$d Hz. Android może ją obniżyć, jeśli to konieczne.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Częstotliwość odświeżania</string>
@@ -277,7 +272,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Usuwa utwory znanych artystów AI z wyszukiwania, strony głównej, miksów i radia. Ten filtr nie jest w 100% skuteczny.</string>
     <string name="hide_ai_music_sources">Listy: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial aktualizuje listy raz dziennie.</string>
     <string name="static_background">Statyczne kolory tła</string>
-    <string name="static_background_subtitle">Zatrzymuje ruch kolorów za stronami aplikacji</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Włącz</string>
     <string name="activity">Aktywność</string>
     <string name="activity_competing">Rywalizuje</string>
@@ -394,10 +389,11 @@
     <string name="listening_history">Historia odtwarzania</string>
     <string name="lyrics_sources_order">Źródła są sprawdzane w tej kolejności. Przeciągnij, aby zmienić ich kolejność. Pierwsze źródło z tekstami wygrywa, chyba że preferowane są teksty zsynchronizowane do sylab.</string>
     <string name="max_delay">Maksymalne opóźnienie</string>
-    <string name="max_delay_subtitle">Maksymalne opóźnienie scrobble w sekundach</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Minimalny czas trwania piosenki</string>
     <string name="min_song_duration_subtitle">Krótsze utwory nie będą scrobblowane</string>
     <string name="monthly_listeners">%1$s słuchaczy miesięcznie</string>
+    <string name="stat_failed_to_fetch">Nie udało się pobrać.</string>
     <string name="name">Nazwa</string>
     <string name="no_playlists_yet">Brak playlist. Użyj rzędu powyżej, by jedną stworzyć.</string>
     <string name="no_tracks_here">Nie ma tu utworów</string>
@@ -418,7 +414,7 @@
     <string name="quality_per_track">%1$s · %2$s na utwór</string>
     <string name="queued">W kolejce</string>
     <string name="remove">Usuń</string>
-    <string name="remove_from_liked">Usuń z Polubionych Utworów</string>
+    <string name="remove_from_liked">Usuń polubienie</string>
     <string name="remove_from_playlist">Usuń z tej playlisty</string>
     <string name="rename_playlist">Zmień nazwę playlisty</string>
     <string name="reorder_songs">Zmień kolejność utworów</string>
@@ -451,7 +447,7 @@
     <string name="start_sleep_timer">Uruchom minutnik</string>
     <string name="sources_no_lossless">Żadne włączone źródło nie może dostarczyć bezstratnego dźwięku. Dodaj moduł niestandardowy, aby odtwarzać dostępne pliki bezstratne bez transkodowania.</string>
     <string name="sources_order_footer">Jeśli źródło nie ma utworu lub jest niedostępne, Dial próbuje następne. Źródła przed YouTube mogą je zastąpić, gdy znajdą lepszą wersję.</string>
-    <string name="sources_order_header">Źródła, sprawdzane w tej kolejności</string>
+    <string name="sources_order_header">Źródła i dodatki</string>
     <string name="sources_quality_capped">To połączenie jest ustawione poniżej Wysokiej jakości, więc strumienie są transkodowane. Pobierania pozostają nienaruszone.</string>
     <string name="jiosaavn_mismatch_warning">Może dopasować złą wersję utworu. Włączasz na własne ryzyko.</string>
     <string name="monochrome_source_detail">Bezstratny FLAC.</string>
@@ -494,9 +490,7 @@
     <string name="verb_playing">Gra w</string>
     <string name="verb_watching">Ogląda</string>
     <string name="biggest_day_note">Twój najlepszy dzień to %1$s z %2$s muzyki.</string>
-    <string name="close_replay">Zamknij Replay</string>
     <string name="couldnt_draw_picture">Nie można utworzyć obrazka</string>
-    <string name="default_replay_holder">Słuchacz Dial</string>
     <string name="different_albums">Różne albumy</string>
     <string name="genres_pending">Gatunki pojawią się w miarę wzrostu historii słuchania</string>
     <string name="hour_am">%1$d AM</string>
@@ -519,43 +513,12 @@
     <string name="not_enough_listening">Brak wystarczającej historii</string>
     <string name="not_enough_this_month">Zagraj jeszcze kilka piosenek w tym miesiącu, aby odblokować swój Replay.</string>
     <string name="pinned">Przypięte</string>
-    <string name="replay_across"> w </string>
-    <string name="replay_album_end"> przykuł twoją uwagę.</string>
-    <string name="replay_album_focus">Jeden album</string>
-    <string name="replay_album_start">Tym razem, </string>
-    <string name="replay_artist_end"> ciągle powracał.</string>
-    <string name="replay_artist_focus">Jeden artysta</string>
-    <string name="replay_artist_start">Przez cały miesiąc, </string>
     <string name="replay_empty_description">Posłuchaj trochę więcej, a Dial przekształci twoją historię w Replay.</string>
-    <string name="replay_genre_end"> ukształtowały twoje brzmienie.</string>
-    <string name="replay_genre_focus">Twoje gatunki</string>
-    <string name="replay_genre_start">Razem, </string>
-    <string name="replay_habits_middle"> od </string>
-    <string name="replay_habits_start">Odkrywałeś </string>
-    <string name="replay_hours_across">%1$s godzin</string>
-    <string name="replay_intro_end"> jest gotowy.</string>
-    <string name="replay_intro_start">Twój </string>
-    <string name="replay_minutes_end"> przy muzyce.</string>
-    <string name="replay_minutes_start">Spędziłeś </string>
     <string name="replay_minutes_value">%1$s</string>
-    <plurals name="replay_minutes_unit">
-        <item quantity="one">%1$s minutę</item>
-        <item quantity="few">%1$s minuty</item>
-        <item quantity="many">%1$s minut</item>
-        <item quantity="other">%1$s minuty</item>
-    </plurals>
     <string name="replay_mostly_around">, w większości wokół %1$s.</string>
-    <string name="replay_private_counting">Zbudowane prywatnie na podstawie historii lokalnej</string>
-    <string name="replay_share_card_description">Dopracowana karta z głównymi wydarzeniami muzycznymi.</string>
-    <string name="replay_share_summary_description">Pełny obraz piosenek, artystów i więcej.</string>
-    <string name="replay_songs_end"> wypełniły twój miesiąc.</string>
-    <string name="replay_songs_start">W sumie, </string>
-    <string name="replay_summary_start">Twój styl słuchania miał </string>
     <string name="saved">Zapisano</string>
     <string name="saved_bang">Zapisano!</string>
-    <string name="share_my_replay">Udostępnij mój Replay</string>
     <string name="share_your_lyrics">Wyślij kartę tekstu</string>
-    <string name="share_your_replay">Udostępnij swój Replay</string>
     <string name="tap_share_for_picture">Stuknij Udostępnij, aby utworzyć obrazek</string>
     <string name="top_album">Najlepszy album</string>
     <string name="top_artist">Najlepszy artysta</string>
@@ -565,7 +528,6 @@
     <string name="your_biggest_day">Twój najlepszy dzień: %1$s</string>
     <string name="your_listening_experience">Twoje doświadczenie ze słuchaniem</string>
     <string name="your_lyrics_card">Twoja karta tekstu</string>
-    <string name="your_replay">Twój Replay</string>
     <string name="all_audio_folders">Wszystkie foldery z dźwiękami</string>
     <string name="local_music_folder">Folder z lokalną muzyką</string>
     <string name="sort_music">Sortuj muzykę</string>
@@ -580,7 +542,7 @@
     <string name="sort_newest_first">Od najnowszych</string>
     <string name="sort_oldest_first">Od najstarszych</string>
     <string name="use_all_audio_folders">Użyj wszystkich folderów audio</string>
-    <string name="use_all_audio_folders_subtitle">Usunięcie limitu folderów i skanowanie muzyki na całym urządzeniu</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">album</string>
     <string name="artist">artysta</string>
     <string name="webdav">WebDAV</string>
@@ -631,7 +593,6 @@
     <string name="automix_disabled_subtitle">Dostosowuje czas i miesza przejścia automatycznie, bez suwaka. Wydajność może różnić się na wolniejszych urządzeniach.</string>
     <string name="advanced_automix">Zaawansowany Automix</string>
     <string name="advanced_automix_subtitle">Miksuje jak DJ: utrzymuje zgrane bity, każdą zmianę robi w rytm i tnie między utworami, które do siebie nie pasują. Bez dodatkowego przetwarzania.</string>
-    <string name="no_lyrics_sources_enabled">Brak. Teksty nie zostaną pobrane.</string>
     <string name="song_cache_large_subtitle">Zachowuje maksymalnie %1$s pobranego dźwięku na dysku. To może zająć znaczną część wolnego miejsca.</string>
     <string name="song_cache_limit_subtitle">Trzyma pobrany dźwięk na dysku do natychmiastowego przeglądania i odtwarzania</string>
     <string name="replay_genres_enabled_subtitle">Pobiera z Last.fm gatunki artysty. Wysłane zostaje tylko imię/nazwa artysty.</string>
@@ -648,9 +609,13 @@
     <string name="unknown_error">nieznany błąd</string>
     <string name="no_listening_history">brak historii odtwarzania</string>
     <string name="no_local_albums">Nic stąd jeszcze nie należy do albumu ani playlisty. Pobierz cały album lub playlistę, a pojawi się tutaj.</string>
-    <string name="play_your_replay">Odtwórz swój Replay</string>
     <string name="counted_on_device_with_bitchord">Obliczono na tym urządzeniu z Dial</string>
     <string name="this_month">Ten miesiąc</string>
+    <string name="stats_period_week">Tydzień</string>
+    <string name="stats_period_month">Miesiąc</string>
+    <string name="stats_period_year">Rok</string>
+    <string name="stats_period_all">Wszystko</string>
+    <string name="stats_your_stats">Twoje staty</string>
     <string name="this_year">Ten rok</string>
     <string name="all_time">Cały czas</string>
     <plurals name="downloads_failed_count">
@@ -713,23 +678,11 @@
         <item quantity="many">%1$d minut</item>
         <item quantity="other">%1$d minut</item>
     </plurals>
-    <plurals name="replay_artist_count">
-        <item quantity="one">%1$s artysta</item>
-        <item quantity="few">%1$s artystów</item>
-        <item quantity="many">%1$s artystów</item>
-        <item quantity="other">%1$s artystów</item>
-    </plurals>
     <plurals name="replay_play_count">
         <item quantity="one">%1$s odtworzenie</item>
         <item quantity="few">%1$s odtworzenia</item>
         <item quantity="many">%1$s odtworzeń</item>
         <item quantity="other">%1$s odtworzeń</item>
-    </plurals>
-    <plurals name="replay_song_count">
-        <item quantity="one">%1$s piosenka</item>
-        <item quantity="few">%1$s piosenki</item>
-        <item quantity="many">%1$s piosenek</item>
-        <item quantity="other">%1$s piosenek</item>
     </plurals>
     <plurals name="listening_month_count">
         <item quantity="one">%1$d miesiąc słuchania</item>
@@ -867,7 +820,6 @@
 
     <string name="add_addon_detail">Wskaż serwer wtyczki, który hostujesz lub do którego masz link</string>
 
-    <string name="addon_url_description">Wklej adres URL wtyczki — katalog główny lub manifest.json.</string>
 
     <string name="advanced_options">Opcje zaawansowane i eksperymentalne</string>
 
@@ -892,7 +844,6 @@
 
     <string name="blur_unfocused_lyrics">Rozmywaj nieaktywne wersy</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Utrzymuje skupienie na bieżącej linii</string>
 
     <string name="brand_account">Konto marki</string>
 
@@ -937,14 +888,37 @@
 
     <string name="player_theme_simple">Prosty</string>
 
-    <string name="player_blur_style_subtitle">Styl rozmycia pod okładką albumu</string>
+    <string name="player_layout">Układ odtwarzacza</string>
+    <string name="player_layout_subtitle"></string>
+    <string name="player_style">Styl odtwarzacza</string>
+    <string name="player_style_subtitle"></string>
+    <string name="player_style_follow">Aplikacja</string>
+    <string name="match_files">Dopasuj pliki do YT Music</string>
+    <string name="match_files_subtitle">Znajdź utwór z YT Music dla każdego pliku, aby mieć polubienia, komentarze i playlisty</string>
+    <string name="match_files_progress">Sprawdzono %1$d z %2$d</string>
+    <string name="match_files_result">Dopasowano: %1$d · Do sprawdzenia: %2$d</string>
+    <string name="match_files_failed">Skanowanie zostało zatrzymane. Sprawdź połączenie.</string>
+    <string name="match_files_access">Dotknij, aby Dial mógł odczytać Twoje pliki muzyczne</string>
+    <string name="match_files_none">Brak plików do dopasowania. Każdy plik jest dopasowany.</string>
+    <string name="lyric_word_pop">Wyróżnij śpiewane słowo</string>
+    <string name="lyric_word_pop_subtitle">Słowo rozświetla się od razu i lekko się powiększa, zamiast wypełniać się stopniowo. Dla tekstów zsynchronizowanych słowo po słowie.</string>
+    <string name="song_fix_compare_link">Użyj jako tego utworu z YT Music</string>
+    <string name="song_fix_compare_link_about">Pokazuje jego polubienia i komentarze oraz otwiera strony albumu i wykonawcy. Nadal odtwarzany jest plik.</string>
+    <string name="match_review">Dopasowania do sprawdzenia</string>
+    <string name="match_review_about">Dial nie ma pewności co do tych pozycji. Dotknij „Ten sam utwór”, jeśli oba są takie same.</string>
+    <string name="match_doubt_runtime">Inny czas trwania</string>
+    <string name="match_doubt_artist">Inny wykonawca</string>
+    <string name="match_doubt_version">Inna wersja</string>
+    <string name="match_doubt_title">Inny tytuł</string>
+    <string name="match_same_song">Ten sam utwór</string>
+    <string name="match_not_this">To nie ten utwór</string>
+    <string name="match_choose_other">Wybierz inny</string>
 
     <string name="liquid_glass">Płynne szkło</string>
 
     <string name="liquid_glass_subtitle">Efekt szkła na pasku nawigacyjnym. Tylko Android 12+.</string>
 
     <string name="liquid_glass_unavailable">Wymaga systemu Android 12 lub nowszego</string>
-    <string name="glass_options_subtitle">Dostosuj przezroczystość, odcień i rozmycie szkła</string>
     <string name="glass_transparency">Przezroczystość</string>
     <string name="glass_blur">Rozmycie</string>
     <string name="glass_saturation">Nasycenie</string>
@@ -1108,7 +1082,7 @@
 
     <string name="unsubscribe">Anuluj subskrypcję</string>
 
-    <string name="upgrade_quality">Ulepsz jakość</string>
+    <string name="upgrade_quality">Wybierz źródło dźwięku</string>
 
     <string name="use_this_channel">Użyj tego kanału</string>
 
@@ -1330,6 +1304,35 @@
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">Dodano do playlisty</string>
     <string name="song_already_in_playlist">Już jest na playliście</string>
+    <string name="could_not_add_to_playlist">Nie udało się dodać do %1$s</string>
+    <string name="could_not_remove_from_playlist">Nie udało się usunąć z %1$s</string>
+    <string name="undo">Cofnij</string>
+    <string name="could_not_undo">Nie udało się cofnąć</string>
+    <string name="hide_folder_art">Ukryj przed Zdjęciami Google</string>
+    <string name="hide_folder_art_subtitle">Zapisuje filmy Canvas i okładki w Music/Dial pod ukrytymi nazwami, aby aplikacje galerii, takie jak Zdjęcia Google, je pomijały. Muzyka pozostaje widoczna; inne odtwarzacze nie zobaczą tych okładek.</string>
+    <string name="hide_folder_art_needs_export">Tylko dla eksportowanych pobrań. Najpierw włącz Eksportuj zgodne pobrania.</string>
+    <string name="logging_notification_channel">Rejestrowanie</string>
+    <string name="logging_notification_title">Rejestrowanie jest włączone</string>
+    <string name="logging_notification_text">Dotknij Zatrzymaj, aby zakończyć rejestrowanie</string>
+    <string name="logging_stop">Zatrzymaj rejestrowanie</string>
+    <string name="download_from">Pobierz z</string>
+    <string name="choose_download_source">Wybierz źródło pobierania</string>
+    <string name="downloading_from">Pobieranie z %1$s</string>
+    <string name="download_source_not_keepable">%1$s · nie można zapisać na tym urządzeniu</string>
+    <string name="more_destinations">Więcej stron</string>
+    <string name="audio_effects">Efekty dźwięku</string>
+    <string name="fx_lock_on">Zachowaj dla kolejnych</string>
+    <string name="fx_lock_off">Tylko ten utwór</string>
+    <string name="fx_speed">Tempo</string>
+    <string name="fx_normal">Normalnie</string>
+    <string name="fx_pitch_shifted">Zmieniona wysokość</string>
+    <string name="fx_reverb">Pogłos</string>
+    <string name="fx_muffle">Stłumienie</string>
+    <string name="fx_circle">8D</string>
+    <string name="fx_reset">Resetuj</string>
+    <string name="fx_not_on_output">Wyjście bit-perfect gra bez tych efektów.</string>
+    <string name="artist_cannot_be_found">Nie można znaleźć wykonawcy</string>
+    <string name="album_cannot_be_found">Nie można znaleźć albumu</string>
     <plurals name="add_to_playlists_count">
         <item quantity="one">Dodaj do %1$d playlisty</item>
         <item quantity="other">Dodaj do %1$d playlist</item>
@@ -1340,11 +1343,8 @@
     </plurals>
     <string name="party_queue_full">Kolejka jest pełna (maksymalnie %d utworów na imprezie)</string>
 
-    <string name="paxsenix_api_key">PaxSenix API key</string>
 
-    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
 
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
 
 
 
@@ -1360,6 +1360,8 @@
     <string name="source_needs_lossless_bt_codec">Wymaga wyjścia bezstratnego · Bluetooth używa %1$s; użyj urządzenia obsługującego dźwięk bezstratny</string>
     <string name="source_needs_lossless_bt_unknown">Wymaga wyjścia bezstratnego · nie można ustalić, jaki kodek Bluetooth jest używany</string>
     <string name="source_downloads_off">Tylko streaming</string>
+    <string name="source_downloads_on">Pobieranie dozwolone</string>
+    <string name="addon_quality_automatic">Automatycznie</string>
     <string name="lossless_output_permission">Sprawdź kodek Bluetooth</string>
     <string name="lossless_output_permission_detail">Zezwól na Urządzenia w pobliżu, by słuchawki LDAC lub LHDC odblokowały dodatki bezstratne</string>
     <string name="cached_songs">Utwory w pamięci podręcznej</string>
@@ -1440,8 +1442,8 @@
     <string name="remove_from_history_failed">Nie udało się usunąć z historii</string>
     <string name="korean">Koreański</string>
     <string name="direct_source_stream_in_party">Wyłączone podczas imprezy Listen Together</string>
-    <string name="direct_source_stream">Bezpośredni strumień ze źródła</string>
-    <string name="direct_source_stream_subtitle">Odtwarzaj z dodatku od pierwszej nuty, zamiast zaczynać na YouTube i przełączać na wyższą jakość w trakcie utworu</string>
+    <string name="direct_source_stream">Czekaj na źródła z dodatków</string>
+    <string name="direct_source_stream_subtitle">Odtwarzanie zaczyna się dopiero po znalezieniu źródła z dodatku. Jeśli żaden dodatek nie znajdzie dopasowania, używany jest YT Music.</string>
     <string name="show_listen_together_button">Pokaż przycisk Słuchajcie razem</string>
     <string name="show_listen_together_button_subtitle">Przycisk wyjścia i Słuchaj razem pod sterowaniem odtwarzacza</string>
     <string name="sync_downloaded_playlists">Aktualizuj playlisty</string>
@@ -1514,7 +1516,6 @@
     <string name="canvas_fix_resync_failed">Nie udało się dopasować Canvas do tej piosenki</string>
     <string name="canvas_fix_reset_done">Cofnięto poprawki dla tej piosenki</string>
     <string name="speed_dials_setting">Szybkie wybieranie</string>
-    <string name="speed_dials_setting_subtitle">Otwieraj stronę główną na stronach szybkiego wybierania. Wyłączone: strona główna to tylko lista sekcji</string>
     <string name="glass_style">Styl</string>
     <string name="glass_style_classic">Klasyczny</string>
     <string name="glass_style_new">Nowy</string>
@@ -1545,8 +1546,6 @@
     <string name="old_app_notice_body">Ustawienia, biblioteka, historia słuchania i logowania ze starej aplikacji nie przeniosą się same. W starej aplikacji otwórz Ustawienia, potem Twoje dane, i stuknij Wyeksportuj dane. Następnie stuknij tutaj Importuj dane i wybierz ten plik. Trzeba będzie zalogować się ponownie.</string>
     <string name="old_app_notice_take_me_there">Zabierz mnie tam</string>
     <string name="old_app_notice_got_it">Rozumiem</string>
-    <string name="upcoming_update_notice_title">Duża aktualizacja w przyszłym tygodniu</string>
-    <string name="upcoming_update_notice_body">Ta aktualizacja zawiera tylko poprawki błędów. W przyszłym tygodniu Dial otrzyma dużą aktualizację z nowymi funkcjami. Dziękujemy za korzystanie z Dial.</string>
     <string name="episode_info">Informacje</string>
     <string name="episode_play_video">Odtwórz wideo</string>
     <string name="search_podcasts_hint">Szukaj podcastów</string>
@@ -1568,4 +1567,215 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Darmowy</string>
     <string name="youtube_premium_audio_needs_premium">Tylko z YouTube Music Premium</string>
+    <string name="home_sections">Sekcje strony głównej</string>
+    <string name="home_sections_subtitle"></string>
+    <string name="home_section_categories">Kafelki kategorii</string>
+    <string name="home_section_recents">Ostatnie</string>
+    <string name="home_section_top_picks">Najlepsze dla Ciebie</string>
+    <string name="home_section_moods">Znajdź swój nastrój</string>
+    <string name="home_section_feed">Rekomendacje YouTube Music</string>
+    <string name="no_file_manager">Żadna aplikacja na tym telefonie nie może otworzyć folderu</string>
+    <string name="delete_download_question">Czy na pewno chcesz usunąć pobrany plik?</string>
+    <string name="yes">Tak</string>
+    <string name="no">Nie</string>
+    <string name="theme_vibrant">Żywy</string>
+    <string name="app_color_primary">Kolor główny</string>
+    <string name="app_color_secondary">Kolor dodatkowy</string>
+    <string name="app_color_default">Domyślny</string>
+    <string name="top_bar_blur">Rozmycie pod górnym paskiem</string>
+    <string name="canvas_cover_thumbnail">Okładka obok tytułu nad Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">Okładka albumu jest pokazywana w małym rozmiarze obok nazwy utworu, gdy odtwarzany jest Canvas.</string>
+    <string name="downloads_kept_private">Pobrane pliki są przechowywane w Dial, gdzie menedżery plików ich nie widzą. Aby zapisywać je w Music/Dial, włącz Eksportuj zgodne pobrania w Ustawienia &gt; Pobrane.</string>
+    <string name="addon_disclaimer">Dial nie dostarcza, nie poleca i nie wspiera dodatków innych firm.</string>
+    <string name="ui_flip">Odwracanie interfejsu</string>
+    <string name="ui_flip_subtitle">Tekst i przyciski ciemnieją na jasnej okładce</string>
+    <string name="toggle_visibility">Widoczność</string>
+    <string name="vis_volume_bar">Pasek głośności</string>
+    <string name="vis_song_status">Status utworu</string>
+    <string name="vis_status_bar">Pasek stanu</string>
+    <string name="vis_canvas_thumbnail">Miniatura Canvas</string>
+    <string name="vis_queue_history">Historia kolejki</string>
+    <string name="vis_listen_together">Przycisk Słuchajcie razem</string>
+    <string name="vis_nerd_stats">Szczegóły techniczne</string>
+    <string name="vis_lyrics_line">Linia tekstu</string>
+    <string name="vis_canvas_controls">Sterowanie Canvas</string>
+
+    <!-- Monochrome sign-in and like sync -->
+    <string name="monochrome_signed_in">Zalogowano</string>
+    <string name="monochrome_sign_in_title">Zaloguj się do Monochrome</string>
+    <string name="monochrome_sign_in_body">Użyj e-maila i hasła swojego konta Monochrome.</string>
+    <string name="monochrome_email">E-mail</string>
+    <string name="monochrome_continue_with">Kontynuuj przez %1$s</string>
+    <string name="monochrome_or">lub</string>
+    <string name="monochrome_copy">Skopiuj moją bibliotekę YouTube Music do Monochrome</string>
+    <string name="monochrome_copy_summary">Kopiuje polubione utwory i playlisty. Druga kopia dodaje tylko brakujące utwory.</string>
+    <string name="monochrome_copy_confirm_title">Skopiować bibliotekę?</string>
+    <string name="monochrome_copy_confirm_body">Dial szuka w Monochrome każdego polubionego utworu i każdego utworu z playlist, a potem dodaje go do konta Monochrome. Dial niczego nie usuwa. To może potrwać kilka minut.</string>
+    <string name="monochrome_copy_start">Kopiuj</string>
+    <string name="monochrome_copy_loading">Odczyt biblioteki YouTube Music…</string>
+    <string name="monochrome_copy_matching">Szukanie utworów: %1$d z %2$d</string>
+    <string name="monochrome_copy_saving">Zapisywanie w Monochrome…</string>
+    <string name="monochrome_copy_done">Dodano %1$d utworów i %2$d playlist.</string>
+    <string name="monochrome_copy_unmatched">Monochrome nie ma dopasowania dla %1$d utworów:</string>
+    <string name="monochrome_copy_failed">Kopiowanie zatrzymane: %1$s</string>
+    <string name="monochrome_like_sync">Synchronizacja polubień</string>
+    <string name="monochrome_like_sync_summary">Gdy polubisz utwór w Dial, w Monochrome lub w Spotify, Dial polubi go wszędzie.</string>
+    <string name="monochrome_sync_now">Synchronizuj teraz</string>
+    <string name="monochrome_last_sync">Ostatnia synchronizacja: %1$s</string>
+    <string name="monochrome_never_synced">Jeszcze nie zsynchronizowano</string>
+    <string name="monochrome_last_error">Ostatni błąd: %1$s</string>
+    <string name="monochrome_syncing">Synchronizacja…</string>
+    <string name="monochrome_social_failed">Logowanie nieudane: %1$s</string>
+    <string name="spotify_likes_in">Przenoś polubienia ze Spotify do Dial</string>
+    <string name="spotify_likes_in_summary">Gdy polubisz utwór w Spotify, Dial polubi go też w YouTube Music.</string>
+    <string name="bluetooth_delay">Opóźnienie Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Jak długo wideo i tekst czekają na dźwięk w słuchawkach Bluetooth. Wydłuż, jeśli dźwięk przychodzi po obrazie.</string>
+    <string name="bluetooth_delay_auto">Automatycznie</string>
+    <string name="playlist_belongs_to_you">Ta playlista należy do Ciebie!</string>
+    <string name="block_artist">Zablokuj wykonawcę</string>
+    <string name="unblock_artist">Odblokuj wykonawcę</string>
+    <string name="artist_blocked">%1$s jest zablokowany: bez propozycji i autoodtwarzania</string>
+    <string name="artist_unblocked">%1$s jest odblokowany</string>
+    <string name="download_canvases_subtitle">Dial potrzebuje pełnego dostępu do plików, aby zapisywać filmy w folderze Muzyka.</string>
+    <string name="app_icon_color_glass">Szkło</string>
+    <string name="app_font">Czcionka</string>
+    <string name="app_font_classic">Klasyczna</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Dostosuj czcionkę</string>
+    <string name="font_weight">Grubość</string>
+    <string name="font_roundness">Zaokrąglenie</string>
+    <string name="font_optical_size">Rozmiar optyczny</string>
+    <string name="font_defaults">Domyślne</string>
+    <string name="font_revert">Cofnij zmiany</string>
+    <string name="font_hide_sliders">Ukryj suwaki</string>
+    <string name="font_show_sliders">Pokaż suwaki</string>
+    <string name="font_sample_song">Tytuł utworu</string>
+    <string name="font_sample_artist">Wykonawca</string>
+    <string name="font_sample_album">Tytuł albumu</string>
+    <string name="song_removed_from_playlist">Usunięto z playlisty</string>
+    <string name="delete_local_files_question">Na pewno usunąć pliki lokalne?</string>
+    <string name="widget_settings">Widżet</string>
+    <string name="widget_show_controls">Sterowanie</string>
+    <string name="widget_show_song_name">Tytuł utworu</string>
+    <string name="widget_show_artist">Wykonawca</string>
+    <string name="widget_text_position">Położenie utworu i wykonawcy</string>
+    <string name="widget_position_bottom">Na dole</string>
+    <string name="widget_position_top">U góry</string>
+    <string name="widget_icon_when_closed">Pokaż ikonę aplikacji, gdy jest zamknięta</string>
+    <string name="widget_icon_when_closed_subtitle">Zamiast okładki, gdy Dial jest zamknięty</string>
+    <string name="widget_icon_when_paused">Pokaż ikonę aplikacji po wstrzymaniu</string>
+    <string name="widget_icon_when_paused_subtitle">Zamiast okładki, gdy utwór jest wstrzymany</string>
+    <string name="widget_text_alignment">Wyrównanie tekstu</string>
+    <string name="widget_align_left">Do lewej</string>
+    <string name="widget_align_center">Do środka</string>
+    <string name="widget_align_right">Do prawej</string>
+    <string name="widget_controls_accent_gradient">Gradient akcentu za przyciskami</string>
+    <string name="widget_controls_accent_gradient_subtitle">Zabarw gradient za przyciskami odtwarzania kolorem akcentu</string>
+    <string name="widget_show_logo_over_art">Pokaż logo na okładce</string>
+    <string name="widget_show_logo_over_art_subtitle">Umieść logo 3×4 Dial w rogu na gradiencie akcentu</string>
+    <string name="widget_logo_corner">Róg logo</string>
+    <string name="widget_corner_top_left">Lewy górny</string>
+    <string name="widget_corner_top_right">Prawy górny</string>
+    <string name="widget_corner_bottom_left">Lewy dolny</string>
+    <string name="widget_corner_bottom_right">Prawy dolny</string>
+    <string name="plex_empty">Nie znaleziono utworów w bibliotece Plex. Sprawdź serwer w Ustawienia › Konta.</string>
+    <string name="plex_playlist_empty">Ta playlista Plex jest pusta.</string>
+    <string name="plex_library_subtitle">Muzyka na Twoim serwerze Plex</string>
+    <string name="plex_waiting">Zaloguj się na stronie Plex w przeglądarce i wróć. Dotknij, aby anulować.</string>
+    <string name="plex_working">Łączenie z Plex…</string>
+    <string name="plex_server">Serwer Plex</string>
+    <string name="plex_choose_server">Wybierz serwer Plex</string>
+    <string name="plex_choose_library">Wybierz bibliotekę muzyczną</string>
+    <string name="plex_no_servers">Na tym koncie nie znaleziono serwera Plex Media Server.</string>
+    <string name="plex_no_music">%1$s nie ma biblioteki muzycznej.</string>
+    <string name="plex_failed">Nie można połączyć się z Plex: %1$s</string>
+    <string name="plex_match">Dopasuj utwory Plex do YT Music</string>
+    <string name="plex_match_subtitle">Łączy każdy utwór Plex z jego utworem w YT Music – dla tekstów, polubień i radia</string>
+    <string name="plex_match_result">Dopasowano: %1$d · bez dopasowania: %2$d</string>
+    <string name="plex_match_no_library">Nie można odczytać biblioteki Plex. Sprawdź serwer.</string>
+    <string name="plex_match_none">Nie ma już nic do sprawdzenia. Każdy utwór jest dopasowany lub jest na liście poniżej.</string>
+    <string name="plex_matched_count">Dopasowano %1$d z %2$d utworów · dotknij, aby skanować</string>
+    <string name="plex_unmatched">Utwory bez dopasowania</string>
+    <string name="plex_unmatched_about">Dotknij utworu, aby wyszukać w YT Music i wybrać dopasowanie.</string>
+    <string name="plex_unmatched_empty">Każdy utwór jest dopasowany.</string>
+    <string name="plex_pick_title">Wybierz utwór z YT Music</string>
+    <string name="plex_search_hint">Szukaj w YT Music</string>
+    <string name="plex_search_none">YT Music nic nie znalazło. Spróbuj innych słów.</string>
+    <string name="plex_rescan">Skanuj ponownie</string>
+    <string name="plex_rescan_stop">Zatrzymaj</string>
+    <string name="quick_themes">Szybkie motywy</string>
+    <string name="quick_themes_subtitle">Zmienia wygląd aplikacji jednym dotknięciem</string>
+    <string name="lucky_die_style">Styl kostki</string>
+    <string name="lucky_die_accent">Akcent</string>
+    <string name="player_theme_color">Kolor</string>
+    <string name="player_style_locked_material_you">Układ Material You zawsze używa trybu jednolitego</string>
+    <string name="material_you_colors">Kolory Material You</string>
+    <string name="ambient_follows_artwork">Dynamiczny kolor akcentu</string>
+    <string name="mini_player_color">Kolor</string>
+    <string name="skip_this_update">Pomiń tę aktualizację</string>
+    <string name="update_new_version_body">Dostępna jest nowa wersja.</string>
+    <string name="update_changelog">Lista zmian</string>
+    <string name="quick_theme_locked_ask">To ustawienie jest zablokowane, gdy używasz szybkiego motywu. Czy przełączyć na motyw własny?</string>
+    <string name="app_icon_color_adaptive">Adaptacyjna</string>
+    <string name="multi_select">Zaznacz wiele</string>
+    <string name="menu_artist">Wykonawca</string>
+    <string name="menu_album">Album</string>
+    <string name="tablet_layout">Układ na tablecie</string>
+    <string name="tablet_layout_split">Podzielony</string>
+    <string name="tablet_layout_classic">Klasyczny</string>
+    <string name="tablet_layout_subtitle">Na dużym ekranie odtwarzacz zostaje otwarty obok aplikacji</string>
+    <string name="player_full_screen">Odtwarzacz na pełnym ekranie</string>
+    <string name="player_exit_full_screen">Zamknij pełny ekran</string>
+    <string name="player_nothing_playing">Nic nie jest odtwarzane</string>
+    <string name="player_nothing_playing_hint">Włącz utwór, a pojawi się tutaj</string>
+    <string name="seasonal_decorations">Dekoracje sezonowe</string>
+    <string name="seasonal_decorations_subtitle">Specjalne akcenty na święta, jak śnieg w grudniu</string>
+    <string name="jellyfin_empty">Nie znaleziono utworów w bibliotece Jellyfin. Sprawdź serwer w Ustawienia › Konta.</string>
+    <string name="jellyfin_playlist_empty">Ta playlista Jellyfin jest pusta.</string>
+    <string name="jellyfin_library_subtitle">Muzyka na Twoim serwerze Jellyfin</string>
+    <string name="jellyfin_working">Łączenie z Jellyfin…</string>
+    <string name="jellyfin_sign_in_title">Zaloguj się do Jellyfin</string>
+    <string name="jellyfin_server_address">Adres serwera</string>
+    <string name="jellyfin_beta_note">Obsługa Jellyfin jest w wersji beta. Jeśli coś nie działa, zgłoś to.</string>
+    <string name="jellyfin_report">Zgłoś problem</string>
+    <string name="jellyfin_quick_connect">Użyj Quick Connect</string>
+    <string name="jellyfin_quick_connect_code">Na urządzeniu zalogowanym do Jellyfin otwórz swój profil, potem Quick Connect, i wpisz ten kod.</string>
+    <string name="jellyfin_quick_connect_off">Quick Connect jest wyłączony na tym serwerze. Zaloguj się nazwą użytkownika i hasłem.</string>
+    <string name="jellyfin_plain_title">Ten adres serwera nie jest szyfrowany</string>
+    <string name="jellyfin_plain_body">Twoje hasło i muzyka idą przez sieć jako zwykły tekst. Kontynuuj tylko w sieci, której ufasz.</string>
+    <string name="jellyfin_continue">Kontynuuj</string>
+    <string name="jellyfin_bad_address">Wpisz adres serwera, na przykład 192.168.1.20:8096.</string>
+    <string name="jellyfin_no_server">Pod tym adresem nie odpowiedział żaden serwer Jellyfin.</string>
+    <string name="jellyfin_bad_login">Nazwa użytkownika lub hasło są nieprawidłowe.</string>
+    <string name="jellyfin_failed">Nie można połączyć się z Jellyfin: %1$s</string>
+    <string name="jellyfin_expired">Wylogowano. Zaloguj się ponownie.</string>
+    <string name="jellyfin_signed_in">%1$s na %2$s</string>
+    <string name="jellyfin_libraries">Biblioteki muzyczne</string>
+    <string name="jellyfin_libraries_all">Wszystkie</string>
+    <string name="jellyfin_no_music">Ten serwer nie ma biblioteki muzycznej.</string>
+    <string name="jellyfin_match">Dopasuj utwory Jellyfin do YouTube Music</string>
+    <string name="jellyfin_match_no_library">Nie można odczytać biblioteki Jellyfin. Sprawdź serwer.</string>
+    <string name="jellyfin_copy_log">Kopiuj log Jellyfin</string>
+    <string name="jellyfin_log_copied">Skopiowano log Jellyfin</string>
+    <string name="jellyfin_match_subtitle">Łączy każdy utwór Jellyfin z jego utworem w YT Music – dla tekstów, polubień i radia</string>
+    <string name="sponsorblock_subtitle">Pomija części filmów YouTube, które nie są muzyką, na przykład intra i wiadomości sponsorów. Dane od społeczności SponsorBlock.</string>
+    <string name="sponsorblock_music_offtopic">Część bez muzyki</string>
+    <string name="sponsorblock_sponsor">Sponsor</string>
+    <string name="sponsorblock_selfpromo">Autopromocja</string>
+    <string name="sponsorblock_interaction">Przypomnienie o interakcji</string>
+    <string name="sponsorblock_intro">Intro</string>
+    <string name="sponsorblock_outro">Outro / napisy końcowe</string>
+    <string name="sponsorblock_preview">Zapowiedź / podsumowanie</string>
+    <string name="sponsorblock_filler">Wypełniacz</string>
+    <string name="sponsorblock_part">Część</string>
+    <string name="sponsorblock_toast">Pokaż komunikat po pominięciu części</string>
+    <string name="sponsorblock_podcasts">Używaj w podcastach</string>
+    <string name="sponsorblock_about">Używa API SponsorBlock. Wysyłany jest tylko krótki skrót identyfikatora filmu.</string>
+    <string name="sponsorblock_skipped">Pominięto: %1$s</string>
+    <string name="sponsorblock_attribution">Używa danych SponsorBlock z</string>
+    <string name="sponsorblock_license">Dane na licencji</string>
+    <string name="fx_always_song">Zawsze dla tego utworu</string>
+    <string name="fx_always_song_and_next">Zawsze dla tego utworu i następnych</string>
+    <string name="fx_lock_desc">Zawsze stosuj do tego utworu</string>
+    <string name="fx_chain_desc">Zachowaj między utworami</string>
 </resources>

@@ -116,8 +116,11 @@ object CanvasDownloads {
     private val triedThisSession = ConcurrentHashMap.newKeySet<String>()
 
     /** Opened once per process, beside [CanvasCache.init]. */
+    private var appContext: Context? = null
+
     fun init(context: Context) {
         val app = context.applicationContext
+        appContext = app
         val store = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs = store
         _index.value = runCatching {
@@ -157,6 +160,32 @@ object CanvasDownloads {
             source = if (stored.spotify) CanvasSource.SPOTIFY else CanvasSource.OTHER,
         )
     }
+
+    /**
+     * The animated cover saved for the album [album] by [artist], off its
+     * downloaded songs: the one most of them share, not the clip one song has
+     * of its own (see [SongFolderLayout.albumClip]). It is the clip in the
+     * album's folder, and what the album's page shows, with a network or
+     * without: see [CanvasRepository.canvasForAlbum].
+     */
+    fun storedAlbumCanvas(album: String, artist: String): CanvasArtwork? {
+        val index = _index.value
+        if (index.isEmpty()) return null
+        val covers = com.music.bitchord.download.Downloads.savedIdsOfAlbum(album, artist)
+            .mapNotNull { index[it] }
+            .filter { it.musicVideoId == null && !it.spotify }
+        val url = SongFolderLayout.albumClip(covers.map { it.url }) ?: return null
+        val stored = covers.first { it.url == url }
+        return CanvasArtwork(url = stored.url, title = stored.title, artist = stored.artist, album = stored.album)
+    }
+
+    /**
+     * Whether the clip at [url] is one saved with a download. A saved clip is
+     * the rendition the phone player mounts (see [saveClip]): for an Apple
+     * animated cover the tall 3:4 one, where a page asking the services gets
+     * the square one.
+     */
+    fun isSavedClip(url: String): Boolean = _index.value.values.any { it.url == url && it.musicVideoId == null }
 
     /** Whether anything is saved as [videoId]'s Canvas. */
     fun has(videoId: String): Boolean = videoId in _index.value
@@ -230,6 +259,17 @@ object CanvasDownloads {
             persist()
             stored.musicVideoId?.let { video -> ids.forEach { VideoCanvases.restore(it, video) } }
             TrackLog.d(TAG, "saved the Canvas for '${song.title}' (${stored.keys.size} parts)", id)
+            // And beside the song's audio file in Music, as a video file of its own.
+            val context = appContext
+            if (context != null && SongFolderExtras.allowed()) {
+                val folder = SongFolderExtras.folderOf(context, com.music.bitchord.download.Downloads.saved.value[id])
+                val read = writeFactory(OkHttpDataSource.Factory(Http.client))
+                // The album's animated cover goes in the album's folder, once
+                // for all of its songs; a clip of this song's own beside it.
+                val album = song.albumName?.takeIf { it.isNotBlank() }
+                    ?: com.music.bitchord.download.Downloads.albumOf(id)
+                if (folder != null && read != null) SongFolderExtras.writeCanvas(context, folder, album, stored, read)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -336,10 +376,28 @@ object CanvasDownloads {
 
     // ── Forgetting ──────────────────────────────────────────────────────────
 
+    /**
+     * The saved canvases once [removed] is taken out, with its parts handed
+     * to the songs that play the same clip and have none listed.
+     *
+     * An album's songs share one animated cover. Only the first to be saved
+     * wrote it, so only that one lists its parts (see [recordingKeys]): deleting
+     * that song alone then freed the clip the rest of the album still plays.
+     * Handed on, the parts stay for as long as one of those songs does, and are
+     * freed with the last of them.
+     */
+    internal fun handOver(remaining: Map<String, Stored>, removed: Stored): Map<String, Stored> {
+        if (removed.keys.isEmpty()) return remaining
+        return remaining.mapValues { (_, stored) ->
+            val sameClip = stored.url == removed.url && stored.musicVideoId == removed.musicVideoId
+            if (sameClip && stored.keys.isEmpty()) stored.copy(keys = removed.keys) else stored
+        }
+    }
+
     /** [videoId]'s download was deleted: so is its Canvas, unless another download shares it. */
     fun forget(videoId: String) {
         val removed = _index.value[videoId] ?: return
-        _index.update { it - videoId }
+        _index.update { handOver(it - videoId, removed) }
         persist()
         scope.launch {
             writing.withLock {

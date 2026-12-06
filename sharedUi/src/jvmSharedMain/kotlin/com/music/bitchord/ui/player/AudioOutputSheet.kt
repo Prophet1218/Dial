@@ -89,6 +89,11 @@ internal fun AudioOutputSheet(
 ) {
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
+    // The Material You player (the Google theme's): the drawer solid in its
+    // menu's accent, as its "…" menu and comments are; elsewhere the dark glass.
+    val look = playerDrawerLook()
+    val myFill = look.fill
+    val colors = look.colors
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -97,7 +102,12 @@ internal fun AudioOutputSheet(
         modifier = modifier,
         handlesBack = handlesBack,
         hidden = hidden,
+        glassTint = if (myFill != null) null else PlayerDrawerDefaults.GlassTint,
+        surfaceColor = myFill?.copy(alpha = 1f) ?: PlayerDrawerDefaults.Surface,
+        contentColor = colors.ink,
+        solid = myFill != null,
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalOutputColors provides colors) {
         // Flat, with the playing one marked, rather than folded behind a
         // chevron. There are two outputs on a phone most of the time; one
         // of them is the answer and the other is the only alternative, so a
@@ -124,8 +134,11 @@ internal fun AudioOutputSheet(
 
         Spacer(Modifier.height(6.dp))
         AudioPipelineRow(onClick = onOpenPipeline)
+      }
     }
 }
+
+private val LocalOutputColors = androidx.compose.runtime.staticCompositionLocalOf { DrawerColors.Glass }
 
 /**
  * Drills into [com.music.bitchord.ui.components.AudioPipelineDialog] — the
@@ -139,13 +152,14 @@ private fun AudioPipelineRow(onClick: (Offset?) -> Unit) {
     var rowCenter by remember { mutableStateOf<Offset?>(null) }
     val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
     val subtitle = outputFormat.summary
+    val c = LocalOutputColors.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { rowCenter = it.boundsInWindow().center }
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -160,13 +174,13 @@ private fun AudioPipelineRow(onClick: (Offset?) -> Unit) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f)),
+                .background(c.bubble),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.GraphicEq,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.7f),
+                tint = c.icon,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -175,7 +189,7 @@ private fun AudioPipelineRow(onClick: (Offset?) -> Unit) {
             Text(
                 text = stringResource(Res.string.audio_pipeline),
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White.copy(alpha = 0.85f),
+                color = c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -183,7 +197,7 @@ private fun AudioPipelineRow(onClick: (Offset?) -> Unit) {
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.55f),
+                color = c.sub,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -191,7 +205,7 @@ private fun AudioPipelineRow(onClick: (Offset?) -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.35f),
+            tint = c.chevron,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -206,11 +220,12 @@ private fun AudioPipelineRow(onClick: (Offset?) -> Unit) {
 private fun CastRow(cast: CastUi, onClick: () -> Unit) {
     val haptics = rememberHaptics()
     val casting = cast.connectedName != null
+    val c = LocalOutputColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (casting) 0.10f else 0.05f))
+            .background(if (casting) c.rowActive else c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -225,13 +240,13 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (casting) 0.16f else 0.08f)),
+                .background(if (casting) c.bubbleActive else c.bubble),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = if (casting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = if (casting) 1f else 0.7f),
+                tint = if (casting) c.iconActive else c.icon,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -242,7 +257,7 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (casting) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = Color.White.copy(alpha = if (casting) 1f else 0.85f),
+                color = if (casting) c.inkActive else c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -256,7 +271,7 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
                     },
                 ),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.55f),
+                color = if (casting) c.subActive else c.sub,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -264,7 +279,7 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.35f),
+            tint = c.chevron,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -283,11 +298,12 @@ private fun OutputRow(
     val haptics = rememberHaptics()
     val active = device.isActive
     val chosenIcons by PlayerSettings.outputIcons.collectAsStateWithLifecycle()
+    val c = LocalOutputColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = if (active) 0.10f else 0.05f))
+            .background(if (active) c.rowActive else c.row)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -303,13 +319,13 @@ private fun OutputRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = if (active) 0.16f else 0.08f)),
+                .background(if (active) c.bubbleActive else c.bubble),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = outputIcon(device, chosenIcons),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = if (active) 1f else 0.7f),
+                tint = if (active) c.iconActive else c.icon,
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -320,7 +336,7 @@ private fun OutputRow(
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 ),
-                color = Color.White.copy(alpha = if (active) 1f else 0.85f),
+                color = if (active) c.inkActive else c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -329,7 +345,7 @@ private fun OutputRow(
                 Text(
                     text = stringResource(Res.string.audio_output_playing),
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = c.subActive,
                 )
             }
         }
@@ -337,7 +353,7 @@ private fun OutputRow(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = Color.White,
+                tint = c.iconActive,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -364,6 +380,7 @@ private fun VolumeRow(routeKey: Any) {
     val systemLevel by system.level.collectAsStateWithLifecycle()
     var level by remember(system) { mutableFloatStateOf(systemLevel) }
     var dragging by remember { mutableStateOf(false) }
+    val c = LocalOutputColors.current
 
     // The hardware keys move the system level; follow it, but never over a
     // finger: the listener's own drag is the one source of truth this must
@@ -383,14 +400,14 @@ private fun VolumeRow(routeKey: Any) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(ROW_SHAPE)
-            .background(Color.White.copy(alpha = 0.05f))
+            .background(c.row)
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = if (level > 0f) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.6f),
+            tint = c.icon,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(12.dp))
@@ -404,6 +421,8 @@ private fun VolumeRow(routeKey: Any) {
             onValueChangeFinished = { dragging = false },
             idleHeight = 6.dp,
             activeHeight = 10.dp,
+            activeColor = c.sliderActive,
+            inactiveColor = c.sliderInactive,
             modifier = Modifier.weight(1f),
         )
     }

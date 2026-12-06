@@ -315,6 +315,49 @@ data class LyricLine(
         return text.length.toFloat()
     }
 
+    /** The word being sung at [positionMs]: the last one that has started. -1 before the first. */
+    fun wordAt(positionMs: Long): Int {
+        var found = -1
+        for (index in words.indices) {
+            if (words[index].startMs <= positionMs) found = index else break
+        }
+        return found
+    }
+
+    /**
+     * How far word [index] has grown at [positionMs], for the Pop style: 0
+     * at rest and 1 at its full size, with a little over 1 for a moment as it
+     * lands (the bump). It comes up over [POP_IN_MS] from the word's start
+     * and goes back over [POP_OUT_MS] from its end.
+     */
+    fun wordPop(index: Int, positionMs: Long): Float {
+        val word = words.getOrNull(index) ?: return 0f
+        if (positionMs <= word.startMs) return 0f
+        val out = 1f - smooth(((positionMs - popEndMs(index)) / POP_OUT_MS).coerceIn(0f, 1f))
+        if (out <= 0f) return 0f
+        return popIn(((positionMs - word.startMs) / POP_IN_MS).coerceIn(0f, 1f)) * out
+    }
+
+    /**
+     * When word [index] stops being the word being sung, in the Pop style:
+     * when the next word starts. A word's own end in the lyric file is often
+     * early, a held note's most of all, and the word went down while it was
+     * still being sung with nothing lit after it. The last word of a line has
+     * no next word here: it ends at its own time, and the caller holds it
+     * while the line is still the one being sung.
+     */
+    fun popEndMs(index: Int): Long {
+        val word = words.getOrNull(index) ?: return 0L
+        val next = words.getOrNull(index + 1) ?: return word.endMs
+        return maxOf(word.endMs, next.startMs)
+    }
+
+    /** Whether any word on this line is grown at [positionMs]: two comparisons, as [isLifted]. */
+    fun isPopping(positionMs: Long): Boolean {
+        val first = words.firstOrNull() ?: return false
+        return positionMs > first.startMs && positionMs < words.last().endMs + POP_OUT_MS
+    }
+
     /**
      * How much of a word's lift is left at [positionMs] — its full
      * [liftHeight] while it is being sung, easing to 0 over [RISE_MS] once it
@@ -528,6 +571,19 @@ private const val LIFT_FLOOR = 0.25f
 
 /** Ease in and out of the ends, so the lift has no corners on it. */
 private fun smooth(fraction: Float) = fraction * fraction * (3f - 2f * fraction)
+
+/** How long a word takes to come up to its size in the Pop style, and to go back. */
+private const val POP_IN_MS = 160f
+private const val POP_OUT_MS = 220f
+
+/** How far past its size the word goes as it lands: the bump. About a tenth of the growth. */
+private const val POP_OVERSHOOT = 1.70158f
+
+/** 0 to 1 with a small overshoot before it settles: an ease-out-back. */
+private fun popIn(fraction: Float): Float {
+    val t = fraction - 1f
+    return 1f + (POP_OVERSHOOT + 1f) * t * t * t + POP_OVERSHOOT * t * t
+}
 
 /**
  * Whether this word is held long enough, and is short enough, to be animated a

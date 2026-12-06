@@ -18,6 +18,7 @@ import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.MoodGenre
 import com.music.bitchord.data.model.MoodGenreSection
 import com.music.bitchord.data.model.PODCAST_SHOW_PREFIX
+import com.music.bitchord.data.model.RadioStyle
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.ShelfLayout
@@ -27,6 +28,7 @@ import com.music.bitchord.data.model.SongMenu
 import com.music.bitchord.data.model.SubscriptionState
 import com.music.bitchord.data.model.UserPlaylist
 import com.music.bitchord.data.model.WatchTarget
+import com.music.bitchord.data.playcount.PlayCounts
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -65,12 +67,13 @@ object InnertubeParser {
         // for the top result, then one shelf per category). Its promoted top
         // result lives on the card itself, not in a responsive row, so read it
         // first before walking the ordinary result rows.
-        val topResults: List<SearchResult> = if (includeVideos) emptyList() else {
-            collectRenderers(response, "musicCardShelfRenderer")
-                .mapNotNull { card ->
-                    parseCardShelfSong(card)?.let(SearchResult::TopTrack)
-                        ?: parseCardShelfBrowse(card)?.let(SearchResult::Browse)
-                }
+        // Found once for the two readings of them below: each search for a
+        // renderer is a walk of the whole response.
+        val cards: List<JsonObject> =
+            if (includeVideos) emptyList() else collectRenderers(response, "musicCardShelfRenderer")
+        val topResults: List<SearchResult> = cards.mapNotNull { card ->
+            parseCardShelfSong(card)?.let(SearchResult::TopTrack)
+                ?: parseCardShelfBrowse(card)?.let(SearchResult::Browse)
         }
         val rows = collectRenderers(response, "musicResponsiveListItemRenderer")
 
@@ -78,11 +81,9 @@ object InnertubeParser {
         // credit that card bills them to — see [cardShelfCredit]. Matched by
         // identity below, because these are the same renderer objects the walk
         // above already found; a card row is just a row that also sits here.
-        val cardCredits: List<Pair<JsonObject, Credits>> = if (includeVideos) emptyList() else {
-            collectRenderers(response, "musicCardShelfRenderer").flatMap { card ->
-                val credit = cardShelfCredit(card) ?: return@flatMap emptyList()
-                collectRenderers(card, "musicResponsiveListItemRenderer").map { it to credit }
-            }
+        val cardCredits: List<Pair<JsonObject, Credits>> = cards.flatMap { card ->
+            val credit = cardShelfCredit(card) ?: return@flatMap emptyList()
+            collectRenderers(card, "musicResponsiveListItemRenderer").map { it to credit }
         }
 
         val seen = HashSet<String>()
@@ -858,6 +859,17 @@ object InnertubeParser {
             .o("musicResponsiveListItemFlexColumnRenderer").o("text").a("runs").orEmpty()
         val subtitle = subtitleRuns.joinToString("") { it.s("text").orEmpty() }
         val parts = subtitle.split(" • ").filter { it.isNotBlank() }
+        // The play count that the row shows is kept beside the song, for the
+        // lists that show it. An album's row has it in a column of its own,
+        // which has no link; a column with a link names the album.
+        PlayCounts.youtubePlays(
+            subtitleParts = parts,
+            laterColumns = columns.drop(2).mapNotNull { column ->
+                val runs = column.o("musicResponsiveListItemFlexColumnRenderer").o("text").a("runs").orEmpty()
+                if (runs.any { it.o("navigationEndpoint") != null }) null
+                else runs.joinToString("") { it.s("text").orEmpty() }.takeIf { it.isNotBlank() }
+            },
+        )?.let { PlayCounts.noteYouTube(videoId, it) }
         // A search row states its runtime in the subtitle; an album's own rows
         // do not — the release is billed once in the header and the per-track
         // duration sits in a `fixedColumns` entry off to the right instead.
@@ -1554,6 +1566,36 @@ object InnertubeParser {
         return out.values.toList()
     }
 
+    /**
+     * The chips above a radio queue ("All", "Popular", "Deep cuts", "1990s"
+     * ...), from the same `next` response as its tracks. Each chip names the
+     * watch queue that gives its selection of songs for the seed. Empty for
+     * a queue that has none: an album, a playlist, a podcast.
+     *
+     * The chip YouTube marks as selected is the selection the response
+     * itself holds, which for a plain radio is "All".
+     */
+    fun parseRadioStyles(root: JsonElement): List<RadioStyle> =
+        collectRenderers(root, "musicQueueRenderer").firstOrNull()
+            .o("subHeaderChipCloud").o("chipCloudRenderer").a("chips").orEmpty()
+            .mapNotNull { element ->
+                val chip = element.o("chipCloudChipRenderer") ?: return@mapNotNull null
+                val label = chip.o("text").runs().trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                val endpoint = chip.o("navigationEndpoint").o("queueUpdateCommand")
+                    .o("fetchContentsCommand").o("watchEndpoint") ?: return@mapNotNull null
+                val playlistId = endpoint.s("playlistId")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                RadioStyle(
+                    id = chip.s("uniqueId")?.takeIf { it.isNotBlank() } ?: label,
+                    label = label,
+                    target = WatchTarget(
+                        playlistId = playlistId,
+                        params = endpoint.s("params")?.takeIf { it.isNotBlank() },
+                    ),
+                    isDefault = (chip["isSelected"] as? JsonPrimitive)?.content == "true",
+                )
+            }
+            .distinctBy { it.id }
+
     /** One watch-queue row as a [Song], or null for a row with no id or title. */
     private fun panelSong(renderer: JsonObject): Song? {
         val videoId = renderer.s("videoId") ?: return null
@@ -1824,6 +1866,87 @@ object InnertubeParser {
             return true
         }
         return header.a("buttons").orEmpty().none { it.o("toggleButtonRenderer").isSaveToggle }
+    }
+
+    /**
+     * What a playlist page's header says about who may edit it, for the session
+     * log: the header's kind, its menu's icons and whether it offers Save. The
+     * same clues [parsePlaylistOwned] decides on, written out so a playlist it
+     * gets wrong (one shared with the account to edit, say) can be told apart.
+     */
+    fun playlistOwnerClues(root: JsonElement): String {
+        if (collectRenderers(root, "musicEditablePlaylistDetailHeaderRenderer").isNotEmpty()) {
+            return "header=editable"
+        }
+        val header = collectRenderers(root, "musicResponsiveHeaderRenderer").firstOrNull()
+            ?: return "header=none"
+        val icons = collectRenderers(header, "menuNavigationItemRenderer")
+            .mapNotNull { it.o("icon").s("iconType") }
+            .distinct()
+        val save = header.a("buttons").orEmpty().any { it.o("toggleButtonRenderer").isSaveToggle }
+        val (editableRows, rows) = playlistRowsEditable(root)
+        return "header=responsive icons=${icons.joinToString(",").ifEmpty { "none" }} save=$save " +
+            "by=${playlistOwnerName(root) ?: "none"} rowEdit=$editableRows/$rows"
+    }
+
+    /**
+     * The name of whoever made the playlist, as its page states it under the
+     * title (the strapline: "shteeeb", "Stephen Kirby"). Null where the page
+     * names no one.
+     */
+    fun playlistOwnerName(root: JsonElement): String? {
+        val header = collectRenderers(root, "musicResponsiveHeaderRenderer").firstOrNull()
+            ?: collectRenderers(root, "musicEditablePlaylistDetailHeaderRenderer").firstOrNull()
+            ?: return null
+        val strapline = collectRenderers(header, "straplineTextOne").firstOrNull() ?: return null
+        // The maker's own run: the one that links to their channel, else the first.
+        val runs = strapline.a("runs").orEmpty().mapNotNull { it as? JsonObject }
+        val maker = runs.firstOrNull { it["navigationEndpoint"] != null } ?: runs.firstOrNull()
+        return (maker?.s("text") ?: strapline.runs()).trim().takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * How many of the page's track rows YouTube offers to take out of the
+     * playlist, of how many rows: a row the signed-in channel may remove
+     * carries a `playlistEditEndpoint` in its menu, and a row it may not has
+     * none. The one statement the page makes about editing that holds for a
+     * playlist shared with the channel to edit as well as for its own.
+     */
+    fun playlistRowsEditable(root: JsonElement): Pair<Int, Int> {
+        val rows = collectRenderers(root, "musicResponsiveListItemRenderer")
+        val editable = rows.count { row ->
+            row.o("playlistItemData").s("playlistSetVideoId") != null &&
+                row.o("menu")?.let { collectRenderers(it, "playlistEditEndpoint") }.orEmpty().isNotEmpty()
+        }
+        return editable to rows.size
+    }
+
+    /**
+     * The words YouTube Music answers a playlist edit with ("Saved to …",
+     * "This playlist can't be edited"), from its toast or popup actions; null
+     * where it says nothing. For the session log.
+     */
+    fun playlistEditToast(response: JsonObject): String? {
+        val actions = response["actions"] ?: return null
+        val words = ArrayList<String>()
+        fun walk(element: JsonElement) {
+            when (element) {
+                is JsonObject -> {
+                    (element["runs"] as? JsonArray)?.forEach { run ->
+                        (run as? JsonObject)?.get("text")?.let { (it as? JsonPrimitive)?.contentOrNull }?.let(words::add)
+                    }
+                    (element["simpleText"] as? JsonPrimitive)?.contentOrNull?.let(words::add)
+                    // Not a button's label ("Change", "Undo"), which is no part of the message.
+                    element.forEach { (key, value) ->
+                        if (key != "runs" && !key.contains("button", ignoreCase = true)) walk(value)
+                    }
+                }
+                is JsonArray -> element.forEach(::walk)
+                else -> Unit
+            }
+        }
+        walk(actions)
+        return words.joinToString("").trim().takeIf { it.isNotEmpty() }
     }
 
     /** Header menu icons only the playlist's owner is offered. */

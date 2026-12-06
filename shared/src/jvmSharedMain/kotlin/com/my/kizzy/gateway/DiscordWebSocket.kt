@@ -389,7 +389,8 @@ open class DiscordWebSocket(
         logger.info("Gateway: Sending $HEARTBEAT with seq: $sequence")
         send(
             op = HEARTBEAT,
-            d = if (sequence == 0) "null" else sequence.toString(),
+            // A JSON integer or null, as the gateway documents it, not the string "42" or "null".
+            d = sequence.takeIf { it != 0 },
         )
     }
 
@@ -466,8 +467,6 @@ open class DiscordWebSocket(
         return sinceAckMs > interval + STALE_GRACE.inWholeMilliseconds
     }
 
-    fun isWebSocketConnected(): Boolean = isSocketConnectedToAccount()
-
     /** Returns whether the frame was handed to a live socket. */
     private suspend inline fun <reified T> send(op: OpCode, d: T?): Boolean {
         val socket = websocket?.takeIf { it.isActive } ?: return false
@@ -479,6 +478,9 @@ open class DiscordWebSocket(
         )
         if (op == IDENTIFY) {
             logger.info("Gateway sending payload: [REDACTED IDENTIFY PAYLOAD]")
+        } else if (op == RESUME) {
+            // It carries the account token, as IDENTIFY does.
+            logger.info("Gateway sending payload: [REDACTED RESUME PAYLOAD]")
         } else {
             logger.info("Gateway sending payload: $payload")
         }

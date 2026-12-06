@@ -100,6 +100,13 @@ private val MARQUEE_FADE = 14.dp
 @Composable
 internal fun Modifier.lyricMarquee(
     fade: Dp = MARQUEE_FADE,
+    /** Room kept above and below the line, inside the clip, for what is drawn past the row. */
+    vertical: Dp = 0.dp,
+    /**
+     * Room kept at the sides, inside the clip, for what is drawn past the
+     * line's ends (a glow). The line itself is still cut at its own width.
+     */
+    horizontal: Dp = 0.dp,
     offset: (viewport: Float, width: Float) -> Float,
 ): Modifier {
     // The space's width and the text's, from the last layout, for the fade.
@@ -116,13 +123,22 @@ internal fun Modifier.lyricMarquee(
             if (width <= viewport || viewport <= 0f) return@drawWithContent
             val at = offset(viewport, width).coerceIn(0f, width - viewport)
             val band = fade.toPx().coerceAtMost(viewport / 3f)
+            // The line's own edges, inside the room at the sides.
+            val side = horizontal.toPx()
+            val start = side
+            val end = size.width - side
             if (at > 0.5f) {
+                // Nothing of the text past its start, and a fade into it.
+                if (side > 0f) {
+                    drawRect(Color.Transparent, size = size.copy(width = start), blendMode = BlendMode.Clear)
+                }
                 drawRect(
                     brush = Brush.horizontalGradient(
                         colors = listOf(Color.Transparent, Color.Black),
-                        startX = 0f,
-                        endX = band,
+                        startX = start,
+                        endX = start + band,
                     ),
+                    topLeft = Offset(start, 0f),
                     size = size.copy(width = band),
                     blendMode = BlendMode.DstIn,
                 )
@@ -131,13 +147,21 @@ internal fun Modifier.lyricMarquee(
                 drawRect(
                     brush = Brush.horizontalGradient(
                         colors = listOf(Color.Black, Color.Transparent),
-                        startX = size.width - band,
-                        endX = size.width,
+                        startX = end - band,
+                        endX = end,
                     ),
-                    topLeft = Offset(size.width - band, 0f),
+                    topLeft = Offset(end - band, 0f),
                     size = size.copy(width = band),
                     blendMode = BlendMode.DstIn,
                 )
+                if (side > 0f) {
+                    drawRect(
+                        Color.Transparent,
+                        topLeft = Offset(end, 0f),
+                        size = size.copy(width = side),
+                        blendMode = BlendMode.Clear,
+                    )
+                }
             }
         }
         .clipToBounds()
@@ -145,20 +169,22 @@ internal fun Modifier.lyricMarquee(
             val placeable = measurable.measure(
                 constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity),
             )
+            val sideRoom = horizontal.roundToPx()
             val width = if (constraints.hasBoundedWidth) {
-                placeable.width.coerceAtMost(constraints.maxWidth)
+                placeable.width.coerceAtMost((constraints.maxWidth - sideRoom * 2).coerceAtLeast(0))
             } else {
                 placeable.width
             }
             sizes[0] = width.toFloat()
             sizes[1] = placeable.width.toFloat()
-            layout(width, placeable.height) {
+            val room = vertical.roundToPx()
+            layout(width + sideRoom * 2, placeable.height + room * 2) {
                 if (placeable.width <= width) {
-                    placeable.place(0, 0)
+                    placeable.place(sideRoom, room)
                 } else {
                     val viewport = width.toFloat()
                     val full = placeable.width.toFloat()
-                    placeable.placeWithLayer(0, 0) {
+                    placeable.placeWithLayer(sideRoom, room) {
                         translationX = -offset(viewport, full).coerceIn(0f, full - viewport)
                     }
                 }

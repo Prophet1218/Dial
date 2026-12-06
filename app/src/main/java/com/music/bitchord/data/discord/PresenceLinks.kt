@@ -26,7 +26,7 @@ object PresenceLinks {
      * commit for good. The other two designs (icon, wordmark) sit beside it in `docs/discord/`.
      */
     const val PLACEHOLDER_ART_URL =
-        "https://raw.githubusercontent.com/steeben/Dial/" +
+        "https://raw.githubusercontent.com/shteeeb/Dial/" +
             "0c2e1ddf39a1a71292cebe4893535b7fdacc6a66/docs/discord/presence-art-night.png"
 
     /** Discord draws the sleeve at roughly 96dp; 480px covers it on any density. */

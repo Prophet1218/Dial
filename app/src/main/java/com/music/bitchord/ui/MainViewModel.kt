@@ -165,6 +165,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val authStore = AuthStore(app)
 
+    init {
+        com.music.bitchord.data.KnownReleaseLibrary.init(app)
+    }
+
     private val _signedIn = MutableStateFlow(authStore.isSignedIn)
     val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
 
@@ -1044,6 +1048,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             SpotifyLikeSync.mirror(song.title, song.artist, liked = false)
                         }
                     }
+                    // And to Monochrome, when its like sync is on.
+                    if (status == LikeStatus.LIKE || previous == LikeStatus.LIKE) {
+                        com.music.bitchord.data.monochrome.MonochromeSync.onDialLike(
+                            videoId, song, song?.title, song?.artist, liked = status == LikeStatus.LIKE,
+                        )
+                    }
                     // Liked Music is now out of date either way.
                     libraryStale = true
                     if (status != LikeStatus.LIKE) dropFromLikedLists(videoId)
@@ -1465,6 +1475,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (page.browseId != browseId || library == null) {
                 page
             } else {
+                com.music.bitchord.data.KnownReleaseLibrary.remember(browseId, library.copy(saved = saved))
                 page.copy(library = library.copy(saved = saved))
             }
         }
@@ -1521,9 +1532,66 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _playlistsLoading.value = true
         viewModelScope.launch {
-            YtMusicRepository.userPlaylists().onSuccess { if (identity == listenerKey()) _playlists.value = it }
+            YtMusicRepository.userPlaylists()
+                .onSuccess { if (identity == listenerKey()) _playlists.value = it }
+                .onSuccess { listed ->
+                    // The picker's list in the session log, so a playlist missing
+                    // from it (or listed under another account) can be seen.
+                    com.music.bitchord.data.TrackLog.i(
+                        "PlaylistEdit",
+                        "picker lists ${listed.size}: " +
+                            listed.joinToString("; ") { "${it.title} (${it.playlistId.take(6)}…)" },
+                    )
+                }
+                .onFailure { com.music.bitchord.data.TrackLog.w("PlaylistEdit", "picker list failed: ${it.message}") }
             if (identity == listenerKey()) _playlistsLoading.value = false
         }
+    }
+
+    /**
+     * For each song (by video id), the playlists known to hold it and the id of
+     * its entry in each, which is what taking it out names. Filled in by
+     * [checkMembership] as each playlist is read.
+     */
+    private val _membership = MutableStateFlow<Map<String, Map<String, String>>>(emptyMap())
+    val membership: StateFlow<Map<String, Map<String, String>>> = _membership.asStateFlow()
+    private val membershipChecked = HashSet<String>()
+    private val membershipRunning = HashSet<String>()
+
+    /**
+     * Reads [playlists] one after another (never in a burst: YouTube answers
+     * that with a rate limit) to learn which already hold [song], so the picker
+     * can show them ticked. Each answer lands as it comes.
+     */
+    fun checkMembership(song: Song, playlists: List<UserPlaylist>) {
+        val videoId = song.videoId
+        if (videoId.isBlank() || playlists.isEmpty() || !_signedIn.value) return
+        if (!membershipRunning.add(videoId)) return
+        viewModelScope.launch {
+            try {
+                // Liked Music is not a playlist an edit can take a track out of.
+                playlists.filter { it.playlistId != "LM" }.forEach { playlist ->
+                    val key = "$videoId|${playlist.playlistId}"
+                    if (key in membershipChecked) return@forEach
+                    YtMusicRepository.playlistEntries(playlist.browseId).onSuccess { entries ->
+                        membershipChecked += key
+                        val entry = entries.firstOrNull { it.videoId == videoId }?.setVideoId
+                        if (entry != null) {
+                            val mine = _membership.value[videoId].orEmpty() + (playlist.playlistId to entry)
+                            _membership.value = _membership.value + (videoId to mine)
+                        }
+                    }
+                }
+            } finally {
+                membershipRunning.remove(videoId)
+            }
+        }
+    }
+
+    /** Drops what [checkMembership] learned about [videoId]: its playlists have just been edited. */
+    fun forgetMembership(videoId: String) {
+        membershipChecked.removeAll { it.startsWith("$videoId|") }
+        _membership.value = _membership.value - videoId
     }
 
     /**
@@ -1603,22 +1671,56 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun addToPlaylists(
         playlists: List<UserPlaylist>,
         songs: List<Song>,
-        onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit = { _, _, _ -> },
+        /** [failed] names the playlists the songs could not be added to, for the notice to say which. */
+        onResult: (added: Int, alreadyThere: Int, failed: List<String>) -> Unit = { _, _, _ -> },
     ) {
         if (!requireSignIn() || playlists.isEmpty() || songs.isEmpty()) return
         // Their pages in memory no longer match the account.
         detailLoadedAt.clear()
         viewModelScope.launch {
-            val outcomes = playlists.map { addTo(it, songs) }
+            val outcomes = playlists.map { it to addTo(it, songs) }
             onResult(
-                outcomes.count { it == AddOutcome.ADDED },
-                outcomes.count { it == AddOutcome.ALREADY_THERE },
-                outcomes.count { it == AddOutcome.FAILED },
+                outcomes.count { it.second == AddOutcome.ADDED },
+                outcomes.count { it.second == AddOutcome.ALREADY_THERE },
+                outcomes.filter { it.second == AddOutcome.FAILED }.map { it.first.title },
             )
         }
     }
 
     private enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
+
+    /** The notice for an add, in [playlistAddNotice]'s words. */
+    /**
+     * The add's notice as a toast: the green check where anything went in,
+     * the error mark where none could, plain where all of it was there already.
+     */
+    fun showPlaylistAddNotice(
+        context: android.content.Context,
+        added: Int,
+        alreadyThere: Int,
+        failed: List<String>,
+    ) {
+        val notice = playlistAddNotice(added, alreadyThere, failed)
+        com.music.bitchord.ui.components.DialToasts.show(
+            playlistAddNoticeText(context, added, alreadyThere, failed),
+            error = notice == PlaylistAddNotice.FAILED,
+            glyph = playlistAddGlyph(notice),
+        )
+    }
+
+    fun playlistAddNoticeText(
+        context: android.content.Context,
+        added: Int,
+        alreadyThere: Int,
+        failed: List<String>,
+    ): String = when (playlistAddNotice(added, alreadyThere, failed)) {
+        PlaylistAddNotice.FAILED -> context.getString(R.string.could_not_add_to_playlist, failed.joinToString(", "))
+        PlaylistAddNotice.ADDED_MANY ->
+            context.resources.getQuantityString(R.plurals.added_to_playlists_notice, added, added)
+        PlaylistAddNotice.ADDED_ONE -> context.getString(R.string.song_added_to_playlist)
+        PlaylistAddNotice.ALREADY_THERE -> context.getString(R.string.song_already_in_playlist)
+        PlaylistAddNotice.NOTHING -> context.getString(R.string.failed)
+    }
 
     /**
      * Adds whichever of [songs] [playlist] doesn't already have, in one edit:
@@ -1633,8 +1735,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .orEmpty()
         val fresh = songs.distinctBy { it.videoId }.filterNot { it.videoId in known }
         if (fresh.isEmpty()) return AddOutcome.ALREADY_THERE
-        return YtMusicRepository.addToPlaylist(playlist.playlistId, fresh.map { it.videoId }).fold(
+        return YtMusicRepository.addToPlaylist(
+            playlist.playlistId,
+            fresh.map { it.videoId },
+            ownerNames = playlistMakers(playlist.browseId),
+        ).fold(
             onSuccess = { added ->
+                // An answer of "done" that names none of the new rows: looked
+                // at again, as a playlist the account cannot edit (one shared
+                // with it, say) can be answered so and left as it was. Only a
+                // fresh reading that shows none of them counts as a failure.
+                if (added.isEmpty()) {
+                    val after = YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+                        ?.mapTo(HashSet()) { it.videoId }
+                    if (!addLanded(fresh.map { it.videoId }, added, after)) {
+                        com.music.bitchord.data.TrackLog.w(
+                            "PlaylistEdit",
+                            "add to \"${playlist.title}\" answered as done but the songs are not in it",
+                        )
+                        return@fold AddOutcome.FAILED
+                    }
+                }
                 libraryStale = true
                 // The playlist's page may be open behind the picker — it is
                 // reachable from a row's own menu on it — so the tracks go
@@ -1642,7 +1763,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 fresh.forEach { appendToOpenPlaylist(playlist.browseId, it, added[it.videoId]) }
                 AddOutcome.ADDED
             },
-            onFailure = { AddOutcome.FAILED },
+            onFailure = { failure ->
+                com.music.bitchord.data.TrackLog.w(
+                    "PlaylistEdit",
+                    "add to \"${playlist.title}\" failed: ${failure.message}",
+                )
+                AddOutcome.FAILED
+            },
         )
     }
 
@@ -1767,33 +1894,171 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Drops [song] from the playlist page it is being read on, and takes the
      * row out from under the reader rather than waiting for a re-fetch.
      */
-    fun removeFromPlaylist(browseId: String, song: Song) {
+    fun removeFromPlaylist(
+        browseId: String,
+        song: Song,
+        /** The playlist's name, when YouTube refused: for the notice that says so. */
+        onRefused: (playlistTitle: String) -> Unit = {},
+    ) {
         val setVideoId = song.setVideoId ?: return
         if (!requireSignIn()) return
         val playlistId = browseId.removePrefix("VL")
+        // Out of the list at once, by its own entry (a song in the list twice
+        // loses only the row that was held), and back where it was if YouTube
+        // refuses.
+        val before = _detailStack.value.firstOrNull { it.browseId == browseId }
+            ?.let { (it.songs as? UiState.Success)?.data }
+        _detailStack.value = _detailStack.value.map { page ->
+            val songs = (page.songs as? UiState.Success)?.data
+            if (page.browseId != browseId || songs == null) {
+                page
+            } else {
+                page.copy(songs = UiState.Success(withoutEntry(songs, setVideoId)))
+            }
+        }
         viewModelScope.launch {
             YtMusicRepository.removeFromPlaylist(
                 playlistId,
                 listOf(setVideoId to song.videoId),
+                ownerNames = playlistMakers(browseId),
             ).fold(
                 onSuccess = {
                     libraryStale = true
-                    _detailStack.value = _detailStack.value.map { page ->
-                        val songs = (page.songs as? UiState.Success)?.data
-                        if (page.browseId != browseId || songs == null) {
-                            page
-                        } else {
-                            page.copy(
-                                songs = UiState.Success(
-                                    songs.filterNot { it.setVideoId == setVideoId },
-                                ),
-                            )
+                    // "Removed from playlist", with Undo: the song back where it was.
+                    val successor = before?.let { removedSuccessor(it, setVideoId) }
+                    val at = before?.indexOfFirst { it.setVideoId == setVideoId } ?: -1
+                    com.music.bitchord.ui.components.DialToasts.show(
+                        text(R.string.song_removed_from_playlist),
+                        glyph = com.music.bitchord.ui.components.ToastGlyph.REMOVED,
+                        actionLabel = text(R.string.undo),
+                        onAction = { undoRemove(browseId, song, at, successor) },
+                    )
+                },
+                onFailure = { failure ->
+                    val title = _detailStack.value.firstOrNull { it.browseId == browseId }?.title
+                        ?: _playlists.value.firstOrNull { it.browseId == browseId }?.title
+                        ?: ""
+                    com.music.bitchord.data.TrackLog.w(
+                        "PlaylistEdit",
+                        "remove from \"$title\" failed: ${failure.message}",
+                    )
+                    if (before != null) {
+                        _detailStack.value = _detailStack.value.map { page ->
+                            if (page.browseId != browseId) page else page.copy(songs = UiState.Success(before))
+                        }
+                    }
+                    onRefused(title)
+                },
+            )
+        }
+    }
+
+    /**
+     * Puts a removed song back into the playlist at [browseId]: on the page at
+     * once, where it was ([at]); on YouTube as an add (a new entry, as the
+     * same channel the removal went as) and then a move to just before the
+     * entry that followed it ([successor]), so it is back in its old place.
+     * Left at the end where the move is refused, and the page shows it there;
+     * "Couldn't undo" where the add is.
+     */
+    private fun undoRemove(browseId: String, song: Song, at: Int, successor: String?) {
+        if (!requireSignIn()) return
+        val playlistId = browseId.removePrefix("VL")
+        fun place(transform: (List<Song>) -> List<Song>) {
+            _detailStack.value = _detailStack.value.map { page ->
+                val songs = (page.songs as? UiState.Success)?.data
+                if (page.browseId != browseId || songs == null) page else page.copy(songs = UiState.Success(transform(songs)))
+            }
+        }
+        place { songs -> withEntryBack(songs, song, at) }
+        viewModelScope.launch {
+            val makers = playlistMakers(browseId)
+            YtMusicRepository.addToPlaylist(playlistId, listOf(song.videoId), makers).fold(
+                onSuccess = { added ->
+                    libraryStale = true
+                    val entry = added[song.videoId]
+                    // The row on the page answers to its new entry from now on.
+                    place { songs -> songs.map { if (it.setVideoId == song.setVideoId) it.copy(setVideoId = entry) else it } }
+                    com.music.bitchord.data.TrackLog.i("PlaylistEdit", "undo: put back, entry ${if (entry != null) "known" else "unknown"}")
+                    if (entry != null && successor != null) {
+                        YtMusicRepository.movePlaylistEntry(playlistId, entry, successor, makers).onFailure { failure ->
+                            com.music.bitchord.data.TrackLog.w("PlaylistEdit", "undo: back at the end, the move was refused: ${failure.message}")
+                            // Where YouTube has it: at the end.
+                            place { songs ->
+                                val row = songs.firstOrNull { it.setVideoId == entry } ?: return@place songs
+                                songs.filterNot { it.setVideoId == entry } + row
+                            }
                         }
                     }
                 },
-                onFailure = {},
+                onFailure = { failure ->
+                    com.music.bitchord.data.TrackLog.w("PlaylistEdit", "undo failed: ${failure.message}")
+                    place { songs -> songs.filterNot { it.setVideoId == song.setVideoId } }
+                    com.music.bitchord.ui.components.DialToasts.show(text(R.string.could_not_undo), error = true)
+                },
             )
         }
+    }
+
+    /**
+     * Who made the playlist at [browseId], as far as anything here says: its
+     * page's strapline once opened, and its card's line in the library
+     * ("shteeeb • 127 tracks"). For an edit refused to this channel and
+     * allowed to the maker's, where that is another channel of this login.
+     */
+    private fun playlistMakers(browseId: String): List<String> {
+        // The channels an edit may have to go as, in the repository's hands first.
+        loginChannels()
+        return listOfNotNull(_playlistMaker.value[browseId]) +
+            _playlists.value.firstOrNull { it.browseId == browseId }?.subtitle
+                ?.split(" • ", " · ")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                .orEmpty()
+    }
+
+    /**
+     * This login's channels: the list fetched for the switcher, else the
+     * profiles saved with the account (each with its page id), so the answer
+     * does not wait on a fetch. Handed to the repository as well, for an edit
+     * it has to send as the maker's channel.
+     */
+    private fun loginChannels(): List<AccountChannel> {
+        val fetched = _channels.value
+        val saved = authStore.sessions.firstOrNull { it.accountId == _activeAccountId.value }?.profiles.orEmpty()
+            .map { AccountChannel(it.name, it.handle, it.avatar, it.pageId, it.dataSyncId, activeOnWeb = false) }
+        val all = fetched.ifEmpty { saved }
+        YtMusicRepository.knowChannels(all)
+        return all
+    }
+
+    /** Who made each playlist opened, by browse id: see [playlistMakers]. */
+    private val _playlistMaker = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /**
+     * Whether YouTube offers to take a playlist's rows out for this channel,
+     * by browse id, as its page said: see [YtMusicRepository.SongPage.rowsEditable].
+     */
+    private val _playlistRowsEditable = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
+    /**
+     * Whether a song can be taken out of the playlist at [browseId]: one this
+     * channel made, one YouTube lets it edit (shared with it to edit: its
+     * rows carry the remove), or one made by another channel of this same
+     * login, which the removal is then sent as. Rename and Delete stay with
+     * [editablePlaylist], the maker's own.
+     */
+    fun removablePlaylist(browseId: String?): String? {
+        if (browseId == null || !browseId.startsWith("VL")) return null
+        val owned = _playlistOwned.value[browseId] == true
+        val shared = _playlistRowsEditable.value[browseId] == true
+        val ownChannels = loginChannels()
+        val ownChannel = com.music.bitchord.data.ownerChannel(
+            ownChannels,
+            playlistMakers(browseId),
+            com.music.bitchord.data.innertube.Innertube.activePageId(),
+        ) != null
+        return browseId.takeIf { owned || shared || ownChannel }
     }
 
     /**
@@ -1817,7 +2082,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (!requireSignIn()) return
         val playlistId = browseId.removePrefix("VL")
         viewModelScope.launch {
-            YtMusicRepository.addToPlaylist(playlistId, listOf(song.videoId)).fold(
+            YtMusicRepository.addToPlaylist(playlistId, listOf(song.videoId), playlistMakers(browseId)).fold(
                 onSuccess = { added ->
                     libraryStale = true
                     _detailStack.value = _detailStack.value.map { page ->
@@ -2174,6 +2439,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .collect { reloadRemoteDetail(com.music.bitchord.data.smb.SmbConfig.BROWSE_ID) }
         }
         viewModelScope.launch {
+            // A fresh read of the Plex library, or another server or library
+            // chosen: the open page lists it again, and the copy kept for
+            // opening it goes.
+            combine(
+                com.music.bitchord.data.plex.PlexLibrary.version,
+                com.music.bitchord.data.plex.PlexStore.choice,
+            ) { version, choice -> version to choice }
+                .drop(1)
+                .collect {
+                    librarySongsWarm.remove(com.music.bitchord.data.plex.PlexConfig.BROWSE_ID)
+                    reloadRemoteDetail(com.music.bitchord.data.plex.PlexConfig.BROWSE_ID)
+                }
+        }
+        viewModelScope.launch {
+            // The same for Jellyfin: a fresh read, or another account or libraries.
+            combine(
+                com.music.bitchord.data.jellyfin.JellyfinLibrary.version,
+                com.music.bitchord.data.jellyfin.JellyfinStore.choice,
+            ) { version, choice -> version to choice }
+                .drop(1)
+                .collect {
+                    librarySongsWarm.remove(com.music.bitchord.data.jellyfin.JellyfinConfig.BROWSE_ID)
+                    reloadRemoteDetail(com.music.bitchord.data.jellyfin.JellyfinConfig.BROWSE_ID)
+                }
+        }
+        viewModelScope.launch {
             // A leftover APK only means "Install Now" for the session that
             // downloaded it — see AppUpdateChecker.clearCache.
             AppUpdateChecker.clearCache(getApplication())
@@ -2439,6 +2730,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun openMoodGenre(item: MoodGenre) {
+        // Search's More menu offers the last few opened.
+        com.music.bitchord.ui.components.ExploreRecents.record(item)
         _selectedMoodGenre.value = item
         _moodGenreShelves.value = UiState.Loading
         viewModelScope.launch {
@@ -2479,6 +2772,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Whether the next page of the Podcasts page's shelves is on its way. */
     val podcastsLoadingMore: StateFlow<Boolean> = _podcastsLoadingMore.asStateFlow()
+
+    /**
+     * New pictures for podcast shows whose saved one has expired, by show id:
+     * see [com.music.bitchord.data.podcasts.PodcastsDial.artExpired].
+     */
+    private val _showArt = MutableStateFlow<Map<String, String>>(emptyMap())
+    val showArt: StateFlow<Map<String, String>> = _showArt.asStateFlow()
+    private val showArtAsked = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    /** Asks each show of [browseIds] once for its picture, from the show's own page. */
+    fun lookUpShowArt(browseIds: Collection<String>) {
+        val ask = browseIds.filter { showArtAsked.add(it) }
+        if (ask.isEmpty()) return
+        viewModelScope.launch {
+            ask.forEach { id ->
+                val page = YtMusicRepository.browseSongs(id)
+                val url = page.getOrNull()?.header?.thumbnailUrl?.takeIf { it.isNotBlank() }
+                // In the log (System.out): which show's picture was asked for again, and what came.
+                println("ShowArt: $id -> ${url?.take(120) ?: page.exceptionOrNull()?.message ?: "no picture"}")
+                if (url == null) return@forEach
+                _showArt.value = _showArt.value + (id to url)
+            }
+        }
+    }
 
     private val _podcastSpotify = MutableStateFlow<List<ShelfItem>?>(null)
 
@@ -3397,6 +3714,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 LibrarySource.YOUTUBE_MUSIC -> ytLibraryState()
                 LibrarySource.LOCAL -> combinedLibraryState(withYouTube = false)
                 LibrarySource.ALL -> combinedLibraryState(withYouTube = true)
+                LibrarySource.PLEX -> remoteLibrary(source.browseId)?.let { remoteSongsState(it) }
+                    ?: UiState.Error(text(R.string.plex_empty))
+                LibrarySource.JELLYFIN -> remoteLibrary(source.browseId)?.let { remoteSongsState(it) }
+                    ?: UiState.Error(text(R.string.jellyfin_empty))
             }
         }
     }
@@ -3844,7 +4165,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 R.string.smb_empty,
                 com.music.bitchord.data.smb.SmbRepository::getSongs,
             )
-        else -> null
+        com.music.bitchord.data.plex.PlexConfig.BROWSE_ID ->
+            RemoteLibrary(
+                R.string.plex_empty,
+                com.music.bitchord.data.plex.PlexLibrary::songs,
+            )
+        com.music.bitchord.data.jellyfin.JellyfinConfig.BROWSE_ID ->
+            RemoteLibrary(
+                R.string.jellyfin_empty,
+                com.music.bitchord.data.jellyfin.JellyfinLibrary::songs,
+            )
+        else -> com.music.bitchord.data.plex.PlexConfig.playlistKeyOf(browseId)?.let { key ->
+            RemoteLibrary(R.string.plex_playlist_empty) {
+                com.music.bitchord.data.plex.PlexLibrary.playlistSongs(key)
+            }
+        } ?: com.music.bitchord.data.jellyfin.JellyfinConfig.playlistIdOf(browseId)?.let { id ->
+            RemoteLibrary(R.string.jellyfin_playlist_empty) {
+                com.music.bitchord.data.jellyfin.JellyfinLibrary.playlistSongs(id)
+            }
+        }
     }
 
     private suspend fun remoteSongsState(remote: RemoteLibrary): UiState<List<Song>> =
@@ -3912,7 +4251,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Opened recently: shown straight from memory, without asking again.
         if (cachedDetailFresh(browseId)) {
-            detailPageCache[browseId]?.let { cached ->
+            synchronized(detailPageCache) { detailPageCache[browseId] }?.let { cached ->
                 // A mix's cover is the one its tile shows, which may have been
                 // refreshed since this page was put by.
                 _detailStack.value += if (thumbnailUrl != null && CustomizationSettings.isDynamicMix(browseId)) {
@@ -3940,7 +4279,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // How many rows to hold a place for while it loads: what the last
         // visit listed, else what its download record lists.
-        val expectedSongs = (detailPageCache[browseId]?.songs as? UiState.Success)?.data?.size?.takeIf { it > 0 }
+        val expectedSongs = (synchronized(detailPageCache) { detailPageCache[browseId] }?.songs as? UiState.Success)
+            ?.data?.size?.takeIf { it > 0 }
             ?: Downloads.collections.value.entries
                 .firstOrNull { it.key.removePrefix("VL") == bare }
                 ?.value?.videoIds?.size?.takeIf { it > 0 }
@@ -4058,6 +4398,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             emptyList()
         }
+        // Saved or not, as the page said last time: the save button is there
+        // from the first frame. The listing states it afresh.
+        if (!refresh && !browseId.startsWith("local:")) {
+            com.music.bitchord.data.KnownReleaseLibrary.recall(browseId)?.let { known ->
+                _detailStack.value = _detailStack.value.map {
+                    if (it.browseId == browseId && it.library == null) it.copy(library = known) else it
+                }
+            }
+        }
         if (onDevice.isNotEmpty() && !refresh) {
             _detailStack.value = _detailStack.value.map {
                 if (it.browseId == browseId && it.songs is UiState.Loading) it.copy(songs = UiState.Success(onDevice)) else it
@@ -4089,6 +4438,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 else UiState.Success(songs)
             }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()
+            // The podcast Subscriptions page lists shows and channels of its own.
+            browseId == com.music.bitchord.ui.components.PODCAST_SUBSCRIPTIONS_ID -> UiState.Success(emptyList())
+            // A podcast added by its RSS feed: read from the feed (kept half an hour; a refresh reads it again).
+            browseId.startsWith(com.music.bitchord.data.podcasts.RssFeeds.PREFIX) -> runCatching {
+                com.music.bitchord.data.podcasts.RssFeeds.fetch(com.music.bitchord.data.podcasts.RssFeeds.feedOf(browseId)!!, force = refresh)
+            }.fold(
+                onSuccess = { show ->
+                    name = show.title
+                    artwork = show.imageUrl
+                    credit = show.author
+                    description = show.description
+                    UiState.Success(com.music.bitchord.data.podcasts.RssFeeds.songs(show))
+                },
+                onFailure = { UiState.Error(text(R.string.rss_could_not_read)) },
+            )
             browseId == YT_MUSIC_LIBRARY_BROWSE_ID -> ytLibraryState()
             browseId == LOCAL_LIBRARY_BROWSE_ID -> combinedLibraryState(withYouTube = false)
             browseId == ALL_LIBRARY_BROWSE_ID -> combinedLibraryState(withYouTube = true)
@@ -4129,6 +4493,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         // so its own menu never has to go and ask. Recorded
                         // even when the listing came back empty.
                         page.owned?.let { setPlaylistOwned(browseId, it) }
+                        page.rowsEditable?.let {
+                            _playlistRowsEditable.value = _playlistRowsEditable.value + (browseId to it)
+                        }
+                        page.ownerName?.let { maker ->
+                            _playlistMaker.value = _playlistMaker.value + (browseId to maker)
+                            // Whether the maker is another of this login's
+                            // channels is asked of the channel list.
+                            loadChannels()
+                        }
                         // Only for the caller that had nothing: a card's own
                         // title is what the user just tapped, and must not
                         // be swapped for the header's wording underneath them.
@@ -4157,6 +4530,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             val fallbackArt = if (albumFromTrack) artwork ?: thumbnailUrl else thumbnailUrl ?: artwork
                             suggested = page.suggested.withArtwork(fallbackArt)
                             library = page.library
+                            com.music.bitchord.data.KnownReleaseLibrary.remember(browseId, page.library)
                             UiState.Success(page.songs.withArtwork(fallbackArt))
                         }
                     },
@@ -4658,6 +5032,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * [browseId] is [libraryGroupId]'s, which nothing can fetch with: the page
      * is whole as it is pushed.
      */
+    /**
+     * The YouTube Music album or artist that most of [songs] are matched to,
+     * when it is at least half of them: a library group of files made from
+     * one release. Null for any other group.
+     */
+    private fun matchedPageOf(songs: List<Song>, type: BrowseType, name: String): String? =
+        com.music.bitchord.ui.screens.matchedLibraryPage(songs, type, name)
+
     fun openSongGroup(
         browseId: String,
         title: String,
@@ -4667,6 +5049,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         songs: List<Song>,
     ) {
         if (_detailStack.value.lastOrNull()?.browseId == browseId) return
+        // Files matched to their songs on YouTube Music: the album or artist
+        // there, whole, in place of the few files on the device.
+        matchedPageOf(songs, type, title)?.let { id ->
+            openDetail(id, title, subtitle, thumbnailUrl.takeIf { type == BrowseType.ALBUM }, type)
+            return
+        }
+        // An artist none of whose songs names a YouTube Music id (files, Plex,
+        // Jellyfin): its page of songs opens at once, and the artist is looked
+        // for by name, as a song menu's Artist is; found in time, the artist's
+        // own page takes its place. Never waited on for longer than that.
+        if (type == BrowseType.ARTIST) upgradeArtistGroup(browseId, title)
         val cover = thumbnailUrl ?: songs.firstNotNullOfOrNull { it.thumbnailUrl }
         val sections = if (type == BrowseType.ARTIST) {
             val albums = songs
@@ -4700,6 +5093,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
         songGroups[browseId] = page
         _detailStack.value += page
+    }
+
+    private fun upgradeArtistGroup(groupId: String, name: String) {
+        viewModelScope.launch {
+            val found = kotlinx.coroutines.withTimeoutOrNull(ARTIST_LOOKUP_TIMEOUT_MS) {
+                YtMusicRepository.findArtistPageId(name).getOrNull()
+            } ?: return@launch
+            // Only while the listener is still on that page: not over another
+            // one opened since, nor after it was closed.
+            if (_detailStack.value.lastOrNull()?.browseId != groupId) return@launch
+            _detailStack.value = _detailStack.value.dropLast(1)
+            openDetail(found, name, text(R.string.artist), null, BrowseType.ARTIST)
+        }
     }
 
     private val _deviceArtists = MutableStateFlow<Map<String, ArtistOnDevice>>(emptyMap())
@@ -5162,7 +5568,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun text(id: Int): String = getApplication<Application>().getString(id)
 
     private fun toast(message: String) =
-        android.widget.Toast.makeText(getApplication(), message, android.widget.Toast.LENGTH_SHORT).show()
+        com.music.bitchord.ui.components.DialToast.makeText(getApplication(), message, android.widget.Toast.LENGTH_SHORT).show()
 
 
     /**
@@ -5274,9 +5680,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // changes, so likes, removals and the rest of a long list being filled in
     // are all in the copy.
 
+    // Access-ordered, so a read changes it too: every use is under its own lock.
     private val detailPageCache = object : LinkedHashMap<String, DetailPage>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DetailPage>?): Boolean =
             size > DETAIL_CACHE_SIZE
+    }
+
+    // A song fix (new details picked for a file or an upload, or put back)
+    // shows at once wherever the song is listed: the page it was fixed from,
+    // the library, history, the dial, results, and the pages kept for a
+    // return. In place: the same rows, so nothing reloads or jumps.
+    init {
+        viewModelScope.launch {
+            com.music.bitchord.data.SongMetadataFixes.changes.collect(::showSongDetailsChange)
+        }
+    }
+
+    private fun showSongDetailsChange(change: com.music.bitchord.data.SongMetadataFixes.Change) {
+        fun List<Song>.fixed(): List<Song> {
+            val after = map { com.music.bitchord.data.SongMetadataFixes.refreshed(it, change) }
+            return if (after == this) this else after
+        }
+        fun UiState<List<Song>>.fixed(): UiState<List<Song>> =
+            if (this is UiState.Success) data.fixed().let { if (it === data) this else UiState.Success(it) } else this
+        fun DetailPage.fixed(): DetailPage {
+            val songs = songs.fixed()
+            val suggested = suggestedSongs.fixed()
+            return if (songs === this.songs && suggested === suggestedSongs) this else copy(songs = songs, suggestedSongs = suggested)
+        }
+        _librarySongs.value = _librarySongs.value.fixed()
+        _history.value = _history.value.fixed()
+        _dialSongs.value = _dialSongs.value.fixed()
+        _addonResults.value = _addonResults.value?.fixed()
+        _spotifyResults.value = _spotifyResults.value?.fixed()
+        _detailStack.value = _detailStack.value.map { it.fixed() }
+        songGroups.replaceAll { _, page -> page.fixed() }
+        synchronized(detailPageCache) { detailPageCache.replaceAll { _, page -> page.fixed() } }
     }
     private val detailLoadedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
@@ -5303,7 +5742,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     YT_MUSIC_LIBRARY_BROWSE_ID -> ytLibraryState()
                     LOCAL_LIBRARY_BROWSE_ID -> combinedLibraryState(withYouTube = false)
                     ALL_LIBRARY_BROWSE_ID -> combinedLibraryState(withYouTube = true)
-                    else -> null
+                    else -> remoteLibrary(browseId)?.let { remoteSongsState(it) }
                 }
                 if (state is UiState.Success) librarySongsWarm.putIfAbsent(browseId, state)
             } finally {
@@ -5319,7 +5758,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun cachedDetailFresh(browseId: String): Boolean {
         val at = detailLoadedAt[browseId] ?: return false
-        return System.currentTimeMillis() - at < DETAIL_CACHE_TTL_MS && detailPageCache.containsKey(browseId)
+        return System.currentTimeMillis() - at < DETAIL_CACHE_TTL_MS &&
+            synchronized(detailPageCache) { detailPageCache.containsKey(browseId) }
     }
 
     init {
@@ -5370,6 +5810,9 @@ private const val EXPLORE_ART_PARALLELISM = 4
 private const val EXPLORE_ART_PUBLISH_MS = 300L
 
 private const val DETAIL_CACHE_SIZE = 40
+
+/** How long a Library artist's page waits on the artist being found by name, as the listeners badge does. */
+private const val ARTIST_LOOKUP_TIMEOUT_MS = 10_000L
 private const val DETAIL_CACHE_TTL_MS = 30 * 60 * 1000L
 
 /** The tabbed library pages that open on their last listing; see MainViewModel.openDetail. */
@@ -5377,6 +5820,8 @@ private val WARM_LIBRARY_IDS = setOf(
     YT_MUSIC_LIBRARY_BROWSE_ID,
     LOCAL_LIBRARY_BROWSE_ID,
     ALL_LIBRARY_BROWSE_ID,
+    com.music.bitchord.data.plex.PlexConfig.BROWSE_ID,
+    com.music.bitchord.data.jellyfin.JellyfinConfig.BROWSE_ID,
     "local:all",
     "local:downloads",
 )
@@ -5413,3 +5858,64 @@ private const val LUCKY_ROTATION_REACH = 15
 private const val DIAL_HISTORY_SONGS = 50
 private const val DIAL_HISTORY_ARTISTS = 20
 private const val DIAL_HISTORY_SCAN = 400
+
+/** The mark an add's notice leads with: the green check where anything went in. Pure, for the tests. */
+internal fun playlistAddGlyph(notice: PlaylistAddNotice): com.music.bitchord.ui.components.ToastGlyph = when (notice) {
+    PlaylistAddNotice.ADDED_ONE, PlaylistAddNotice.ADDED_MANY -> com.music.bitchord.ui.components.ToastGlyph.ADDED
+    else -> com.music.bitchord.ui.components.ToastGlyph.NONE
+}
+
+/** Which line the add's notice says — see [MainViewModel.playlistAddNoticeText]. */
+internal enum class PlaylistAddNotice { FAILED, ADDED_MANY, ADDED_ONE, ALREADY_THERE, NOTHING }
+
+/**
+ * The outcome that matters most for an add to one or more playlists: any
+ * playlist it could not go into is named first, whatever else went in, so a
+ * refusal is never hidden behind another playlist's success; then what went
+ * in; then that it was all there already.
+ */
+internal fun playlistAddNotice(added: Int, alreadyThere: Int, failed: List<String>): PlaylistAddNotice = when {
+    failed.isNotEmpty() -> PlaylistAddNotice.FAILED
+    added > 1 -> PlaylistAddNotice.ADDED_MANY
+    added == 1 -> PlaylistAddNotice.ADDED_ONE
+    alreadyThere > 0 -> PlaylistAddNotice.ALREADY_THERE
+    else -> PlaylistAddNotice.NOTHING
+}
+
+/**
+ * Whether an add YouTube answered as done went in: yes when it named the rows
+ * it made, or when a fresh reading of the playlist ([after], its video ids)
+ * shows any of the [sent] songs. A reading that could not be had ([after]
+ * null) proves nothing either way and is taken as done.
+ */
+internal fun addLanded(sent: List<String>, added: Map<String, String>, after: Set<String>?): Boolean =
+    added.isNotEmpty() || after == null || sent.any { it in after }
+
+/**
+ * [songs] without the one entry [setVideoId] names: a song in the playlist
+ * twice keeps its other row. Pure, for the tests.
+ */
+internal fun withoutEntry(songs: List<com.music.bitchord.data.model.Song>, setVideoId: String): List<com.music.bitchord.data.model.Song> =
+    songs.filterNot { it.setVideoId == setVideoId }
+
+/**
+ * The entry after the one [setVideoId] names in [songs], for an undone
+ * removal to go back before; null for the last one (it goes back at the end).
+ * Pure, for the tests.
+ */
+internal fun removedSuccessor(songs: List<com.music.bitchord.data.model.Song>, setVideoId: String): String? {
+    val at = songs.indexOfFirst { it.setVideoId == setVideoId }
+    if (at < 0) return null
+    return songs.drop(at + 1).firstNotNullOfOrNull { it.setVideoId }
+}
+
+/** [songs] with [song] back at [at] (its old place), or at the end where that is gone. Pure, for the tests. */
+internal fun withEntryBack(
+    songs: List<com.music.bitchord.data.model.Song>,
+    song: com.music.bitchord.data.model.Song,
+    at: Int,
+): List<com.music.bitchord.data.model.Song> {
+    if (songs.any { it.setVideoId != null && it.setVideoId == song.setVideoId }) return songs
+    val index = if (at in 0..songs.size) at else songs.size
+    return songs.toMutableList().apply { add(index, song) }
+}

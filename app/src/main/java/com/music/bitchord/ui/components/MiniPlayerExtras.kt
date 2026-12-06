@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.components
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -123,19 +124,41 @@ fun Modifier.miniPlayerProgress(
     glow: Boolean,
     shape: Shape,
     corner: (Size) -> Float,
+    /** The line's playhead end rounded off, as Material 3's (the Google theme); square otherwise. */
+    roundEnd: Boolean = false,
 ): Modifier = drawWithContent {
     drawContent()
     if (position == null || durationMs <= 0L) return@drawWithContent
     val fraction = (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
     if (fraction <= 0f) return@drawWithContent
     val end = size.width * fraction
+    // The Solid style: a plain line of the one colour along the bottom, no
+    // glow and no brightening. Read here, while drawing: the bar is redrawn
+    // twice a second anyway, and every mini player draws through this.
+    if (com.music.bitchord.data.settings.AppSettings.reduceDynamicBlur.value) {
+        val h = PLAIN_LINE.toPx()
+        val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
+        clipPath(outline) {
+            if (roundEnd) {
+                // Running on past the left edge, so only its playhead end shows round.
+                drawRoundRect(color, topLeft = Offset(-h, size.height - h), size = Size(end + h, h), cornerRadius = CornerRadius(h / 2f))
+            } else {
+                drawRect(color, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+            }
+        }
+        return@drawWithContent
+    }
     val light = lerp(color, Color.White, 0.45f)
     val line = Brush.horizontalGradient(listOf(color, light), startX = 0f, endX = end.coerceAtLeast(1f))
     val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
     if (!glow) {
         val h = PLAIN_LINE.toPx()
         clipPath(outline) {
-            drawRect(line, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+            if (roundEnd) {
+                drawRoundRect(line, topLeft = Offset(-h, size.height - h), size = Size(end + h, h), cornerRadius = CornerRadius(h / 2f))
+            } else {
+                drawRect(line, topLeft = Offset(0f, size.height - h), size = Size(end, h))
+            }
         }
         return@drawWithContent
     }

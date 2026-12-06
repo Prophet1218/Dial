@@ -180,6 +180,16 @@ fun rememberNowPlayingTint(
 }
 
 /**
+ * The accent [rememberNowPlayingTint] eases toward for [artworkUrl], once the
+ * sleeve has been read, and null until then: not eased, never the last song's.
+ */
+@Composable
+fun rememberNowPlayingTintTarget(
+    artworkUrl: String?,
+    dark: Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f,
+): Color? = rememberArtworkSeed(artworkUrl, CARD_ART_PX)?.toPalette(dark)?.accent
+
+/**
  * Reads top-band relative luminance from the cached palette decode.
  * Returns raw artwork luminance without applying top scrim calculations.
  */
@@ -312,6 +322,12 @@ private fun seedOf(bitmap: ImageBitmap): Seed? {
  * the square root keeps a speck from winning over a colour the sleeve is
  * actually made of. Near-black swatches are never picked while anything else
  * is there; a sleeve that is nothing but near-black gets its brightest swatch.
+ *
+ * A deep colour counts by how strong its hue is, not by how dark it is: a
+ * navy that covers most of a sleeve is that sleeve's colour, and the accent
+ * lifts it to a usable blue ([accentOf]). Scored by HSL chroma alone, a dark
+ * navy came out at a quarter of its strength, and the pale moon or the small
+ * yellow block beside it took the whole app mustard. See [accentStrength].
  */
 internal fun pickAccentSwatch(swatches: List<Pair<Int, Int>>): Int {
     require(swatches.isNotEmpty())
@@ -320,17 +336,44 @@ internal fun pickAccentSwatch(swatches: List<Pair<Int, Int>>): Int {
         ColorUtils.colorToHSL(rgb, hsl)
         return hsl[2]
     }
-    val candidates = swatches.filter { (rgb, _) -> lightness(rgb) >= ACCENT_MIN_LIGHTNESS }
+    val candidates = swatches.filter { (rgb, _) ->
+        ColorUtils.colorToHSL(rgb, hsl)
+        // A deep colour of a real hue (navy, wine, forest) is a candidate;
+        // a near-black is not, whatever hue its rounding gives it.
+        hsl[2] >= ACCENT_MIN_LIGHTNESS || (hsl[2] >= ACCENT_DEEP_MIN_LIGHTNESS && hsl[1] >= ACCENT_DEEP_MIN_SATURATION)
+    }
     if (candidates.isEmpty()) return swatches.maxBy { (rgb, _) -> lightness(rgb) }.first
     return candidates.maxBy { (rgb, population) ->
         ColorUtils.colorToHSL(rgb, hsl)
-        val chroma = hsl[1] * (1f - kotlin.math.abs(2f * hsl[2] - 1f))
         // Pale tints (lightness past ACCENT_PALE_FROM) are marked down on top of
-        // chroma's own falloff, so a cream or a pastel loses to a real colour.
+        // the strength's own falloff, so a cream or a pastel loses to a real colour.
         val pale = if (hsl[2] > ACCENT_PALE_FROM) 0.5f else 1f
-        (chroma * pale + ACCENT_CHROMA_FLOOR) * sqrt(population.toFloat())
+        (accentStrength(hsl[1], hsl[2]) * pale + ACCENT_CHROMA_FLOOR) * sqrt(population.toFloat())
     }.first
 }
+
+/**
+ * How strongly a swatch of HSL [saturation] and [lightness] reads as a colour
+ * for the accent: HSL chroma (saturation times how far the lightness is from
+ * either pole), except that below a quarter's lightness a deep colour keeps
+ * half its strength rather than going on toward none: a navy or a wine is
+ * lifted to a usable tone of its own hue anyway ([accentOf]). Middle and
+ * light tones score as they always did. Pure, for the tests.
+ */
+internal fun accentStrength(saturation: Float, lightness: Float): Float {
+    val l = lightness.coerceIn(0f, 1f)
+    val poles = 1f - kotlin.math.abs(2f * l - 1f)
+    val shape = if (l < ACCENT_DEEP_FULL_FROM) ACCENT_DEEP_KEPT else poles
+    return saturation.coerceIn(0f, 1f) * shape
+}
+
+/** Below this lightness a deep colour's strength holds at [ACCENT_DEEP_KEPT] (chroma's value there). */
+private const val ACCENT_DEEP_FULL_FROM = 0.25f
+private const val ACCENT_DEEP_KEPT = 0.5f
+
+/** A swatch this dark still counts if its hue is this saturated: a navy, not a near-black. */
+private const val ACCENT_DEEP_MIN_LIGHTNESS = 0.07f
+private const val ACCENT_DEEP_MIN_SATURATION = 0.45f
 
 /** Below this HSL lightness a swatch is near-black and never the accent. */
 private const val ACCENT_MIN_LIGHTNESS = 0.16f
@@ -462,15 +505,23 @@ internal fun averageRelativeLuminance(pixels: IntArray): Float {
     return pixels.sumOf { relativeLuminance(it).toDouble() }.div(pixels.size).toFloat()
 }
 
-internal fun relativeLuminance(argb: Int): Float {
-    fun linear(channel: Int): Float {
-        val srgb = channel / 255f
-        return if (srgb <= 0.04045f) srgb / 12.92f else ((srgb + 0.055f) / 1.055f).toDouble().pow(2.4).toFloat()
-    }
-    return 0.2126f * linear((argb shr 16) and 0xFF) +
-        0.7152f * linear((argb shr 8) and 0xFF) +
-        0.0722f * linear(argb and 0xFF)
+internal fun relativeLuminance(argb: Int): Float =
+    0.2126f * SRGB_TO_LINEAR[(argb shr 16) and 0xFF] +
+        0.7152f * SRGB_TO_LINEAR[(argb shr 8) and 0xFF] +
+        0.0722f * SRGB_TO_LINEAR[argb and 0xFF]
+
+/** One sRGB channel, 0 to 255, in linear light. */
+internal fun srgbToLinear(channel: Int): Float {
+    val srgb = channel / 255f
+    return if (srgb <= 0.04045f) srgb / 12.92f else ((srgb + 0.055f) / 1.055f).toDouble().pow(2.4).toFloat()
 }
+
+/**
+ * [srgbToLinear] of each of the 256 values a channel can have, worked out
+ * once. A cover is read pixel by pixel, three channels each, and a power for
+ * every one of them was most of the cost of its luminance.
+ */
+private val SRGB_TO_LINEAR = FloatArray(256) { srgbToLinear(it) }
 
 /**
  * Maps artwork luminance to top scrim opacity to keep white status bar

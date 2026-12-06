@@ -93,9 +93,13 @@ internal object MediaWidgetArt {
         bandPx: Int,
         key: String?,
         cornerRadiusPx: Float,
+        /** The height of a band at the top, where the track is set there; 0 for none. */
+        topBandPx: Int = 0,
+        /** The logo in a corner and the accent behind the controls, where switched on. */
+        overlay: WidgetOverlayConfig = WidgetOverlayConfig(),
     ): Bitmap {
-        peek(key, widthPx, heightPx, bandPx)?.let { return it }
-        val cacheKey = key?.let { cacheKey(it, widthPx, heightPx, bandPx) }
+        peek(key, widthPx, heightPx, bandPx, topBandPx, overlay)?.let { return it }
+        val cacheKey = key?.let { cacheKey(it, widthPx, heightPx, bandPx, topBandPx, overlay) }
 
         val cover = if (isCoolingOff(key)) null else loadArtwork(context, artworkUrl, maxOf(widthPx, heightPx))
         // A cover that was asked for and didn't arrive is a failure, not an
@@ -110,17 +114,48 @@ internal object MediaWidgetArt {
         val canvas = Canvas(composed)
         if (cover != null) canvas.fillCentreCropped(cover) else canvas.fillPlaceholder()
 
+        // The accent the overlays wear: the cover's, or the listener's own colour.
+        val accentArgb = if (overlay.needsAccent) MediaWidgetOverlay.resolveAccentArgb(cover, overlay) else 0
+
         // Taller than the band, so the ramp has room to start invisibly above
         // it — but never taller than the widget. On two cells the band is more
         // than half the height and this clamp binds, which is fine: the ramp's
         // first stop is a quarter of the way down and the artwork above it is
         // untouched.
-        val blurRegion = (bandPx * BLUR_REGION_SCALE).coerceIn(1, heightPx)
-        canvas.blurBottom(composed, blurRegion, bandPx)
-        canvas.scrimBottom(bandPx)
+        if (bandPx > 0) {
+            val blurRegion = (bandPx * BLUR_REGION_SCALE).coerceIn(1, heightPx)
+            canvas.blurBottom(composed, blurRegion, bandPx)
+            if (overlay.controlsAccentGradient) {
+                MediaWidgetOverlay.drawControlsAccentGradient(canvas, widthPx, heightPx, bandPx, accentArgb)
+            } else {
+                canvas.scrimBottom(bandPx)
+            }
+        }
+        if (topBandPx > 0) {
+            // The same band, upside down: the picture is turned over, treated at
+            // its foot, and turned back.
+            val work = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+            val flip = Canvas(work)
+            flip.scale(1f, -1f, widthPx / 2f, heightPx / 2f)
+            flip.drawBitmap(composed, 0f, 0f, null)
+            flip.setMatrix(null)
+            val region = (topBandPx * BLUR_REGION_SCALE).coerceIn(1, heightPx)
+            flip.blurBottom(work, region, topBandPx)
+            flip.scrimBottom(topBandPx)
+            canvas.save()
+            canvas.scale(1f, -1f, widthPx / 2f, heightPx / 2f)
+            canvas.drawBitmap(work, 0f, 0f, null)
+            canvas.restore()
+            work.recycle()
+        }
+        // Drawn into the picture before its corners are rounded, so it is cut with them.
+        if (overlay.showLogo) {
+            MediaWidgetOverlay.drawLogoCornerOverlay(canvas, widthPx, heightPx, overlay, accentArgb)
+        }
 
         val rounded = composed.withRoundedCorners(cornerRadiusPx)
-        composed.recycle()
+        // With no corners to round, it is the same bitmap, and it is the one returned.
+        if (rounded !== composed) composed.recycle()
         if (!failed) cacheKey?.let { composites.put(it, rounded) }
         return rounded
     }
@@ -135,8 +170,15 @@ internal object MediaWidgetArt {
      * two shows: a play/pause tap — which changes one glyph and nothing else —
      * would blink the cover away and back again.
      */
-    fun peek(key: String?, widthPx: Int, heightPx: Int, bandPx: Int): Bitmap? =
-        key?.let { composites[cacheKey(it, widthPx, heightPx, bandPx)] }?.takeIf { !it.isRecycled }
+    fun peek(
+        key: String?,
+        widthPx: Int,
+        heightPx: Int,
+        bandPx: Int,
+        topBandPx: Int = 0,
+        overlay: WidgetOverlayConfig = WidgetOverlayConfig(),
+    ): Bitmap? =
+        key?.let { composites[cacheKey(it, widthPx, heightPx, bandPx, topBandPx, overlay)] }?.takeIf { !it.isRecycled }
 
     /**
      * The cover cut to a [sizePx] circle, for the 4×1 widget.
@@ -181,8 +223,15 @@ internal object MediaWidgetArt {
      * this hard it has none, so sampling it up is invisible. Null key or a
      * failed cover gives the placeholder gradient, uncached.
      */
-    suspend fun pill(context: Context, artworkUrl: String?, widthPx: Int, heightPx: Int, key: String?): Bitmap {
-        key?.let { peekPill(it, widthPx, heightPx) }?.let { return it }
+    suspend fun pill(
+        context: Context,
+        artworkUrl: String?,
+        widthPx: Int,
+        heightPx: Int,
+        key: String?,
+        overlay: WidgetOverlayConfig = WidgetOverlayConfig(),
+    ): Bitmap {
+        key?.let { peekPill(it, widthPx, heightPx, overlay) }?.let { return it }
         val cover = if (key == null || isCoolingOff(key)) null else loadArtwork(context, artworkUrl, ROW_ART_PX)
         val failed = cover == null && !artworkUrl.isNullOrBlank()
         if (failed && key != null) failures[key] = SystemClock.elapsedRealtime()
@@ -214,34 +263,52 @@ internal object MediaWidgetArt {
             )
             small.recycle()
         }
-        // Heavier than the player's 6–30%: that backdrop carries large type,
-        // this one a 16sp title and thin glyphs, over sleeves that can be white.
-        canvas.drawRect(
-            0f,
-            0f,
-            widthPx.toFloat(),
-            heightPx.toFloat(),
-            Paint().apply {
-                shader = LinearGradient(
-                    0f, 0f, 0f, heightPx.toFloat(),
-                    0x40000000, 0x70000000, Shader.TileMode.CLAMP,
-                )
-            },
-        )
+        if (overlay.controlsAccentGradient) {
+            // The accent behind the controls, where switched on (see [MediaWidgetOverlay]).
+            MediaWidgetOverlay.drawPillControlsAccentGradient(
+                canvas, widthPx, heightPx, MediaWidgetOverlay.resolveAccentArgb(cover, overlay),
+            )
+        } else {
+            // Heavier than the player's 6–30%: that backdrop carries large type,
+            // this one a 16sp title and thin glyphs, over sleeves that can be white.
+            canvas.drawRect(
+                0f,
+                0f,
+                widthPx.toFloat(),
+                heightPx.toFloat(),
+                Paint().apply {
+                    shader = LinearGradient(
+                        0f, 0f, 0f, heightPx.toFloat(),
+                        0x40000000, 0x70000000, Shader.TileMode.CLAMP,
+                    )
+                },
+            )
+        }
 
         // A little of the wallpaper through it too, so the capsule sits on
         // the home screen rather than being pasted over it.
         val rounded = composed.withRoundedCorners(heightPx / 2f, PILL_ALPHA)
         composed.recycle()
-        if (!failed && key != null) composites.put(pillKey(key, widthPx, heightPx), rounded)
+        if (!failed && key != null) composites.put(pillKey(key, widthPx, heightPx, overlay), rounded)
         return rounded
     }
 
     /** [pill]'s result if it has already been drawn. @see peek */
-    fun peekPill(key: String, widthPx: Int, heightPx: Int): Bitmap? =
-        composites[pillKey(key, widthPx, heightPx)]?.takeIf { !it.isRecycled }
+    fun peekPill(
+        key: String,
+        widthPx: Int,
+        heightPx: Int,
+        overlay: WidgetOverlayConfig = WidgetOverlayConfig(),
+    ): Bitmap? =
+        composites[pillKey(key, widthPx, heightPx, overlay)]?.takeIf { !it.isRecycled }
 
-    private fun pillKey(key: String, widthPx: Int, heightPx: Int) = "pill|$key|$widthPx|$heightPx"
+    // The overlay settings are in the key, so switching one draws the widget anew.
+    private fun pillKey(
+        key: String,
+        widthPx: Int,
+        heightPx: Int,
+        overlay: WidgetOverlayConfig = WidgetOverlayConfig(),
+    ) = "pill|$key|$widthPx|$heightPx|${overlay.cacheToken}"
 
     /** Drops every remembered composite — the last widget has just been removed. */
     fun clear() {
@@ -272,8 +339,14 @@ internal object MediaWidgetArt {
         return false
     }
 
-    private fun cacheKey(key: String, widthPx: Int, heightPx: Int, bandPx: Int) =
-        "$key|$widthPx|$heightPx|$bandPx"
+    private fun cacheKey(
+        key: String,
+        widthPx: Int,
+        heightPx: Int,
+        bandPx: Int,
+        topBandPx: Int = 0,
+        overlay: WidgetOverlayConfig = WidgetOverlayConfig(),
+    ) = "$key|$widthPx|$heightPx|$bandPx|$topBandPx|${overlay.cacheToken}"
 
     // ---- artwork ----
 

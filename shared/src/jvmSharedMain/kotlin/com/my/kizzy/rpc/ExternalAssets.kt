@@ -8,6 +8,7 @@ import io.ktor.client.request.setBody
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 private data class ExternalAssetResponse(
@@ -32,7 +33,8 @@ suspend fun fetchExternalAsset(
             header("User-Agent", userAgent ?: "Discord-Android/314013;RNA")
             if (superPropertiesBase64 != null) header("X-Super-Properties", superPropertiesBase64)
             header("Content-Type", "application/json")
-            setBody("{\"urls\":[\"$imageUrl\"]}")
+            // Quoted and escaped as JSON, so a quote in the URL cannot end the string.
+            setBody("{\"urls\":[${JsonPrimitive(imageUrl)}]}")
         }
         val text = response.body<String>()
         val json = Json { ignoreUnknownKeys = true }

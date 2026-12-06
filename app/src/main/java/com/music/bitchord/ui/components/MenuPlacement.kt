@@ -32,3 +32,12 @@ internal fun hungMenuTop(
     val coverLow = anchorBottom - panelHeight
     return preferred.coerceIn(minOf(coverLow, anchorTop), anchorTop).coerceIn(ceiling, lowest)
 }
+
+/**
+ * The highest a menu, popup or held item's menu may reach, in px: below the
+ * status bar's full height whether or not it is showing, below the camera's
+ * cutout, and inside the safe area. With the player's "Hide status bar" on, a
+ * menu opened from its ⋯ (up where the bar would be) went up over the camera.
+ */
+internal fun menuSafeTop(safeDrawingTop: Int, statusBarFullTop: Int, cutoutTop: Int): Int =
+    maxOf(safeDrawingTop, statusBarFullTop, cutoutTop)

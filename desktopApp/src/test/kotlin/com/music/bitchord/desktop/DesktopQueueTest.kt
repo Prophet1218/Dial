@@ -46,11 +46,11 @@ class DesktopQueueTest {
     }
 
     @Test
-    fun aForwardJumpDropsWhatItSkipped() {
-        // Rows between the current track and the one picked have never played.
+    fun aForwardJumpRemovesNothing() {
+        // The rows between the current track and the one picked stay where they are.
         val queue = DesktopQueue(songs("a", "b", "c", "d", "e"), index = 0).jumpTo(3)
 
-        assertEquals(listOf("a", "d", "e"), queue.songs.map { it.videoId })
+        assertEquals(listOf("a", "b", "c", "d", "e"), queue.songs.map { it.videoId })
         assertEquals("d", queue.current?.videoId)
     }
 
@@ -133,30 +133,49 @@ class DesktopQueueTest {
     }
 
     @Test
-    fun jumpingIntoTheAlbumKeepsTheTracksQueuedByHand() {
+    fun jumpingIntoTheAlbumLeavesTheTrackQueuedByHandWhereItIs() {
         val queue = DesktopQueue(songs("cur") + queued("q1") + songs("c1", "c2", "c3") + mix("m1"), index = 0)
             .jumpTo(3)
 
-        // The phone's buildJumpQueue: the pick, the hand-queued track, the rest of the album, the mix.
-        assertEquals(listOf("cur", "c2", "q1", "c3", "m1"), queue.ids())
+        // As on the phone: only the playhead moves.
+        assertEquals(listOf("cur", "q1", "c1", "c2", "c3", "m1"), queue.ids())
         assertEquals("c2", queue.current?.videoId)
+        assertEquals(QueueTier.USER_QUEUE, queue.songs[1].queueTier)
     }
 
     @Test
-    fun jumpingIntoTheMixPromotesThePickAndKeepsTheRestOfTheMix() {
+    fun jumpingIntoTheMixMovesNoRow() {
         val queue = DesktopQueue(songs("cur") + queued("q1") + mix("m1", "m2", "m3"), index = 0)
             .jumpTo(3)
 
-        assertEquals(listOf("cur", "m2", "q1", "m3"), queue.ids())
-        assertEquals(QueueTier.CONTEXT, queue.current?.queueTier)
+        assertEquals(listOf("cur", "q1", "m1", "m2", "m3"), queue.ids())
+        assertEquals("m2", queue.current?.videoId)
+        assertEquals(QueueTier.AUTOPLAY, queue.current?.queueTier)
     }
 
     @Test
-    fun handQueuedTracksAreConsumedOncePlaybackIsBackInTheAlbum() {
+    fun jumpingToTheTrackQueuedByHandPlaysItWhereItIs() {
+        val queue = DesktopQueue(songs("cur") + queued("q1", "q2") + songs("c1"), index = 0)
+            .jumpTo(2)
+
+        assertEquals(listOf("cur", "q1", "q2", "c1"), queue.ids())
+        assertEquals("q2", queue.current?.videoId)
+    }
+
+    @Test
+    fun handQueuedTracksStayInHistoryOncePlaybackIsBackInTheAlbum() {
         val queue = DesktopQueue(songs("a") + queued("q1") + songs("b"), index = 1).next()
 
-        assertEquals(listOf("a", "b"), queue.ids())
+        assertEquals(listOf("a", "q1", "b"), queue.ids())
         assertEquals("b", queue.current?.videoId)
+    }
+
+    @Test
+    fun clearLeavesATrackQueuedByHandThatIsNotDirectlyUnderThePlayingOne() {
+        val queue = DesktopQueue(songs("cur") + queued("q1") + songs("c1") + queued("q2") + songs("c2"), index = 0)
+            .withoutUserQueue()
+
+        assertEquals(listOf("cur", "c1", "q2", "c2"), queue.ids())
     }
 
     @Test

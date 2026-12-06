@@ -50,22 +50,27 @@ fun rememberWaveAccents(artworkUrl: String?): WaveAccents {
     // The artwork is only read when there is no tint to follow.
     val palette = rememberArtworkColors(artworkUrl.takeIf { tint == null })
     val target = remember(palette, tint) {
-        val base = tint?.toHsl()
-            ?: (palette.art + palette.colors).map { it.toHsl() }.maxByOrNull { it.s }
-            ?: Hsl(25f, 0.9f, 0.6f)
-        // A grey sleeve's tint has no hue worth saturating; its waves stay grey.
-        val s = if (base.s < GREY_SATURATION) 0f else base.s.coerceAtLeast(0.6f)
-        WaveAccents(
-            light = Color.hsl(base.h, s * 0.75f, 0.8f),
-            accent = Color.hsl(base.h, s, base.l.coerceIn(0.56f, 0.66f)),
-            dark = Color.hsl(base.h, s, 0.36f),
-        )
+        tint?.let(::waveAccentsFor)
+            ?: (palette.art + palette.colors).maxByOrNull { it.toHsl().s }?.let(::waveAccentsFor)
+            ?: waveAccentsFor(Color.hsl(25f, 0.9f, 0.6f))
     }
     val spec = tween<Color>(durationMillis = 900, easing = FastOutSlowInEasing)
     return WaveAccents(
         light = animateColorAsState(target.light, spec, label = "waveLight").value,
         accent = animateColorAsState(target.accent, spec, label = "waveAccent").value,
         dark = animateColorAsState(target.dark, spec, label = "waveDark").value,
+    )
+}
+
+/** The three waves' colours for a [base] colour: see [rememberWaveAccents]. Pure. */
+fun waveAccentsFor(base: Color): WaveAccents {
+    val hsl = base.toHsl()
+    // A grey sleeve's tint has no hue worth saturating; its waves stay grey.
+    val s = if (hsl.s < GREY_SATURATION) 0f else hsl.s.coerceAtLeast(0.6f)
+    return WaveAccents(
+        light = Color.hsl(hsl.h, s * 0.75f, 0.8f),
+        accent = Color.hsl(hsl.h, s, hsl.l.coerceIn(0.56f, 0.66f)),
+        dark = Color.hsl(hsl.h, s, 0.36f),
     )
 }
 
@@ -106,6 +111,12 @@ class PlayerInkConditions {
      * behind the main player's controls is left out, since those controls aren't shown.
      */
     var panelOpen by mutableStateOf(false)
+
+    /**
+     * The YT Music layout: its ink is always light, over any cover, unless
+     * the song's own pick in Song fixes ([forcedDark]) asks for dark.
+     */
+    var strict by mutableStateOf(false)
 
     /**
      * A Canvas or music video is the picture behind the credits and controls. A clip
@@ -216,14 +227,21 @@ fun ProvidePlayerInk(
     // The band's verdict is held between frames, so a clip hovering around the
     // line doesn't flip the ink back and forth (see [bandInkIsDark]).
     val bandWasDark = remember { mutableStateOf(false) }
-    val bandDark = verdictBand?.let { bandInkIsDark(it, bandWasDark.value, lightTheme) }
+    val bandDark = verdictBand?.let { bandInkIsDark(it, bandWasDark.value, lightTheme, conditions?.strict == true) }
     SideEffect { if (bandDark != null) bandWasDark.value = bandDark }
-    val dark = playerInkDark(
-        forcedDark = conditions?.forcedDark,
-        overClip = conditions?.overClip == true,
-        bandDark = bandDark,
-        artLuminance = artLuminance,
-    )
+    // The YT Music layout does not turn its ink dark on its own: light, on
+    // the scrim, over any cover, as YouTube Music has it. Only the song's
+    // own pick in Song fixes turns it dark.
+    val dark = if (conditions?.strict == true) {
+        conditions.forcedDark ?: false
+    } else {
+        playerInkDark(
+            forcedDark = conditions?.forcedDark,
+            overClip = conditions?.overClip == true,
+            bandDark = bandDark,
+            artLuminance = artLuminance,
+        )
+    }
     // Told to the app as well, for the ⋯ menu it draws over the player.
     val sleeveTone = LocalPlayerSleeveTone.current
     SideEffect { sleeveTone?.bright = dark }
@@ -338,7 +356,15 @@ private const val CLIP_UNKNOWN_BAND = 0.45f
  * keeps a moving clip from flickering the ink. The light theme goes dark sooner still,
  * and lifts the band with a veil ([lightVeilAlpha]).
  */
-internal fun bandInkIsDark(band: Float, wasDark: Boolean, lightTheme: Boolean = false): Boolean = when {
+internal fun bandInkIsDark(
+    band: Float,
+    wasDark: Boolean,
+    lightTheme: Boolean = false,
+    strict: Boolean = false,
+): Boolean = when {
+    strict && lightTheme ->
+        if (wasDark) band >= STRICT_LIGHT_THEME_BAND_LIGHT_BELOW else band >= STRICT_LIGHT_THEME_BAND_DARK_FROM
+    strict -> if (wasDark) band >= STRICT_BAND_LIGHT_BELOW else band >= STRICT_BAND_DARK_FROM
     lightTheme -> if (wasDark) band >= LIGHT_THEME_BAND_LIGHT_BELOW else band >= LIGHT_THEME_BAND_DARK_FROM
     else -> if (wasDark) band >= BAND_LIGHT_BELOW else band >= BAND_DARK_FROM
 }
@@ -389,6 +415,16 @@ private const val BAND_DARK_FROM = 0.55f
 
 /** ...and where it hands back to light ink, once it has. */
 private const val BAND_LIGHT_BELOW = 0.45f
+
+/** Where dark ink takes over in the YT Music layout: a nearly white band only. */
+private const val STRICT_BAND_DARK_FROM = 0.80f
+
+/** ...and where it hands back to light ink there. */
+private const val STRICT_BAND_LIGHT_BELOW = 0.70f
+
+/** In the light theme, in the YT Music layout. */
+private const val STRICT_LIGHT_THEME_BAND_DARK_FROM = 0.65f
+private const val STRICT_LIGHT_THEME_BAND_LIGHT_BELOW = 0.55f
 
 /** Band brightness that is white enough for the dark ink as it is: no veil, no deeper ink. */
 private const val BAND_WHITE_FROM = 0.90f

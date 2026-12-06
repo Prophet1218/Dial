@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -75,11 +76,20 @@ fun IosSwitch(
     enabled: Boolean = true,
     @Suppress("UNUSED_PARAMETER") colors: SwitchColors? = null,
 ) {
+    // The Google theme: Material 3's own switch (see [M3ThemeSwitch]).
+    if (googleTheme()) {
+        M3ThemeSwitch(checked, onCheckedChange, modifier, enabled)
+        return
+    }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
 
     val density = rememberFrostedGlassDensity()
+    // Solid: one flat colour for each piece, no sheen, rim or shadow. The
+    // Apple theme's switches are always so, and on in iOS's own green.
+    val apple = appleTheme()
+    val solid = appStyle() == AppStyle.SOLID || apple
 
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
@@ -98,13 +108,15 @@ fun IosSwitch(
     )
     val track by animateColorAsState(
         targetValue = when {
+            checked && apple -> iosSystemGreen(dark)
+            checked && solid -> frostedOnTint(dark, density, LocalNowPlayingTint.current).copy(alpha = 1f)
             checked -> frostedOnTint(dark, density, LocalNowPlayingTint.current)
             else -> frostedTrackTint(dark, density)
         },
         label = "iosSwitchTrack",
     )
     val trackRim = if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f)
-    val thumbFill = Color.White.copy(alpha = thumbAlpha(dark) * thumbClarity)
+    val thumbFill = if (solid) Color.White else Color.White.copy(alpha = thumbAlpha(dark) * thumbClarity)
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
 
     val haptics = rememberHaptics()
@@ -136,9 +148,9 @@ fun IosSwitch(
             .drawBehind {
                 val radius = CornerRadius(size.height / 2f)
                 drawRoundRect(color = track, cornerRadius = radius)
-                drawRoundRect(brush = TRACK_SHEEN, cornerRadius = radius)
+                if (!solid) drawRoundRect(brush = TRACK_SHEEN, cornerRadius = radius)
             }
-            .border(GLASS_EDGE_WIDTH, trackRim, CircleShape),
+            .then(if (solid) Modifier else Modifier.border(GLASS_EDGE_WIDTH, trackRim, CircleShape)),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(
@@ -153,13 +165,13 @@ fun IosSwitch(
                     scaleX = stretch
                 }
                 .size(ThumbWidth, ThumbHeight)
-                .shadow(1.5.dp, CircleShape, clip = false)
+                .then(if (solid) Modifier else Modifier.shadow(1.5.dp, CircleShape, clip = false))
                 .drawBehind {
                     val radius = CornerRadius(size.height / 2f)
                     drawRoundRect(color = thumbFill, cornerRadius = radius)
-                    drawRoundRect(brush = THUMB_SHEEN, cornerRadius = radius)
+                    if (!solid) drawRoundRect(brush = THUMB_SHEEN, cornerRadius = radius)
                 }
-                .border(GLASS_EDGE_WIDTH, THUMB_RIM, CircleShape),
+                .then(if (solid) Modifier else Modifier.border(GLASS_EDGE_WIDTH, THUMB_RIM, CircleShape)),
         )
     }
 }
@@ -187,12 +199,17 @@ internal fun rememberFrostedGlassDensity(): Float {
  * across the top and a light rim. Plain drawing, no backdrop capture, so a
  * page full of them costs nothing extra per scroll frame.
  */
-internal fun Modifier.frostedGlassFill(tint: Color, shape: Shape, dark: Boolean): Modifier =
-    this
-        .clip(shape)
-        .background(tint, shape)
-        .background(TRACK_SHEEN, shape)
-        .border(GLASS_EDGE_WIDTH, if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f), shape)
+internal fun Modifier.frostedGlassFill(tint: Color, shape: Shape, dark: Boolean, solid: Boolean = false): Modifier =
+    if (solid) {
+        // The Solid style: the tint alone, one flat colour.
+        this.clip(shape).background(tint, shape)
+    } else {
+        this
+            .clip(shape)
+            .background(tint, shape)
+            .background(TRACK_SHEEN, shape)
+            .border(GLASS_EDGE_WIDTH, if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.55f), shape)
+    }
 
 /** How milky the thumb is at rest; the segmented selector's thumb is made the same. */
 internal fun thumbAlpha(dark: Boolean): Float = if (dark) 0.84f else 0.9f
@@ -210,6 +227,9 @@ internal fun frostedTrackTint(dark: Boolean, density: Float): Color =
 internal fun frostedOnTint(dark: Boolean, density: Float, nowPlaying: Color? = null): Color =
     (nowPlaying ?: if (dark) Color(0xFF30D158) else Color(0xFF34C759))
         .copy(alpha = (ON_TRACK_ALPHA * density).coerceIn(0f, 1f))
+
+/** iOS's system green, as a switch that is on wears it there: its dark-mode tone on a dark theme. */
+fun iosSystemGreen(dark: Boolean): Color = if (dark) Color(0xFF30D158) else Color(0xFF34C759)
 
 /** How opaque a frosted "on" fill is at the shipped glass transparency: enough to read as on, not solid. */
 internal const val ON_TRACK_ALPHA = 0.78f
@@ -235,3 +255,51 @@ private val TrackHeight = 28.dp
 private val ThumbWidth = 40.dp
 private val ThumbHeight = 24.dp
 private val ThumbPadding = 2.dp
+
+/**
+ * Material 3's switch, for the Google theme: a 52 x 32 dp track, outlined
+ * while off with a 16 dp thumb; filled in the app's accent while on, the
+ * thumb grown to 24 dp in the accent's ink with a check in it; 28 dp under a
+ * finger. Its own spring carries the thumb across and grows it.
+ */
+@Composable
+private fun M3ThemeSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier,
+    enabled: Boolean,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val accent = (LocalNowPlayingTint.current ?: scheme.primary).copy(alpha = 1f)
+    val thumbOn = androidx.compose.runtime.remember(accent) { com.music.bitchord.ui.player.tonalInk(accent) }
+    val dark = scheme.background.luminance() < 0.5f
+    // Off: the track a step off the page, its outline and thumb in the outline tone.
+    val offTrack = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
+    val outline = scheme.onSurface.copy(alpha = if (dark) 0.62f else 0.55f)
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+        thumbContent = if (checked) {
+            {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
+                )
+            }
+        } else {
+            null
+        },
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedThumbColor = thumbOn,
+            checkedTrackColor = accent,
+            checkedBorderColor = accent,
+            checkedIconColor = accent,
+            uncheckedThumbColor = outline,
+            uncheckedTrackColor = offTrack,
+            uncheckedBorderColor = outline,
+        ),
+    )
+}

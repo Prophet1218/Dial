@@ -118,5 +118,18 @@ object ListenBrainzManager {
         return (minutes * 60 + seconds) * 1000
     }
 
-    private fun escapeJson(s: String): String = s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+    /** Every character JSON does not allow raw in a string: a tab in a title made the whole body invalid. */
+    private fun escapeJson(s: String): String = buildString(s.length + 8) {
+        for (c in s) {
+            when {
+                c == '\\' -> append("\\\\")
+                c == '"' -> append("\\\"")
+                c == '\n' -> append("\\n")
+                c == '\r' -> append("\\r")
+                c == '\t' -> append("\\t")
+                c < ' ' -> append("\\u").append(c.code.toString(16).padStart(4, '0'))
+                else -> append(c)
+            }
+        }
+    }
 }

@@ -572,14 +572,16 @@ fun shelfLayoutFor(title: String, items: List<ShelfItem>, fromList: Boolean): Sh
  * purpose: Recents and YouTube's own "Listen again" share tracks but rank them differently.
  */
 fun List<HomeShelf>.withoutRepeatsOf(existing: List<HomeShelf>): List<HomeShelf> {
-    val shown = existing.toMutableList()
+    // Each shelf with its keys, made once: they were made again for every
+    // pair of shelves compared.
+    val shown = existing.mapTo(ArrayList()) { it to it.browseKeys() }
     return filter { shelf ->
         val keys = shelf.browseKeys()
-        val repeat = keys.isNotEmpty() && shown.any { other ->
-            val shared = other.browseKeys().count { it in keys }
+        val repeat = keys.isNotEmpty() && shown.any { (other, otherKeys) ->
+            val shared = otherKeys.count { it in keys }
             shared > 0 && shared >= REPEAT_SHELF_SHARE * minOf(shelf.items.size, other.items.size)
         }
-        if (!repeat) shown += shelf
+        if (!repeat) shown += shelf to keys
         !repeat
     }
 }

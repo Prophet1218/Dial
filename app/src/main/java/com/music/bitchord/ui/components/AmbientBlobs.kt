@@ -57,9 +57,23 @@ private fun ambientTone(target: Color): Color {
  * the blobs hold still.
  */
 @Composable
-fun rememberAmbientBlobs(primary: Color, secondary: Color, animate: Boolean): AmbientBlobs {
-    val first by animateColorAsState(ambientTone(primary), tween(AMBIENT_COLOR_FADE_MS), label = "ambientFirst")
-    val second by animateColorAsState(ambientTone(secondary), tween(AMBIENT_COLOR_FADE_MS), label = "ambientSecond")
+fun rememberAmbientBlobs(
+    primary: Color,
+    secondary: Color,
+    animate: Boolean,
+    /** A colour picked by hand, or the Vibrant theme's: drawn as it is, not held to the usual brightness. */
+    exact: Boolean = false,
+): AmbientBlobs {
+    val first by animateColorAsState(
+        if (exact) primary else ambientTone(primary),
+        tween(AMBIENT_COLOR_FADE_MS),
+        label = "ambientFirst",
+    )
+    val second by animateColorAsState(
+        if (exact) secondary else ambientTone(secondary),
+        tween(AMBIENT_COLOR_FADE_MS),
+        label = "ambientSecond",
+    )
     // Stepped a few times a second rather than every frame. The blobs sit
     // behind every page, inside the layer the frosted bars and glass sample,
     // so each step redraws those blurs too; at 60 a second that was a steady

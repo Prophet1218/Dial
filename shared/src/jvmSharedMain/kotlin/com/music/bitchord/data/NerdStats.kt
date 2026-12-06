@@ -4,7 +4,6 @@ import com.music.bitchord.data.sources.SourceTrackKeys
 import com.music.bitchord.data.sources.StreamFormat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Architectural provenance of audio pipeline telemetry statistics.
@@ -261,22 +260,21 @@ object NerdStats {
      * resolves the *next* track through the same code, so one loose value would
      * end up describing the wrong song.
      */
-    private val picked = ConcurrentHashMap<String, Int>()
+    private val picked = lruMap<String, Int>(MAX_REMEMBERED)
 
     /** As [picked], for the richer format a non-YouTube source can state. */
-    private val declared = ConcurrentHashMap<String, StreamFormat>()
+    private val declared = lruMap<String, StreamFormat>(MAX_REMEMBERED)
 
     /** Authoritative source name that supplied the stream, keyed by media/track id. */
-    private val sources = ConcurrentHashMap<String, String>()
+    private val sources = lruMap<String, String>(MAX_REMEMBERED)
 
     fun onStreamPicked(videoId: String, kbps: Int, source: String? = null) {
         if (kbps > 0) {
             // Enough for the queue in hand; this is a lookup, not a store.
-            if (picked.size >= MAX_REMEMBERED) picked.clear()
+            // The one read longest ago makes room when it is full.
             picked[videoId] = kbps
         }
         if (!source.isNullOrBlank()) {
-            if (sources.size >= MAX_REMEMBERED) sources.clear()
             sources[videoId] = source
         }
     }
@@ -284,17 +282,14 @@ object NerdStats {
     /** Recorded as a source hands over a stream, keyed by that source's own track id. */
     fun onSourceStream(trackId: String?, format: StreamFormat, source: String? = null) {
         if (trackId.isNullOrBlank()) return
-        if (declared.size >= MAX_REMEMBERED) declared.clear()
         declared[trackId] = format
         if (!source.isNullOrBlank()) {
-            if (sources.size >= MAX_REMEMBERED) sources.clear()
             sources[trackId] = source
         }
     }
 
     fun recordSource(mediaId: String?, source: String?) {
         if (mediaId.isNullOrBlank() || source.isNullOrBlank()) return
-        if (sources.size >= MAX_REMEMBERED) sources.clear()
         sources[mediaId] = source
     }
 

@@ -1,6 +1,8 @@
 package com.music.bitchord.download
 
 import com.music.bitchord.data.canvas.CanvasDownloads
+import com.music.bitchord.data.canvas.normalizeForMatch
+import com.music.bitchord.data.canvas.splitArtists
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -180,6 +182,22 @@ object Downloads {
      *   one of many. Carried no further than [DownloadSession], which is the
      *   only thing that has to say *why* forty tracks are in the queue.
      */
+    /**
+     * The source the listener picked for a track's download (see
+     * [enqueueFrom]), by video id: a source's config id, or [FROM_YOUTUBE].
+     * Taken in place of the resolver's own choice by [fromSources].
+     */
+    private val chosenSource = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** [song] downloaded from the one source [configId] names ([FROM_YOUTUBE] for YouTube's own copy). */
+    fun enqueueFrom(context: Context, song: Song, configId: String) {
+        chosenSource[song.videoId] = configId
+        enqueue(context, song)
+    }
+
+    /** [enqueueFrom]'s name for YouTube's own copy. */
+    const val FROM_YOUTUBE = "youtube"
+
     fun enqueue(context: Context, song: Song, from: String? = null) {
         val id = song.videoId
         // A copy straight out of the song cache spends no data, so the Wi-Fi
@@ -401,13 +419,38 @@ object Downloads {
         return null
     }
 
-    /** Delete the file saved for [videoId] and forget it. */
+    /**
+     * Delete the file saved for [videoId] and forget it. What was saved beside
+     * it in its folder goes too (its cover, lyrics and Canvas). The album's
+     * cover and Canvas, in the album's folder, go only when no other downloaded
+     * song of the album uses them: see
+     * [com.music.bitchord.data.canvas.SongFolderLayout.removeLeftBehind].
+     */
     suspend fun delete(context: Context, videoId: String): Boolean = withContext(Dispatchers.IO) {
-        val uri = _saved.value[videoId]?.toUri() ?: return@withContext false
-        val deleted = DownloadStore.delete(context, uri)
+        val recorded = _saved.value[videoId] ?: return@withContext false
+        // Asked before the file goes: afterwards nothing says where it was,
+        // nor which album it was a song of.
+        val folder = com.music.bitchord.data.canvas.SongFolderExtras.takeIf { it.allowed() }
+            ?.folderOf(context, recorded)
+        val album = albumOf(videoId)
+        val deleted = DownloadStore.delete(context, recorded.toUri())
         forget(videoId)
+        if (deleted && folder != null) {
+            // The album's other songs, as the records have them now. A song
+            // filed with no album is its own release: nothing else is in it.
+            val others = album?.let { savedIdsOfAlbum(it, "") }.orEmpty()
+            com.music.bitchord.data.canvas.SongFolderExtras.removeLeftBehind(context, folder, others, _saved.value)
+        }
         deleted
     }
+
+    /** The album [videoId] was saved as a song of, where its download knew. */
+    internal fun albumOf(videoId: String): String? =
+        _savedMetadata.value[videoId]?.albumName?.takeIf { it.isNotBlank() }
+
+    /** The downloaded songs of the album [album] by [artist]: see [idsOfAlbum]. */
+    internal fun savedIdsOfAlbum(album: String, artist: String): List<String> =
+        idsOfAlbum(_savedMetadata.value.values, album, artist)
 
     private fun forget(videoId: String) {
         record(saved = { it - videoId }, meta = { it - videoId })
@@ -1019,7 +1062,7 @@ object Downloads {
         // for lossless with a transcode.
         if (quality.keepsLossless) {
             LOSSLESS_EXTENSIONS.firstNotNullOfOrNull { extension ->
-                DownloadStore.existing(context, DownloadStore.fileNameFor(track, extension))
+                DownloadStore.existing(context, DownloadStore.fileNameFor(track, extension), track)
             }?.let { uri ->
                 return@withContext Prepared(song.videoId, track, route = null, alreadyAt = uri)
             }
@@ -1113,7 +1156,7 @@ object Downloads {
                 }
 
                 val name = DownloadStore.fileNameFor(track, route.extension)
-                val alreadyThere = DownloadStore.existing(context, name)
+                val alreadyThere = DownloadStore.existing(context, name, track)
                 if (alreadyThere != null) {
                     Log.d(TAG, "$name is already in Music; adopting it")
                     remember(song, track, alreadyThere)
@@ -1122,12 +1165,15 @@ object Downloads {
                     return@coroutineScope
                 }
 
+                val steps = ProgressSteps()
                 val manifest = route.offlineHls
                 if (manifest != null) {
                     val onSegment: (Long, Long) -> Unit = { written, total ->
                         val fraction = written.toFloat() / total
-                        _active.update { it + (id to DownloadState.Running(fraction)) }
-                        DownloadSession.running(id, fraction)
+                        if (steps.due(fraction)) {
+                            _active.update { it + (id to DownloadState.Running(fraction)) }
+                            DownloadSession.running(id, fraction)
+                        }
                     }
                     val savedUri = if (manifest.dash) {
                         OfflineDash.save(
@@ -1157,13 +1203,15 @@ object Downloads {
                     return@coroutineScope
                 }
 
-                val destination = DownloadStore.begin(context, name, route.mimeType)
+                val destination = DownloadStore.begin(context, name, route.mimeType, track)
                 pending = destination
                 destination.openStream().use { sink ->
                     route.write(sink) { written, total ->
                         val fraction = written.toFloat() / total
-                        _active.update { it + (id to DownloadState.Running(fraction)) }
-                        DownloadSession.running(id, fraction)
+                        if (steps.due(fraction)) {
+                            _active.update { it + (id to DownloadState.Running(fraction)) }
+                            DownloadSession.running(id, fraction)
+                        }
                     }
                 }
                 val words = lyrics?.await()
@@ -1175,6 +1223,15 @@ object Downloads {
                 val savedUri = destination.commit()
                 pending = null
                 remember(song, track, savedUri, route.downloadFormat, artworkUri)
+                // With full file access ("Download canvases"), the cover and
+                // the lyrics go in the song's folder as files of their own too.
+                if (AppSettings.downloadCanvases.value && com.music.bitchord.data.canvas.SongFolderExtras.allowed()) {
+                    com.music.bitchord.data.canvas.SongFolderExtras.folderOf(context, savedUri.toString())?.let { folder ->
+                        com.music.bitchord.data.canvas.SongFolderExtras.writeCoverAndLyrics(
+                            context, folder, track, cover?.bytes, words?.enhanced ?: words?.plain,
+                        )
+                    }
+                }
                 DownloadSession.done(id)
                 clear(id)
                 Log.d(TAG, "saved $name")
@@ -1293,14 +1350,16 @@ object Downloads {
         // Keep Opus for app-private downloads, but pin exported downloads to
         // AAC-in-MP4 for both the initial resolve and any mid-transfer retry.
         val requireM4a = AppSettings.exportDownloads.value
-        val stream = StreamResolver.resolveForDownload(track.videoId, quality.maxKbps, requireM4a)
+        // YouTube picked from the "Download from" window: its best, whatever the setting.
+        val maxKbps = if (chosenSource[track.videoId] == FROM_YOUTUBE) Int.MAX_VALUE else quality.maxKbps
+        val stream = StreamResolver.resolveForDownload(track.videoId, maxKbps, requireM4a)
         return Route(
             extension = stream.downloadExtension,
             mimeType = stream.downloadMimeType,
             describe = "${stream.kbps}kbps ${stream.mimeType}",
             downloadFormat = youtubeDownloadBadge(stream.downloadExtension, stream.kbps),
             write = { sink, onProgress ->
-                Downloader.fetch(track.videoId, stream, quality.maxKbps, requireM4a, sink, onProgress)
+                Downloader.fetch(track.videoId, stream, maxKbps, requireM4a, sink, onProgress)
             },
         )
     }
@@ -1352,6 +1411,26 @@ object Downloads {
         track: Song,
         quality: DownloadQuality,
     ): Pair<SourceStream, DownloadStore.Storable>? {
+        // The listener picked where it comes from: that source, at the
+        // download quality; YouTube's turn when YouTube was the pick. Where the
+        // picked source has no answer now, the usual choice instead.
+        chosenSource[track.videoId]?.let { picked ->
+            if (picked == FROM_YOUTUBE) return null
+            val stream = withTimeoutOrNull(SOURCE_LOOKUP_MS) {
+                try {
+                    // The most it has: a pick from the window is always the source's best.
+                    SourceResolver.bestStreamFrom(picked, TrackMatcher.targetOf(track))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "picked source $picked failed for ${track.videoId}: ${e.message}")
+                    null
+                }
+            }
+            val storable = stream?.let { DownloadStore.storable(it.format.codec) }
+            if (stream != null && storable != null) return stream to storable
+            Log.w(TAG, "picked source $picked had nothing to keep for ${track.videoId}; choosing as usual")
+        }
         // Wrapped so the two ways this can come back empty stay apart in the
         // log. `withTimeoutOrNull` collapses them into one null, and the
         // difference is the whole diagnosis: "no enabled source holds this
@@ -1393,10 +1472,12 @@ object Downloads {
 
     /** Back to "not downloaded" — used for success, where [saved] takes over, and for cancellation. */
     private fun clear(videoId: String) {
+        chosenSource.remove(videoId)
         _active.update { it - videoId }
     }
 
     private fun fail(videoId: String, reason: String) {
+        chosenSource.remove(videoId)
         _active.update { it + (videoId to DownloadState.Failed(reason)) }
         DownloadSession.failed(videoId, reason)
     }
@@ -1489,6 +1570,24 @@ object Downloads {
     }
 
     private const val KEY_SAVED = "downloaded_tracks"
+}
+
+/**
+ * The ids, out of [saved], of the songs off the album [album] by [artist], one
+ * for each file. Names are compared as the catalogue services' are, with case,
+ * accents and punctuation folded away, and a song counts when any one of its
+ * artists is one of the album's. A blank [artist] takes the album by name alone.
+ */
+internal fun idsOfAlbum(saved: Collection<SavedSongMetadata>, album: String, artist: String): List<String> {
+    val name = album.normalizeForMatch()
+    if (name.isBlank()) return emptyList()
+    val credit = splitArtists(artist)
+    return saved.asSequence()
+        .filter { it.albumName?.normalizeForMatch() == name }
+        .filter { meta -> credit.isEmpty() || splitArtists(meta.artist).any { it in credit } }
+        .distinctBy { it.uri }
+        .map { it.videoId }
+        .toList()
 }
 
 @kotlinx.serialization.Serializable
@@ -1585,6 +1684,32 @@ data class DownloadTarget(
     /** Playlists and albums are grouped alike but not billed alike. */
     val playlist: Boolean = false,
 )
+
+/**
+ * Which of a download's progress readings are worth telling: one that has
+ * moved a whole percent since the last one told, or that comes a tenth of a
+ * second after it. A reading arrives for every 64 KB written, which for a
+ * lossless file is about a thousand of them, and each one copied the map of
+ * running downloads and the manager's list for a ring that moves a fraction
+ * of a pixel.
+ */
+internal class ProgressSteps {
+    private var told = Float.NEGATIVE_INFINITY
+    private var toldAtMs = 0L
+
+    @Synchronized
+    fun due(fraction: Float, nowMs: Long = System.nanoTime() / 1_000_000): Boolean {
+        if (kotlin.math.abs(fraction - told) < STEP && nowMs - toldAtMs < STEP_MS && fraction < 1f) return false
+        told = fraction
+        toldAtMs = nowMs
+        return true
+    }
+
+    private companion object {
+        const val STEP = 0.01f
+        const val STEP_MS = 100L
+    }
+}
 
 /**
  * A release the record says was downloaded whole, as it is written down.

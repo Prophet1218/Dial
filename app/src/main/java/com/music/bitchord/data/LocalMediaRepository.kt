@@ -141,7 +141,8 @@ object LocalMediaRepository {
                     DownloadStore.FOLDER,
                 )
                 if (folder.exists() && folder.isDirectory) {
-                    folder.listFiles()?.forEach { file ->
+                    // Artist/Album/Title folders under it, and the files from before them.
+                    folder.walkTopDown().forEach { file ->
                         if (file.isFile && isAudioFileName(file.name)) {
                             val uriStr = Uri.fromFile(file).toString()
                             if (uriStr !in knownUris) {
@@ -265,6 +266,8 @@ object LocalMediaRepository {
             }
         }.onFailure { Log.w(TAG, "Failed scanning device local music: ${it.message}") }
 
+        // The files found: a song matched to one plays from it while it is there.
+        LocalLinks.seen(songs.mapNotNull { it.localUri })
         songs
     }
 
@@ -317,7 +320,7 @@ object LocalMediaRepository {
                 null
             }
             val artworkUrl = if (artId > 0) ContentUris.withAppendedId(ALBUM_ART_URI, artId).toString() else null
-            return SongMetadataFixes.apply(LocalLinks.apply(Song(
+            return LocalLinks.apply(SongMetadataFixes.apply(Song(
                 videoId = videoIdByUri[contentUri] ?: contentUri,
                 title = songTitle,
                 artist = cursor.getString(artist).cleanTag() ?: "Unknown Artist",

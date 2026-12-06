@@ -371,7 +371,6 @@ int dst_decoder_decode(dst_decoder_t *decoder,
         decoder->probs.elements = decoder->fsets.elements;
         memcpy(map_ch_to_pelem, map_ch_to_felem, sizeof(map_ch_to_felem));
     } else {
-        fprintf(stderr, "Not Same Mapping");
         if ((ret = read_map(gb, &decoder->probs, map_ch_to_pelem, channels)) < 0)
             return ret;
     }

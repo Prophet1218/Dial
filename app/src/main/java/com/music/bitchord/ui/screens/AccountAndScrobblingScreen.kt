@@ -41,6 +41,7 @@ import com.music.bitchord.data.AccountPlan
 import com.music.bitchord.data.AccountPlanState
 import com.music.bitchord.ui.components.PlanBadge
 import com.music.bitchord.data.model.Account
+import com.music.bitchord.data.monochrome.MonochromeStore
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.maskedUsername
 import kotlin.math.roundToInt
@@ -79,6 +80,7 @@ fun AccountAndScrobblingScreen(
     val spotifyAlgorithm by AppSettings.spotifyAlgorithm.collectAsStateWithLifecycle()
     val spotifyLikeSync by AppSettings.spotifyLikeSync.collectAsStateWithLifecycle()
     val spotifyPlayedPlaylist by AppSettings.spotifyPlayedPlaylist.collectAsStateWithLifecycle()
+    val spotifyLikesIn by MonochromeStore.spotifyLikesIn.collectAsStateWithLifecycle()
     val hideUserInfo by AppSettings.hideUserInfo.collectAsStateWithLifecycle()
     val youtubePremiumAudio by AppSettings.youtubePremiumAudio.collectAsStateWithLifecycle()
     var showPlayedPlaylist by remember { mutableStateOf(false) }
@@ -104,7 +106,6 @@ fun AccountAndScrobblingScreen(
         // out, with the explanation of profiles underneath.
         SettingsGroup(
             header = stringResource(R.string.youtube_music),
-            footer = if (signedIn) stringResource(R.string.account_profiles_help) else null,
             topSpacing = 0.dp,
         ) {
             AccountCard(
@@ -153,7 +154,6 @@ fun AccountAndScrobblingScreen(
 
         SettingsGroup(
             header = stringResource(R.string.spotify),
-            footer = stringResource(R.string.spotify_connect_subtitle),
         ) {
             SettingsRow(
                 iconPainter = painterResource(Res.drawable.spotify_logo),
@@ -187,6 +187,16 @@ fun AccountAndScrobblingScreen(
                 )
                 RowDivider()
                 SettingsRow(
+                    icon = Icons.Rounded.FavoriteBorder,
+                    title = stringResource(R.string.spotify_likes_in),
+                    subtitle = stringResource(R.string.spotify_likes_in_summary),
+                    trailing = {
+                        IosSwitch(checked = spotifyLikesIn, onCheckedChange = MonochromeStore::setSpotifyLikesIn)
+                    },
+                    onClick = { MonochromeStore.setSpotifyLikesIn(!spotifyLikesIn) },
+                )
+                RowDivider()
+                SettingsRow(
                     icon = Icons.Rounded.LibraryMusic,
                     title = stringResource(R.string.spotify_played_playlist),
                     subtitle = stringResource(R.string.spotify_played_playlist_summary),
@@ -208,9 +218,14 @@ fun AccountAndScrobblingScreen(
             }
         }
 
+        MonochromeSection(hideUserInfo = hideUserInfo)
+
+        PlexSection()
+
+        JellyfinSection(hideUserInfo = hideUserInfo)
+
         SettingsGroup(
             header = stringResource(R.string.rich_presence),
-            footer = stringResource(R.string.rich_presence_footer),
         ) {
             SettingsRow(
                 icon = ImageVector.vectorResource(R.drawable.ic_discord),
@@ -228,7 +243,6 @@ fun AccountAndScrobblingScreen(
         if (AppSettings.scrobblingAvailable) {
             SettingsGroup(
                 header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_footer),
             ) {
                 SettingsRow(
                     icon = Icons.Rounded.Cloud,
@@ -385,7 +399,6 @@ fun AccountAndScrobblingScreen(
             // The rows are dimmed and inert via `enabled = false`.
             SettingsGroup(
                 header = stringResource(R.string.scrobbling),
-                footer = stringResource(R.string.scrobbling_paused_footer),
             ) {
                 SettingsRow(
                     icon = Icons.Rounded.Cloud,

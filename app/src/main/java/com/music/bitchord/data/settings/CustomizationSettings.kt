@@ -25,25 +25,70 @@ enum class NavPage(val id: Int) {
 
         /** Pages that can sit in the bar's main pill. Search always has its own button at the end. */
         val pillPages = listOf(HOME, EXPLORE, PODCASTS, LIBRARY, PLAYLISTS)
-        val defaultPill = listOf(HOME, PLAYLISTS, PODCASTS, LIBRARY)
+        val defaultPill = listOf(HOME, PODCASTS, LIBRARY)
 
         /**
          * The bar's pages for a listener who has not set them: [defaultPill]
-         * in its order, then Explore, off. Home's category chips do what
+         * in its order (Home, Podcasts, Library, then Search), then Playlists
+         * and Explore, off, there to switch on or to pick from the More menu. Home's category chips do what
          * Explore's moods did. A saved choice keeps its own order and
          * switches; [pillPages] only places a page it does not have yet.
          */
-        val defaultOrder = defaultPill + EXPLORE
+        val defaultOrder = defaultPill + PLAYLISTS + EXPLORE
     }
 }
 
 enum class MiniPlayerShape { CIRCULAR, SQUARED }
 
 /**
- * Which library the Library tab shows: the YouTube Music account's, the
- * device's (local files and downloads together), or both at once.
+ * How a large window (a tablet, an open foldable) lays out the app: [SPLIT],
+ * the pages on the left and the player always open on the right; [CLASSIC],
+ * as a phone does, the pages full width under a mini player.
  */
-enum class LibrarySource { YOUTUBE_MUSIC, LOCAL, ALL }
+enum class TabletLayout { SPLIT, CLASSIC }
+
+/**
+ * The mini player's colour with the Google quick theme: [DEFAULT], the app's
+ * surface as with any theme, or [ACCENT], the app's second accent (its words
+ * colour flipped onto it; the progress line stays in the main accent).
+ */
+enum class MiniPlayerColor { DEFAULT, ACCENT }
+
+/**
+ * The typeface the app is set in: SF Pro (Classic) or Allo, a variable face
+ * with settings of its own. Allo is the app's own, at the optical size
+ * [AlloFontSettings.DEFAULT_OPTICAL_SIZE].
+ */
+enum class AppFont { CLASSIC, ALLO }
+
+/**
+ * Allo's three axes, as the listener has set them.
+ *
+ * [weight] is a shift, in steps of 100, added to the weight each style asks
+ * for (a title stays heavier than its body); [roundness] is Allo's ROND axis,
+ * 0 sharp to 100 round; [opticalSize] is its opsz axis, 9 small to 32 display.
+ */
+data class AlloFontSettings(
+    val weight: Int = DEFAULT_WEIGHT,
+    val roundness: Int = DEFAULT_ROUNDNESS,
+    val opticalSize: Int = DEFAULT_OPTICAL_SIZE,
+) {
+    companion object {
+        const val DEFAULT_WEIGHT = 0
+        const val DEFAULT_ROUNDNESS = 50
+        const val DEFAULT_OPTICAL_SIZE = 25
+        const val MIN_WEIGHT = -300
+        const val MAX_WEIGHT = 300
+        val DEFAULT = AlloFontSettings()
+    }
+}
+
+/**
+ * Which library the Library tab shows: the YouTube Music account's, the
+ * device's (local files and downloads together), both at once, or the
+ * signed-in Plex server's music library.
+ */
+enum class LibrarySource { YOUTUBE_MUSIC, LOCAL, ALL, PLEX, JELLYFIN }
 
 /** One entry in an ordered list where each entry can also be switched off. */
 data class OrderedToggle<T>(val item: T, val enabled: Boolean)
@@ -68,6 +113,9 @@ object CustomizationSettings {
 
     /** Fill thumbnails that aren't square, trimming any bars baked into them, instead of fitting them. */
     val cropThumbnails = MutableStateFlow(true)
+
+    /** The parts of Home the listener has hidden in Settings › Layout. */
+    val hiddenHomeSections = MutableStateFlow<Set<HomeSection>>(setOf(HomeSection.MOODS))
 
     /**
      * A playlist still wearing YouTube Music's default 2x2 grid gets a moving
@@ -96,6 +144,39 @@ object CustomizationSettings {
 
     val miniPlayerShape = MutableStateFlow(MiniPlayerShape.SQUARED)
 
+    /** See [TabletLayout]; Split by default. Only asked on a large window. */
+    val tabletLayout = MutableStateFlow(TabletLayout.SPLIT)
+
+    /** Whether the docked player was last left grown to the whole window, from its full screen button. */
+    val tabletPlayerFullScreen = MutableStateFlow(false)
+
+    /**
+     * Settings › Appearance › Seasonal Decorations: the app's touches for the
+     * holidays (see ui/seasonal/Seasons.kt), each only in its own season. On
+     * by default; no quick theme sets it.
+     */
+    val seasonalDecorations = MutableStateFlow(true)
+
+    /** See [MiniPlayerColor]; Accent by default, as the Google look has it. Used only with that theme. */
+    val miniPlayerColor = MutableStateFlow(MiniPlayerColor.ACCENT)
+
+    /**
+     * The Quick Theme picked last: a preset's name, "CUSTOM", or null where
+     * none was ever picked (then the settings name it, if they match one).
+     * See [QuickThemes.active].
+     */
+    val quickThemeSelected = MutableStateFlow<String?>(null)
+
+    /** The listener's saved Custom theme, as [QuickThemes.encodeCustom] writes it; null before the first Save. */
+    val customTheme = MutableStateFlow<String?>(null)
+
+    /** The update version the listener skipped; its notice does not come up by itself until a newer one is out. */
+    val skippedUpdate = MutableStateFlow<String?>(null)
+
+    /** Which typeface the app is set in; [alloFont] says how Allo is drawn. */
+    val appFont = MutableStateFlow(AppFont.ALLO)
+    val alloFont = MutableStateFlow(AlloFontSettings.DEFAULT)
+
     /**
      * Over a Spotify Canvas, shrink the controls to the foot of the screen
      * instead of hiding them: title, live lyrics and transport stay.
@@ -110,6 +191,9 @@ object CustomizationSettings {
 
     /** The OnePlus-style glow bar on the player's seek bar; follows [progressBarStyle]. */
     val glowProgressBar = MutableStateFlow(true)
+
+    /** Material You's squiggle on the player's seek bar; follows [progressBarStyle]. */
+    val squiggleProgressBar = MutableStateFlow(false)
 
     /**
      * Icons the listener gave audio outputs from the player's output button, by the
@@ -134,6 +218,14 @@ object CustomizationSettings {
 
     /** Whether those blobs take the playing song's artwork colour. */
     val ambientFollowsArtwork = MutableStateFlow(true)
+
+    /**
+     * The app's colours as the listener picked them, as ARGB, for when the
+     * app does not match the playing song: the background's first colour (and
+     * the Vibrant theme's), and its second. Null is the app's own.
+     */
+    val appColorPrimary = MutableStateFlow<Int?>(null)
+    val appColorSecondary = MutableStateFlow<Int?>(null)
 
     /** How see-through Liquid Glass surfaces are, 0 (opaque fill) to 1 (no fill at all). */
     val glassTransparency = MutableStateFlow(DEFAULT_GLASS_TRANSPARENCY)
@@ -247,6 +339,14 @@ object CustomizationSettings {
     /** Shows pinned to the Podcasts page's dial, in the order they were pinned. */
     val podcastDialPins get() = DialSettings.podcastDialPins
 
+    /** Explore categories pinned to the top of Explore, by key, in order. */
+    val exploreCategoryPins get() = DialSettings.exploreCategoryPins
+
+    fun toggleExploreCategoryPin(key: String): Boolean = DialSettings.toggleExploreCategoryPin(key)
+
+    fun reorderExploreCategoryPins(reorderedVisibleKeys: List<String>) =
+        DialSettings.reorderExploreCategoryPins(reorderedVisibleKeys)
+
     /** The Podcasts page's dial as it last showed, for the page to open on at once; see [lastSpeedDial]. */
     val lastPodcastDial = MutableStateFlow<List<ShelfItem>>(emptyList())
 
@@ -265,6 +365,12 @@ object CustomizationSettings {
      * the speed dial has its die. Off until it is asked for.
      */
     val podcastEpisodesForLater = MutableStateFlow(false)
+
+    /** The podcast RSS feeds added on the Subscriptions page, newest first: their addresses only. */
+    val rssFeeds = MutableStateFlow<List<String>>(emptyList())
+
+    /** How many columns the Playlists page's grid has on a phone: 2 or 3 (the default). */
+    val playlistsGridColumns = MutableStateFlow(DEFAULT_PLAYLISTS_GRID_COLUMNS)
 
     /** Whose recommended shows fill the Podcasts page's dial after the pins. */
     val podcastSource = MutableStateFlow(PodcastSource.YOUTUBE)
@@ -290,10 +396,30 @@ object CustomizationSettings {
         keepNavBarExpanded.value = p.getBoolean(KEY_KEEP_NAV_EXPANDED, false)
         miniPlayerNextButton.value = p.getBoolean(KEY_MINI_PLAYER_NEXT, false)
         cropThumbnails.value = p.getBoolean(KEY_CROP_THUMBNAILS, true)
+        // Find Your Mood is hidden until it is turned on.
+        hiddenHomeSections.value = p.getStringSet(KEY_HIDDEN_HOME_SECTIONS, null)
+            ?.mapNotNullTo(HashSet()) { key -> HomeSection.entries.firstOrNull { it.key == key } }
+            ?: setOf(HomeSection.MOODS)
         generatePlaylistImages.value = p.getBoolean(KEY_GENERATE_PLAYLIST_IMAGES, true)
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
+        tabletLayout.value = TabletLayout.entries
+            .firstOrNull { it.name == p.getString(KEY_TABLET_LAYOUT, null) } ?: TabletLayout.SPLIT
+        tabletPlayerFullScreen.value = p.getBoolean(KEY_TABLET_PLAYER_FULL_SCREEN, false)
+        seasonalDecorations.value = p.getBoolean(KEY_SEASONAL_DECORATIONS, true)
+        quickThemeSelected.value = p.getString(KEY_QUICK_THEME_SELECTED, null)
+        customTheme.value = p.getString(KEY_CUSTOM_THEME, null)
+        skippedUpdate.value = p.getString(KEY_SKIPPED_UPDATE, null)
+        miniPlayerColor.value = MiniPlayerColor.entries
+            .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_COLOR, null) } ?: MiniPlayerColor.ACCENT
+        appFont.value = AppFont.entries.firstOrNull { it.name == p.getString(KEY_APP_FONT, null) } ?: AppFont.ALLO
+        alloFont.value = AlloFontSettings(
+            weight = p.getInt(KEY_ALLO_WEIGHT, AlloFontSettings.DEFAULT_WEIGHT)
+                .coerceIn(AlloFontSettings.MIN_WEIGHT, AlloFontSettings.MAX_WEIGHT),
+            roundness = p.getInt(KEY_ALLO_ROUNDNESS, AlloFontSettings.DEFAULT_ROUNDNESS).coerceIn(0, 100),
+            opticalSize = p.getInt(KEY_ALLO_OPTICAL_SIZE, AlloFontSettings.DEFAULT_OPTICAL_SIZE).coerceIn(9, 32),
+        )
         compactCanvasControls.value = p.getBoolean(KEY_COMPACT_CANVAS_CONTROLS, true)
         // Before the picker there were two switches. Only a deliberate "both off" carries over
         // (as Plain); everyone else moves to the new default, Glow.
@@ -311,6 +437,8 @@ object CustomizationSettings {
         ambientBackground.value = p.getBoolean(KEY_AMBIENT_BACKGROUND, true)
         ambientStatic.value = p.getBoolean(KEY_AMBIENT_STATIC, false)
         ambientFollowsArtwork.value = p.getBoolean(KEY_AMBIENT_FOLLOWS_ARTWORK, true)
+        appColorPrimary.value = if (p.contains(KEY_APP_COLOR_PRIMARY)) p.getInt(KEY_APP_COLOR_PRIMARY, 0) else null
+        appColorSecondary.value = if (p.contains(KEY_APP_COLOR_SECONDARY)) p.getInt(KEY_APP_COLOR_SECONDARY, 0) else null
         // The glass's defaults were redrawn (90% see-through, 4dp, 90%
         // saturation, black shaded 30% on dark, white unshaded on light). The
         // light theme's set was written out on first launch whether or not it
@@ -383,6 +511,8 @@ object CustomizationSettings {
         lastDialNewReleases.value = p.getStringSet(KEY_LAST_DIAL_NEW_RELEASES, emptySet())?.toSet().orEmpty()
         lastPodcastDial.value = readPins(p.getString(KEY_LAST_PODCAST_DIAL, null))
         podcastEpisodesForLater.value = p.getBoolean(KEY_PODCAST_EPISODES_FOR_LATER, false)
+        playlistsGridColumns.value = p.getInt(KEY_PLAYLISTS_GRID_COLUMNS, DEFAULT_PLAYLISTS_GRID_COLUMNS).coerceIn(2, 3)
+        rssFeeds.value = p.getString(KEY_RSS_FEEDS, null).orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         podcastSource.value = PodcastSource.entries
             .firstOrNull { it.name == p.getString(KEY_PODCAST_SOURCE, null) } ?: PodcastSource.YOUTUBE
         podcastShowsListener = p.getString(KEY_PODCAST_SHOWS_LISTENER, null).orEmpty()
@@ -469,6 +599,29 @@ object CustomizationSettings {
         prefs?.edit()?.putBoolean(KEY_PODCAST_EPISODES_FOR_LATER, value)?.apply()
     }
 
+    fun setRssFeeds(value: List<String>) {
+        val clean = value.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        rssFeeds.value = clean
+        if (rssFeedsUnsaved) return
+        prefs?.edit()?.putString(KEY_RSS_FEEDS, clean.joinToString("\n"))?.apply()
+    }
+
+    /** Debug builds' "rss_unsaved": feeds added and removed but not written (nor synced) until a restart. */
+    @Volatile
+    private var rssFeedsUnsaved = false
+
+    fun rssFeedsUnsaved(): Boolean = rssFeedsUnsaved
+
+    fun keepRssFeedsUnsaved(on: Boolean) {
+        rssFeedsUnsaved = on
+    }
+
+    fun setPlaylistsGridColumns(value: Int) {
+        val columns = value.coerceIn(2, 3)
+        playlistsGridColumns.value = columns
+        prefs?.edit()?.putInt(KEY_PLAYLISTS_GRID_COLUMNS, columns)?.apply()
+    }
+
     fun setFeelingLucky(value: Boolean) = DialSettings.setFeelingLucky(value)
 
     fun setSpeedDials(value: Boolean) = DialSettings.setSpeedDials(value)
@@ -529,7 +682,8 @@ object CustomizationSettings {
             recents = asPlayed(DevicePlays.withDevicePlays(shelfItems(shelves, RECENTS_TITLE))),
             forgotten = items(SpeedDialPicker::isForgottenShelf),
             quickPicks = items(SpeedDialPicker::isQuickPicksShelf),
-            size = SPEED_DIAL_SIZE,
+            // The spares past the dial's size too: the dial takes its own off the front.
+            size = SPEED_DIAL_SIZE + DialSettings.SPEED_DIAL_SPARES,
         )
     }
 
@@ -556,7 +710,18 @@ object CustomizationSettings {
     fun setNavTabs(value: List<OrderedToggle<NavPage>>) {
         val fixed = ensureOneTab(value)
         navTabs.value = fixed
+        if (navTabsUnsaved) return
         prefs?.edit()?.putString(KEY_NAV_TABS, writeOrdered(fixed) { it.name })?.apply()
+    }
+
+    /** Debug builds' "nav_unsaved": the bar's changes shown but not written (nor synced) until a restart. Off otherwise. */
+    @Volatile
+    private var navTabsUnsaved: Boolean = false
+
+    fun navTabsUnsaved(): Boolean = navTabsUnsaved
+
+    fun keepNavTabsUnsaved(on: Boolean) {
+        navTabsUnsaved = on
     }
 
     fun setStartPage(value: NavPage) {
@@ -584,6 +749,13 @@ object CustomizationSettings {
         prefs?.edit()?.putBoolean(KEY_GENERATE_PLAYLIST_IMAGES, value)?.apply()
     }
 
+    /** Shows or hides one part of Home. */
+    fun setHomeSectionShown(section: HomeSection, shown: Boolean) {
+        val next = if (shown) hiddenHomeSections.value - section else hiddenHomeSections.value + section
+        hiddenHomeSections.value = next
+        prefs?.edit()?.putStringSet(KEY_HIDDEN_HOME_SECTIONS, next.mapTo(HashSet()) { it.key })?.apply()
+    }
+
     fun setCropThumbnails(value: Boolean) {
         cropThumbnails.value = value
         prefs?.edit()?.putBoolean(KEY_CROP_THUMBNAILS, value)?.apply()
@@ -596,7 +768,18 @@ object CustomizationSettings {
 
     fun setLibrarySource(value: LibrarySource) {
         librarySource.value = value
+        if (librarySourceUnsaved) return
         prefs?.edit()?.putString(KEY_LIBRARY_SOURCE, value.name)?.apply()
+    }
+
+    /** Debug builds' "library_unsaved": the Library's source picked but not written (nor synced) until a restart. Off otherwise. */
+    @Volatile
+    private var librarySourceUnsaved: Boolean = false
+
+    fun librarySourceUnsaved(): Boolean = librarySourceUnsaved
+
+    fun keepLibrarySourceUnsaved(on: Boolean) {
+        librarySourceUnsaved = on
     }
 
     fun setLibraryTabView(tab: Int, value: LibraryViewType) {
@@ -615,6 +798,14 @@ object CustomizationSettings {
     fun setAmbientStatic(value: Boolean) {
         ambientStatic.value = value
         prefs?.edit()?.putBoolean(KEY_AMBIENT_STATIC, value)?.apply()
+    }
+
+    /** Sets the app's first or second colour, or null for the app's own. */
+    fun setAppColor(primary: Boolean, argb: Int?) {
+        val flow = if (primary) appColorPrimary else appColorSecondary
+        val key = if (primary) KEY_APP_COLOR_PRIMARY else KEY_APP_COLOR_SECONDARY
+        flow.value = argb
+        prefs?.edit()?.apply { if (argb == null) remove(key) else putInt(key, argb) }?.apply()
     }
 
     fun setAmbientFollowsArtwork(value: Boolean) {
@@ -731,6 +922,7 @@ object CustomizationSettings {
         progressBarStyle.value = style
         wavyProgressBar.value = style == ProgressBarStyle.WAVE
         glowProgressBar.value = style == ProgressBarStyle.GLOW
+        squiggleProgressBar.value = style == ProgressBarStyle.SQUIGGLE
     }
 
     fun setOutputIcon(key: String, icon: String?) {
@@ -753,9 +945,59 @@ object CustomizationSettings {
         prefs?.edit()?.putBoolean(KEY_COMPACT_CANVAS_CONTROLS, value)?.apply()
     }
 
+    fun setAppFont(value: AppFont) {
+        appFont.value = value
+        prefs?.edit()?.putString(KEY_APP_FONT, value.name)?.apply()
+    }
+
+    fun setAlloFont(value: AlloFontSettings) {
+        alloFont.value = value
+        prefs?.edit()
+            ?.putInt(KEY_ALLO_WEIGHT, value.weight)
+            ?.putInt(KEY_ALLO_ROUNDNESS, value.roundness)
+            ?.putInt(KEY_ALLO_OPTICAL_SIZE, value.opticalSize)
+            ?.apply()
+    }
+
+    fun setQuickThemeSelected(value: String?) {
+        quickThemeSelected.value = value
+        prefs?.edit()?.putString(KEY_QUICK_THEME_SELECTED, value)?.apply()
+    }
+
+    fun setSkippedUpdate(value: String) {
+        skippedUpdate.value = value
+        prefs?.edit()?.putString(KEY_SKIPPED_UPDATE, value)?.apply()
+    }
+
+    fun setCustomTheme(value: String) {
+        customTheme.value = value
+        prefs?.edit()?.putString(KEY_CUSTOM_THEME, value)?.apply()
+    }
+
+    fun setMiniPlayerColor(value: MiniPlayerColor) {
+        miniPlayerColor.value = value
+        prefs?.edit()?.putString(KEY_MINI_PLAYER_COLOR, value.name)?.apply()
+    }
+
     fun setMiniPlayerShape(value: MiniPlayerShape) {
         miniPlayerShape.value = value
         prefs?.edit()?.putString(KEY_MINI_PLAYER_SHAPE, value.name)?.apply()
+    }
+
+    fun setTabletLayout(value: TabletLayout) {
+        tabletLayout.value = value
+        prefs?.edit()?.putString(KEY_TABLET_LAYOUT, value.name)?.apply()
+    }
+
+    fun setSeasonalDecorations(value: Boolean) {
+        seasonalDecorations.value = value
+        prefs?.edit()?.putBoolean(KEY_SEASONAL_DECORATIONS, value)?.apply()
+    }
+
+    fun setTabletPlayerFullScreen(value: Boolean) {
+        if (tabletPlayerFullScreen.value == value) return
+        tabletPlayerFullScreen.value = value
+        prefs?.edit()?.putBoolean(KEY_TABLET_PLAYER_FULL_SCREEN, value)?.apply()
     }
 
     fun setSpeedDialSource(value: SpeedDialSource) = DialSettings.setSpeedDialSource(value)
@@ -856,6 +1098,8 @@ object CustomizationSettings {
     private const val KEY_AMBIENT_STATIC = "custom_ambient_static"
     private const val KEY_LIBRARY_TAB_VIEWS = "custom_library_tab_views"
     private const val KEY_AMBIENT_FOLLOWS_ARTWORK = "custom_ambient_follows_artwork"
+    private const val KEY_APP_COLOR_PRIMARY = "custom_app_color_primary"
+    private const val KEY_APP_COLOR_SECONDARY = "custom_app_color_secondary"
     /** What a glass option's key ends in for the light theme's copy of it. */
     private const val LIGHT = "_light"
     private const val KEY_GLASS_TRANSPARENCY = "custom_glass_transparency"
@@ -890,6 +1134,7 @@ object CustomizationSettings {
     private const val KEY_LAST_SPEED_DIAL = "custom_last_speed_dial"
     private const val KEY_MINI_PLAYER_NEXT = "custom_mini_player_next"
     private const val KEY_CROP_THUMBNAILS = "custom_crop_thumbnails"
+    private const val KEY_HIDDEN_HOME_SECTIONS = "custom_hidden_home_sections"
     private const val KEY_GENERATE_PLAYLIST_IMAGES = "custom_generate_playlist_images"
     private const val KEY_PLAYLIST_BACKDROPS_OFF = "custom_playlist_backdrops_off"
     private const val KEY_LAST_PODCAST_DIAL = "custom_last_podcast_dial"
@@ -897,12 +1142,28 @@ object CustomizationSettings {
     private const val KEY_PODCAST_SHOWS_TITLE = "custom_podcast_shows_title"
     private const val KEY_PODCAST_SHOWS_LISTENER = "custom_podcast_shows_listener"
     private const val KEY_PODCAST_EPISODES_FOR_LATER = "custom_podcast_episodes_for_later"
+    private const val KEY_PLAYLISTS_GRID_COLUMNS = "custom_playlists_grid_columns"
+    private const val KEY_RSS_FEEDS = "custom_rss_feeds"
+
+    /** The Playlists grid's columns where nothing was picked: three. */
+    const val DEFAULT_PLAYLISTS_GRID_COLUMNS = 3
     private const val KEY_PODCAST_SOURCE = "custom_podcast_source"
     private const val KEY_RETIRED_DIAL_PARALLAX = "custom_dial_parallax"
     private const val KEY_RETIRED_AMBIENT_STYLE = "custom_ambient_style"
     private const val KEY_START_PAGE = "custom_start_page"
     private const val KEY_KEEP_NAV_EXPANDED = "custom_keep_nav_expanded"
     private const val KEY_MINI_PLAYER_SHAPE = "custom_mini_player_shape"
+    private const val KEY_TABLET_LAYOUT = "custom_tablet_layout"
+    private const val KEY_TABLET_PLAYER_FULL_SCREEN = "custom_tablet_player_full_screen"
+    private const val KEY_SEASONAL_DECORATIONS = "custom_seasonal_decorations"
+    private const val KEY_MINI_PLAYER_COLOR = "custom_mini_player_color"
+    private const val KEY_QUICK_THEME_SELECTED = "custom_quick_theme_selected"
+    private const val KEY_CUSTOM_THEME = "custom_quick_theme_custom"
+    private const val KEY_SKIPPED_UPDATE = "custom_skipped_update"
+    private const val KEY_APP_FONT = "custom_app_font"
+    private const val KEY_ALLO_WEIGHT = "custom_allo_weight"
+    private const val KEY_ALLO_ROUNDNESS = "custom_allo_roundness"
+    private const val KEY_ALLO_OPTICAL_SIZE = "custom_allo_optical_size"
     private const val KEY_LAST_DIAL_NEW_RELEASES = "custom_last_dial_new_releases"
 }
 
@@ -934,4 +1195,18 @@ object LastPlayed {
 }
 
 /** The player's seek bar styles, offered in Settings with a preview of each. */
-enum class ProgressBarStyle { GLOW, WAVE, PLAIN }
+enum class ProgressBarStyle { GLOW, WAVE, PLAIN, SQUIGGLE }
+
+/**
+ * The parts of Home that can be hidden in Settings › Layout. The dials have
+ * switches of their own. [key] is what is saved.
+ */
+enum class HomeSection(val key: String) {
+    /** The category chips beside the mark: Podcasts, Energize, Workout and the rest. */
+    CATEGORIES("categories"),
+    RECENTS("recents"),
+    TOP_PICKS("top_picks"),
+    MOODS("moods"),
+    /** YouTube Music's own shelves: Fresh finds, Mixed for you and the rest. */
+    FEED("feed"),
+}

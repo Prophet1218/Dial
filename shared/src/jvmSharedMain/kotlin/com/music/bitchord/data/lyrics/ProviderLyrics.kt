@@ -22,10 +22,13 @@ object ProviderLyrics {
         return lines.takeIf { found -> found.any { it.text.isNotBlank() } }
     }
 
+    /** Made once: every line of a plain lyric is held against it. */
+    private val LRC_TAG_LINE = Regex("""\[[A-Za-z]+:.*]""")
+
     private fun plain(content: String): List<LyricLine> {
         if (content.contains(Regex("""(?i)\b(?:lyrics? (?:not found|unavailable)|error)\b"""))) return emptyList()
         return content.lineSequence().map(String::trim).filter(String::isNotEmpty)
-            .filterNot { it.matches(Regex("""\[[A-Za-z]+:.*]""")) }
+            .filterNot { it.matches(LRC_TAG_LINE) }
             .map { LyricLine(0L, it) }.toList()
     }
 

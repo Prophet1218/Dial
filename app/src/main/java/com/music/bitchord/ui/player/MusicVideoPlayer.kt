@@ -46,6 +46,7 @@ import com.music.bitchord.data.settings.VideoQuality
 import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.AudioRouting
 import com.music.bitchord.playback.ChunkedDataSource
+import com.music.bitchord.playback.audio.OutputLatency
 import com.music.bitchord.playback.toSong
 import com.music.bitchord.ui.rememberIsForeground
 import kotlinx.coroutines.CancellationException
@@ -58,6 +59,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -126,12 +128,14 @@ object MusicVideoEngine {
     private var pictureOffsetMs = 0L
 
     /**
-     * How long the sound takes to come out of the output after the audio
-     * position says it played: [AppSettings.bluetoothVideoDelayMs] while the
-     * route is Bluetooth, else zero. The picture is held back by this much, so
-     * it shows what is heard, not what was handed to the output.
+     * How far the audio position runs ahead of the sound that is heard. On
+     * Bluetooth it is measured from the output: the part of the headset delay
+     * the player's clock does not know, or 150 ms until there is a reading
+     * (see [OutputLatency.videoDelayMs]). Elsewhere zero. The picture is held
+     * back by this much, so it shows what is heard. There is no setting.
      */
     private var outputDelayMs = 0L
+    private var syncTicks = 0
     private var measureJob: Job? = null
     private var appContext: Context? = null
     private var loadJob: Job? = null
@@ -177,11 +181,34 @@ object MusicVideoEngine {
 
     private var prefs: android.content.SharedPreferences? = null
 
+    /** The client that minted the loaded stream's link, when it was resolved rather than saved. */
+    private var loadedProfile: String? = null
+
     /** What the loaded stream was asked for, so a failed high one can step down once. */
     private var loadedCap = 0
 
     /** Videos whose height above 1080p did not decode here. They play at [VideoQuality.SAFE_HEIGHT]. */
     private val stepDown = HashSet<String>()
+
+    private val _pictureEnded = MutableStateFlow(false)
+
+    /**
+     * The picture has played to its end while its song goes on for a while
+     * yet (a video shorter than the song it stands in for). Its last frame is
+     * no picture of what is heard: the Canvas gives way to the cover until a
+     * seek back brings the picture back. See [musicVideoEndedEarly].
+     */
+    internal val pictureEnded: StateFlow<Boolean> = _pictureEnded.asStateFlow()
+
+    /** Each picture's tries since it last played well — see [CanvasRecovery]. */
+    private val recoveries = HashMap<String, CanvasRecovery>()
+    private var retryJob: Job? = null
+    private val progress = ProgressWatch(MUSIC_VIDEO_STALL_MS)
+
+    /** Given up on a moment ago: not asked for again until the hold is over. */
+    internal fun failedRecently(videoId: String): Boolean = CanvasFailures.failedRecently(failKey(videoId))
+
+    private fun failKey(videoId: String) = "music-video:$videoId"
 
     private val _playing = MutableStateFlow(false)
 
@@ -189,6 +216,14 @@ object MusicVideoEngine {
     val playing: StateFlow<Boolean> = _playing.asStateFlow()
 
     private val _aspect = MutableStateFlow(16f / 9f)
+
+    /** Black bars measured in each video's own picture this session. See [VideoBars]. */
+    private val knownBars = HashMap<String, VideoBars.Insets>()
+    private var barsJob: Job? = null
+    private val _bars = MutableStateFlow(VideoBars.NONE)
+
+    /** The black bars in the shown video's own picture, which the player crops off. */
+    internal val bars: StateFlow<VideoBars.Insets> = _bars.asStateFlow()
 
     /** The picture's width over its height. */
     val aspect: StateFlow<Float> = _aspect.asStateFlow()
@@ -207,6 +242,7 @@ object MusicVideoEngine {
         ) {
             // A seek on the audio: follow it at once rather than on the next tick.
             lastSeekAt = 0L
+            com.music.bitchord.playback.audio.HeardClock.reset()
             sync()
         }
     }
@@ -216,6 +252,7 @@ object MusicVideoEngine {
             _frameOn.value = top()
             _shownVideoId.value = loadedId
             probeStill()
+            probeBars()
         }
 
         override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -227,6 +264,7 @@ object MusicVideoEngine {
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            if (playbackState != Player.STATE_ENDED) _pictureEnded.value = false
             if (playbackState == Player.STATE_READY && seekStartedAt > 0L) {
                 val took = System.currentTimeMillis() - seekStartedAt
                 seekLeadMs = ((seekLeadMs + took) / 2).coerceIn(0L, 1_500L)
@@ -236,7 +274,11 @@ object MusicVideoEngine {
 
         override fun onPlayerError(error: PlaybackException) {
             val id = loadedId ?: return
-            TrackLog.w(TAG, "video: playback failed at ${loadedCap}p (${error.errorCodeName})", about = id)
+            val status = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+            TrackLog.w(TAG, "video: playback failed at ${loadedCap}p (${error.errorCodeName}${status?.let { " $it" } ?: ""})", about = id)
+            // Refused by googlevideo: the client that minted the link is
+            // passed over for this video next time, as the audio's is.
+            if (status == 403) loadedProfile?.let { InnerTubeXResolver.exclude(id, it) }
             streams.remove(id)
             // Some phones cannot decode the video above 1080p. Try one more
             // time at 1080p or less.
@@ -244,8 +286,10 @@ object MusicVideoEngine {
                 load(id, standInSong())
                 return
             }
-            noPicture += id
-            unload()
+            // Tried again a few times, then left for a while; never for good,
+            // as a stream that failed once (an expired link, a dropped
+            // connection) plays again when asked again.
+            pictureFailed(id, canvasFailureOf(error.errorCode), "playback failed (${error.errorCodeName}${status?.let { " $it" } ?: ""})")
         }
     }
 
@@ -256,15 +300,29 @@ object MusicVideoEngine {
         // A song gaining its music video as a stand-in Canvas, or a fix from
         // the ⋯ menu, is followed at once too.
         scope.launch { VideoCanvases.pictures.collect { refresh() } }
-        // Headphones connected or removed mid-song, or the delay changed in
-        // Settings: line the picture up again now.
+        // A new output says nothing about the old one's delay: measure again.
+        scope.launch {
+            AudioOutputStatus.current
+                .map { it.routeKind to it.activeDeviceId }
+                .distinctUntilChanged()
+                .collect { OutputLatency.reset() }
+        }
+        // Headphones connected or removed mid-song, or the delay measured:
+        // line the picture up again now.
         scope.launch {
             combine(
-                AudioOutputStatus.current,
-                AppSettings.bluetoothVideoDelayMs,
-            ) { status, delayMs ->
-                if (status.routeKind == AudioRouting.Kind.BLUETOOTH) delayMs.toLong() else 0L
-            }.distinctUntilChanged().collect { delayMs ->
+                AudioOutputStatus.current.map { it.routeKind == AudioRouting.Kind.BLUETOOTH }.distinctUntilChanged(),
+                OutputLatency.reading,
+                AppSettings.bluetoothDelayMs,
+            ) { bluetooth, reading, manual -> Triple(bluetooth, reading, manual) }.collect { (bluetooth, reading, manual) ->
+                val delayMs = OutputLatency.heldBackMs(bluetooth, reading, manual)
+                if (reading != null) {
+                    TrackLog.d(
+                        TAG,
+                        "video: output timestamps=${reading.timestampMs}ms output=${reading.outputMs}ms " +
+                            "extra=${reading.extraMs}ms bluetooth=$bluetooth",
+                    )
+                }
                 if (delayMs == outputDelayMs) return@collect
                 TrackLog.d(TAG, "video: output delay ${outputDelayMs}ms -> ${delayMs}ms")
                 outputDelayMs = delayMs
@@ -389,14 +447,22 @@ object MusicVideoEngine {
         if (song.isVideo || song.isEpisode) {
             if (videoOff) return null
             // An episode set to audio only has no picture to decode.
-            if (!song.isVideo && !EpisodeVideo.on.value) return null
-            return (song.videoId to null).takeIf {
-                song.videoId !in noPicture && song.videoId !in AudioOnlyVideos && song.videoId !in stillVideos
+            // The player's Video chip turns it off for a video upload too.
+            if (song.isEpisode && !EpisodeVideo.on.value) return null
+            if (song.videoId !in noPicture && !failedRecently(song.videoId) &&
+                song.videoId !in AudioOnlyVideos && song.videoId !in stillVideos
+            ) {
+                return song.videoId to null
             }
+            // Its own picture is not shown (set to audio only, or a still):
+            // the player then treats it as a song, and shows the video the
+            // listener picked for it by hand. Without this the player asked
+            // for that video and nothing played it, so the cover stayed.
+            if (CanvasAudioFixes.pairedVideo(song.videoId) == null) return null
         }
         val paired = CanvasAudioFixes.pairedVideo(song.videoId)
         val picture = paired ?: VideoCanvases.pictureFor(song.videoId) ?: return null
-        if (picture in noPicture) return null
+        if (picture in noPicture || failedRecently(picture)) return null
         if (videoOff && CanvasDownloads.storedVideo(picture) == null) return null
         // A still picture is no better than the backdrop — unless picked by hand.
         if (paired == null && picture in stillVideos) return null
@@ -429,8 +495,15 @@ object MusicVideoEngine {
      * the ears. Never before the picture's start: a paused song in its
      * first moments would otherwise ask for a seek on every tick.
      */
-    private fun pictureTime(audioPos: Long): Long =
-        ((if (loadedFor == null) audioPos else audioPos - pictureOffsetMs) - outputDelayMs).coerceAtLeast(0L)
+    private fun pictureTime(audioPos: Long): Long {
+        // An upgraded copy blended in reads the same sound further on: see [RenditionShift].
+        val item = controller?.currentMediaItem
+        val shift = com.music.bitchord.data.RenditionShift.forTrack(
+            item?.mediaId,
+            item?.mediaMetadata?.extras?.getBoolean(com.music.bitchord.playback.EXTRA_QUALITY_UPGRADED) == true,
+        )
+        return ((if (loadedFor == null) audioPos else audioPos - pictureOffsetMs) - outputDelayMs - shift).coerceAtLeast(0L)
+    }
 
     /**
      * Lines a stand-in picture up with the song it stands in for: the
@@ -487,6 +560,7 @@ object MusicVideoEngine {
     )
 
     private fun load(videoId: String, standInFor: Song? = null) {
+        if (videoId != loadedId) retryJob?.cancel()
         unload()
         loadedId = videoId
         loadedFor = standInFor?.videoId
@@ -545,6 +619,7 @@ object MusicVideoEngine {
                 return@launch
             }
             val exo = player ?: return@launch
+            loadedProfile = stream.profileId
             val upstream = OkHttpDataSource.Factory(Http.client)
                 .setDefaultRequestProperties(stream.headers)
             val source = ProgressiveMediaSource.Factory(ChunkedDataSource.Factory(upstream, CHUNK_BYTES))
@@ -561,6 +636,65 @@ object MusicVideoEngine {
         }
     }
 
+    /**
+     * The loaded picture failed or stopped moving: the cover shows (nothing is
+     * on a surface now) while it is tried again after a wait, and after the
+     * last try it is left alone for [CANVAS_FAIL_HOLD_MS].
+     */
+    private fun pictureFailed(id: String, kind: CanvasFailure, why: String) {
+        val about = loadedFor ?: id
+        streams.remove(id)
+        val recovery = recoveries.getOrPut(id) { CanvasRecovery() }
+        val step = recovery.onFailure(kind, hasFallback = false, onFallback = false)
+        unload()
+        when (step) {
+            is CanvasRecovery.Step.Retry -> {
+                // A decoder that could not take it: a lower height next time.
+                if (step.lowerVariant) stepDown += id
+                canvasHealth(
+                    "music video $id: $why; try ${recovery.attempts} of $CANVAS_MAX_RETRIES in ${step.afterMs} ms",
+                    about = about,
+                )
+                retryJob?.cancel()
+                retryJob = scope.launch {
+                    delay(step.afterMs)
+                    if (loadedId == null && surfaces.isNotEmpty() && wanted()?.first == id) load(id, standInSong())
+                }
+            }
+            CanvasRecovery.Step.GiveUp -> {
+                canvasHealth("music video $id: $why; giving up for ${CANVAS_FAIL_HOLD_MS / 1000} s, cover shown", about = about)
+                recoveries.remove(id)
+                CanvasFailures.mark(listOf(failKey(id)))
+                retryJob?.cancel()
+                retryJob = scope.launch {
+                    delay(CANVAS_FAIL_HOLD_MS + 100L)
+                    refresh()
+                }
+            }
+        }
+    }
+
+    /** See [ProgressWatch]: a picture meant to move whose position stands still. */
+    private fun watchProgress() {
+        val exo = player ?: return
+        val id = loadedId
+        if (id == null) {
+            progress.reset()
+            return
+        }
+        val state = exo.playbackState
+        val shouldPlay = controller?.isPlaying == true && exo.playWhenReady && surfaces.isNotEmpty() &&
+            (state == Player.STATE_READY || state == Player.STATE_BUFFERING)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (progress.sample(shouldPlay, exo.currentPosition, now)) {
+            pictureFailed(id, CanvasFailure.STALL, "no progress for $MUSIC_VIDEO_STALL_MS ms (state $state)")
+        } else if (progress.moving && _shownVideoId.value == id) {
+            recoveries[id]?.onPlaying(now)
+        } else {
+            recoveries[id]?.onNotPlaying()
+        }
+    }
+
     private fun cachedStream(videoId: String, cap: Int): InnerTubeXResolver.VideoStream? {
         val (stream, askedFor, at) = streams[videoId] ?: return null
         if (askedFor != cap || System.currentTimeMillis() - at > STREAM_TTL_MS) {
@@ -571,16 +705,22 @@ object MusicVideoEngine {
     }
 
     private fun unload() {
+        com.music.bitchord.playback.audio.HeardClock.reset()
         loadJob?.cancel()
         loadJob = null
         probeJob?.cancel()
         probeJob = null
+        barsJob?.cancel()
+        barsJob = null
+        _bars.value = VideoBars.NONE
         syncJob?.cancel()
         syncJob = null
         measureJob?.cancel()
         measureJob = null
         loadedId = null
         loadedFor = null
+        progress.reset()
+        _pictureEnded.value = false
         _shownVideoId.value = null
         _frameOn.value = null
         _quality.value = _quality.value.copy(heights = emptyList(), activeHeight = null)
@@ -596,6 +736,9 @@ object MusicVideoEngine {
         syncJob = scope.launch {
             while (isActive) {
                 sync()
+                watchProgress()
+                // About once a second, while a picture follows the sound.
+                if (++syncTicks % 4 == 0 && controller?.isPlaying == true) OutputLatency.sample()
                 delay(SYNC_EVERY_MS)
             }
         }
@@ -605,9 +748,29 @@ object MusicVideoEngine {
     private fun sync() {
         val audio = controller ?: return
         val exo = player ?: return
-        if (loadedId == null || exo.playbackState == Player.STATE_IDLE || exo.playbackState == Player.STATE_ENDED) return
+        if (loadedId == null || exo.playbackState == Player.STATE_IDLE) return
+        if (exo.playbackState == Player.STATE_ENDED) {
+            // Played to its end. A seek back on the song, inside the picture,
+            // sends it back to that moment: returned here unseen before, the
+            // picture stayed on its last frame for the rest of the song.
+            val pictureMs = pictureTime(audio.currentPosition)
+            val back = musicVideoShouldRestart(pictureMs, exo.duration)
+            _pictureEnded.value = !back && musicVideoEndedEarly(audio.currentPosition, audio.duration)
+            if (back && System.currentTimeMillis() - lastSeekAt > 120L) {
+                exo.playWhenReady = audio.isPlaying
+                seek(exo, pictureMs + if (audio.isPlaying) seekLeadMs else 0L)
+            }
+            return
+        }
         val speed = audio.playbackParameters.speed
-        val audioPos = pictureTime(audio.currentPosition)
+        // Where the sound is: the position, and what it has fallen behind
+        // the sound by when the player's clock stops (see [HeardClock]).
+        if (audio.isPlaying) {
+            com.music.bitchord.playback.audio.HeardClock.update(audio.currentPosition, speed, android.os.SystemClock.elapsedRealtime())
+        } else {
+            com.music.bitchord.playback.audio.HeardClock.reset()
+        }
+        val audioPos = pictureTime(audio.currentPosition + com.music.bitchord.playback.audio.HeardClock.lagMs.value)
         val now = System.currentTimeMillis()
         if (!audio.isPlaying) {
             exo.playWhenReady = false
@@ -692,6 +855,56 @@ object MusicVideoEngine {
         }
     }
 
+    /**
+     * Measures the black bars in the shown video's picture on a few frames,
+     * while it plays, and keeps the smallest bar of each side. Once per video
+     * per session: after that, its bars are known from the first frame.
+     */
+    private fun probeBars() {
+        val id = loadedId ?: return
+        knownBars[id]?.let {
+            _bars.value = it
+            return
+        }
+        if (barsJob?.isActive == true) return
+        _bars.value = VideoBars.NONE
+        barsJob = scope.launch {
+            var found: VideoBars.Insets? = null
+            var samples = 0
+            // All the frames are read before anything is cropped: once the
+            // bars are cropped off the view, they cannot be seen on it.
+            while (isActive && loadedId == id && samples < VideoBars.SAMPLES) {
+                delay(VideoBars.EVERY_MS)
+                val exo = player ?: return@launch
+                val view = _frameOn.value ?: continue
+                if (!exo.isPlaying || _shownVideoId.value != id) continue
+                if (view.width <= 0 || view.height <= 0) continue
+                val bitmap = runCatching { view.getBitmap(VideoBars.SIZE, VideoBars.SIZE) }.getOrNull() ?: continue
+                val pixels = IntArray(VideoBars.SIZE * VideoBars.SIZE)
+                bitmap.getPixels(pixels, 0, VideoBars.SIZE, 0, 0, VideoBars.SIZE, VideoBars.SIZE)
+                bitmap.recycle()
+                val seen = VideoBars.measure(pixels, VideoBars.SIZE, VideoBars.SIZE) ?: continue
+                // The read-back frame is the view as drawn, with its crop:
+                // take the bars back to parts of the video's own frame.
+                val m = FloatArray(9).also { view.getTransform(null).getValues(it) }
+                val sample = VideoBars.inFrame(
+                    seen,
+                    scaleX = m[android.graphics.Matrix.MSCALE_X],
+                    scaleY = m[android.graphics.Matrix.MSCALE_Y],
+                    moveX = m[android.graphics.Matrix.MTRANS_X] / view.width,
+                    moveY = m[android.graphics.Matrix.MTRANS_Y] / view.height,
+                )
+                samples++
+                found = found?.min(sample) ?: sample
+            }
+            if (loadedId == id && found != null && samples >= VideoBars.SAMPLES) {
+                knownBars[id] = found
+                _bars.value = found
+                if (!found.isNone) TrackLog.d(TAG, "video: black bars in the picture, cropped off: $found", about = id)
+            }
+        }
+    }
+
     /** Narrower than this is a cover held still, not a picture worth showing. */
     private const val MIN_VIDEO_ASPECT = 1.2f
 
@@ -715,7 +928,7 @@ internal fun AndroidMusicVideo(
     /** Which surface wins when two are mounted: the full player's, over the mini player's. */
     priority: Int = 1,
 ) {
-    val foreground = rememberIsForeground()
+    val foreground = rememberIsForeground(whileVisible = true)
     var view by remember { mutableStateOf<TextureView?>(null) }
     DisposableEffect(view, foreground, priority) {
         val target = view
@@ -726,7 +939,15 @@ internal fun AndroidMusicVideo(
     val shown by MusicVideoEngine.shownVideoId.collectAsStateWithLifecycle()
     val frameOn by MusicVideoEngine.frameOn.collectAsStateWithLifecycle()
     val aspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
+    val engineBars by MusicVideoEngine.bars.collectAsStateWithLifecycle()
     val rendered = view != null && frameOn === view && shown == videoId
+    // The bars in the picture are cropped off, so the picture itself fills
+    // the place. They move in over a moment once found, not in one jump.
+    val bars = if (shown == videoId) engineBars else VideoBars.NONE
+    val barLeft by animateFloatAsState(bars.left, tween(600), label = "barLeft")
+    val barTop by animateFloatAsState(bars.top, tween(600), label = "barTop")
+    val barRight by animateFloatAsState(bars.right, tween(600), label = "barRight")
+    val barBottom by animateFloatAsState(bars.bottom, tween(600), label = "barBottom")
     val playing by MusicVideoEngine.playing.collectAsStateWithLifecycle()
 
     // A video being watched keeps the screen awake, as any video player does —
@@ -763,23 +984,33 @@ internal fun AndroidMusicVideo(
             onRelease = { if (view === it) view = null },
             // The picture at its own shape: letterboxed into the bounds, or
             // overflowing them and cropped by the clip above.
+            // The shape is the picture's without its black bars; the whole
+            // frame is made as much larger, and its bars fall outside.
             modifier = Modifier.layout { measurable, constraints ->
+                val keepW = (1f - barLeft - barRight).coerceIn(0.4f, 1f)
+                val keepH = (1f - barTop - barBottom).coerceIn(0.4f, 1f)
+                val picture = aspect * keepW / keepH
                 val width = constraints.maxWidth
                 val height = if (constraints.hasBoundedHeight) {
                     constraints.maxHeight
                 } else {
-                    (width / aspect).roundToInt()
+                    (width / picture).roundToInt()
                 }
                 val boundsAspect = width.toFloat() / height.coerceAtLeast(1)
-                val wider = boundsAspect > aspect
-                val (w, h) = if (wider == fit) {
-                    (height * aspect).roundToInt() to height
+                val wider = boundsAspect > picture
+                val (pw, ph) = if (wider == fit) {
+                    height * picture to height.toFloat()
                 } else {
-                    width to (width / aspect).roundToInt()
+                    width.toFloat() to width / picture
                 }
-                val placeable = measurable.measure(Constraints.fixed(w.coerceAtLeast(1), h.coerceAtLeast(1)))
+                val w = (pw / keepW).roundToInt().coerceAtLeast(1)
+                val h = (ph / keepH).roundToInt().coerceAtLeast(1)
+                val placeable = measurable.measure(Constraints.fixed(w, h))
                 layout(width, height) {
-                    placeable.place((width - w) / 2, (height - h) / 2)
+                    placeable.place(
+                        ((width - pw) / 2f - barLeft * w).roundToInt(),
+                        ((height - ph) / 2f - barTop * h).roundToInt(),
+                    )
                 }
             },
         )

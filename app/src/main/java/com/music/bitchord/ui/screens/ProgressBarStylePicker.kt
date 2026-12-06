@@ -27,6 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.luminance
+import com.music.bitchord.ui.components.frostedGlassFill
+import com.music.bitchord.ui.components.frostedTrackTint
+import com.music.bitchord.ui.components.rememberFrostedGlassDensity
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.ProgressBarStyle
@@ -35,7 +39,9 @@ import com.music.bitchord.ui.player.WaveAccents
 
 /**
  * The player's seek bar styles side by side, each a live preview of the real bar on a small
- * dark player-like card, laid out like the app icon picker. Tapping a card picks that style.
+ * card, laid out like the app icon picker. Tapping a card picks that style. The card is the
+ * see-through film the switches and selectors of Settings are made of, and the bar on it is
+ * in the theme's ink: it was a solid dark card, the one opaque thing on the page.
  */
 @Composable
 internal fun ProgressBarStylePicker(
@@ -44,20 +50,29 @@ internal fun ProgressBarStylePicker(
     modifier: Modifier = Modifier,
 ) {
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val primary = MaterialTheme.colorScheme.primary
-    // The previews have no song to take a colour from, so they wear the app's own accent.
-    val accents = remember(primary) {
-        WaveAccents(
-            light = lerp(primary, Color.White, 0.45f),
-            accent = primary,
-            dark = lerp(primary, Color.Black, 0.4f),
+    // Every preview in the playing song's accent, as the real bar wears it,
+    // moving with it when the song changes; the app's accent with nothing playing.
+    val accents = com.music.bitchord.ui.player.rememberWaveAccents(null)
+    val song = com.music.bitchord.ui.player.SongPalette.shown
+    val primary = song?.primary ?: accents.accent
+    val squiggle = remember(primary, song?.secondary) {
+        com.music.bitchord.ui.player.SquiggleColors(
+            played = song?.secondary ?: com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList()),
+            scrubber = primary,
         )
     }
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val glassDensity = rememberFrostedGlassDensity()
+    val ink = MaterialTheme.colorScheme.onSurface
+    val cardShape = RoundedCornerShape(14.dp)
+    // Two to a row: four or more in one row left each preview too narrow to read.
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    ProgressBarStyle.entries.chunked(CARDS_PER_ROW).forEach { rowStyles ->
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ProgressBarStyle.entries.forEach { style ->
+        rowStyles.forEach { style ->
             val isSelected = style == selected
             Column(
                 modifier = Modifier
@@ -71,11 +86,16 @@ internal fun ProgressBarStylePicker(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(64.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(PREVIEW_BACKDROP)
+                        .frostedGlassFill(
+                            frostedTrackTint(dark, glassDensity),
+                            cardShape,
+                            dark,
+                            solid = com.music.bitchord.ui.components.appStyle() ==
+                                com.music.bitchord.data.settings.AppStyle.SOLID,
+                        )
                         .then(
                             if (isSelected) {
-                                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+                                Modifier.border(2.dp, MaterialTheme.colorScheme.primary, cardShape)
                             } else {
                                 Modifier
                             },
@@ -86,8 +106,13 @@ internal fun ProgressBarStylePicker(
                     ThinSlider(
                         value = PREVIEW_PROGRESS,
                         onValueChange = {},
+                        // The plain styles in the accent too, so every card shows the song's colour.
+                        activeColor = accents.accent,
+                        inactiveColor = ink.copy(alpha = 0.26f),
+                        markerColor = accents.accent.copy(alpha = 0.6f),
                         waves = accents.takeIf { style == ProgressBarStyle.WAVE },
                         glow = accents.takeIf { style == ProgressBarStyle.GLOW },
+                        squiggle = squiggle.takeIf { style == ProgressBarStyle.SQUIGGLE },
                         wavesPlaying = true,
                         animateWaves = !reduceAnimation,
                     )
@@ -107,6 +132,7 @@ internal fun ProgressBarStylePicker(
                             ProgressBarStyle.GLOW -> R.string.progress_bar_glow
                             ProgressBarStyle.WAVE -> R.string.progress_bar_wave
                             ProgressBarStyle.PLAIN -> R.string.progress_bar_plain
+                            ProgressBarStyle.SQUIGGLE -> R.string.progress_bar_squiggle
                         },
                     ),
                     textAlign = TextAlign.Center,
@@ -120,8 +146,9 @@ internal fun ProgressBarStylePicker(
             }
         }
     }
+    }
+    }
 }
 
-/** A dark card, like the player behind the bar, whatever the app's theme. */
-private val PREVIEW_BACKDROP = Color(0xFF1E1A22)
 private const val PREVIEW_PROGRESS = 0.62f
+private const val CARDS_PER_ROW = 2

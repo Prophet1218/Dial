@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import com.music.bitchord.ui.icons.BitChordIcons
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Cloud
@@ -201,19 +202,7 @@ fun SourcesScreen(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
         )
 
-        SettingsGroup(
-            header = stringResource(R.string.sources_order_header),
-            footer = buildString {
-                append(stringResource(R.string.sources_order_footer))
-                if (cappedByQuality) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_quality_capped))
-                } else if (!anyLosslessSource) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_no_lossless))
-                }
-            },
-        ) {
+        SettingsGroup(header = stringResource(R.string.sources_order_header)) {
             // The addons are split out from the rest because they are the only
             // rows whose order is the *user's*. Everything else ranks by kind,
             // which is fixed in [SourceKind] and not something a drag should be
@@ -226,7 +215,14 @@ fun SourcesScreen(
             // under a second heading would break the one thing this screen is
             // for.
             val addons = configs.filter { it.kind.isUserAdded }
+            // JioSaavn only where its catalogue is: the region India (or still
+            // switched on, so it can be switched off).
+            val contentCountry by com.music.bitchord.data.settings.AppSettings.contentCountry.collectAsStateWithLifecycle()
+            val jioSaavnOffered = remember(contentCountry) {
+                jioSaavnOffered(contentCountry, java.util.Locale.getDefault().country)
+            }
             val fixed = configs.filterNot { it.kind.isUserAdded }
+                .filter { it.kind != SourceKind.JIOSAAVN || jioSaavnOffered || it.enabled }
                 .sortedBy { it.kind.rank }
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =
@@ -295,6 +291,37 @@ fun SourcesScreen(
             )
         }
 
+        AddonDisclaimer()
+
+        // How a track starts from an addon. Off, a track starts on whichever
+        // copy answers first and upgrades mid-song; on, it waits for the addon
+        // and plays that one copy to the end. Off for the length of a party:
+        // holding every fetch until a track is about to play would leave this
+        // phone behind the others at each sync (see [DirectSourceGate.isActive]).
+        val directSourceStream by AppSettings.directSourceStream.collectAsStateWithLifecycle()
+        val party by com.music.bitchord.data.listentogether.ListenTogether.state.collectAsStateWithLifecycle()
+        SettingsGroup {
+            // A row of its own, like the ones above it: with the top and side room
+            // a full row has, and a glyph, not the tucked-in sub row it was.
+            SettingsRow(
+                icon = Icons.Rounded.Extension,
+                title = stringResource(R.string.direct_source_stream),
+                subtitle = stringResource(
+                    if (party.inParty) R.string.direct_source_stream_in_party
+                    else R.string.direct_source_stream_subtitle,
+                ),
+                enabled = !party.inParty,
+                trailing = {
+                    IosSwitch(
+                        checked = directSourceStream && !party.inParty,
+                        onCheckedChange = AppSettings::setDirectSourceStream,
+                        enabled = !party.inParty,
+                    )
+                },
+                onClick = { AppSettings.setDirectSourceStream(!directSourceStream) },
+            )
+        }
+
         // A personal library rather than a catalogue in the order above: it
         // holds the listener's own files instead of answering for YouTube's,
         // so it takes no part in the ranking and gets its own group. The
@@ -302,7 +329,6 @@ fun SourcesScreen(
         RemoteLibrarySection(
             icon = Icons.Rounded.Cloud,
             title = stringResource(R.string.webdav),
-            description = stringResource(R.string.webdav_description),
             subtitle = if (webdavUrl.isBlank()) {
                 stringResource(R.string.webdav_not_configured)
             } else if (webdavUsername.isNotBlank()) {
@@ -327,7 +353,6 @@ fun SourcesScreen(
         RemoteLibrarySection(
             icon = Icons.Rounded.Storage,
             title = stringResource(R.string.smb),
-            description = stringResource(R.string.smb_description),
             subtitle = if (smbHost.isBlank() || smbShare.isBlank()) {
                 stringResource(R.string.smb_not_configured)
             } else if (smbUsername.isNotBlank()) {
@@ -352,10 +377,7 @@ fun SourcesScreen(
             onDisconnect = { AppSettings.clearSmb() },
         )
 
-        SettingsGroup(
-            header = stringResource(R.string.source_matching),
-            footer = stringResource(R.string.upgrade_length_slack_footer),
-        ) {
+        SettingsGroup(header = stringResource(R.string.source_matching)) {
             SliderRow(
                 icon = Icons.Rounded.Tune,
                 title = stringResource(R.string.upgrade_length_slack),
@@ -389,7 +411,7 @@ fun SourcesScreen(
 private fun RemoteLibrarySection(
     icon: ImageVector,
     title: String,
-    description: String,
+    description: String? = null,
     subtitle: String,
     listSubtitle: String,
     disconnectTitle: String,
@@ -655,12 +677,6 @@ private fun AddSourceRow(onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Text(
-                text = stringResource(R.string.add_addon_detail),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-            )
         }
     }
 }
@@ -817,6 +833,19 @@ private fun SourceRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            // An addon with renditions to choose between: what it is set to on each network.
+            if (config.kind == SourceKind.ADDON && config.qualityOptions.isNotEmpty()) {
+                val automatic = stringResource(R.string.addon_quality_automatic)
+                Text(
+                    text = stringResource(R.string.wifi) + ": " + (config.qualityLabel(config.qualityWifi) ?: automatic) +
+                        " · " + stringResource(R.string.mobile_data) + ": " + (config.qualityLabel(config.qualityMobile) ?: automatic),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
             Text(
                 // The ceiling outranks the health line: a source that isn't
                 // going to be asked at all is not usefully described by
@@ -897,9 +926,13 @@ private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
     health is SourceHealth.Ok -> listOfNotNull(
         health.detail,
         kind.labels.take(3).joinToString(" · "),
-        // The addon's own `allowDownloads: 0`, said where the user will look
-        // when a download from it came from somewhere else.
-        stringResource(R.string.source_downloads_off).takeIf { !allowDownloads },
+        // The addon's own `allowDownloads`, said either way, where the user
+        // will look when a download from it came from somewhere else.
+        if (kind == SourceKind.ADDON) {
+            stringResource(if (allowDownloads) R.string.source_downloads_on else R.string.source_downloads_off)
+        } else {
+            null
+        },
     ).joinToString(" · ")
     health is SourceHealth.Rejected -> health.reason
     health is SourceHealth.Unreachable -> stringResource(R.string.source_unreachable, health.reason)
@@ -928,6 +961,11 @@ internal fun SourceEditorAlert(
 ) {
     val isNew = SourceRegistry.config(config.id) == null
     var baseUrl by remember { mutableStateOf(config.baseUrl) }
+    // The stored config, read live: a quality picked in this card shows at once.
+    val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
+    val stored = configs.firstOrNull { it.id == config.id }
+    // Which network's quality is being chosen: false Wi-Fi, true mobile data.
+    var choosingQuality by remember { mutableStateOf<Boolean?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var statusIsGood by remember { mutableStateOf(false) }
@@ -949,7 +987,8 @@ internal fun SourceEditorAlert(
         status = null
         scope.launch {
             val identified = withContext(Dispatchers.IO) {
-                runCatching { SourceRegistry.identify(baseUrl.trim(), config.takeUnless { isNew }) }
+                // The stored config, so a quality picked in this card survives Save.
+                runCatching { SourceRegistry.identify(baseUrl.trim(), SourceRegistry.config(config.id)) }
                     .getOrElse { Result.failure(it) }
             }
             val found = identified.getOrNull()
@@ -1005,6 +1044,7 @@ internal fun SourceEditorAlert(
         }
     }
 
+    val qualityAddon = stored?.takeIf { it.kind == SourceKind.ADDON && it.qualityOptions.isNotEmpty() }
     AddonEditorAlert(
         hazeState = hazeState,
         title = if (isNew) {
@@ -1012,7 +1052,7 @@ internal fun SourceEditorAlert(
         } else {
             config.displayName
         },
-        description = stringResource(R.string.addon_url_description),
+        description = "",
         urlValue = baseUrl,
         // A result describes the address it was run against, so the moment that
         // address is edited it stops being true and is cleared. Left up, it
@@ -1026,6 +1066,88 @@ internal fun SourceEditorAlert(
         onTest = { run(thenSave = false) },
         onSave = { run(thenSave = true) },
         onRemove = if (isNew) null else onDelete,
+        extraRows = if (qualityAddon != null) {
+            { AddonQualityRows(config = qualityAddon, enabled = !busy, onChoose = { metered -> choosingQuality = metered }) }
+        } else {
+            null
+        },
         onDismiss = onDismiss,
     )
+    val metered = choosingQuality
+    if (stored != null && metered != null) {
+        androidx.activity.compose.BackHandler { choosingQuality = null }
+        val automatic = stringResource(R.string.addon_quality_automatic)
+        val pick = if (metered) stored.qualityMobile else stored.qualityWifi
+        com.music.bitchord.ui.components.ChoiceAlert<com.music.bitchord.data.sources.addon.AddonQualityOption?>(
+            hazeState = hazeState,
+            title = stringResource(if (metered) R.string.mobile_data else R.string.wifi),
+            message = stringResource(R.string.audio_quality),
+            options = listOf(null) + stored.qualityOptions,
+            selected = stored.qualityOptions.firstOrNull { it.value == pick },
+            label = { it?.label ?: automatic },
+            onSelect = { option ->
+                SourceRegistry.setQuality(stored.id, metered, option?.value)
+                choosingQuality = null
+            },
+            onDismiss = { choosingQuality = null },
+        )
+    }
 }
+
+/** An addon's quality for each network, in its editor card: each row opens the choice. */
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.AddonQualityRows(
+    config: SourceConfig,
+    enabled: Boolean,
+    onChoose: (metered: Boolean) -> Unit,
+) {
+    val automatic = stringResource(R.string.addon_quality_automatic)
+    com.music.bitchord.ui.components.AlertRule()
+    com.music.bitchord.ui.components.AlertValueRow(
+        label = stringResource(R.string.wifi),
+        value = config.qualityLabel(config.qualityWifi) ?: automatic,
+        enabled = enabled,
+        onClick = { onChoose(false) },
+    )
+    com.music.bitchord.ui.components.AlertRule()
+    com.music.bitchord.ui.components.AlertValueRow(
+        label = stringResource(R.string.mobile_data),
+        value = config.qualityLabel(config.qualityMobile) ?: automatic,
+        enabled = enabled,
+        onClick = { onChoose(true) },
+    )
+}
+
+/**
+ * The line under the list of sources: Dial has nothing to do with the addons
+ * people add. Red, after a circled exclamation mark.
+ */
+@Composable
+private fun AddonDisclaimer() {
+    val red = MaterialTheme.colorScheme.error
+    Row(
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ErrorOutline,
+            contentDescription = null,
+            tint = red,
+            modifier = Modifier.padding(top = 1.dp).size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.addon_disclaimer),
+            style = MaterialTheme.typography.bodyMedium,
+            color = red,
+        )
+    }
+}
+
+/**
+ * Whether the JioSaavn source is offered: the region is India, the Content
+ * Country picked ([chosen]) or, left automatic, the device's ([deviceCountry]).
+ * Pure, for the tests.
+ */
+internal fun jioSaavnOffered(chosen: String, deviceCountry: String): Boolean =
+    chosen.trim().ifBlank { deviceCountry }.trim().equals("IN", ignoreCase = true)

@@ -36,6 +36,10 @@ class DspChain(
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
+    /** The Play button's reverb: see [ReverbProcessor]. */
+    val reverb: ReverbProcessor = ReverbProcessor(),
+    /** Audio Effects' Muffle and 8D: see [FxFilterProcessor]. */
+    val fxFilter: FxFilterProcessor = FxFilterProcessor(),
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
@@ -45,6 +49,8 @@ class DspChain(
         this.currentSampleRate = sampleRate
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
+        reverb.configure(sampleRate, channelCount)
+        fxFilter.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
     }
@@ -79,6 +85,8 @@ class DspChain(
 
         spatial.process(block)
         equalizer.process(block)
+        reverb.process(block)
+        fxFilter.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
         // see; the loudness stage's limiter is what catches whatever survives.
@@ -90,6 +98,8 @@ class DspChain(
     override fun flush() {
         spatial.flush()
         equalizer.flush()
+        reverb.flush()
+        fxFilter.flush()
         transition.flush()
         loudness.flush()
     }
@@ -98,6 +108,8 @@ class DspChain(
         processCounter = 0L
         spatial.reset()
         equalizer.reset()
+        reverb.reset()
+        fxFilter.reset()
         transition.reset()
         loudness.reset()
     }

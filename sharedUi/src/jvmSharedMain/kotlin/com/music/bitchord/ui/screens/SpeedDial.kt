@@ -58,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -138,6 +141,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.cancellation.CancellationException
 
+/**
+ * True in a tablet's split window, where the pages have no mini player under
+ * them: Home's dial fills the height it has (see SpeedDialShelf's fill).
+ */
+val LocalDialFill = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** The picks past the speed dial's own, for a filling dial to finish its last page with. */
+val LocalSpeedDialSpares = androidx.compose.runtime.staticCompositionLocalOf<List<ShelfItem>> { emptyList() }
+
 /** The title a shelf is drawn as the speed dial under. */
 internal const val SPEED_DIAL_SHELF_TITLE = "Speed dial"
 
@@ -148,7 +160,7 @@ private val TILE_GAP = 8.dp
 internal val SPEED_DIAL_HEADER_HEIGHT = 24.dp
 
 /** The page dots' row. Reserved even with a single page, for the same reason. */
-private val SPEED_DIAL_DOTS_HEIGHT = 16.dp
+internal val SPEED_DIAL_DOTS_HEIGHT = 16.dp
 
 /** How close to a side the finger has to be, mid-drag, to turn the page. */
 private val EDGE_PAGE_ZONE = 36.dp
@@ -174,6 +186,46 @@ internal fun speedDialMetrics(contentWidth: Dp, rows: Int, maxShelfHeight: Dp?):
     val inset = (contentWidth - (side * SPEED_DIAL_COLUMNS + TILE_GAP * (SPEED_DIAL_COLUMNS - 1))) / 2
     return SpeedDialMetrics(side, side, inset)
 }
+
+/**
+ * The dial in a window wider than it is tall (a tablet or an open foldable
+ * on its side): how many of its [pageCount] pages stand side by side, and the
+ * side of a tile. Null for a window that is not wide, where one page fills
+ * the width as on a phone.
+ *
+ * The tiles are as big as the height allows, so that the whole grid is in
+ * view. As many pages as fit go side by side, up to three; to get more of
+ * them in, the tiles get smaller, but not below [DIAL_ACROSS_MIN_TILE].
+ */
+internal fun speedDialAcross(
+    contentWidth: Dp,
+    rows: Int,
+    maxShelfHeight: Dp?,
+    pageCount: Int,
+): SpeedDialAcross? {
+    if (maxShelfHeight == null || contentWidth <= maxShelfHeight) return null
+    val fit = (maxShelfHeight - SPEED_DIAL_HEADER_HEIGHT - SPEED_DIAL_DOTS_HEIGHT - TILE_GAP * (rows - 1)) / rows
+    if (fit <= 0.dp) return null
+    val most = pageCount.coerceIn(1, DIAL_ACROSS_MAX_PAGES)
+    for (pages in most downTo 1) {
+        val room = contentWidth - DIAL_PAGE_GAP * (pages - 1) - TILE_GAP * ((SPEED_DIAL_COLUMNS - 1) * pages)
+        val side = minOf(fit, room / (SPEED_DIAL_COLUMNS * pages))
+        if (side >= DIAL_ACROSS_MIN_TILE || pages == 1) return SpeedDialAcross(pages, side)
+    }
+    return null
+}
+
+/** See [speedDialAcross]. */
+internal data class SpeedDialAcross(val pages: Int, val side: Dp) {
+    val pageWidth: Dp get() = side * SPEED_DIAL_COLUMNS + TILE_GAP * (SPEED_DIAL_COLUMNS - 1)
+}
+
+/** The most dial pages side by side, and the smallest tile that puts more of them in view. */
+private const val DIAL_ACROSS_MAX_PAGES = 3
+private val DIAL_ACROSS_MIN_TILE = 84.dp
+
+/** Between two pages of the dial. */
+private val DIAL_PAGE_GAP = 12.dp
 
 private fun ShelfItem.dialId(): String = videoId ?: browseId ?: title
 
@@ -218,9 +270,9 @@ private val HISTORY_TILE = ShelfItem(
 )
 
 /** What a dial slot holds, when it isn't a tile's index in the order. */
-private const val SLOT_BLANK = -1
-private const val SLOT_LUCKY = -2
-private const val SLOT_HISTORY = -3
+internal const val SLOT_BLANK = -1
+internal const val SLOT_LUCKY = -2
+internal const val SLOT_HISTORY = -3
 
 /**
  * Where everything on a dial goes, slot by slot: each tile's index in the
@@ -232,7 +284,7 @@ private const val SLOT_HISTORY = -3
  * slots instead. The history tile is the last slot of all; the die is the last
  * on the first page (the one before it, when the dial is a single page).
  */
-private fun dialSlots(count: Int, pinned: Int, perPage: Int, lucky: Boolean, history: Boolean): IntArray {
+internal fun dialSlots(count: Int, pinned: Int, perPage: Int, lucky: Boolean, history: Boolean): IntArray {
     val extras = (if (lucky) 1 else 0) + (if (history) 1 else 0)
     val needed = count + extras
     var pages = needed / perPage
@@ -256,11 +308,12 @@ private fun dialSlots(count: Int, pinned: Int, perPage: Int, lucky: Boolean, his
  * YouTube Music's speed dial: a grid of tiles three across and [rows] down,
  * swiped sideways through further pages.
  *
- * Held tiles that are pinned can be dragged, as on a phone's home screen: hold,
- * then move, and the others make way. Holding at either side turns the page.
- * Lifting without having moved opens the tile's menu instead.
+ * With [fill] (a tablet's split window, where there is no mini player under
+ * it) the tiles are sized to fill the height Home gives the dial, and the
+ * pages run on side by side from the left as one continuous row of columns:
+ * see [speedDialFill]. The last page is finished with [spares] rather than
+ * left short, the die still last on the first page and the history tile last.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SpeedDialShelf(
     shelf: HomeShelf,
@@ -300,11 +353,134 @@ internal fun SpeedDialShelf(
      * it, no page dots and no room left below it for a miniplayer.
      */
     inColumn: Boolean = false,
+    fill: Boolean = false,
+    spares: List<ShelfItem> = emptyList(),
+) {
+    if (!fill || maxShelfHeight == null || inColumn) {
+        SpeedDialShelfBody(shelf = shelf, pinnedIds = pinnedIds, rows = rows, maxShelfHeight = maxShelfHeight, pageHeight = pageHeight, onItemClick = onItemClick, onItemLongPress = onItemLongPress, onReorder = onReorder, currentSong = currentSong, isPlaying = isPlaying, lucky = lucky, showLabels = showLabels, labelOverrides = labelOverrides, showPinIcon = showPinIcon, onHistory = onHistory, historyLabel = historyLabel, newReleaseIds = newReleaseIds, newReleaseLabel = newReleaseLabel, sourceTags = sourceTags, inColumn = inColumn)
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val grid = speedDialFill(maxWidth - PAGE_GUTTER * 2, rows, maxShelfHeight)
+        SpeedDialShelfBody(shelf = shelf, pinnedIds = pinnedIds, rows = grid.rows, maxShelfHeight = maxShelfHeight, pageHeight = pageHeight, onItemClick = onItemClick, onItemLongPress = onItemLongPress, onReorder = onReorder, currentSong = currentSong, isPlaying = isPlaying, lucky = lucky, showLabels = showLabels, labelOverrides = labelOverrides, showPinIcon = showPinIcon, onHistory = onHistory, historyLabel = historyLabel, newReleaseIds = newReleaseIds, newReleaseLabel = newReleaseLabel, sourceTags = sourceTags, inColumn = inColumn, fillSide = grid.side, spares = spares)
+    }
+}
+
+/**
+ * A split window's dial: how many rows, and the side of a tile, to fill
+ * [maxShelfHeight] (everything the dial may take, heading to page dots) in a
+ * row [contentWidth] wide. On its side the user's [rows]; upright, as many
+ * rows as fill the height with tiles no wider than three across the width
+ * allows. The tiles fill the height exactly. Pure, for the tests.
+ */
+internal fun speedDialFill(contentWidth: Dp, rows: Int, maxShelfHeight: Dp): SpeedDialFill {
+    val height = maxShelfHeight - SPEED_DIAL_HEADER_HEIGHT - SPEED_DIAL_DOTS_HEIGHT
+    val widest = (contentWidth - TILE_GAP * (SPEED_DIAL_COLUMNS - 1)) / SPEED_DIAL_COLUMNS
+    val upright = contentWidth < maxShelfHeight
+    val count = if (upright) {
+        maxOf(rows, kotlin.math.ceil(((height + TILE_GAP) / (widest + TILE_GAP)).toDouble()).toInt())
+    } else {
+        rows
+    }.coerceAtLeast(1)
+    val side = minOf(widest, (height - TILE_GAP * (count - 1)) / count).coerceAtLeast(1.dp)
+    return SpeedDialFill(count, side)
+}
+
+/** See [speedDialFill]. */
+internal data class SpeedDialFill(val rows: Int, val side: Dp)
+
+/**
+ * The dial's [items] and, after them, enough of the [spares] to finish its last
+ * page of [perPage], with [extraSlots] of it taken by the die and the history
+ * tile: nothing in the spares that is already on the dial, nothing twice, and
+ * nothing without art. Where
+ * the spares run short, what there is (the slots then end the dial on its last
+ * whole page, as before). Pure, for the tests.
+ */
+internal fun finishDialPages(
+    items: List<ShelfItem>,
+    spares: List<ShelfItem>,
+    perPage: Int,
+    extraSlots: Int,
+): List<ShelfItem> {
+    if (perPage <= 0) return items
+    val needed = items.size + extraSlots
+    val pages = (needed + perPage - 1) / perPage
+    val wanted = pages * perPage - needed
+    if (wanted <= 0) return items
+    val onDial = items.mapTo(HashSet()) { it.dialId() }
+    // Only a pick with art: a tile of a title alone, on a blank, read as broken.
+    val fill = spares.asSequence()
+        .filter { it.thumbnailUrl != null && onDial.add(it.dialId()) }
+        .take(wanted)
+        .toList()
+    return items + fill
+}
+
+/**
+ * YouTube Music's speed dial: a grid of tiles three across and [rows] down,
+ * swiped sideways through further pages.
+ *
+ * Held tiles that are pinned can be dragged, as on a phone's home screen: hold,
+ * then move, and the others make way. Holding at either side turns the page.
+ * Lifting without having moved opens the tile's menu instead.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SpeedDialShelfBody(
+    shelf: HomeShelf,
+    pinnedIds: Set<String>,
+    rows: Int,
+    /** What the shelf may take of the screen, heading to page dots; null for no limit. */
+    maxShelfHeight: Dp?,
+    /**
+     * When the dial is Home's whole first screen: its height, with a chevron
+     * under the page dots for what is further down.
+     */
+    pageHeight: Dp? = null,
+    onItemClick: (ShelfItem) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)?,
+    /** The pinned tiles in their new order, after a drag. */
+    onReorder: ((List<ShelfItem>) -> Unit)?,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    /** The die, on the speed dial when it is switched on. */
+    lucky: SpeedDialLucky? = null,
+    /** Whether tiles show their titles, unless they are in [labelOverrides]. */
+    showLabels: Boolean = true,
+    /** Tiles (by video or browse id) that go against [showLabels]. */
+    labelOverrides: Set<String> = emptySet(),
+    /** Whether pinned tiles carry the pin badge. */
+    showPinIcon: Boolean = true,
+    /** The history tile, last on the last page: opens what was played lately. Null for none. */
+    onHistory: (() -> Unit)? = null,
+    historyLabel: String = "",
+    /** Tiles (by video or browse id) tagged as new releases, and the tag's words. */
+    newReleaseIds: Set<String> = emptySet(),
+    newReleaseLabel: String = "",
+    /** Whether each tile is tagged with the app it is from: the Mixes Dial's Spotify and YouTube Music marks. */
+    sourceTags: Boolean = false,
+    /**
+     * One grid in a list of dials (the desktop's dials column): no air above
+     * it, no page dots and no room left below it for a miniplayer.
+     */
+    inColumn: Boolean = false,
+    /** In a split window: the side of a tile, sized to fill the height (see [speedDialFill]); null as on a phone. */
+    fillSide: Dp? = null,
+    /** In a split window: picks to finish the last page with, past the shelf's own. */
+    spares: List<ShelfItem> = emptyList(),
+
 ) {
     if (shelf.items.isEmpty()) return
     val perPage = SPEED_DIAL_COLUMNS * rows
+    // In a split window, the shelf's tiles and then spares to finish the
+    // last page: see [finishDialPages].
+    val extraSlots = (if (lucky != null) 1 else 0) + (if (onHistory != null) 1 else 0)
+    val baseItems = remember(shelf.items, spares, perPage, fillSide != null, extraSlots) {
+        if (fillSide == null) shelf.items else finishDialPages(shelf.items, spares, perPage, extraSlots)
+    }
     // The order on screen: the shelf's, until a drag changes it.
-    var order by remember(shelf.items) { mutableStateOf(shelf.items) }
+    var order by remember(baseItems) { mutableStateOf(baseItems) }
     val pinnedCount = remember(order, pinnedIds) { order.takeWhile { it.dialId() in pinnedIds }.size }
     // What is drawn, slot by slot — see [dialSlots]. A drag only reorders the
     // pins among themselves, so the slots stay put through one.
@@ -342,7 +518,7 @@ internal fun SpeedDialShelf(
     val latestOrder by rememberUpdatedState(order)
     val latestReorder by rememberUpdatedState(onReorder)
     val latestMenu by rememberUpdatedState(onItemLongPress)
-    val latestItems by rememberUpdatedState(shelf.items)
+    val latestItems by rememberUpdatedState(baseItems)
     // Where each tile is and what it looks like, by id: a pinned tile's hold
     // belongs to the drag below, so when it turns out to be a hold for the
     // menu, the menu is told what was held from here.
@@ -350,6 +526,8 @@ internal fun SpeedDialShelf(
     val holdScope = rememberCoroutineScope()
 
     var dragId by remember { mutableStateOf<String?>(null) }
+    // How many pages are in view side by side: see [speedDialAcross].
+    var shownAcross by remember { mutableIntStateOf(1) }
     var dragPos by remember { mutableStateOf(Offset.Zero) }
     var grab by remember { mutableStateOf(Offset.Zero) }
     var edge by remember { mutableIntStateOf(0) }
@@ -418,14 +596,40 @@ internal fun SpeedDialShelf(
     ) {
         if (!inColumn) Spacer(Modifier.height(SPEED_DIAL_HEADER_HEIGHT))
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val metrics = speedDialMetrics(maxWidth - PAGE_GUTTER * 2, rows, maxShelfHeight)
+            // In a wide window, the pages side by side: see [speedDialAcross].
+            val across = when {
+                inColumn -> null
+                // Filling the height: as many whole pages as the width takes,
+                // and the next ones running on past the edge.
+                fillSide != null -> {
+                    val pageWidth = fillSide * SPEED_DIAL_COLUMNS + TILE_GAP * (SPEED_DIAL_COLUMNS - 1)
+                    val whole = ((maxWidth - PAGE_GUTTER * 2 + DIAL_PAGE_GAP) / (pageWidth + DIAL_PAGE_GAP)).toInt()
+                    SpeedDialAcross(whole.coerceIn(1, pageCount), fillSide)
+                }
+                else -> speedDialAcross(maxWidth - PAGE_GUTTER * 2, rows, maxShelfHeight, pageCount)
+            }
+            val metrics = across?.let { SpeedDialMetrics(it.side, it.side, 0.dp) }
+                ?: speedDialMetrics(maxWidth - PAGE_GUTTER * 2, rows, maxShelfHeight)
+            val pagesAcross = across?.pages ?: 1
+            SideEffect { shownAcross = pagesAcross }
+            // Where the first page in view starts, and from one page to the next.
+            val pageStart = if (fillSide != null) {
+                // From the left, as one row of columns running on.
+                PAGE_GUTTER
+            } else if (across != null) {
+                (maxWidth - (across.pageWidth * across.pages + DIAL_PAGE_GAP * (across.pages - 1))) / 2
+            } else {
+                PAGE_GUTTER
+            }
+            val pageStride = (across?.pageWidth ?: (maxWidth - PAGE_GUTTER * 2)) + DIAL_PAGE_GAP
+            val pageStartPx = with(density) { pageStart.toPx() }
+            val pageStridePx = with(density) { pageStride.toPx() }
             val tileW = metrics.tileWidth
             val tileH = metrics.tileHeight
             val gridHeight = tileH * rows + TILE_GAP * (rows - 1)
             val tileWPx = with(density) { tileW.toPx() }
             val tileHPx = with(density) { tileH.toPx() }
             val gapPx = with(density) { TILE_GAP.toPx() }
-            val gutterPx = with(density) { PAGE_GUTTER.toPx() }
             val insetPx = with(density) { metrics.inset.toPx() }
             val widthPx = with(density) { maxWidth.toPx() }
             val edgePx = with(density) { EDGE_PAGE_ZONE.toPx() }
@@ -442,9 +646,15 @@ internal fun SpeedDialShelf(
             fun orderAt(shown: Int): Int =
                 toOrder(shown) ?: (0 until shown.coerceAtMost(latestSlots.size)).count { latestSlots[it] >= 0 }
 
+            /** Which of the pages in view is under [x]: 0 for the first. */
+            fun pageAt(x: Float): Int =
+                if (pagesAcross > 1) floor((x - pageStartPx) / pageStridePx).toInt().coerceIn(0, pagesAcross - 1) else 0
+
             /** The index among the tiles drawn under [pos], or null in a gap or past the last tile. */
-            fun hit(pos: Offset, page: Int): Int? {
-                val x = pos.x - gutterPx - insetPx
+            fun hit(pos: Offset, firstPage: Int): Int? {
+                val local = pageAt(pos.x)
+                val page = firstPage + local
+                val x = pos.x - pageStartPx - local * pageStridePx - insetPx
                 val col = floor(x / (tileWPx + gapPx)).toInt()
                 val row = floor(pos.y / (tileHPx + gapPx)).toInt()
                 if (col !in 0 until SPEED_DIAL_COLUMNS || row !in 0 until rows) return null
@@ -488,7 +698,9 @@ internal fun SpeedDialShelf(
                             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                             dragId = id
                             dragPos = down.position
-                            grab = down.position - cellOrigin(shown - page * perPage) - Offset(gutterPx, 0f)
+                            val shownPage = shown / perPage
+                            grab = down.position - cellOrigin(shown - shownPage * perPage) -
+                                Offset(pageStartPx + (shownPage - page) * pageStridePx, 0f)
                             var moved = false
                             var finished = false
                             try {
@@ -518,10 +730,11 @@ internal fun SpeedDialShelf(
                                         moved = true
                                     }
                                     if (moved && !pagerState.isScrollInProgress) {
-                                        val x = dragPos.x - gutterPx - insetPx
+                                        val local = pageAt(dragPos.x)
+                                        val x = dragPos.x - pageStartPx - local * pageStridePx - insetPx
                                         val col = floor(x / (tileWPx + gapPx)).toInt().coerceIn(0, SPEED_DIAL_COLUMNS - 1)
                                         val row = floor(dragPos.y / (tileHPx + gapPx)).toInt().coerceIn(0, rows - 1)
-                                        val cell = pagerState.currentPage * perPage + row * SPEED_DIAL_COLUMNS + col
+                                        val cell = (pagerState.currentPage + local) * perPage + row * SPEED_DIAL_COLUMNS + col
                                         val target = orderAt(cell)
                                             .coerceIn(0, (latestPinned - 1).coerceAtLeast(0))
                                         val current = latestOrder.indexOfFirst { it.dialId() == id }
@@ -547,8 +760,11 @@ internal fun SpeedDialShelf(
             ) {
                 HorizontalPager(
                     state = pagerState,
-                    pageSpacing = 12.dp,
-                    contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                    pageSpacing = DIAL_PAGE_GAP,
+                    // Side by side in a wide window, the row of them centred.
+                    pageSize = across?.let { androidx.compose.foundation.pager.PageSize.Fixed(it.pageWidth) }
+                        ?: androidx.compose.foundation.pager.PageSize.Fill,
+                    contentPadding = PaddingValues(horizontal = pageStart),
                     verticalAlignment = Alignment.Top,
                     userScrollEnabled = dragId == null,
                     modifier = Modifier.fillMaxWidth(),
@@ -580,7 +796,7 @@ internal fun SpeedDialShelf(
                                 // they are, and none plays twice.
                                 val entering = remember(id) {
                                     val first = entered.add("$id#$dealt")
-                                    first && page == pagerState.currentPage && (
+                                    first && page in pagerState.currentPage until pagerState.currentPage + pagesAcross && (
                                         (intro && page == 0) ||
                                             sweep ||
                                             (shownIds.isNotEmpty() && id !in shownIds) ||
@@ -785,17 +1001,57 @@ internal fun SpeedDialShelf(
                 }
             }
         }
+        // Beside the Mixes Dial the row and the hint under it are drawn once,
+        // standing still over both dials (see [MixesDialPager]); here they only
+        // keep their room, so they do not slide with the page.
+        val pagerDrawsDots = LocalDialDots.current != null
         if (!inColumn) Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(SPEED_DIAL_DOTS_HEIGHT)
-                .padding(top = 10.dp),
+                .then(
+                    LocalDialDots.current?.takeIf { it.speedDial }?.let { slot ->
+                        Modifier.onGloballyPositioned { slot.dots.rowTop = it.positionInRoot().y }
+                    } ?: Modifier,
+                )
+                .padding(top = 10.dp)
+                .graphicsLayer { alpha = if (pagerDrawsDots) 0f else 1f },
         ) {
-            if (pageCount > 1) {
+            // Beside the Mixes Dial: one row for both dials, the mixes' triangle
+            // first (see [DialDotsRow]); the speed dial tells it its pages.
+            val dotsSlot = LocalDialDots.current
+            if (dotsSlot != null) {
+                if (dotsSlot.speedDial) {
+                    val dots = dotsSlot.dots
+                    // Read here, in composition, so a turn of the page comes
+                    // back through this block and on to the row. Read only
+                    // inside the side effect, it was never seen again after
+                    // the first page, and the first dot stayed lit.
+                    val page = pagerState.currentPage
+                    val continuous = fillSide != null
+                    SideEffect {
+                        dots.pageCount = pageCount
+                        dots.current = page
+                        dots.across = shownAcross
+                        dots.continuous = continuous
+                    }
+                    val dotsScope = rememberCoroutineScope()
+                    dots.showDialPage = { index -> dotsScope.launch { pagerState.animateScrollToPage(index) } }
+                }
+            } else if (fillSide != null) {
+                // One row of columns running on: one dot for the whole dial.
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.9f)),
+                )
+            } else if (pageCount > shownAcross) {
+                // No dots when every page is in view.
                 repeat(pageCount) { index ->
-                    val selected = index == pagerState.currentPage
+                    val selected = index in pagerState.currentPage until pagerState.currentPage + shownAcross
                     Box(
                         Modifier
                             .size(6.dp)
@@ -807,7 +1063,9 @@ internal fun SpeedDialShelf(
                 }
             }
         }
-        if (pageHeight != null) SpeedDialMoreHint()
+        if (pageHeight != null) {
+            Box(Modifier.graphicsLayer { alpha = if (pagerDrawsDots) 0f else 1f }) { SpeedDialMoreHint() }
+        }
     }
 }
 
@@ -875,6 +1133,8 @@ private fun SpeedDialArt(
                 onLoaded?.invoke()
             },
             onError = {
+                // In the log (System.out), so a tile that stays empty can be told apart.
+                println("SpeedDialArt: no art for ${shownUrl?.take(160)}: ${it.result.throwable.message}")
                 settled = true
                 failed = true
                 onLoaded?.invoke()
@@ -1472,20 +1732,31 @@ private fun LuckyDiceTile(
     val spin = remember { Animatable(0f) }
     val settle = remember { Animatable(1f) }
     var rolling by remember { mutableStateOf(false) }
+    // The Google theme's die: rolling from the tap until it lands on its face.
+    val expressive by com.music.bitchord.data.settings.DialSettings.expressiveDie.collectAsStateWithLifecycle()
+    var dieRolling by remember { mutableStateOf(false) }
     val press = rememberTilePress()
-    val look = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) DICE_LIGHT else DICE_DARK
+    val look = rememberDiceLook()
+    val expressiveFill = if (expressive) rememberExpressiveDieFill() else null
     Box(
         modifier
             .dialTileOutset()
             .tilePress(press)
-            .clip(shape)
-            .dialTileBorder(shape)
-            .background(look.ground)
+            // The Google theme's die draws its own cookie-shaped tile; the box
+            // stays the tap target and keeps its place in the grid.
+            .then(
+                if (expressiveFill != null) {
+                    Modifier
+                } else {
+                    Modifier.clip(shape).dialTileBorder(shape).background(look.ground)
+                },
+            )
             .clickable(interactionSource = press.interactions, indication = null, onClickLabel = label) {
                 // Pressed in and let out as it starts to roll; the roll itself doesn't wait.
                 press.tap {}
                 if (rolling) return@clickable
                 rolling = true
+                dieRolling = true
                 val sounding = CompletableDeferred<Unit>()
                 onRoll { sounding.complete(Unit) }
                 scope.launch {
@@ -1531,21 +1802,41 @@ private fun LuckyDiceTile(
                             block = tick,
                         )
                         face = (1..6).random()
+                        dieRolling = false
                         // And the landing on a face.
                         haptics.play(Haptic.Select)
                         settle.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium))
                     } finally {
                         rolling = false
+                        dieRolling = false
                     }
                 }
             },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
+        if (expressiveFill != null) {
+            val reduceAnimation by com.music.bitchord.ui.player.PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+            val body = remember(expressiveFill) { com.music.bitchord.ui.player.tonalInk(expressiveFill) }
+            // The cookie turns; the die over it stays upright to the screen.
+            ExpressiveDieTile(
+                fill = expressiveFill,
+                rolling = dieRolling,
+                animate = !reduceAnimation,
+                modifier = Modifier.fillMaxSize(),
+            )
+            ExpressiveLuckyDie(
+                rolling = dieRolling,
+                face = face,
+                body = body,
+                pip = expressiveFill,
+                animate = !reduceAnimation,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             // The washes: crimson in from the upper left, violet from the
             // lower right, a little cyan at the upper right.
-            DICE_WASHES.forEach { wash ->
+            if (look.washStrength > 0f) DICE_WASHES.forEach { wash ->
                 val center = Offset(w * wash.x, h * wash.y)
                 drawRect(
                     Brush.radialGradient(
@@ -1584,7 +1875,7 @@ private fun LuckyDiceTile(
                 val side = cellSide * pop
                 val cx = left + (i % 3) * (cellSide + gap) + cellSide / 2f
                 val cy = top + (i / 3) * (cellSide + gap) + cellSide / 2f
-                if (level > 0f) {
+                if (level > 0f && look.glow > 0f) {
                     // The soft glow round a lit square.
                     drawCircle(
                         Brush.radialGradient(
@@ -1604,9 +1895,46 @@ private fun LuckyDiceTile(
                 )
             }
         }
-        DimOverlay(dim)
+        // The cookie's dim stays inside its round, not over the whole box.
+        if (expressiveFill != null) {
+            Box(Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.CircleShape)) { DimOverlay(dim) }
+        } else {
+            DimOverlay(dim)
+        }
     }
 }
+
+/**
+ * The die's look for the theme and the Lucky die style: the classic dark or
+ * light die, or the Accent die, a solid ground in the first accent with the
+ * lit squares in the second and no glow (see [accentDieColors]). The accent is
+ * the playing song's where there is one, the theme's otherwise; the second
+ * accent is it turned round the colour wheel by the player's own rule
+ * ([com.music.bitchord.ui.player.squiggleSecondary]).
+ */
+@Composable
+private fun rememberDiceLook(): DiceLook {
+    val style by com.music.bitchord.data.settings.DialSettings.luckyDieStyle.collectAsStateWithLifecycle()
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    if (style != com.music.bitchord.data.settings.LuckyDieStyle.ACCENT) return if (light) DICE_LIGHT else DICE_DARK
+    val primary = com.music.bitchord.ui.theme.LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
+    return remember(primary) {
+        // The die in the first accent, its squares in the second. (The Google
+        // theme's die, on its cookie tile, keeps the second: see [rememberExpressiveDieFill].)
+        val second = com.music.bitchord.ui.player.squiggleSecondary(primary, emptyList())
+        val colors = accentDieColors(primary = second, secondary = primary)
+        DiceLook(ground = colors.ground, unlit = colors.unlit, lit = colors.lit, glow = 0f, washStrength = 0f)
+    }
+}
+
+/**
+ * The Google theme's die's tile: the second accent, the same as the Accent
+ * die's ground (the accent turned round the colour wheel by the player's rule).
+ */
+@Composable
+private fun rememberExpressiveDieFill(): Color =
+    // The song's second colour in the tone the mini player and the tab pill wear.
+    com.music.bitchord.ui.player.rememberSecondaryAccentTone()
 
 /** A soft wash of colour on the die's ground: where (as fractions of the tile), how big, how strong. */
 private class DiceWash(val color: Color, val x: Float, val y: Float, val radius: Float, val alpha: Float)
@@ -1684,41 +2012,3 @@ private const val WIGGLE_TAU = 6.2831855f
 /** How dark the tiles that can't be moved go while one is. */
 private const val WIGGLE_DIM = 0.45f
 private const val WIGGLE_FADE_MS = 220
-
-/**
- * One dial drawn as the phone draws it (its tiles, glass rim, labels, pin
- * badges, entrance and drag to reorder), as a single grid in a list of dials:
- * the desktop's dials column. [shelf] holds one page's tiles, 3 x [rows].
- */
-@Composable
-fun DialColumnGrid(
-    shelf: HomeShelf,
-    pinnedIds: Set<String>,
-    rows: Int,
-    onItemClick: (ShelfItem) -> Unit,
-    onItemLongPress: ((ShelfItem) -> Unit)?,
-    onReorder: ((List<ShelfItem>) -> Unit)?,
-    currentSong: Song?,
-    isPlaying: Boolean,
-    lucky: SpeedDialLucky? = null,
-    showLabels: Boolean = true,
-    labelOverrides: Set<String> = emptySet(),
-    showPinIcon: Boolean = true,
-    sourceTags: Boolean = false,
-) = SpeedDialShelf(
-    shelf = shelf,
-    pinnedIds = pinnedIds,
-    rows = rows,
-    maxShelfHeight = null,
-    onItemClick = onItemClick,
-    onItemLongPress = onItemLongPress,
-    onReorder = onReorder,
-    currentSong = currentSong,
-    isPlaying = isPlaying,
-    lucky = lucky,
-    showLabels = showLabels,
-    labelOverrides = labelOverrides,
-    showPinIcon = showPinIcon,
-    sourceTags = sourceTags,
-    inColumn = true,
-)

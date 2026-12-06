@@ -12,6 +12,7 @@ import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.isEpisode
 import com.music.bitchord.data.settings.AudioQuality
 import com.music.bitchord.data.settings.LastPlayerScreen
+import com.music.bitchord.data.settings.PlayerLayout
 import com.music.bitchord.data.settings.PlayerTheme
 import com.music.bitchord.data.settings.SmartAnalysis
 import com.music.bitchord.data.settings.MixBlend
@@ -116,6 +117,13 @@ interface PlayerHost {
 
     /** The negotiated output format, as the pipeline row and the hi-res shine read it. */
     val outputFormat: StateFlow<OutputFormatUi>
+
+    /**
+     * How much later than the player's clock the sound is heard, in ms: the
+     * part of a Bluetooth headset's delay the clock does not hold (see the
+     * music video, which is held back by the same). Zero on other outputs.
+     */
+    val audioOutputDelayMs: StateFlow<Long> get() = NoOutputDelay
 
     /** The Listen Together party this device is in, as the player draws it. */
     val party: StateFlow<PartyUi>
@@ -231,6 +239,8 @@ interface PlayerSettingsSource {
     val audioQualityWifi: StateFlow<AudioQuality>
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
+    /** Settings › Layout › Crop thumbnails: whether video thumbnails have their black bars cut off everywhere. */
+    val cropThumbnails: StateFlow<Boolean> get() = CropThumbnailsOff
     val hideSongStatus: StateFlow<Boolean>
     /** Whether the status bar and the gradient under it are off the full player. */
     val hidePlayerStatusBar: StateFlow<Boolean>
@@ -243,10 +253,38 @@ interface PlayerSettingsSource {
     val wavyProgressBar: StateFlow<Boolean> get() = WavyProgressBarDefault
     /** The OnePlus-style glow progress bar on the player's seek bar; wins over [wavyProgressBar]. */
     val glowProgressBar: StateFlow<Boolean> get() = GlowProgressBarDefault
+    /** Material You's squiggle on the player's seek bar: a wave in the accent, flat while paused. */
+    val squiggleProgressBar: StateFlow<Boolean> get() = SettingOff
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
     /** What the main player stands on below the artwork — see [PlayerTheme]. */
     val playerTheme: StateFlow<PlayerTheme>
+    /** How the full player is laid out — see [PlayerLayout]. */
+    val playerLayout: StateFlow<PlayerLayout> get() = DefaultPlayerLayout
+    /** The Material You layout's colours — see [com.music.bitchord.data.settings.MaterialYouScheme]. */
+    val materialYouScheme: StateFlow<com.music.bitchord.data.settings.MaterialYouScheme> get() = DefaultMaterialYouScheme
+    /** Whether the app's own theme is dark; null where it follows the phone (the System theme). */
+    val appThemeDark: StateFlow<Boolean?> get() = AppThemeFollowsPhone
     val lyricsBlur: StateFlow<Boolean>
+    /**
+     * The Pop style for word-synced lyrics: the word being sung lights up
+     * whole and grows a little, in place of the sweep across it.
+     */
+    val lyricWordPop: StateFlow<Boolean> get() = LyricWordPopOff
+
+    /**
+     * The YT Music layout shows the cover, small, beside the song's name while
+     * a Canvas has the screen and the cover itself is not shown. On by default.
+     */
+    val canvasCoverThumbnail: StateFlow<Boolean> get() = CanvasCoverThumbnailOn
+
+    /** The Apple Music layout's text and buttons may turn dark over a bright cover. Off by default. */
+    val uiFlip: StateFlow<Boolean> get() = SettingOff
+
+    /** The one line of lyrics on the main page. On by default. */
+    val lyricsLine: StateFlow<Boolean> get() = CanvasCoverThumbnailOn
+
+    /** Previous, play and next stay while the controls stand down over a Canvas. Off by default. */
+    val canvasControls: StateFlow<Boolean> get() = SettingOff
     val lyricsOffsetMs: StateFlow<Int>
     val lyricsSourceOrder: StateFlow<List<LyricsSource>>
     /** The provider picked by hand from the provider drawer; null while automatic. */
@@ -298,7 +336,13 @@ interface PlayerSettingsSource {
     fun setLastPlayerScreen(value: LastPlayerScreen)
     /** Gives the output under [key] its own icon; null hands it back to the automatic one. */
     fun setOutputIcon(key: String, icon: String?) = Unit
+
+    /** Turns Automix on or off, from the player's bottom capsule. */
+    fun setSmartFadeEnabled(value: Boolean) = Unit
     fun setLyricsOffsetMs(value: Int)
+
+    /** The song playing now: [lyricsOffsetMs] and its setter are that song's own. */
+    fun setLyricsOffsetSong(videoId: String?) = Unit
     /** Saves a provider priority reordered from the player's provider drawer. */
     fun setLyricsSourceOrder(value: List<LyricsSource>) = Unit
 }
@@ -405,6 +449,14 @@ class CanvasVideoSpec(
      * rather than fading itself out the moment its song stops feeding it.
      */
     val leaving: Boolean = false,
+    /**
+     * Start without the clip's remembered frame. Shown at once on a song
+     * change, that frame is where the clip was last left, and the live
+     * picture then jumped to where it starts now. Instead the live picture
+     * fades in (a clip played before this session) or sweeps in as on its
+     * first time, over the cover.
+     */
+    val freshStart: Boolean = false,
 )
 
 /**
@@ -430,6 +482,7 @@ fun CanvasArtworkPlayer(
     bottomFadeEndPx: Float? = null,
     pausedForTransition: Boolean = false,
     leaving: Boolean = false,
+    freshStart: Boolean = false,
 ) {
     PlayerPlatform.host.CanvasVideo(
         CanvasVideoSpec(
@@ -449,6 +502,7 @@ fun CanvasArtworkPlayer(
             bottomFadeEndPx = bottomFadeEndPx,
             pausedForTransition = pausedForTransition,
             leaving = leaving,
+            freshStart = freshStart,
         ),
         modifier,
     )
@@ -488,11 +542,21 @@ internal fun AudioPipelineDialog(hazeState: HazeState, isPlaying: Boolean, onDis
 
 private val VideoOffNever: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 
+private val CropThumbnailsOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+
 private val CompactCanvasControlsOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val NoOutputIcons: StateFlow<Map<String, String>> = kotlinx.coroutines.flow.MutableStateFlow(emptyMap())
 private val DefaultAnimatedArt: StateFlow<com.music.bitchord.data.canvas.AnimatedArtPrefs> =
     kotlinx.coroutines.flow.MutableStateFlow(com.music.bitchord.data.canvas.AnimatedArtPrefs())
 
+private val DefaultPlayerLayout: StateFlow<PlayerLayout> = kotlinx.coroutines.flow.MutableStateFlow(PlayerLayout.APPLE_MUSIC)
+private val DefaultMaterialYouScheme: StateFlow<com.music.bitchord.data.settings.MaterialYouScheme> =
+    kotlinx.coroutines.flow.MutableStateFlow(com.music.bitchord.data.settings.MaterialYouScheme.MATCH_APP)
+private val AppThemeFollowsPhone: StateFlow<Boolean?> = kotlinx.coroutines.flow.MutableStateFlow(null)
 private val WavyProgressBarDefault: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+private val LyricWordPopOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
+private val CanvasCoverThumbnailOn: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
+private val NoOutputDelay: StateFlow<Long> = kotlinx.coroutines.flow.MutableStateFlow(0L)
+private val SettingOff: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
 private val GlowProgressBarDefault: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(true)
 private val NoPreferredLyricsSource: StateFlow<LyricsSource?> = kotlinx.coroutines.flow.MutableStateFlow(null)

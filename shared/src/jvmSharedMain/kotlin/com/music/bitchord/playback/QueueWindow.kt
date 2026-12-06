@@ -245,8 +245,6 @@ class QueueWindow(
             }
             return restored
         }
-
-        fun fromSnapshot(snapshot: QueueWindowSnapshot): QueueWindow = restore(snapshot)
     }
 
     /** Add canonical indices [canonicalN, newCanonicalSize) without rebuilding old order. */
@@ -312,8 +310,10 @@ class QueueWindow(
     fun upcoming(
         count: Int = WINDOW_AHEAD,
         repeatAll: Boolean = false,
+        /** The most it gives: the look-ahead, unless the listener asked for more of it. */
+        limit: Int = WINDOW_AHEAD,
     ): List<QueueWindowEntry> {
-        val boundedCount = count.coerceAtMost(WINDOW_AHEAD)
+        val boundedCount = count.coerceAtMost(limit)
         if (boundedCount <= 0 || currentIndex == null || logicalOrder.isEmpty()) return emptyList()
 
         val result = ArrayList<QueueWindowEntry>(boundedCount)
@@ -339,15 +339,6 @@ class QueueWindow(
         return result
     }
 
-    /** Alias that makes the current-track exclusion explicit at call sites. */
-    fun upcomingContext(
-        count: Int = WINDOW_AHEAD,
-        repeatAll: Boolean = false,
-    ): List<QueueWindowEntry> = upcoming(count, repeatAll)
-
-    /** Number of entries currently available to [upcoming] without changing state. */
-    fun upcomingCount(repeatAll: Boolean = false): Int = upcoming(WINDOW_AHEAD, repeatAll).size
-
     /**
      * Automatic forward traversal.  Shuffle mode scans for the next unconsumed item; explicit
      * navigation may have moved the cursor backwards, so this is deliberately not just cursor + 1.
@@ -371,12 +362,6 @@ class QueueWindow(
         if (!repeatAll) return null
         return transitionToNextCycle()
     }
-
-    /** Short alias for automatic player-driven advancement. */
-    fun advance(repeatAll: Boolean = false): QueueWindowEntry? = advanceAutomatically(repeatAll)
-
-    /** Alias used by integrations that name the operation after the player event. */
-    fun nextAutomatic(repeatAll: Boolean = false): QueueWindowEntry? = advanceAutomatically(repeatAll)
 
     /**
      * Explicit Next.  It follows the stable logical order even when the target was consumed; an

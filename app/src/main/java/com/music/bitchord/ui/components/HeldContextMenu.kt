@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -160,7 +162,28 @@ fun <T : Any> HeldContextMenu(
     // frost rather than the surface greys reading as a flat slab over it. With
     // no blur behind there is nothing for that to frost, so the plate firms up
     // to stay legible over the bare scrim.
-    val plate = (if (dark) Color.Black else Color.White).copy(alpha = if (reduceDynamicBlur) 0.85f else 0.5f)
+    // The plate under the held item follows the theme: the Google theme's
+    // second accent (toned so the item's own words read on it), the style's
+    // surface without a backdrop (frost, or the solid surface), or glass.
+    val google = googleTheme()
+    // The ink the held item's own words are drawn in: light on a dark theme, dark on a light one.
+    val ink = if (dark) Color.White else Color(0xFF1C1B1F)
+    // The menu's own accent (the page's, or the song's): the plate is its
+    // second colour, so the two read as one pair.
+    val menuAccent = menuFill()
+    val songSecond = googleSecondAccent()
+    val plateTarget = when {
+        !google -> null
+        menuAccent != null -> remember(menuAccent, ink) {
+            heldPlateTone(com.music.bitchord.ui.player.squiggleSecondary(menuAccent.copy(alpha = 1f), emptyList()), ink)
+        }
+        songSecond != null -> remember(songSecond, ink) { heldPlateTone(songSecond, ink) }
+        else -> null
+    }
+    val plate = plateTarget?.let {
+        androidx.compose.animation.animateColorAsState(it, tween(750), label = "heldPlate").value
+    } ?: heldStylePlate(dark, reduceDynamicBlur)
+    val plateGlass = glass && plateTarget == null
     val hairline = if (dark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f)
     // The scrim does less work when the blur is there to push the page back,
     // and more when it is the only thing doing it.
@@ -177,10 +200,22 @@ fun <T : Any> HeldContextMenu(
     // The menu is the iOS panel the ⋮ opens too — see [IosMenuPopover].
     val menuShape = IosMenuShape
     val menuColors = iosMenuColors()
-    val menuFill = menuColors.fill.copy(alpha = if (reduceDynamicBlur) 1f else 0.82f)
+    // The Google theme (and the Material You player): solid, in the accent,
+    // with the options in Material 3's grouped containers, as the ⋮ menus.
+    val accentFill = menuFill()
+    val menuFill = if (accentFill != null) accentFill.copy(alpha = 1f) else menuColors.fill.copy(alpha = if (reduceDynamicBlur) 1f else 0.82f)
+    val menuGlass = glass && accentFill == null
+    val segments = segmentedMenuGroups(solid = accentFill != null)
+    // The room at the menu's top and foot, kept inside its scrolling list
+    // where it has one: the list then runs to the panel's rounded edge and is
+    // cut by it, not by a straight line 8 dp inside it. See [menuScrollPadding].
+    val scrollRoom = remember { MenuPanelRequest() }
     val platePadding = 8.dp
 
     val insets = WindowInsets.safeDrawing
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val fullStatusBar = WindowInsets.statusBarsIgnoringVisibility
+    val cameraCutout = WindowInsets.displayCutout
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
     /** The menu's height while it was last open, for its exit: see the layout. */
     val openMenuHeight = remember(heldItem) { intArrayOf(0) }
@@ -228,7 +263,7 @@ fun <T : Any> HeldContextMenu(
                     .then(if (reduceMotion) Modifier else Modifier.shadow(20.dp, cardShape, clip = false))
                     .pointerInput(Unit) {}
                     .clip(cardShape)
-                    .menuGround(glass, cardShape, plate, hairline, glassUnderlay)
+                    .menuGround(plateGlass, cardShape, plate, if (plateTarget != null) Color.Transparent else hairline, glassUnderlay)
                     .then(
                         if (onPreviewClick != null) {
                             Modifier.clickable(enabled = open) { onPreviewClick(menuItem) }
@@ -252,10 +287,16 @@ fun <T : Any> HeldContextMenu(
                     // Taps between rows land on the menu, not the scrim under it.
                     .pointerInput(Unit) {}
                     .clip(menuShape)
-                    .menuGround(glass, menuShape, menuFill, menuColors.rim, glassUnderlay)
-                    .padding(vertical = 8.dp),
+                    .menuGround(menuGlass, menuShape, menuFill, menuColors.rim, glassUnderlay)
+                    .segmentPanel(segments)
+                    .padding(vertical = if (scrollRoom.padsItself) 0.dp else 8.dp),
             ) {
-                actions(menuItem)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalSegmentGroups provides segments,
+                    LocalMenuScrollRoom provides scrollRoom,
+                ) {
+                    if (accentFill != null) AccentMenuTheme(accentFill) { actions(menuItem) } else actions(menuItem)
+                }
             }
         },
     ) { measurables, constraints ->
@@ -264,7 +305,8 @@ fun <T : Any> HeldContextMenu(
         val margin = 12.dp.roundToPx()
         val gap = 10.dp.roundToPx()
         val pad = platePadding.roundToPx()
-        val top = insets.getTop(this) + 8.dp.roundToPx()
+        // Below the status bar's full height and the camera even with the bar hidden: see [menuSafeTop].
+        val top = menuSafeTop(insets.getTop(this), fullStatusBar.getTop(this), cameraCutout.getTop(this)) + 8.dp.roundToPx()
         val bottom = height - insets.getBottom(this) - 8.dp.roundToPx()
 
         val backdrop = measurables[0].measure(Constraints.fixed(width, height))
@@ -391,6 +433,41 @@ private const val BACK_SWIPE_TRAVEL = 0.35f
  * around them instead of showing it sharp.
  */
 private val MENU_BACKDROP_BLUR = 14.dp
+
+/**
+ * [secondary] moved, its hue kept, until words in [ink] read on it at 4.5:1:
+ * lighter under dark words, darker under light ones. The held item is a
+ * picture of itself, its words already drawn in the theme's ink, so the plate
+ * is what gives way. Pure, for the tests.
+ */
+internal fun heldPlateTone(secondary: Color, ink: Color): Color {
+    val solid = secondary.copy(alpha = 1f)
+    if (com.music.bitchord.ui.player.inkContrast(ink, solid) >= HELD_PLATE_CONTRAST) return solid
+    val pole = if (ink.luminance() > 0.5f) Color.Black else Color.White
+    var out = solid
+    var steps = 0
+    while (com.music.bitchord.ui.player.inkContrast(ink, out) < HELD_PLATE_CONTRAST && steps < 40) {
+        out = androidx.compose.ui.graphics.lerp(out, pole, 0.06f)
+        steps++
+    }
+    return out
+}
+
+private const val HELD_PLATE_CONTRAST = 4.5f
+
+/**
+ * The plate in the Frost and Solid styles (and Glass with its blur off): the
+ * style's own surface, light in a light theme, never plain black. Frost lets
+ * the blurred page through a little; Solid and an unblurred page are opaque.
+ */
+@Composable
+private fun heldStylePlate(dark: Boolean, reduceDynamicBlur: Boolean): Color {
+    val surface = MaterialTheme.colorScheme.surface
+    return when {
+        reduceDynamicBlur || appStyle() == com.music.bitchord.data.settings.AppStyle.SOLID -> surface.copy(alpha = 1f)
+        else -> frostFill().copy(alpha = if (dark) 0.78f else 0.85f)
+    }
+}
 
 /** The plate's and the menu's ground: liquid glass when it is on, frost otherwise. */
 @Composable

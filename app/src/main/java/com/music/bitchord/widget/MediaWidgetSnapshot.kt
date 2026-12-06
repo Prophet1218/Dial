@@ -88,9 +88,38 @@ internal data class MediaWidgetSnapshot(
             return EMPTY
         }
 
+        /**
+         * Whether the playback service is running in this process: the app is
+         * open, as far as a widget can tell. Kept as the process id rather than
+         * a flag, so a process that was killed without a word reads as closed.
+         */
+        fun serviceRunning(context: Context): Boolean =
+            prefs(context).getInt(KEY_SERVICE_PID, 0) == android.os.Process.myPid()
+
+        /**
+         * Whether a window of the app exists in this process. The process id again,
+         * so a process killed without a word reads as closed.
+         */
+        fun uiOpen(context: Context): Boolean =
+            prefs(context).getInt(KEY_UI_PID, 0) == android.os.Process.myPid()
+
+        fun markUi(context: Context, open: Boolean) {
+            prefs(context).edit()
+                .putInt(KEY_UI_PID, if (open) android.os.Process.myPid() else 0)
+                .apply()
+        }
+
+        fun markService(context: Context, running: Boolean) {
+            prefs(context).edit()
+                .putInt(KEY_SERVICE_PID, if (running) android.os.Process.myPid() else 0)
+                .apply()
+        }
+
         private fun prefs(context: Context) =
             context.getSharedPreferences("bitchord_widget", Context.MODE_PRIVATE)
 
+        private const val KEY_SERVICE_PID = "service_pid"
+        private const val KEY_UI_PID = "ui_pid"
         private const val KEY_MEDIA_ID = "media_id"
         private const val KEY_TITLE = "title"
         private const val KEY_ARTIST = "artist"

@@ -40,13 +40,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The looping clip some releases publish alongside their cover, for [song], or
- * null — a miss is the normal answer.
- */
-@Composable
-internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? = rememberCanvasLookup(song).canvas
-
-/**
  * A track's Canvas as it is being looked up: the clip found so far, and
  * whether the search is over — so a stand-in (the song's own music video)
  * can take the slot once it is clear nothing else is coming, rather than
@@ -163,7 +156,7 @@ private object SettledLookups {
  * How long before the end of a track the next one's Canvas is looked up and
  * loaded, so it is ready the moment its song starts.
  */
-internal const val NEXT_CANVAS_LOOKAHEAD_MS = 15_000L
+internal const val NEXT_CANVAS_LOOKAHEAD_MS = 20_000L
 
 /** Whether the playhead is close enough to the end to load the next track's Canvas. */
 internal fun nextCanvasDue(positionMs: Long, durationMs: Long): Boolean =
@@ -178,7 +171,18 @@ internal fun nextCanvasDue(positionMs: Long, durationMs: Long): Boolean =
  * out of the window doesn't drop a clip already loaded.
  */
 @Composable
-internal fun rememberNextCanvas(position: PlaybackPosition, durationMs: Long, next: Song?): CanvasArtwork? {
+internal fun rememberNextCanvas(
+    position: PlaybackPosition,
+    durationMs: Long,
+    next: Song?,
+    /**
+     * The song's music video, where it is the clip it gets (see the player's
+     * own choice in NowPlayingScreen), made into that clip. Null where the
+     * player has no room for one: the search for it still goes out, so the
+     * player finds it settled when it opens.
+     */
+    videoClip: ((String) -> CanvasArtwork)? = null,
+): CanvasArtwork? {
     val canvasEnabled by PlayerSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by PlayerSettings.canvasOverCellular.collectAsStateWithLifecycle()
     val animatedArt by PlayerSettings.animatedArt.collectAsStateWithLifecycle()
@@ -206,13 +210,34 @@ internal fun rememberNextCanvas(position: PlaybackPosition, durationMs: Long, ne
             (!videoOff && (meteredConnection != true || canvasOverCellular))
         )
     var found by remember(target?.videoId) { mutableStateOf<CanvasArtwork?>(null) }
+    // Its turn finds everything settled: the clip, or that there is none,
+    // and the music video that stands in where there is none. Each of those
+    // left for its turn was a wait on the network with the still cover up,
+    // and the clip coming in over it a moment into the song.
+    val canvasFixes by CanvasAudioFixes.state.collectAsStateWithLifecycle()
+    val videoPictures by com.music.bitchord.data.VideoCanvases.pictures.collectAsStateWithLifecycle()
+    var settled by remember(target?.videoId) { mutableStateOf(false) }
     LaunchedEffect(target?.videoId, target?.albumName, due, allowed, clipOrder) {
         if (target == null || !due || !allowed) return@LaunchedEffect
         found = PlayerPlatform.host.cachedCanvas(target)
             ?: PlayerPlatform.host.canvasFor(target)
             ?: found
+        val albumArt = target.videoId in canvasFixes.albumArtCanvas
+        if (found == null) SettledLookups.add(SettledLookups.key(target, clipOrder, albumArt))
+        settled = true
+        val videoWanted = target.videoId !in canvasFixes.hiddenVideoCanvas && !albumArt &&
+            animatedArt.videoOutranks(found?.takeIf { it.kind in clipOrder }?.kind, clipSettled = true)
+        if (videoWanted) com.music.bitchord.data.VideoCanvases.findFor(target)
     }
-    return found?.takeIf { allowed && it.kind in clipOrder }
+    val clip = found?.takeIf { allowed && it.kind in clipOrder }
+    if (target != null && allowed && settled && videoClip != null &&
+        target.videoId !in canvasFixes.hiddenVideoCanvas && target.videoId !in canvasFixes.albumArtCanvas &&
+        animatedArt.videoOutranks(clip?.kind, clipSettled = true)
+    ) {
+        val picture = canvasFixes.pairedVideo[target.videoId] ?: videoPictures[target.videoId]
+        if (picture != null) return remember(picture) { videoClip(picture) }
+    }
+    return clip
 }
 
 /**

@@ -47,15 +47,30 @@ import java.util.Locale
  * question. Days are still counted, as a total per day inside the bucket, which
  * is enough for "your biggest day" without a file per day to get there.
  *
- * ## Nothing leaves the device
+ * ## One folder per device
  *
- * There is no upload, no account and no id. [Backup] can write the whole thing
- * out as JSON because the user asked it to, and that is the only way any of this
- * goes anywhere.
+ * `listening/<deviceId>/YYYY-MM.json`; see [DeviceSlices]. This device writes
+ * only its own folder. The others hold whole copies of other devices' months,
+ * written by Cloud Sync, by a set-up transfer and by an import, and the pages
+ * add every device's months together. A month of one device is only ever
+ * replaced by a newer copy of itself, never added to, so nothing is counted
+ * twice however often it syncs.
+ *
+ * ## Nothing leaves the device unless asked
+ *
+ * [Backup] writes it out because the user asked it to, and Cloud Sync uploads
+ * this device's own months to the provider the user chose. Nothing else does.
  */
 object ListeningStats {
 
+    /** This device's own folder: the only one [record] writes. */
     private lateinit var directory: File
+
+    /** Every device's folders. */
+    private lateinit var slices: DeviceSlices
+
+    /** This install's id; see [com.music.bitchord.data.sync.DeviceIdentity]. */
+    private var ownId: String = ""
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -71,6 +86,13 @@ object ListeningStats {
      * there is nothing here for finer locking to win.
      */
     private var open: OpenBucket? = null
+
+    /**
+     * This device's last two weeks, day by day (`daily.json` in its folder),
+     * for the Past 7 days period. Not a month file: Cloud Sync, backups and the
+     * month pruning all pass it by (see [DeviceSlices.monthOf]).
+     */
+    private var weekly: WeeklyStatsStore? = null
 
     private val lock = Any()
 
@@ -100,6 +122,7 @@ object ListeningStats {
 
     private class Cached(
         val period: ReplayPeriod,
+        val device: String?,
         val version: Long,
         val facts: Int,
         val day: LocalDate,
@@ -107,12 +130,35 @@ object ListeningStats {
     )
 
     fun init(context: Context) {
-        directory = File(context.filesDir, DIRECTORY)
+        com.music.bitchord.data.sync.DeviceIdentity.init(context)
+        initAt(File(context.filesDir, DIRECTORY), com.music.bitchord.data.sync.DeviceIdentity.id.value)
+    }
+
+    /**
+     * Opens [root] for device [id]: moves the months of the old flat layout
+     * into this device's folder first (a rename per month, safe to repeat and
+     * to be killed half way), then opens the current month.
+     */
+    internal fun initAt(root: File, id: String) {
+        ownId = id
+        slices = DeviceSlices(root)
+        runCatching { slices.migrateFlat(id) }.onFailure { Log.w(TAG, "Could not move months into $id", it) }
+        directory = slices.folder(id)
+        open = null
+        weekly = WeeklyStatsStore(directory, json)
+        // Dial Wrapped's own small log (quality, source, skips, sessions), beside it.
+        WrappedTelemetryStore.init(directory)
+        dirty = false
+        version++
+        cached = null
         // Opening a month means reading and parsing it, and the first thing to
         // ask for one is the playback sampler — on the main thread, a few
         // seconds into the first track. Done here instead, it has happened long
         // before anything is playing.
-        writer.launch { synchronized(lock) { bucketFor(YearMonth.now()) } }
+        writer.launch {
+            synchronized(lock) { bucketFor(YearMonth.now()) }
+            weekly?.readWindow(LocalDate.now())
+        }
     }
 
     private val ready: Boolean get() = this::directory.isInitialized
@@ -198,8 +244,12 @@ object ListeningStats {
             bucket.hours[at.hour] += playedMs
             val day = at.dayOfMonth
             bucket.days[day] = (bucket.days[day] ?: 0L) + playedMs
+            // The month's own totals, which the per-month trim never lowers.
+            bucket.totalMs += playedMs
+            if (countsAsPlay) bucket.totalPlays++
             dirty = true
         }
+        weekly?.record(song, playedMs, countsAsPlay, now)
     }
 
     /**
@@ -211,11 +261,28 @@ object ListeningStats {
      */
     fun flush() {
         pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) } }
+        weekly?.takePendingSnapshot()?.let { daily -> writer.launch { writeDaily(daily) } }
+        WrappedTelemetryStore.pendingSnapshot()?.let { snap ->
+            writer.launch { writeLock.withLock { WrappedTelemetryStore.writeSnapshot(snap) } }
+        }
     }
 
     /** As [flush], for a caller that is about to read back what it wrote. */
     private suspend fun flushAndAwait() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) }.join() }
+        val month = pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) } }
+        val daily = weekly?.takePendingSnapshot()?.let { ledger -> writer.launch { writeDaily(ledger) } }
+        val telemetry = WrappedTelemetryStore.pendingSnapshot()?.let { snap ->
+            writer.launch { writeLock.withLock { WrappedTelemetryStore.writeSnapshot(snap) } }
+        }
+        month?.join()
+        daily?.join()
+        telemetry?.join()
+    }
+
+    /** This device's day-by-day ledger out to `daily.json`; never a month file. */
+    private suspend fun writeDaily(ledger: DailyLedger) = writeLock.withLock {
+        weekly?.writeSnapshot(ledger)
+        version++
     }
 
     /** The open month as bytes-to-be, or null when nothing has changed. */
@@ -225,7 +292,7 @@ object ListeningStats {
             if (!dirty) return null
             val bucket = open ?: return null
             dirty = false
-            bucket.key to bucket.snapshot()
+            bucket.key to bucket.snapshot(ownId, System.currentTimeMillis())
         }
     }
 
@@ -263,7 +330,7 @@ object ListeningStats {
         // The month rolled over mid-session. Whatever the last one still held
         // has to reach disk before it is dropped on the floor.
         open?.let { previous ->
-            val stale = previous.snapshot()
+            val stale = previous.snapshot(ownId, System.currentTimeMillis())
             writer.launch { write(previous.key, stale) }
         }
         val loaded = read(key) ?: StoredBucket(month = key)
@@ -282,7 +349,7 @@ object ListeningStats {
      * files, and the one being written to is flushed first so that the page
      * agrees with what has just been playing.
      */
-    suspend fun summary(period: ReplayPeriod): ReplaySummary = withContext(Dispatchers.IO) {
+    suspend fun summary(period: ReplayPeriod, device: String? = null): ReplaySummary = withContext(Dispatchers.IO) {
         flushAndAwait()
         val today = LocalDate.now()
         val facts = ArtistFacts.revision.value
@@ -293,16 +360,73 @@ object ListeningStats {
         // Library tab asks for this, so it is asked often and usually for an
         // answer that has not changed.
         cached?.takeIf {
-            it.period == period && it.version == version && it.facts == facts && it.day == today
+            it.period == period && it.device == device && it.version == version && it.facts == facts && it.day == today
         }?.let { return@withContext it.summary }
 
+        // Every device's copy of each month, added together: each copy has one
+        // writer, so this is a sum over devices and never a double count.
         val merged = MergedBucket()
-        months().filter { period.covers(it, today) }
-            .forEach { month -> read(month.toString())?.let(merged::add) }
-        merged.toSummary(period, today).also {
-            cached = Cached(period, version, facts, today, it)
+        val devices = device?.let { listOf(it) } ?: slices.devices()
+        // The months the past 7 days touch: one, or two across a month's end.
+        val weekMonths = WeeklyStatsStore.coveredMonths(today)
+        // This device's own days, exact; other devices' only as their months.
+        val ownDays = weekly?.readWindow(today).orEmpty()
+        devices.forEach { id ->
+            if (period == ReplayPeriod.THIS_WEEK) {
+                // Each device on its own and then added, as the months are:
+                // this device's exact days, another's months cut to the week.
+                val months = weekMonths.mapNotNull { slices.read(id, it.toString()) }
+                WeeklyStatsStore.weeklyBucketsForMerge(
+                    today = today,
+                    exactBuckets = if (id == ownId) ownDays else emptyList(),
+                    monthlyBuckets = months,
+                ).forEach(merged::add)
+            } else {
+                slices.months(id).filter { period.covers(it, today) }
+                    .forEach { month -> slices.read(id, month.toString())?.let(merged::add) }
+            }
+        }
+        // The Stats page's 7-day bars, whatever the period: every device's
+        // days in those months, with this device's exact days where larger.
+        val weekDays = HashMap<String, Long>()
+        devices.forEach { id ->
+            weekMonths.forEach { month ->
+                slices.read(id, month.toString())?.days?.forEach { (day, ms) ->
+                    val date = "$month-%02d".format(Locale.ROOT, day)
+                    weekDays[date] = (weekDays[date] ?: 0L) + ms
+                }
+            }
+        }
+        val last7Days = WeeklyStatsStore.buildLast7DaysSeries(
+            today = today,
+            monthlyDays = weekDays,
+            exactBuckets = if (device == null || device == ownId) ownDays else emptyList(),
+        )
+        merged.toSummary(period, today, last7Days).also {
+            cached = Cached(period, device, version, facts, today, it)
         }
     }
+
+    /**
+     * Every device's months for Dial Wrapped, read off disk: those [period]
+     * covers, and all the ones before (for its monthly soundtrack, hidden gem
+     * and new-vs-returning). Each device's copy, as [summary] adds them up.
+     */
+    suspend fun bucketsForWrapped(period: ReplayPeriod): Pair<List<StoredBucket>, List<StoredBucket>> =
+        withContext(Dispatchers.IO) {
+            if (!ready) return@withContext emptyList<StoredBucket>() to emptyList()
+            flushAndAwait()
+            val today = LocalDate.now()
+            val inPeriod = mutableListOf<StoredBucket>()
+            val prior = mutableListOf<StoredBucket>()
+            slices.devices().forEach { id ->
+                slices.months(id).forEach { ym ->
+                    val bucket = slices.read(id, ym.toString()) ?: return@forEach
+                    if (period.covers(ym, today)) inPeriod += bucket else if (ym < YearMonth.from(today)) prior += bucket
+                }
+            }
+            inPeriod to prior
+        }
 
     /**
      * The [limit] tracks heard most recently, newest first — read back from
@@ -313,23 +437,24 @@ object ListeningStats {
         flushAndAwait()
         val out = HashMap<String, TrackEntry>()
         for (month in months().asReversed()) {
-            read(month.toString())?.tracks?.forEach { track ->
-                if (track.last > 0 && (out[track.id]?.last ?: 0L) < track.last) out[track.id] = track
+            slices.readAll(month.toString()).forEach { bucket ->
+                bucket.tracks.forEach { track ->
+                    if (track.last > 0 && (out[track.id]?.last ?: 0L) < track.last) out[track.id] = track
+                }
             }
             if (out.size >= limit) break
         }
         out.values.sortedByDescending { it.last }.take(limit)
     }
 
-    /** Every month with a file, oldest first. */
+    /** Every month any device has a file for, oldest first. */
     fun months(): List<YearMonth> {
         if (!ready) return emptyList()
-        val files = directory.listFiles() ?: return emptyList()
-        return files.mapNotNull { file ->
-            file.name.removeSuffix(".json").takeIf { it != file.name }
-                ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
-        }.sorted()
+        return slices.allMonths()
     }
+
+    /** This device's own months, oldest first. */
+    private fun ownMonths(): List<YearMonth> = if (ready) slices.months(ownId) else emptyList()
 
     private fun read(key: String): StoredBucket? {
         val file = File(directory, "$key.json")
@@ -350,7 +475,9 @@ object ListeningStats {
      * appear on any page this data exists to draw.
      */
     private fun prune() {
-        val existing = months()
+        // Only this device's own folder from here: other devices' folders are
+        // pruned when they are written; see [storeForeign].
+        val existing = ownMonths()
         if (existing.size > KEEP_MONTHS) {
             existing.take(existing.size - KEEP_MONTHS).forEach {
                 File(directory, "$it.json").delete()
@@ -397,36 +524,137 @@ object ListeningStats {
 
     // ── Backup ──────────────────────────────────────────────────────────────
 
-    /** Every bucket, for [Backup]. */
+    /** This device's own months, for [Backup] and Cloud Sync. */
     suspend fun exportAll(): List<StoredBucket> {
         if (!ready) return emptyList()
         flushAndAwait()
-        return months().mapNotNull { read(it.toString()) }
+        return ownMonths().mapNotNull { read(it.toString()) }
+    }
+
+    /** Every other device's months held here, for [Backup] and a set-up transfer. */
+    suspend fun exportOthers(): List<DeviceSlice> {
+        if (!ready) return emptyList()
+        val index = slices.readIndex()
+        return slices.devices().filter { it != ownId }.map { id ->
+            DeviceSlice(
+                id = id,
+                name = index[id]?.name.orEmpty(),
+                buckets = slices.months(id).mapNotNull { slices.read(id, it.toString()) },
+            )
+        }.filter { it.buckets.isNotEmpty() }
+    }
+
+    /** This device's id, as its months are filed under. */
+    val deviceId: String get() = ownId
+
+    /** When each of this device's own months last changed, for Cloud Sync. */
+    suspend fun ownStamps(): Map<String, Long> {
+        if (!ready) return emptyMap()
+        flushAndAwait()
+        return ownMonths().associate { month ->
+            month.toString() to (read(month.toString())?.updatedAt ?: 0L)
+        }
+    }
+
+    /** This device's own copy of [month], for Cloud Sync. */
+    suspend fun ownMonth(month: String): StoredBucket? {
+        if (!ready) return null
+        flushAndAwait()
+        return read(month)
+    }
+
+    /** When [device]'s copy of [month] here last changed, or null without one. */
+    fun stampOf(device: String, month: String): Long? = if (ready) slices.stampOf(device, month) else null
+
+    /**
+     * Stores [bucket] as [device]'s copy of its month, if it is newer than the
+     * copy here. Never this device's own: its slice is only written by playing.
+     */
+    suspend fun storeForeign(device: String, name: String?, bucket: StoredBucket, source: String): Boolean {
+        if (!ready || device == ownId || !com.music.bitchord.data.sync.DeviceIdentity.isValidId(device)) return false
+        return writeLock.withLock {
+            val stored = runCatching { slices.storeIfNewer(device, bucket) }.getOrDefault(false)
+            if (stored) {
+                slices.prune(device, KEEP_MONTHS)
+                version++
+            }
+            slices.note(device, name, source, bucket.updatedAt)
+            stored
+        }
+    }
+
+    /** Records another device's name, as a sync or transfer learnt it. */
+    fun noteDevice(device: String, name: String?, source: String, changedAt: Long) {
+        if (!ready || device == ownId) return
+        runCatching { slices.note(device, name, source, changedAt) }
+    }
+
+    /** Every device with listening here, this one first, with its total. */
+    suspend fun knownDevices(): List<DeviceTotal> = withContext(Dispatchers.IO) {
+        if (!ready) return@withContext emptyList()
+        flushAndAwait()
+        val index = slices.readIndex()
+        val ids = (listOf(ownId) + slices.devices() + index.keys).distinct()
+        ids.map { id ->
+            val (ms, plays) = slices.totalsOf(id)
+            val lastChanged = slices.months(id).lastOrNull()?.let { slices.stampOf(id, it.toString()) } ?: 0L
+            DeviceTotal(
+                id = id,
+                name = if (id == ownId) {
+                    com.music.bitchord.data.sync.DeviceIdentity.name.value
+                } else {
+                    index[id]?.name?.takeIf { it.isNotBlank() } ?: id.take(8)
+                },
+                lastChanged = maxOf(lastChanged, index[id]?.lastChanged ?: 0L),
+                totalMs = ms,
+                totalPlays = plays,
+                isThisDevice = id == ownId,
+                source = if (id == ownId) KnownDevice.SOURCE_SELF else index[id]?.source ?: KnownDevice.SOURCE_SYNC,
+            )
+        }.filter { it.isThisDevice || it.totalMs > 0 || it.totalPlays > 0 }
     }
 
     /**
-     * Replaces everything held with [buckets].
+     * Takes in the listening of a backup file.
      *
-     * A replace rather than a merge, and deliberately so: an import is a restore
-     * onto a new device, and two copies of the same month added together would
-     * silently double every number on the page with no way to tell afterwards.
+     * Whose listening it is decides where it goes, and nothing is ever added
+     * together, so importing the same file twice changes nothing:
+     * - A file without a device id (written before devices had ids), or with
+     *   this device's own id, replaces this device's own months.
+     * - A file from another device is stored as THAT device's months, replacing
+     *   them, and this device's own months are left alone. This device never
+     *   takes the id of a file.
+     * - The other devices a file carries are each stored month by month, unless
+     *   a copy here is at least as new.
      */
-    fun importAll(buckets: List<StoredBucket>) {
+    suspend fun importBackup(
+        writer: String?,
+        writerName: String?,
+        listening: List<StoredBucket>,
+        others: List<DeviceSlice>,
+    ) {
         if (!ready) return
-        synchronized(lock) {
-            open = null
-            dirty = false
-            directory.listFiles()?.forEach { it.delete() }
-            directory.mkdirs()
-            version++
-            cached = null
-            buckets.forEach { bucket ->
-                val key = runCatching { YearMonth.parse(bucket.month).toString() }.getOrNull()
-                    ?: return@forEach
-                runCatching {
-                    File(directory, "$key.json")
-                        .writeText(json.encodeToString(StoredBucket.serializer(), bucket))
-                }.onFailure { Log.w(TAG, "Could not import bucket $key", it) }
+        flushAndAwait()
+        writeLock.withLock {
+            synchronized(lock) {
+                val target = writer?.takeIf { com.music.bitchord.data.sync.DeviceIdentity.isValidId(it) } ?: ownId
+                if (target == ownId) {
+                    open = null
+                    dirty = false
+                }
+                runCatching { slices.replace(target, listening) }
+                    .onFailure { Log.w(TAG, "Could not import months of $target", it) }
+                if (target != ownId) {
+                    slices.note(target, writerName, KnownDevice.SOURCE_IMPORT, listening.maxOfOrNull { it.updatedAt } ?: 0L)
+                }
+                others.forEach { slice ->
+                    if (slice.id == ownId || !com.music.bitchord.data.sync.DeviceIdentity.isValidId(slice.id)) return@forEach
+                    slice.buckets.forEach { bucket -> runCatching { slices.storeIfNewer(slice.id, bucket) } }
+                    slices.prune(slice.id, KEEP_MONTHS)
+                    slices.note(slice.id, slice.name, KnownDevice.SOURCE_IMPORT, slice.buckets.maxOfOrNull { it.updatedAt } ?: 0L)
+                }
+                version++
+                cached = null
             }
         }
     }
@@ -448,9 +676,16 @@ object ListeningStats {
         val albums: MutableMap<String, NameEntry>,
         val hours: LongArray,
         val days: MutableMap<Int, Long>,
+        var totalMs: Long,
+        var totalPlays: Int,
     ) {
-        fun snapshot() = StoredBucket(
+        fun snapshot(device: String, now: Long) = StoredBucket(
+            version = 2,
             month = key,
+            device = device,
+            updatedAt = now,
+            totalMs = totalMs,
+            totalPlays = totalPlays,
             tracks = tracks.values.toList(),
             artists = artists.map { (key, entry) -> entry.copy(key = key) },
             albums = albums.map { (key, entry) -> entry.copy(key = key) },
@@ -471,6 +706,10 @@ object ListeningStats {
                 albums = stored.albums.mergedBy(LinkedHashMap()) { albumKey(it.id, it.name, it.sub.orEmpty()) },
                 hours = LongArray(24) { stored.hours.getOrElse(it) { 0L } },
                 days = stored.days.toMutableMap(),
+                // A month written before there were totals starts from the sum
+                // of its tracks, which is all it knows.
+                totalMs = stored.effectiveMs(),
+                totalPlays = stored.effectivePlays(),
             )
         }
     }
@@ -483,8 +722,12 @@ object ListeningStats {
         val hours = LongArray(24)
         val days = HashMap<String, Long>()
         var earliest: String? = null
+        var totalMs = 0L
+        var totalPlays = 0
 
         fun add(bucket: StoredBucket) {
+            totalMs += bucket.effectiveMs()
+            totalPlays += bucket.effectivePlays()
             bucket.tracks.forEach { entry ->
                 tracks.merge(entry.id, entry.copy()) { a, b -> a.also { it.absorb(b) } }
             }
@@ -498,13 +741,18 @@ object ListeningStats {
             }
             repeat(24) { hours[it] += bucket.hours.getOrElse(it) { 0L } }
             bucket.days.forEach { (day, ms) ->
-                val date = "${bucket.month}-%02d".format(day)
+                // Locale.ROOT: the default locale can write other digits, which LocalDate.parse refuses.
+                val date = "${bucket.month}-%02d".format(Locale.ROOT, day)
                 days[date] = (days[date] ?: 0L) + ms
             }
             if (earliest == null || bucket.month < earliest!!) earliest = bucket.month
         }
 
-        fun toSummary(period: ReplayPeriod, today: LocalDate): ReplaySummary {
+        fun toSummary(
+            period: ReplayPeriod,
+            today: LocalDate,
+            last7Days: List<DailyListening> = emptyList(),
+        ): ReplaySummary {
             val rankedSongs = tracks.values
                 .sortedWith(compareByDescending<TrackEntry> { it.ms }.thenByDescending { it.plays })
                 .map {
@@ -592,8 +840,12 @@ object ListeningStats {
             return ReplaySummary(
                 period = period,
                 label = period.label(today),
-                totalMs = tracks.values.sumOf { it.ms },
-                totalPlays = tracks.values.sumOf { it.plays },
+                // The months' own totals, which the per-month trim does not
+                // lower; for old months, the sum of their tracks.
+                // The week's own day totals as they are: its tracks can carry
+                // estimates cut from a month (see [WeeklyStatsStore]).
+                totalMs = if (period == ReplayPeriod.THIS_WEEK) totalMs else maxOf(totalMs, tracks.values.sumOf { it.ms }),
+                totalPlays = maxOf(totalPlays, tracks.values.sumOf { it.plays }),
                 songs = rankedSongs,
                 artists = rankedArtists,
                 albums = rankedAlbums,
@@ -607,6 +859,7 @@ object ListeningStats {
                 since = earliest,
                 activeDays = listenedOn.size,
                 longestStreak = streak,
+                last7Days = last7Days,
             )
         }
     }
@@ -752,11 +1005,25 @@ data class NameEntry(
     }
 }
 
-/** One calendar month on disk. */
+/**
+ * One calendar month of one device on disk.
+ *
+ * Version 2 adds [device], [updatedAt] and the two totals; every new field has
+ * a default, so a version 1 file still reads and an older build still reads a
+ * version 2 file (it ignores what it does not know).
+ */
 @Serializable
 data class StoredBucket(
     val version: Int = 1,
     val month: String,
+    /** Which device's month this is; null in files written before devices had ids. */
+    val device: String? = null,
+    /** When it last changed; 0 in old files. Sync keeps the newest copy of a device's month. */
+    val updatedAt: Long = 0L,
+    /** Milliseconds played this month, all of it, even what the track cap trimmed. */
+    val totalMs: Long = 0L,
+    /** Plays this month, all of them. */
+    val totalPlays: Int = 0,
     val tracks: List<TrackEntry> = emptyList(),
     val artists: List<NameEntry> = emptyList(),
     val albums: List<NameEntry> = emptyList(),
@@ -764,6 +1031,17 @@ data class StoredBucket(
     val hours: List<Long> = List(24) { 0L },
     /** Milliseconds played per day of the month. */
     val days: Map<Int, Long> = emptyMap(),
+)
+
+/** One device's row on the Cloud Sync page. */
+data class DeviceTotal(
+    val id: String,
+    val name: String,
+    val lastChanged: Long,
+    val totalMs: Long,
+    val totalPlays: Int,
+    val isThisDevice: Boolean,
+    val source: String,
 )
 
 /** A row on one of the four charts. */
@@ -781,18 +1059,21 @@ data class RankedSong(val song: Song, val ms: Long, val plays: Int)
 
 /** How far back a Replay reaches. */
 enum class ReplayPeriod(val chip: String) {
+    THIS_WEEK("Past 7 days"),
     THIS_MONTH("This month"),
     THIS_YEAR("This year"),
     ALL_TIME("All time"),
     ;
 
     fun covers(month: YearMonth, today: LocalDate): Boolean = when (this) {
+        THIS_WEEK -> month in WeeklyStatsStore.coveredMonths(today)
         THIS_MONTH -> month == YearMonth.from(today)
         THIS_YEAR -> month.year == today.year
         ALL_TIME -> true
     }
 
     fun label(today: LocalDate): String = when (this) {
+        THIS_WEEK -> "Past 7 days"
         THIS_MONTH -> YearMonth.from(today).month.name.lowercase(Locale.ROOT)
             .replaceFirstChar { it.uppercase(Locale.ROOT) } + " ${today.year}"
         THIS_YEAR -> today.year.toString()
@@ -829,6 +1110,8 @@ data class ReplaySummary(
     val activeDays: Int = 0,
     /** The most days in a row with some listening on each. */
     val longestStreak: Int = 0,
+    /** The past 7 days' listening, oldest first, for the Stats page's bars. */
+    val last7Days: List<DailyListening> = emptyList(),
 ) {
     val minutes: Long get() = totalMs / 60_000
     val hours: Long get() = totalMs / 3_600_000

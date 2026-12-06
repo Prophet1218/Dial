@@ -124,6 +124,34 @@ class AuthStore(context: Context) {
         set(value) = prefs.edit().putString(KEY_SMB_PASSWORD, value).apply()
 
     /**
+     * The Plex account's token, from the PIN sign-in, and the chosen server's
+     * own token (what calls to the server carry). Never in plain prefs, a
+     * backup, a URL or a log line: see [com.music.bitchord.data.plex.PlexStore].
+     */
+    var plexToken: String?
+        get() = prefs.getString(KEY_PLEX_TOKEN, null)
+        set(value) = prefs.edit().putString(KEY_PLEX_TOKEN, value).apply()
+
+    var plexServerToken: String?
+        get() = prefs.getString(KEY_PLEX_SERVER_TOKEN, null)
+        set(value) = prefs.edit().putString(KEY_PLEX_SERVER_TOKEN, value).apply()
+
+    /**
+     * The Jellyfin account, as one JSON line: the server's address, the user,
+     * the token and the libraries chosen. All of it here, so the address too
+     * stays on this device (out of backups, the Export and Cloud Sync). See
+     * [com.music.bitchord.data.jellyfin.JellyfinStore].
+     */
+    var jellyfinAccount: String?
+        get() = prefs.getString(KEY_JELLYFIN_ACCOUNT, null)
+        set(value) = prefs.edit().putString(KEY_JELLYFIN_ACCOUNT, value).apply()
+
+    /** This install's id for Jellyfin, made once. */
+    var jellyfinDeviceId: String?
+        get() = prefs.getString(KEY_JELLYFIN_DEVICE_ID, null)
+        set(value) = prefs.edit().putString(KEY_JELLYFIN_DEVICE_ID, value).apply()
+
+    /**
      * The channel the listener chose to act as, if they chose one.
      *
      * Stored beside the cookie rather than in the plain settings because it is
@@ -232,5 +260,9 @@ class AuthStore(context: Context) {
         private const val KEY_DISCORD_TOKEN = "discord_token"
         private const val KEY_WEBDAV_PASSWORD = "webdav_password"
         private const val KEY_SMB_PASSWORD = "smb_password"
+        private const val KEY_PLEX_TOKEN = "plex_token"
+        private const val KEY_PLEX_SERVER_TOKEN = "plex_server_token"
+        private const val KEY_JELLYFIN_ACCOUNT = "jellyfin_account"
+        private const val KEY_JELLYFIN_DEVICE_ID = "jellyfin_device_id"
     }
 }

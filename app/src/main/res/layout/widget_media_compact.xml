@@ -40,6 +40,43 @@
         android:contentDescription="@string/widget_artwork"
         android:scaleType="fitXY" />
 
+    <!-- The song name and artist, drawn in the app's typeface (see MediaWidgetText). -->
+    <ImageView
+        android:id="@+id/widget_text_layer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:visibility="gone" />
+
+    <!-- The track's name when it is set at the top (Settings > Widget). -->
+    <LinearLayout
+        android:id="@+id/widget_band_top"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/widget_band_compact_top"
+        android:layout_gravity="top"
+        android:gravity="center_horizontal|top"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/widget_band_padding"
+        android:paddingRight="@dimen/widget_band_padding"
+        android:paddingTop="8dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/widget_title_top"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/sf_pro_display_semibold"
+            android:gravity="center_horizontal"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:textColor="#FFFFFFFF"
+            android:textSize="13sp" />
+    </LinearLayout>
+
     <LinearLayout
         android:id="@+id/widget_band"
         android:layout_width="match_parent"
@@ -80,6 +117,7 @@
           by the box — hold 22dp until there is genuinely no room.
         -->
         <LinearLayout
+            android:id="@+id/widget_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal">

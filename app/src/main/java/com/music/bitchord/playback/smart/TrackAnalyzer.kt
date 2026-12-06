@@ -130,10 +130,19 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             context.getSystemService(PowerManager::class.java)?.let { power ->
                 thermalStatus = power.currentThermalStatus
-                power.addThermalStatusListener(Runnable::run) { thermalStatus = it }
+                val listener = PowerManager.OnThermalStatusChangedListener { thermalStatus = it }
+                power.addThermalStatusListener(Runnable::run, listener)
+                thermalListener = listener
             }
         }
     }
+
+    /**
+     * The listener [thermalWatch] registered, kept so [release] can remove it:
+     * the system holds it, and through it this analyzer and its service, for
+     * the life of the process otherwise. Any, because its type is API 29.
+     */
+    @Volatile private var thermalListener: Any? = null
 
     /**
      * Whether the phone has asked apps to shed load. No new pass is started
@@ -1330,6 +1339,9 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         val inputs = regionInputs(stereo, seconds, deriveFeatures)
 
         val vocalValues = if (features != null) vocalValues(stereo) else null
+        // Before the beat model, not after it: this is the last read of the
+        // stereo buffer, which then need not stay live while the model runs.
+        val levelWindow = if (features != null) levelCurve(stereo, actualStart) else null
         return Region(
             grid = inputs.forModel?.let { tracker.track(it, offsetSeconds = actualStart) },
             vocalMask = if (features != null && vocalValues != null) vocalMask(vocalValues, features, actualStart) else null,
@@ -1337,7 +1349,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
             features = inputs.derived,
             start = actualStart,
             vocalWindow = vocalValues?.let { CurveWindow(actualStart, VocalSpectrogram.frameRate, it) },
-            levelWindow = if (features != null) levelCurve(stereo, actualStart) else null,
+            levelWindow = levelWindow,
         )
     }
 
@@ -1551,6 +1563,14 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
     }
 
     fun release() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let { listener ->
+                runCatching {
+                    context.getSystemService(PowerManager::class.java)?.removeThermalStatusListener(listener)
+                }
+            }
+            thermalListener = null
+        }
         executor.shutdownNow()
         sourceResolutionScope.cancel()
         sourceAnalysisUris.clear()

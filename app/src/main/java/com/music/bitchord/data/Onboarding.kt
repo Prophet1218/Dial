@@ -3,45 +3,72 @@ package com.music.bitchord.data
 import android.content.Context
 import android.content.Intent
 
-/** What a step of the tour points at, for the ring drawn round it. */
-enum class TourTarget { ACCOUNT, DIAL_MENU, LIBRARY_MENU }
+/**
+ * Controls on screen that the animated onboarding tour spotlights or anchors
+ * gesture demonstrations to.
+ */
+enum class TourTarget {
+    ACCOUNT,
+    DIAL_GRID,
+    DIAL_MENU,
+    LIBRARY_MENU,
+    MOOD_CHIPS,
+    NAV_BAR,
+    MINI_PLAYER,
+    PLAY_BUTTON,
+}
 
 /**
- * The first-launch tour, a step at a time, in the order shown. [WELCOME]
- * offers the tour or a way out of it; the rest are the tour itself.
+ * Dial's 8-step animated onboarding tour (Steps 0 through 7):
  *
- * [onLibrary] is whether the step is shown over the Library tab rather than
- * Home, and [target] the control it points at, if it points at one.
+ *  - Step 0 ([SIGN_IN]): YouTube Music sign-in with "Skip for now".
+ *  - Step 1 ([QUICK_THEME]): Pick a Quick Theme (Default / Apple / Google) live.
+ *  - Step 2 ([DIAL]): Introduces the Speed Dial, nudging toward Mixes Dial and
+ *    demonstrating how to pin & reorder tiles.
+ *  - Step 3 ([DIAL_MENU]): Opens the `⋯` menu live to reveal page settings.
+ *  - Step 4 ([FOR_YOU]): Scrolls below the dials to For You and demonstrates
+ *    tapping mood badges to filter the feed.
+ *  - Step 5 ([NAV_BAR]): Highlights the nav bar and opens the hold-to-press FAB
+ *    menu, explaining how top options swap straight onto the bar.
+ *  - Step 6 ([PLAYER]): Live mini-player horizontal swipe, swipe-up to expand the
+ *    player screen, and holding Play for Audio Settings (using Rick Astley as
+ *    the fallback track if nothing is loaded yet).
+ *  - Step 7 ([COMPLETE]): Confetti bursting out of the 3×4 Dial logo.
  */
-enum class OnboardingStep(val onLibrary: Boolean = false, val target: TourTarget? = null) {
-    WELCOME,
-    DIAL,
-    PINS,
-    SETTINGS(target = TourTarget.ACCOUNT),
-    MIXES,
+enum class OnboardingStep(val target: TourTarget? = null) {
+    SIGN_IN,
+    QUICK_THEME,
+    DIAL(target = TourTarget.DIAL_GRID),
     DIAL_MENU(target = TourTarget.DIAL_MENU),
-    LIBRARY(onLibrary = true, target = TourTarget.LIBRARY_MENU),
-    FINISH,
+    FOR_YOU(target = TourTarget.MOOD_CHIPS),
+    NAV_BAR(target = TourTarget.NAV_BAR),
+    PLAYER(target = TourTarget.MINI_PLAYER),
+    COMPLETE,
     ;
 
-    /** The step after this one, or null once the tour is over. */
+    /** Zero-based step index matching the 0..7 tutorial specification. */
+    val stepIndex: Int get() = ordinal
+
+    /** The step after this one, or null after [COMPLETE]. */
     fun next(): OnboardingStep? = entries.getOrNull(ordinal + 1)
 
-    /** The step before this one; the welcome has none, and nothing goes back to it. */
-    fun previous(): OnboardingStep? = entries.getOrNull(ordinal - 1)?.takeIf { it != WELCOME }
+    /** The step before this one, or null on [SIGN_IN]. */
+    fun previous(): OnboardingStep? = entries.getOrNull(ordinal - 1)
 
-    /** This step's place among the tour's own, from 1; the welcome is not one of them. */
-    val number: Int get() = ordinal
+    /** Whether the Back button / system back can navigate to an earlier step. */
+    val canGoBack: Boolean get() = ordinal > 0
+
+    /** Whether the fallback demo track should be hydrated when no song is playing yet. */
+    val usesDemoSong: Boolean get() = this == QUICK_THEME || this == PLAYER
 
     companion object {
-        /** How many steps the tour has, not counting the welcome. */
-        val count: Int get() = entries.size - 1
+        val totalSteps: Int get() = entries.size
     }
 }
 
 /**
- * Whether the first-launch tour has been seen. In a file of its own, so
- * neither a backup import nor the stock settings test brings it back.
+ * Whether the first-launch tour has been seen. Stored in a dedicated preferences
+ * file so neither a backup import nor the stock settings test resurfaces it.
  */
 object Onboarding {
 
@@ -56,13 +83,11 @@ object Onboarding {
     }
 
     /**
-     * Starts the app again as if it had never been opened, as far as the tour
-     * goes: forgets that it was seen and relaunches, so it plays from the
-     * splash as a first launch does.
+     * Clears the seen flag and restarts the app so the full onboarding tour
+     * plays from the splash screen just like a fresh install.
      */
     fun replay(context: Context) {
         val app = context.applicationContext
-        // Written before the process goes, not after.
         app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_SEEN).commit()
         val launch = app.packageManager.getLaunchIntentForPackage(app.packageName)?.component ?: return
         app.startActivity(Intent.makeRestartActivityTask(launch))

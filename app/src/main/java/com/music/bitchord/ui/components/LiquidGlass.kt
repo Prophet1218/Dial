@@ -66,10 +66,35 @@ val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
 /** The app style in force: what [liquidGlass] surfaces are made of. */
 @Composable
 fun appStyle(): AppStyle {
+    // Within the full player, the player's own style: see [LocalStyleOverride].
+    LocalStyleOverride.current?.let { return it }
+    if (com.music.bitchord.ui.screens.LookPreview.on) com.music.bitchord.ui.screens.LookPreview.style?.let { return it }
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     return AppStyle.of(liquidGlass, reduceDynamicBlur)
 }
+
+/**
+ * The style the full player wears: the app's, or the listener's own pick for
+ * the player ([AppSettings.playerStyle]).
+ */
+@Composable
+fun playerStyle(): AppStyle {
+    val chosen by AppSettings.playerStyle.collectAsStateWithLifecycle()
+    val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val layout by AppSettings.playerLayout.collectAsStateWithLifecycle()
+    // The Material You layout is always solid, whatever the app and the player style say.
+    if (layout == com.music.bitchord.data.settings.PlayerLayout.MATERIAL_YOU) return AppStyle.SOLID
+    return chosen.resolve(AppStyle.of(liquidGlass, reduceDynamicBlur), isGlassSupported())
+}
+
+/**
+ * The style [appStyle] answers with below this point, where it is not the
+ * app's: set around the full player to [playerStyle], so every glass, frost
+ * and solid surface in it wears the player's style.
+ */
+val LocalStyleOverride = staticCompositionLocalOf<AppStyle?> { null }
 
 /** Whether the theme in force is the light one. */
 @Composable
@@ -361,7 +386,8 @@ fun Modifier.lightweightLiquidGlass(
                 Modifier
             },
         )
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+        // No rim in the Google theme.
+        .then(if (googleTheme()) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
 }
 
 /**
@@ -380,8 +406,11 @@ internal fun Modifier.styleSurfaceWithoutBackdrop(shape: CornerBasedShape, carri
     val fill = when (appStyle()) {
         AppStyle.GLASS -> return null
         AppStyle.FROST -> frostFill().let { if (carriesText && light) it.legibleOnLight() else it }
-        AppStyle.SOLID -> MaterialTheme.colorScheme.surface
+        // The bars' accent tone where they wear one: see [solidControlFill].
+        AppStyle.SOLID -> solidControlFill()
     }
+    // The Google theme: the flat fill a step off the page, no rim.
+    googleSurfaceHigh()?.let { return clip(shape).background(it, shape) }
     return clip(shape)
         .background(fill, shape)
         .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(!light), shape)
@@ -397,11 +426,13 @@ internal fun Modifier.styleSurfaceWithoutBackdrop(shape: CornerBasedShape, carri
 @Composable
 fun Modifier.glassSheen(shape: CornerBasedShape): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported() && appStyle() == AppStyle.GLASS
+    // Solid: the fill alone, no sheen.
+    val solid = appStyle() == AppStyle.SOLID
     val shapeProvider = ShapeProvider { shape }
     return clip(shape)
         .drawWithContent {
             drawContent()
-            drawRect(GLASS_SHEEN)
+            if (!solid) drawRect(GLASS_SHEEN)
         }
         .then(
             if (useGlass) {
@@ -413,7 +444,8 @@ fun Modifier.glassSheen(shape: CornerBasedShape): Modifier {
                 Modifier
             },
         )
-        .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+        // No rim in the Google theme.
+        .then(if (googleTheme()) Modifier else Modifier.border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape))
 }
 
 /** The light a glass button catches across its top half. */
@@ -440,10 +472,12 @@ fun Modifier.glassAccentFill(shape: CornerBasedShape, fill: Color): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported() && appStyle() == AppStyle.GLASS
     val highlight = remember(strength) { Highlight.Default.copy(alpha = strength) }
     val shapeProvider = remember(shape) { ShapeProvider { shape } }
+    // Solid: the chosen chip is its colour alone, no sheen.
+    val solid = appStyle() == AppStyle.SOLID
     return drawBehind {
         val outline = shape.createOutline(size, layoutDirection, this)
         drawOutline(outline, fill)
-        drawOutline(outline, GLASS_SHEEN, alpha = strength)
+        if (!solid) drawOutline(outline, GLASS_SHEEN, alpha = strength)
     }
         .then(
             if (useGlass) {
@@ -522,12 +556,22 @@ fun Modifier.liquidGlass(
      * Solid styles never followed those options and keep their own fills.
      */
     playerButton: Boolean = false,
+    /**
+     * How much of the glass's drop shadow is cast this frame, 0 to 1, read
+     * while drawing (no recomposition): see the player panel, which lets its
+     * shadow in as it grows out of a pill that casts none.
+     */
+    shadowFade: () -> Float = { 1f },
 ): Modifier {
     if (!isGlassSupported()) return this
     val style = appStyle()
     val light = dark?.not() ?: isLightTheme()
     if (style == AppStyle.SOLID) {
-        val solid = if (dark == null) MaterialTheme.colorScheme.surface else if (dark) DARK_SURFACE else LIGHT_SURFACE
+        // The Google theme: a flat fill a step off the page, and no rim
+        // (search bars, buttons, chips over the pages alike).
+        googleSurfaceHigh()?.let { return background(it, shape) }
+        // The bars' accent tone where they wear one: see [solidControlFill].
+        val solid = if (dark == null) solidControlFill() else if (dark) DARK_SURFACE else LIGHT_SURFACE
         return background(solid, shape)
             .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(!light), shape)
     }
@@ -624,6 +668,7 @@ fun Modifier.liquidGlass(
                 followsOptions -> clearGlassStrength(userTransparency)
                 else -> 1f
             },
+            shadowFade = shadowFade,
         )
     }
     val density = LocalDensity.current
@@ -666,7 +711,7 @@ fun Modifier.liquidGlass(
             }
         },
         highlight = { Highlight.Default },
-        shadow = { Shadow.Default },
+        shadow = { Shadow.Default.copy(alpha = shadowFade().coerceIn(0f, 1f)) },
         onDrawSurface = {
             drawRect(color = surfaceTintColor, size = size)
         },

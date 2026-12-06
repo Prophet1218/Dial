@@ -48,6 +48,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -346,18 +347,85 @@ internal fun Modifier.miniPlayerGestures(
  * sheet's travel, never a recomposition of the bar.
  */
 @Composable
-internal fun Modifier.playerDockArt(dock: PlayerDock?, corner: Dp, bordered: Boolean = false): Modifier {
+internal fun Modifier.playerDockArt(
+    dock: PlayerDock?,
+    corner: Dp,
+    bordered: Boolean = false,
+    /** The turning cookie this cover is cut to, or null for a plain one: see [PlayerDock.reportMiniArt]. */
+    cookie: com.music.bitchord.ui.components.CookieArtState? = null,
+): Modifier {
     if (dock == null) return this
     val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
     DisposableEffect(dock) {
         onDispose { placed[0]?.let(dock::releaseMiniArt) }
     }
+    // A change of shape (a round bar made square, a video's wide cover) with
+    // no new placing: told again, so the flight takes the shape on screen.
+    androidx.compose.runtime.SideEffect { placed[0]?.let { dock.reportMiniArt(it, corner, bordered, cookie) } }
     return this
         .onPlaced { coordinates ->
             placed[0] = coordinates
-            dock.reportMiniArt(coordinates, corner, bordered)
+            dock.reportMiniArt(coordinates, corner, bordered, cookie)
         }
         .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else 1f }
+}
+
+/**
+ * The mini player's song name and artist, as the other end of the trip the
+ * player's make to them and back: see [PlayerDock.reportMiniText]. On the
+ * block that holds both, or on the name alone where there is no artist line.
+ */
+@Composable
+internal fun Modifier.playerDockText(
+    dock: PlayerDock?,
+    /** The song's name as the pill writes it, for how wide its words are. */
+    songTitle: String,
+    /** The block has the artist's line under the name (bodyMedium), not the name alone. */
+    withArtist: Boolean = true,
+): Modifier {
+    if (dock == null) return this
+    val title = MaterialTheme.typography.titleMedium
+    val artist = MaterialTheme.typography.bodyMedium
+    val density = LocalDensity.current
+    // A size or a line height need not be in sp (this theme's line heights
+    // are not), and asking one that is not for pixels stops the app.
+    val fontPx = with(density) { title.fontSize.takeIf { it.isSp }?.toPx() ?: 16.dp.toPx() }
+    val linePx = with(density) {
+        val line = title.lineHeight
+        when {
+            line.isSp -> line.toPx()
+            line.isEm -> line.value * fontPx
+            else -> fontPx * 1.4f
+        }
+    }
+    // The artist's line under it, where there is one: its own size on the pill.
+    val artistFontPx = if (withArtist) with(density) { artist.fontSize.takeIf { it.isSp }?.toPx() ?: 14.dp.toPx() } else 0f
+    val artistLinePx = if (withArtist) {
+        with(density) {
+            val line = artist.lineHeight
+            when {
+                line.isSp -> line.toPx()
+                line.isEm -> line.value * artistFontPx
+                else -> artistFontPx * 1.4f
+            }
+        }
+    } else {
+        0f
+    }
+    // How wide the name's words are at the pill's size: the player's name
+    // lands on exactly that width, so the two lie letter on letter.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val titleWidthPx = remember(songTitle, title, measurer) {
+        measurer.measure(songTitle, title, maxLines = 1, softWrap = false).size.width.toFloat()
+    }
+    val placed = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    DisposableEffect(dock) {
+        onDispose { placed[0]?.let(dock::releaseMiniText) }
+    }
+    return this.onPlaced { coordinates ->
+        placed[0] = coordinates
+        dock.reportMiniText(coordinates, fontPx, linePx, artistFontPx, artistLinePx, titleWidthPx)
+    }
 }
 
 /**
@@ -437,7 +505,8 @@ fun MiniPlayer(
     val swipe = rememberMiniPlayerSwipe()
     val artUrl = rememberRemoteArtworkUrl(song)
     // The app's accent, so the playhead matches the icons and nav pill around it.
-    val progressColor = pageAccent()
+    // The Google theme: the song's first colour, as the player shows it.
+    val progressColor = com.music.bitchord.ui.player.googleSongColors()?.primary ?: pageAccent()
     // percent rather than a dp figure, so the corner stays exactly half the
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
@@ -450,6 +519,13 @@ fun MiniPlayer(
             MiniPlayerShape.SQUARED -> RoundedCornerShape(ART_CORNER + ROW_PADDING_VERTICAL)
         }
     }
+    // With the Google quick theme, the bar in the app's second accent (Settings
+    // › Mini-player › Color); its words and glyphs flipped onto it.
+    val accentFill = miniPlayerAccentFill(progressColor, artUrl)
+    // In the Solid style, over a page in its own colours, those colours
+    // (the Google theme's accent, where it is on, still wins).
+    PageChromeTheme(restTone = solidBarRest(), followPage = !googleTheme()) {
+    MiniPlayerAccentTheme(accentFill) {
     Box(
         modifier = modifier
             .padding(horizontal = BAR_GUTTER)
@@ -478,6 +554,8 @@ fun MiniPlayer(
             // stands in where the device cannot draw that.
             .then(
                 when {
+                    // The accent is a solid fill whatever the style.
+                    accentFill != null -> Modifier.background(accentFill)
                     isGlassSupported() -> Modifier.liquidGlass(shape)
                     reduceDynamicBlur -> Modifier
                         .background(MaterialTheme.colorScheme.surface)
@@ -498,6 +576,7 @@ fun MiniPlayer(
                 glow = false,
                 shape = shape,
                 corner = { 0f },
+                roundEnd = googleTheme(),
             )
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
@@ -538,12 +617,24 @@ fun MiniPlayer(
                 targetValue = if (showsVideo) VIDEO_ART_WIDTH else 40.dp,
                 label = "miniArtWidth",
             )
+            // A round bar's cover is a scalloped cookie, turning while the song
+            // plays and smoothing to a circle when it is paused (see [rememberCookieArt]).
+            val cookie = shapeChoice == MiniPlayerShape.CIRCULAR && !showsVideo
+            val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+            val cookieArt = rememberCookieArt(playing = cookie && isPlaying, animate = !reduceMotion)
+            // The opening player flies its cover out of this cookie, and back
+            // into it: told with the cover (see [playerDockArt]).
             Box(
                 modifier = Modifier
                     .size(width = artWidth, height = 40.dp)
-                    .playerDockArt(dock, artCorner, bordered = true)
-                    .clip(RoundedCornerShape(artCorner))
-                    .thumbnailBorder(RoundedCornerShape(artCorner))
+                    .playerDockArt(dock, artCorner, bordered = true, cookie = cookieArt.takeIf { cookie })
+                    .then(
+                        if (cookie) {
+                            Modifier.cookieArt(cookieArt)
+                        } else {
+                            Modifier.clip(RoundedCornerShape(artCorner)).thumbnailBorder(RoundedCornerShape(artCorner))
+                        },
+                    )
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 MiniPlayerCover(
@@ -566,19 +657,27 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).playerDockText(dock, song.title)) {
                 ExplicitSongTitle(
                     song = song,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Text(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // From one artist to the next (or in, where the song came
+                // without one), faded rather than put there at once.
+                androidx.compose.animation.Crossfade(
+                    targetState = song.artist,
+                    animationSpec = androidx.compose.animation.core.tween(220),
+                    label = "miniArtist",
+                ) { artist ->
+                    Text(
+                        text = artist,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
           }
             if (isLoading) {
@@ -629,6 +728,8 @@ fun MiniPlayer(
                 }
             }
         }
+    }
+    }
     }
 }
 

@@ -59,6 +59,8 @@ class SettingsSearchDockState {
  * [shown] scales the field about its own centre: 1 in place, 0 gone. It is
  * how the field shrinks away as a Settings page slides in over the main page,
  * and grows back on the way out, rather than blinking out of the bar.
+ *
+ * [fade] dims the field without scaling it: how it goes with the page under a back swipe.
  */
 @Composable
 fun SettingsDockingSearchField(
@@ -68,6 +70,7 @@ fun SettingsDockingSearchField(
     surface: Modifier,
     modifier: Modifier = Modifier,
     shown: () -> Float = { 1f },
+    fade: () -> Float = { 1f },
 ) {
     SearchField(
         query = query,
@@ -114,7 +117,7 @@ fun SettingsDockingSearchField(
                 val s = shown().coerceIn(0f, 1f)
                 scaleX = s
                 scaleY = s
-                alpha = s
+                alpha = s * fade().coerceIn(0f, 1f)
             }
             .then(surface),
     )

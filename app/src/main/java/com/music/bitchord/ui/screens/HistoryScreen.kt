@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.insetRowPress
 import com.music.bitchord.R
 
 import androidx.compose.foundation.layout.PaddingValues
@@ -79,19 +80,14 @@ fun HistoryScreen(
                         song = song,
                         onClick = { onSongClick(songs, index) },
                         onLongPress = { onSongLongPress(song) },
+                        // No ⋮: the hold is the way to the menu.
+                        showMore = false,
                         onSwipeToQueue = { onSongSwipe(song, it) },
                         isCurrent = song.isSameTrackAs(currentSong),
                         isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
                         searchPlayingStyle = true,
                         activeTint = PlayingAccent,
                     )
-                    if (index < songs.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-                    }
                 }
             }
         }
@@ -145,11 +141,16 @@ fun RecentArtistsScreen(
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .combinedClickable(
+                            // The press inset from the page's sides and rounded: see [insetRowPress].
+                            .insetRowPress(
+                                press = Modifier.combinedClickable(
                                 onClick = { onArtistClick(artist) },
                                 onLongClick = { onArtistLongPress(artist) },
-                            )
-                            .padding(horizontal = com.music.bitchord.ui.components.PAGE_GUTTER, vertical = 8.dp),
+                            ),
+                                gutter = com.music.bitchord.ui.components.PAGE_GUTTER,
+                                top = 8.dp,
+                                bottom = 8.dp,
+                            ),
                     ) {
                         coil3.compose.AsyncImage(
                             model = artist.thumbnailUrl,

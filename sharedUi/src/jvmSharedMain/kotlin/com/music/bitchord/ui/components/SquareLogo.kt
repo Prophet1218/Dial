@@ -50,6 +50,18 @@ import kotlin.math.min
 /** The logo is three squares across and four down, in a 3:4 box. */
 const val SQUARE_LOGO_ASPECT = 3f / 4f
 
+/** The logo's own grid: 44-unit squares with 10 between them, 152 x 206 over all. */
+private const val LOGO_CELL = 44f
+private const val LOGO_GAP = 10f
+
+/** A square's corner: the speed dial tile's own, 10dp on a tile about 121dp across, at this size. */
+private const val LOGO_CORNER = 3.6f
+private const val LOGO_GRID_WIDTH = 3 * LOGO_CELL + 2 * LOGO_GAP
+private const val LOGO_GRID_HEIGHT = 4 * LOGO_CELL + 3 * LOGO_GAP
+
+/** How much of the box's height the grid fills; the rest is the margin round it. */
+private const val LOGO_GRID_FILL = 11f / 12f
+
 /** Columns and rows of the lit (true) and dim (false) squares that make the mark. */
 private val LOGO_LIT = arrayOf(
     booleanArrayOf(false, true, true),
@@ -156,13 +168,14 @@ fun SquareLogo(
     }
 
     Canvas(modifier = modifier.aspectRatio(SQUARE_LOGO_ASPECT)) {
-        // The logo's own 180 x 240 grid: 40-unit squares every 60.
-        val unit = min(size.width / 180f, size.height / 240f)
-        val cell = 40f * unit
-        val pitch = 60f * unit
-        val originX = (size.width - (2 * pitch + cell)) / 2f
-        val originY = (size.height - (3 * pitch + cell)) / 2f
-        val corner = CornerRadius(8f * unit)
+        // Squares and gaps are whole pixels, so every square has the same
+        // clean edge and every gap is the same width at any size.
+        val unit = min(size.width / LOGO_GRID_WIDTH, size.height * LOGO_GRID_FILL / LOGO_GRID_HEIGHT)
+        val cell = (LOGO_CELL * unit).roundToInt().coerceAtLeast(1).toFloat()
+        val pitch = cell + (LOGO_GAP * unit).roundToInt().coerceAtLeast(1)
+        val originX = ((size.width - (2 * pitch + cell)) / 2f).roundToInt().toFloat()
+        val originY = ((size.height - (3 * pitch + cell)) / 2f).roundToInt().toFloat()
+        val corner = CornerRadius(cell * LOGO_CORNER / LOGO_CELL)
         val pull = pullFraction().coerceIn(0f, 1f)
         val pullBlend = (pull * 5f).coerceIn(0f, 1f)
         val currentMode = mode
@@ -212,9 +225,6 @@ fun SquareLogo(
 /** The mark's height at rest, in the list's first row. */
 val HOME_LOGO_LARGE = 60.dp
 
-/** And pinned, once the list has been scrolled. */
-val HOME_LOGO_SMALL = 34.dp
-
 /** The mark's width at rest: [HOME_LOGO_LARGE] high, in the logo's 3:4 grid. */
 val HOME_LOGO_WIDTH = HOME_LOGO_LARGE * SQUARE_LOGO_ASPECT
 
@@ -252,6 +262,40 @@ fun LogoPullHaptics(refreshing: Boolean, pullFraction: () -> Float) {
     }
 }
 
+/**
+ * The Dial mark's colour where the app's own colour is picked by hand (the
+ * app does not match the playing song): null to wear the song's colour.
+ */
+val LocalLogoTint = androidx.compose.runtime.compositionLocalOf<Color?> { null }
+
+/**
+ * How far Home's mark has risen from its place at rest to its pinned place in
+ * the top bar, 0 to 1, for what is laid out beside it (the category chips).
+ */
+fun homeMarkRise(listState: LazyListState, travelPx: Float, restPx: Float, lift: Float = 0f): Float {
+    if (travelPx <= 0f) return lift.coerceIn(0f, 1f)
+    val scrolled = homeMarkScrolled(listState, travelPx, restPx)
+    return maxOf(scrolled / travelPx, lift).coerceIn(0f, 1f)
+}
+
+/**
+ * How far the list has gone past where Home's mark rests, in px, for the mark
+ * to rise by: measured from the page the list opens on (the speed dial, or the
+ * artists' dial where it is the first). Measured from whichever dial page was
+ * showing, the mark came down as the Artists page came up into view from the
+ * feed, and went back up as that page took the mark up with it: a bump.
+ */
+internal fun homeMarkScrolled(listState: LazyListState, travelPx: Float, restPx: Float): Float {
+    val visible = listState.layoutInfo.visibleItemsInfo
+    val first = visible.firstOrNull { it.index <= 2 && it.key in SPEED_DIAL_PAGE_KEYS }
+        ?: visible.firstOrNull { it.index <= 1 && it.key == ARTIST_DIAL_PAGE_KEY }
+    return when {
+        first != null -> restPx - first.offset
+        listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
+        else -> travelPx
+    }
+}
+
 @Composable
 fun HomeStickyLogo(
     listState: LazyListState,
@@ -266,11 +310,20 @@ fun HomeStickyLogo(
     onLogoClick: (() -> Unit)? = null,
     /** Drawn beside the mark and moving with it, e.g. the app's name. */
     trailing: @Composable RowScope.() -> Unit = {},
+    /**
+     * 0 to 1: how far up into its pinned place the mark is held whatever the
+     * scroll, for a page whose title needs the room beside the mark (Home's
+     * Artists page, under the category chips).
+     */
+    lift: () -> Float = { 0f },
 ) {
+    // The Google theme: the top bar shows the pull (see [MarkPull]); the mark holds still.
+    val pullIndicator = MarkPull.indicator
+    val handsOff = pullIndicator != null
+    if (!handsOff) LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
     // Where the mark sits at rest, and where it ends up pinned: centred on the
     // top bar, whose content is 52dp high with TopBarContentGap (12dp) below it.
     // It rides up there with the page but never shrinks.
-    LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
     val restTop = topPadding - 20.dp
     val pinnedTop = topPadding - 12.dp - 26.dp - HOME_LOGO_LARGE / 2
     // As tall as the mark's lowest place reaches, so the mark is inside its
@@ -283,29 +336,26 @@ fun HomeStickyLogo(
         modifier = Modifier
             .offset {
                 val travel = (restTop - pinnedTop).toPx()
-                // Measured from the last dial page showing, so the mark stays
-                // put while the dials turn (both rest in the same place under
-                // it) and only rides up once the list goes on past them.
+                // Measured from the page Home opens on (see homeMarkScrolled):
+                // the mark rides up as the list leaves that page, to the place
+                // the Artists page holds it at, and stays there over the feed.
                 val rest = HOME_LOGO_RESERVE.toPx()
-                val dial = listState.layoutInfo.visibleItemsInfo.lastOrNull {
-                    it.index <= 2 && (it.key == ARTIST_DIAL_PAGE_KEY || it.key in SPEED_DIAL_PAGE_KEYS)
-                }
-                val scrolled = when {
-                    dial != null -> rest - dial.offset
-                    listState.firstVisibleItemIndex == 0 -> listState.firstVisibleItemScrollOffset.toFloat()
-                    else -> travel
-                }
-                IntOffset(0, (restTop.toPx() - scrolled.coerceIn(0f, travel)).roundToInt())
+                val scrolled = homeMarkScrolled(listState, travel, rest)
+                val held = maxOf(scrolled.coerceIn(0f, travel), travel * lift().coerceIn(0f, 1f))
+                IntOffset(0, (restTop.toPx() - held).roundToInt())
             }
             // Clear of the account button on the right.
             .padding(start = PAGE_GUTTER, end = 84.dp)
             .height(HOME_LOGO_LARGE),
     ) {
         SquareLogo(
-            // Wears the playing song's colour; its own while nothing plays.
-            color = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
-            refreshing = refreshing,
-            pullFraction = pullFraction,
+            // Wears the playing song's colour (or the colour picked for the
+            // app); its own while nothing plays.
+            // The Google theme: the song's first colour, as the player shows it.
+            color = com.music.bitchord.ui.player.googleSongColors()?.primary
+                ?: LocalLogoTint.current ?: LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.onBackground,
+            refreshing = refreshing && !handsOff,
+            pullFraction = if (handsOff) ({ 0f }) else pullFraction,
             modifier = Modifier
                 .fillMaxHeight()
                 .then(
@@ -322,5 +372,8 @@ fun HomeStickyLogo(
         )
         trailing()
     }
+    // The Google theme: Material 3's indicator for the pull, out from under
+    // the mark's row (and the category chips beside it, drawn over this layer).
+    pullIndicator?.invoke(refreshing, pullFraction, restTop + HOME_LOGO_LARGE, Modifier.align(Alignment.TopCenter))
     }
 }

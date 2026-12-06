@@ -75,6 +75,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -242,6 +243,11 @@ fun FrostedTopBar(
      * caller draws it where it was, for the opening page to cover.
      */
     accessoryCovered: Boolean = false,
+    /**
+     * The album, playlist or artist page under the bar, whose search (see
+     * [PageSearch]) opens the actions pill out into its field; null elsewhere.
+     */
+    pageSearchId: String? = null,
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -290,11 +296,13 @@ fun FrostedTopBar(
                 } else Modifier,
             ),
     ) {
+        var barWidthPx by remember { mutableIntStateOf(0) }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(TopBarContentHeight),
+                .height(TopBarContentHeight)
+                .onSizeChanged { barWidthPx = it.width },
         ) {
             /* Temporarily hidden: keep the scrolling center-title implementation
              * intact so it can be restored without rebuilding its transitions.
@@ -519,14 +527,30 @@ fun FrostedTopBar(
                     if (actionsShown) Spacer(Modifier.width(ACCESSORY_GAP))
                 }
                 if (actionsShown) {
+                    // The page's search: the pill opens out to the back button
+                    // and is the field, its own buttons fading out.
+                    val barDensity = LocalDensity.current
+                    val fieldWidth = {
+                        with(barDensity) {
+                            val taken = if (useFloatingChrome) {
+                                BAR_GUTTER + 44.dp + ACCESSORY_GAP + edge + PILL_INSET
+                            } else {
+                                4.dp + 48.dp + ACCESSORY_GAP + edge
+                            }
+                            (barWidthPx - taken.roundToPx()).coerceAtLeast(0)
+                        }
+                    }
+                    val searchable: @Composable () -> Unit = {
+                        PageSearchActions(pageId = pageSearchId, fieldWidthPx = fieldWidth, content = actions)
+                    }
                     if (useFloatingChrome) {
                         ArtworkPageActions(
                             hazeState = backButtonHazeState,
                             animateSize = !actionsSettle,
-                            content = actions,
+                            content = searchable,
                         )
                     } else {
-                        Row(Modifier.menuAnchor(), verticalAlignment = Alignment.CenterVertically) { actions() }
+                        Row(Modifier.menuAnchor(), verticalAlignment = Alignment.CenterVertically) { searchable() }
                     }
                 }
             }
@@ -587,7 +611,9 @@ private fun ArtworkPageActions(
             // The menus its buttons open grow out of the whole pill, which
             // fades away under them — see [PopupLayer].
             .menuAnchor()
-            .then(artworkPageSurface(shape = CircleShape, hazeState = hazeState))
+            // The Google theme: no one pill round them; each button is its own
+            // segment of a split button (see [SplitButtonRow]).
+            .then(if (googleTheme()) Modifier else artworkPageSurface(shape = CircleShape, hazeState = hazeState))
             // Keep the right edge fixed while a new action opens room to its
             // left. The surface itself therefore grows instead of jumping to
             // its new width in a single frame.
@@ -651,6 +677,8 @@ internal fun artworkPageSurface(
     val container = MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    // The Google theme: a flat fill a step off the page, and no rim.
+    googleSurfaceHigh()?.let { fill -> return Modifier.clip(shape).background(fill) }
 
     return Modifier
         .clip(shape)
@@ -808,6 +836,15 @@ private fun AccountPhotoButton(
  */
 @Composable
 private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier: Modifier = Modifier) {
+    // The Google theme: Material 3's loading indicator, for every page's pull,
+    // Home's, the Podcasts page's and the Library's too (their marks hand
+    // theirs over: see [MarkPull]).
+    val google = googleTheme()
+    androidx.compose.runtime.SideEffect { MarkPull.indicator = if (google) MarkPullIndicator else null }
+    if (google) {
+        GooglePullIndicator(refreshing = refreshing, pullFraction = pullFraction, modifier = modifier)
+        return
+    }
     val currentFraction by rememberUpdatedState(pullFraction)
     val pulling by remember { derivedStateOf { currentFraction() > 0f } }
     if (!refreshing && !pulling) return
@@ -845,6 +882,103 @@ private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier
     }
 }
 
+/**
+ * [RefreshPuck] in the Google theme: Material 3's contained loading
+ * indicator, the one the Material You queue shows while it loads, sliding out
+ * from under the bar with the pull, its shape growing and turning with it,
+ * and spinning through its shapes while the refresh runs. In the accent's
+ * container, the accent's shape on it.
+ */
+@Composable
+private fun GooglePullIndicator(refreshing: Boolean, pullFraction: () -> Float, modifier: Modifier = Modifier) {
+    val currentFraction by rememberUpdatedState(pullFraction)
+    val pulling by remember { derivedStateOf { currentFraction() > 0f } }
+    if (!refreshing && !pulling) return
+    LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
+    val (container, shape) = googlePullColors()
+    Box(
+        modifier = modifier
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minHeight = 0))
+                layout(placeable.width, 0) { placeable.place(0, 0) }
+            }
+            .fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        PullLoadingIndicator(
+            container = container,
+            indicator = shape,
+            refreshing = refreshing,
+            pullFraction = { currentFraction() },
+            modifier = Modifier
+                .pullIndicatorMotion(refreshing, { currentFraction() }, 0.dp)
+                .size(PUCK_SIZE),
+        )
+    }
+}
+
+/**
+ * How Material 3's pull indicator comes in: from just below the edge above it
+ * (the bar's foot, or a page's own mark) at [top], fading in and growing over
+ * the first part of the pull and moving down [PUCK_REST] with it. It never
+ * goes under anything, so nothing cuts it off on the way in.
+ */
+private fun Modifier.pullIndicatorMotion(refreshing: Boolean, fraction: () -> Float, top: androidx.compose.ui.unit.Dp): Modifier =
+    graphicsLayer {
+        val f = fraction().coerceIn(0f, 2f)
+        val eased = if (refreshing) 1f else if (f <= 1f) f else 1f + (f - 1f) * 0.35f
+        val shown = if (refreshing) 1f else pullIndicatorAlpha(f)
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+        translationY = top.toPx() + PUCK_REST.toPx() * eased
+        alpha = shown
+        val grow = 0.6f + 0.4f * shown
+        scaleX = grow
+        scaleY = grow
+    }
+
+/** The pull indicator's opacity at a pull of [fraction]: in over the first 45% of the pull, eased. Pure. */
+internal fun pullIndicatorAlpha(fraction: Float): Float {
+    val t = (fraction / 0.45f).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+/** Material 3's indicator's container and shape colours: the accent's container, the accent on it. */
+@Composable
+private fun googlePullColors(): Pair<Color, Color> {
+    val scheme = MaterialTheme.colorScheme
+    val accent = (com.music.bitchord.ui.player.googleSongColors()?.primary ?: LocalNowPlayingTint.current ?: scheme.primary)
+        .copy(alpha = 1f)
+    val dark = scheme.background.luminance() < 0.5f
+    val container = remember(accent, dark) { m3SecondaryContainer(accent, dark) }
+    val shape = remember(accent, container) { com.music.bitchord.ui.player.readableOn(accent, container, 3f) }
+    return container to shape
+}
+
+/**
+ * [GooglePullIndicator] drawn by a page's own mark (Home's, Podcasts', the
+ * Library's; see [MarkPull]), over its row: it comes down from under the
+ * bar's foot ([top]) with the pull, and rests [PUCK_REST] below it while the
+ * refresh runs.
+ */
+private val MarkPullIndicator: @Composable (Boolean, () -> Float, androidx.compose.ui.unit.Dp, Modifier) -> Unit =
+    { refreshing, pullFraction, top, modifier ->
+        val currentFraction by rememberUpdatedState(pullFraction)
+        val pulling by remember { derivedStateOf { currentFraction() > 0f } }
+        if (refreshing || pulling) {
+            LogoPullHaptics(refreshing = refreshing, pullFraction = pullFraction)
+            val (container, shape) = googlePullColors()
+            PullLoadingIndicator(
+                container = container,
+                indicator = shape,
+                refreshing = refreshing,
+                pullFraction = { currentFraction() },
+                modifier = modifier
+                    .pullIndicatorMotion(refreshing, { currentFraction() }, top)
+                    .size(PUCK_SIZE),
+            )
+        }
+    }
+
 /** The mark's height as it slides out. */
 private val PUCK_SIZE = 40.dp
 
@@ -866,6 +1000,7 @@ private val AVATAR_SIZE = 28.dp
 @Composable
 private fun TopChrome(dark: Boolean, glassFollowsOptions: Boolean, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalGlassFollowsOptions provides glassFollowsOptions) {
-        ChromeTheme(dark = dark, content = content)
+        // In the Solid style, over a page in its own colours, those colours.
+        ChromeTheme(dark = dark) { PageChromeTheme(content = content) }
     }
 }

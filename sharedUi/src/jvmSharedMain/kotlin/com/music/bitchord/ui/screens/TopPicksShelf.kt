@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -164,6 +165,15 @@ internal fun TopPicksShelf(
         snapshotFlow { rowState.isScrollInProgress to clipOwner(rowState.layoutInfo, hasClip) }
             .collect { (scrolling, next) -> if (!scrolling) owner = next }
     }
+    // The Google theme: Material 3 Expressive's carousel (see [TopPicksCarousel]).
+    val google by com.music.bitchord.data.settings.DialSettings.googleTheme.collectAsState()
+    if (google) {
+        Column(Modifier.padding(bottom = 26.dp)) {
+            SectionHeader(title ?: stringResource(Res.string.top_picks_for_you))
+            TopPicksCarousel(picks, listenerName, onClick, onLongPress)
+        }
+        return
+    }
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(title ?: stringResource(Res.string.top_picks_for_you))
         BoxWithConstraints {
@@ -198,6 +208,56 @@ internal fun TopPicksShelf(
         }
     }
 }
+
+/**
+ * Top Picks as Material 3 Expressive's multi-browse carousel: a large card,
+ * then a medium one, then a small one peeking, each changing size as it
+ * slides through the row, the row settling on a card, the cards' corners
+ * 28 dp. The cards are the row's own (taps, long presses, their menus).
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun TopPicksCarousel(
+    picks: List<TopPick>,
+    listenerName: String?,
+    onClick: (TopPick, String) -> Unit,
+    onLongPress: ((TopPick) -> Unit)?,
+) {
+    val state = androidx.compose.material3.carousel.rememberCarouselState { picks.size }
+    BoxWithConstraints {
+        // As tall as the row's cards were, so the feed keeps its rhythm.
+        val height = topPickWidth(maxWidth) / TOP_PICK_RATIO
+        androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel(
+            state = state,
+            preferredItemWidth = maxWidth * CAROUSEL_LARGE_SHARE,
+            itemSpacing = CAROUSEL_GAP,
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            modifier = Modifier.fillMaxWidth().height(height),
+        ) { index ->
+            val pick = picks[index]
+            // Only the large card's clip plays: one decoder, as in the row.
+            val info = carouselItemInfo
+            val large by remember { androidx.compose.runtime.derivedStateOf { info.size >= info.maxSize * 0.9f } }
+            CompositionLocalProvider(LocalClipSlot provides ClipSlot(mayPlay = large, onClipFound = {})) {
+                TopPickCard(
+                    pick = pick,
+                    listenerName = listenerName,
+                    onClick = onClick,
+                    onLongPress = onLongPress?.takeIf {
+                        pick.kind == TopPickKind.LATEST_RELEASE || pick.kind == TopPickKind.PODCAST_SHOW
+                    },
+                    modifier = Modifier.maskClip(RoundedCornerShape(CAROUSEL_CORNER)),
+                    inCarousel = true,
+                )
+            }
+        }
+    }
+}
+
+/** The carousel's large card as a share of the row, its gap and its corners (Material 3's). */
+private const val CAROUSEL_LARGE_SHARE = 0.62f
+private val CAROUSEL_GAP = 8.dp
+private val CAROUSEL_CORNER = 28.dp
 
 /** Stands in for the row while it is being built, at the same size, so the feed doesn't jump. */
 fun LazyListScope.topPicksSkeleton() {
@@ -283,14 +343,20 @@ private fun TopPickCard(
     onClick: (TopPick, String) -> Unit,
     onLongPress: ((TopPick) -> Unit)?,
     modifier: Modifier,
+    /** In the Google theme's carousel: the card fills the item, which the carousel shapes itself. */
+    inCarousel: Boolean = false,
 ) {
     val text = cardText(pick, listenerName)
     val longPress = onLongPress?.let { { it(pick) } }
     Box(
         modifier = modifier
-            .aspectRatio(TOP_PICK_RATIO)
-            .clip(TopPickShape)
-            .thumbnailBorder(TopPickShape)
+            .then(
+                if (inCarousel) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier.aspectRatio(TOP_PICK_RATIO).clip(TopPickShape).thumbnailBorder(TopPickShape)
+                },
+            )
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .longPressMenuClickable(onClick = { onClick(pick, text.title) }, onLongClick = longPress)
             .contextClick(longPress),
@@ -411,7 +477,7 @@ private fun CardCaption(text: CardText, eyebrowColor: Color, modifier: Modifier)
         )
         if (text.subtitle.isNotBlank()) {
             Text(
-                text = text.subtitle,
+                text = com.music.bitchord.ui.components.OwnerMask.hide(text.subtitle),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
                 color = Color.White.copy(alpha = 0.86f),
                 maxLines = 2,
@@ -444,14 +510,17 @@ private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSourc
     // steps out as the clip comes in.
     var covered by remember { mutableFloatStateOf(0f) }
     Box(modifier.background(Color.Black)) {
+        // The whole card, under the cover: wherever the cover ends (a carousel
+        // card is wider or narrower than the cover's square as it morphs) it
+        // fades into the blur, with no edge of the blur's own to show. A band
+        // over the card's lower part began on a hard line where the cover's
+        // fade had already let it through.
         AsyncImage(
             model = rememberBlurredBackdrop(url.croppedAt(BACKDROP_SOURCE_PX).whenArtworkReady()),
             contentDescription = null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .fillMaxHeight(0.42f),
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier.fillMaxSize(),
         )
         // Toned down toward the caption, as Apple does, so the white text reads
         // on any cover.
@@ -494,8 +563,52 @@ private fun ReleaseArt(url: String?, modifier: Modifier, motion: CardMotionSourc
             bottomFade = 0.22f,
             onCover = { covered = it },
         )
+        // Behind the caption, over the cover however far down it reaches (the
+        // carousel's wide card shows the cover to its foot): the same blur,
+        // let in by a soft mask from transparent to whole, so it deepens
+        // toward the words with no line where it starts, at every size the
+        // card takes and into its rounded corners. Offscreen so the mask cuts
+        // the blur alone; it does not animate, so the layer is drawn once.
+        AsyncImage(
+            model = rememberBlurredBackdrop(url.croppedAt(BACKDROP_SOURCE_PX).whenArtworkReady()),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.BottomCenter,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(CAPTION_BLUR_MASK, blendMode = BlendMode.DstIn)
+                },
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.5f to Color.Transparent,
+                        0.75f to Color.Black.copy(alpha = 0.12f),
+                        1f to Color.Black.copy(alpha = 0.32f),
+                    ),
+                ),
+        )
     }
 }
+
+/**
+ * How much of the blur shows down a release card: none above the middle,
+ * then in along an eased curve (no step for the eye to catch), whole for the
+ * caption's last stretch.
+ */
+private val CAPTION_BLUR_MASK = Brush.verticalGradient(
+    0.48f to Color.Transparent,
+    0.56f to Color.Black.copy(alpha = 0.10f),
+    0.63f to Color.Black.copy(alpha = 0.35f),
+    0.70f to Color.Black.copy(alpha = 0.68f),
+    0.77f to Color.Black.copy(alpha = 0.90f),
+    0.84f to Color.Black,
+)
 
 /**
  * Where a card's Apple Music clip comes from: [lookup], asked once per [key]
@@ -1595,7 +1708,7 @@ private const val MOOD_TILES_ACROSS = 2.25f
 private val MOOD_TILE_MAX_WIDTH = 220.dp
 
 /** Width over height of [Res.drawable.ic_dial_logo], the 3x4 grid in a card's corner. */
-private const val DIAL_LOGO_ASPECT = 160f / 220f
+private const val DIAL_LOGO_ASPECT = 152f / 206f
 
 /**
  * Every mood and activity, laid out as the Library's Show all grid is — the

@@ -26,7 +26,11 @@ class MainActivityClassSizeTest {
     }
 
     private companion object {
-        /** Headroom under the JVM's 255, so growth shows up here first. */
-        const val SLOT_BUDGET = 230
+        /**
+         * Well under the JVM's 255: an R8 build was rejected by a device's
+         * verifier at 219 slots (VerifyError at launch), though the JVM took
+         * it. 216 runs; growth past it fails here, before a device does.
+         */
+        const val SLOT_BUDGET = 216
     }
 }

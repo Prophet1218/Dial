@@ -12,9 +12,7 @@ import kotlinx.serialization.json.contentOrNull
  *
  * This is the `color-lyrics` route the web player uses for its lyrics panel,
  * asked with the same web player token Canvas, like sync and the Spotify
- * algorithm already use. [LyricsSource.PAXSENIX_SPOTIFY] gets the same
- * catalogue through a third party with an API key; this goes direct, and that
- * one stays behind it in the order as the fallback.
+ * algorithm already use.
  *
  * The route and its answer come from SpotAPI (github.com/Aran404/SpotAPI,
  * GPL-3.0, `spotapi/lyrics.py` and `spotapi/models/lyrics.py`).

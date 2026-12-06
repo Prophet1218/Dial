@@ -107,11 +107,37 @@ class VocalTracker(
     @Volatile private var sessionThreads = 0
     private val lock = Any()
 
+    /**
+     * Runs in progress on [session], and whether [release] came during one.
+     * Closing a session under a run crashes in native code, so the close waits
+     * for the run instead. Both are guarded by [lock].
+     */
+    private var runs = 0
+    private var closeWhenIdle = false
+
+    private fun acquire(): OrtSession? = synchronized(lock) { session()?.also { runs++ } }
+
+    private fun finished() {
+        synchronized(lock) {
+            runs--
+            if (runs == 0 && closeWhenIdle) closeSession()
+        }
+    }
+
+    private fun closeSession() {
+        runCatching { session?.close() }
+        session = null
+        sessionThreads = 0
+        closeWhenIdle = false
+    }
+
     private fun session(): OrtSession? {
         val threads = inferenceThreads()
         session?.takeIf { sessionThreads == threads }?.let { return it }
         synchronized(lock) {
             session?.takeIf { sessionThreads == threads }?.let { return it }
+            // Another thread is running the session with the old thread count: keep it.
+            if (runs > 0) session?.let { return it }
             runCatching { session?.close() }
             session = null
             return runCatching {
@@ -124,7 +150,8 @@ class VocalTracker(
                     setCPUArenaAllocator(false)
                     setMemoryPatternOptimization(false)
                 }
-                OrtEnvironment.getEnvironment().createSession(file.absolutePath, options)
+                // The session keeps nothing of the options, and they hold native memory until closed.
+                options.use { OrtEnvironment.getEnvironment().createSession(file.absolutePath, it) }
                     .also {
                         session = it
                         sessionThreads = threads
@@ -152,9 +179,9 @@ class VocalTracker(
             AnalysisLog.warn("Window of ${spectrogram.frames} frames exceeds the model's $FIXED_FRAMES")
             return null
         }
-        val active = session() ?: return null
+        val active = acquire() ?: return null
 
-        return runCatching {
+        return try { runCatching {
             val bins = spectrogram.bins
             // Direct, and sized for the model rather than for the input, so the
             // ~16MB of mix never lands on the Java heap and ORT reads it where it
@@ -189,7 +216,7 @@ class VocalTracker(
                     curve
                 }
             }
-        }.onFailure { AnalysisLog.warn("Vocal inference failed", it) }.getOrNull()
+        }.onFailure { AnalysisLog.warn("Vocal inference failed", it) }.getOrNull() } finally { finished() }
     }
 
     /**
@@ -260,9 +287,7 @@ class VocalTracker(
 
     fun release() {
         synchronized(lock) {
-            runCatching { session?.close() }
-            session = null
-            sessionThreads = 0
+            if (runs > 0) closeWhenIdle = true else closeSession()
         }
     }
 

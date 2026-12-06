@@ -461,7 +461,7 @@ fun ListenTogetherScreen(
                     },
                     onCopyCode = {
                         clipboard.setText(AnnotatedString(state.code.orEmpty()))
-                        Toast.makeText(
+                        com.music.bitchord.ui.components.DialToast.makeText(
                             context,
                             context.getString(R.string.copy_code),
                             Toast.LENGTH_SHORT,

@@ -101,9 +101,16 @@ private fun rhythmOf(haptic: Haptic): List<Beat> = when (haptic) {
     Haptic.Expand -> listOf(
         Beat(Beat.Kind.Tick, 0.3f, 0),
         Beat(Beat.Kind.Tick, 0.45f, 12),
-        Beat(Beat.Kind.Click, 0.6f, 12),
+        Beat(Beat.Kind.Click, EXPAND_BEAT, 12),
     )
+    Haptic.Unfold -> listOf(Beat(Beat.Kind.Click, EXPAND_BEAT * UNFOLD_SHARE, 0))
 }
+
+/** The firm beat [Haptic.Expand] lands on. */
+private const val EXPAND_BEAT = 0.6f
+
+/** How strong each [Haptic.Unfold] is next to that beat: a fifth lighter. */
+private const val UNFOLD_SHARE = 0.8f
 
 // ── The motor ─────────────────────────────────────────────────────────────────
 

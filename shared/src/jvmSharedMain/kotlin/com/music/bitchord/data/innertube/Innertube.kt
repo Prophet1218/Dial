@@ -109,6 +109,7 @@ object Innertube {
     private const val TAG = "BitChord"
 
     /** Session cookie captured by the login WebView; null = browse as guest. */
+    @Volatile
     var cookie: String? = null
         set(value) {
             if (field != value) {
@@ -335,6 +336,28 @@ object Innertube {
     /** The brand channel to send, chosen one first. */
     private fun pageIdFor(session: SessionScope?): String? =
         (channelOverride ?: return session?.pageId).pageId
+
+    /**
+     * One call made as another channel of the same signed-in Google account,
+     * without switching the app to it: see [actingAs].
+     */
+    private class ActAs(val channel: ChannelSelection) :
+        kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        companion object Key : kotlin.coroutines.CoroutineContext.Key<ActAs>
+    }
+
+    /**
+     * Runs [block] with its requests made as the channel [pageId] /
+     * [dataSyncId] names, the app staying on its own. For an edit YouTube
+     * refuses the active channel but allows the channel that owns the
+     * playlist, when that channel is one of the listener's own (a brand
+     * channel of the same login).
+     */
+    suspend fun <T> actingAs(pageId: String?, dataSyncId: String?, block: suspend () -> T): T =
+        kotlinx.coroutines.withContext(ActAs(ChannelSelection(pageId, dataSyncId))) { block() }
+
+    /** The brand channel requests go out as now (null: the login's own channel). */
+    fun activePageId(): String? = pageIdFor(scope)
 
     /**
      * The account to send as `onBehalfOfUser`, chosen one first.
@@ -688,6 +711,45 @@ object Innertube {
     suspend fun searchTypeahead(query: String): JsonObject =
         postMusicAnonymous("search") {
             put("query", query)
+        }
+
+    // ---- Signed out, for library match scans --------------------------------
+    //
+    // A scan of a big library asks YouTube Music thousands of times. These
+    // calls carry no cookie and their own visitor id, minted for them, never
+    // the session's: if YouTube slows them down or asks for a captcha, that
+    // lands on this throwaway id and the network, not on the listener's
+    // account or the id their own listening uses.
+
+    @Volatile
+    private var scanVisitorData: String? = null
+
+    /** The scans' own visitor id; [refresh] mints a new one (after a block). */
+    suspend fun scanVisitorId(refresh: Boolean = false): String? {
+        if (!refresh) scanVisitorData?.let { return it }
+        runCatching { fetchVisitorData() }
+            .onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+            .getOrNull()
+            ?.let { scanVisitorData = it }
+        return scanVisitorData
+    }
+
+    suspend fun searchSignedOut(query: String, params: String? = null): JsonObject =
+        postMusicAnonymous("search", visitor = scanVisitorId()) {
+            put("query", query)
+            params?.let { put("params", it) }
+        }
+
+    suspend fun browseSignedOut(browseId: String): JsonObject =
+        postMusicAnonymous("browse", visitor = scanVisitorId()) {
+            put("browseId", browseId)
+        }
+
+    suspend fun nextSignedOut(videoId: String): JsonObject =
+        postMusicAnonymous("next", visitor = scanVisitorId()) {
+            put("videoId", videoId)
+            put("playlistId", "RDAMVM$videoId")
+            put("isAudioOnly", true)
         }
 
     /** The stats endpoints a player response nominates for one playback. */
@@ -1071,6 +1133,18 @@ object Innertube {
             putJsonArray("actions", actions)
         }
         val status = response["status"]?.jsonPrimitive?.contentOrNull
+        // Said in the session log (Settings' "Enable logging", then Copy log),
+        // so an edit that does nothing can be told from one that was refused:
+        // the playlist (its first characters only), what YouTube answered, how
+        // many entries it reports changed, and the words it would have shown.
+        val actAs = kotlin.coroutines.coroutineContext[ActAs]?.channel
+        com.music.bitchord.data.TrackLog.i(
+            "PlaylistEdit",
+            "edit ${playlistId.removePrefix("VL").take(6)}… " +
+                "as=${if (actAs != null) "owner-channel" else "active"} status=${status ?: "none"} " +
+                "results=${(response["playlistEditResults"] as? JsonArray)?.size ?: 0} " +
+                "toast=${InnertubeParser.playlistEditToast(response) ?: "none"}",
+        )
         if (status != null && status != "STATUS_SUCCEEDED") {
             error("YouTube Music refused the edit ($status)")
         }
@@ -1186,6 +1260,8 @@ object Innertube {
         // a special case implemented by whichever screen happened to open.
         if (cookie != null) ensureSessionScope()
         val session = scope
+        // A call made as another of the listener's channels: see [actingAs].
+        val actAs = kotlin.coroutines.coroutineContext[ActAs]?.channel
         val clientVersion = webRemixVersion
         val response = withRetry {
             client.post("$MUSIC_BASE/$endpoint") {
@@ -1209,7 +1285,7 @@ object Innertube {
                     // Both were fixed at "the first one" before — see
                     // [SessionScope].
                     header("X-Goog-AuthUser", authUserFor(session))
-                    pageIdFor(session)?.let { header("X-Goog-PageId", it) }
+                    (if (actAs != null) actAs.pageId else pageIdFor(session))?.let { header("X-Goog-PageId", it) }
                     sapisidFrom(c)?.let { header("Authorization", sapisidHash(it)) }
                 }
                 setBody(
@@ -1229,7 +1305,8 @@ object Innertube {
                                 // `onBehalfOfUser` it cannot tie to the cookie
                                 // with 401, so a guess here would take the
                                 // whole app down rather than just history.
-                                dataSyncIdFor(session)?.let { put("onBehalfOfUser", it) }
+                                (if (actAs != null) actAs.dataSyncId else dataSyncIdFor(session))
+                                    ?.let { put("onBehalfOfUser", it) }
                             }
                             putJsonObject("request") { put("useSsl", true) }
                         }
@@ -1255,8 +1332,10 @@ object Innertube {
      */
     private suspend fun postMusicAnonymous(
         endpoint: String,
+        visitor: String? = visitorData,
         bodyExtras: JsonObjectBuilder.() -> Unit,
     ): JsonObject {
+        val visitorData = visitor
         val clientVersion = webRemixVersion
         return withRetry {
             client.post("$MUSIC_BASE/$endpoint") {

@@ -145,8 +145,8 @@
     <string name="source_unreachable">Şu anda ulaşılamıyor · %1$s</string>
     <string name="checking">Kontrol ediliyor…</string>
     <string name="failed">Başarısız</string>
-    <string name="widget_square_label">Şu an çalıyor 2×2</string>
-    <string name="widget_wide_label">Şu an çalıyor 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Kare biçimde, çalma kontrollü albüm kapağı.</string>
     <string name="widget_wide_description">Parça ve çalma kontrolleriyle tam genişlikte albüm kapağı.</string>
     <string name="widget_play">Çal</string>
@@ -158,7 +158,7 @@
     <string name="widget_open_bitchord">Dial\'u Aç</string>
     <string name="widget_preview_title">Şarkı adı</string>
     <string name="widget_preview_artist">Sanatçı</string>
-    <string name="widget_pill_label">Şu an çalıyor 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Beğen, karışık çalma ve çalma kontrolleriyle parça, tek satırda.</string>
     <string name="widget_preview_pill">Şarkı adı - Sanatçı</string>
     <string name="download_quality">İndirme kalitesi</string>
@@ -171,8 +171,6 @@
     <string name="spatial_audio_subtitle">Daha sürükleyici bir dinleme için stereo parçaları genişletir</string>
     <string name="spatial_audio_atmos_subtitle">Bu parça için duraklatıldı — Dolby Atmos zaten uzamsal</string>
     <string name="animated_cover_cellular">Mobil veri ile hareketli kapağı oynat</string>
-    <string name="replay">Replay</string>
-    <string name="replay_subtitle">En çok dinlediğin şarkılar, sanatçılar, albümler ve türler</string>
     <string name="work_out_genres">Türleri belirle</string>
     <string name="export_data">Verileri dışa aktar</string>
     <string name="export_data_subtitle">Ayarlar ve dinleme geçmişi, tek bir JSON dosyası olarak</string>
@@ -209,6 +207,9 @@
     <string name="switch_to_list_view">Liste görünümüne geç</string>
     <string name="audio_quality">Ses kalitesi</string>
     <string name="playback">Oynatma</string>
+    <string name="player_settings">Oynatıcı</string>
+    <string name="lyrics_settings">Şarkı sözleri</string>
+    <string name="mini_player_settings">Mini oynatıcı</string>
     <string name="appearance">Görünüm</string>
     <string name="storage">Depolama</string>
     <string name="your_data">Verileriniz</string>
@@ -249,7 +250,6 @@
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Yüzen gezinme çubuğunda gerçek kırılan cam. Yalnızca Android 12+; daha fazla GPU kullanır.</string>
     <string name="liquid_glass_unavailable">Android 12 veya daha yenisini gerektirir</string>
-    <string name="glass_options_subtitle">Camın saydamlığını, tonunu ve bulanıklığını ayarlayın</string>
     <string name="glass_transparency">Saydamlık</string>
     <string name="glass_blur">Bulanıklık</string>
     <string name="glass_saturation">Doygunluk</string>
@@ -266,18 +266,16 @@
     <string name="glass_tint_black">Siyah</string>
     <string name="full_screen_cover_art">Tam ekran kapak resmi</string>
     <string name="animated_cover_art">Hareketli kapak resmi</string>
-    <string name="synced_lyrics">Senkronize sözler</string>
-    <string name="synced_lyrics_subtitle">Söylenirken oynatıcıdaki kelimeleri aydınlatır</string>
     <string name="lyrics_sources">Söz kaynakları</string>
     <string name="song_cache_limit">Önbellek sınırı</string>
     <string name="clear_song_cache">Şarkı önbelleğini temizle</string>
-    <string name="clear_song_cache_subtitle">İndirilen sesin kullandığı alanı boşaltır</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Resim önbelleğini temizle</string>
-    <string name="clear_image_cache_subtitle">Albüm kapaklarının kullandığı alanı boşaltır</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Kaydırmada sonra çal</string>
     <string name="dont_repeat_songs">Mevcut oturumda şarkıları tekrar etme</string>
     <string name="stop_music_on_close">Son kullanılanlardan kapatınca müziği durdur</string>
-    <string name="stop_music_on_close_subtitle">Uygulama son kullanılanlardan kaydırılarak kapatıldığında çalmayı durdurur</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Ses çubuğunu gizle</string>
     <string name="hide_volume_bar_subtitle">Ses kaydırıcısını ana oynatıcıdan kaldırır</string>
     <string name="hide_song_status">Şarkı durumunu gizle</string>
@@ -293,7 +291,6 @@
     <string name="system">Sistem</string>
     <string name="light">Açık</string>
     <string name="dark">Koyu</string>
-    <string name="full_screen_cover_art_subtitle">Kapağı kare bir kılıf yerine oynatıcının kenarlarına kadar uzatır</string>
     <string name="animated_cover_art_subtitle">Bazı sürümlerin geldiği döngülü videoyu sabit bir kılıf yerine oynatır</string>
     <string name="dont_repeat_songs_subtitle">AutoPlay bu oturumda zaten çalınmış veya önerilmiş bir şarkıyı önermez</string>
     <string name="download_quality_subtitle">Bağlantı ne olursa olsun parça başına %1$s</string>
@@ -301,14 +298,11 @@
     <string name="filter_non_music_audio_subtitle">30 saniyeden kısa klipleri, WAV dosyalarını, sesli notları, kayıtları ve sistem seslerini gizler</string>
     <string name="performance">Performans</string>
     <string name="video_quality">Video kalitesi</string>
-    <string name="video_quality_subtitle">Müzik videoları ve bir şarkının Canvas\'ı olarak gösterilen müzik videosu için. En yüksek kalite 4K\'ya kadar kullanır. Çok daha fazla veri ve pil kullanır, zayıf telefonlarda yavaş olabilir.</string>
     <string name="video_quality_mobile">Mobil veri</string>
     <string name="video_quality_mobile_off_note">Mobil veride Canvas veya video oynatılmaz. Oynatıcı kapak görselini gösterir ve müzik her zamanki gibi çalar. İndirilen bir şarkıyla kaydedilen Canvas yine de oynatılır.</string>
-    <string name="bluetooth_video_delay">Bluetooth video gecikmesi</string>
-    <string name="bluetooth_video_delay_subtitle">Ses Bluetooth\'a gittiğinde videoyu bu süre kadar geciktirir, çünkü Bluetooth sesi geç gelir. Görüntü sesten önce gidiyorsa daha yüksek bir değer seçin.</string>
     <string name="video_quality_max">En yüksek kalite</string>
     <string name="high_performance_mode">Yüksek performans modu</string>
-    <string name="high_performance_subtitle">Daha yüksek bir ekran yenileme hızı ister</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz istendi. Android gerektiğinde bunu düşürebilir.</string>
     <string name="beta">Beta</string>
     <string name="refresh_rate">Yenileme hızı</string>
@@ -319,7 +313,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Bilinen yapay zekâ sanatçılarının şarkılarını arama, Ana Sayfa, mix ve radyodan kaldırır. Bu filtre yüzde 100 etkili değildir.</string>
     <string name="hide_ai_music_sources">Listeler: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial listeleri günde bir kez günceller.</string>
     <string name="static_background">Sabit arka plan renkleri</string>
-    <string name="static_background_subtitle">Uygulama sayfalarının arkasındaki renklerin hareketini durdurur</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Etkinleştir</string>
     <string name="activity">Etkinlik</string>
     <string name="activity_competing">Yarışıyor</string>
@@ -476,10 +470,11 @@
     <string name="listening_history">Dinleme geçmişi</string>
     <string name="lyrics_sources_order">Kaynaklar bu sırayla denenir. Yeniden sıralamak için sürükleyin. Heceli sözler önceliklendirilmedikçe sözleri olan ilk kaynak kazanır.</string>
     <string name="max_delay">Maksimum gecikme</string>
-    <string name="max_delay_subtitle">Saniye cinsinden maksimum scrobble gecikmesi</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Minimum şarkı süresi</string>
     <string name="min_song_duration_subtitle">Daha kısa şarkılar scrobble edilmez</string>
     <string name="monthly_listeners">%1$s aylık dinleyici</string>
+    <string name="stat_failed_to_fetch">Alınamadı.</string>
     <string name="name">Ad</string>
     <string name="no_playlists_yet">Henüz çalma listesi yok. Bir tane oluşturmak için yukarıdaki satırı kullan.</string>
     <string name="no_tracks_here">Burada parça yok</string>
@@ -500,7 +495,7 @@
     <string name="quality_per_track">%1$s · parça başına %2$s</string>
     <string name="queued">Sırada</string>
     <string name="remove">Kaldır</string>
-    <string name="remove_from_liked">Beğenilen Müzikten kaldır</string>
+    <string name="remove_from_liked">Beğenmekten vazgeç</string>
     <string name="remove_from_playlist">Bu çalma listesinden kaldır</string>
     <string name="rename_playlist">Çalma listesini yeniden adlandır</string>
     <string name="reorder_songs">Şarkıları yeniden sırala</string>
@@ -533,7 +528,7 @@
     <string name="start_sleep_timer">Zamanlayıcıyı başlat</string>
     <string name="sources_no_lossless">Etkin hiçbir kaynak kayıpsız ses sağlayamıyor. Yeniden kodlama yapmadan mevcut kayıpsız dosyaları çalmak için özel bir modül ekleyin.</string>
     <string name="sources_order_footer">Bir kaynakta parça yoksa veya ulaşılamıyorsa Dial bir sonrakini dener. YouTube üzerindeki kaynaklar daha iyi bir sürüm döndürdüklerinde onun kaydının yerini alabilir.</string>
-    <string name="sources_order_header">Kaynaklar, bu sırayla denenir</string>
+    <string name="sources_order_header">Kaynaklar ve eklentiler</string>
     <string name="sources_quality_capped">Bu bağlantı Yüksek kalitenin altına ayarlandığından, akışlar bu sınıra uyacak şekilde yeniden kodlanır. İndirmeler etkilenmez.</string>
     <string name="jiosaavn_mismatch_warning">Bir şarkının yanlış sürümünü eşleştirebilir. Riski sana ait olmak üzere etkinleştir.</string>
     <string name="monochrome_source_detail">Kayıpsız FLAC.</string>
@@ -577,9 +572,7 @@
         <item quantity="other">%1$d dakika</item>
     </plurals>
     <string name="biggest_day_note">En yoğun günün %2$s dinlemeyle %1$s oldu.</string>
-    <string name="close_replay">Replay\'i Kapat</string>
     <string name="couldnt_draw_picture">Resim oluşturulamadı</string>
-    <string name="default_replay_holder">Dial dinleyicisi</string>
     <string name="different_albums">Farklı albümler</string>
     <string name="genres_pending">Dinleme geçmişin büyüdükçe türler görünecek</string>
     <string name="hour_am">%1$d, sabah</string>
@@ -602,41 +595,12 @@
     <string name="not_enough_listening">Henüz yeterli dinleme yok</string>
     <string name="not_enough_this_month">Replay\'ini açmak için bu ay birkaç şarkı daha çal.</string>
     <string name="pinned">Sabitlendi</string>
-    <string name="replay_across"> üzerinde </string>
-    <string name="replay_album_end"> ilgini çekti.</string>
-    <string name="replay_album_focus">Bir albüm</string>
-    <string name="replay_album_start">Bu sefer, </string>
-    <string name="replay_artist_end"> tekrar tekrar dinlendi.</string>
-    <string name="replay_artist_focus">Bir sanatçı</string>
-    <string name="replay_artist_start">Ay boyunca, </string>
     <string name="replay_empty_description">Biraz daha dinle, Dial geçmişini bir Replay\'e dönüştürsün.</string>
-    <string name="replay_genre_end"> tarzını şekillendirdi.</string>
-    <string name="replay_genre_focus">Türlerin</string>
-    <string name="replay_genre_start">Birlikte, </string>
-    <string name="replay_habits_middle"> kaynağından </string>
-    <string name="replay_habits_start">Keşfettin: </string>
-    <string name="replay_hours_across">%1$s saat</string>
-    <string name="replay_intro_end"> hazır.</string>
-    <string name="replay_intro_start">Senin </string>
-    <string name="replay_minutes_end"> geçirdin.</string>
-    <string name="replay_minutes_start">Müzikle </string>
     <string name="replay_minutes_value">%1$s</string>
-    <plurals name="replay_minutes_unit">
-        <item quantity="one">%1$s dakika</item>
-        <item quantity="other">%1$s dakika</item>
-    </plurals>
     <string name="replay_mostly_around">, çoğunlukla %1$s civarında.</string>
-    <string name="replay_private_counting">Bu cihazdaki dinleme geçmişinden gizlice oluşturuldu</string>
-    <string name="replay_share_card_description">Ana dinleme öne çıkanlarını içeren şık bir kart.</string>
-    <string name="replay_share_summary_description">Şarkılar, sanatçılar, albümler, türler ve alışkanlıklarla dolu tam bir tablo.</string>
-    <string name="replay_songs_end"> ayını doldurdu.</string>
-    <string name="replay_songs_start">Toplamda, </string>
-    <string name="replay_summary_start">Dinlemende bir </string>
     <string name="saved">Kaydedildi</string>
     <string name="saved_bang">Kaydedildi!</string>
-    <string name="share_my_replay">Replay\'imi paylaş</string>
     <string name="share_your_lyrics">Şarkı sözü kartını gönder</string>
-    <string name="share_your_replay">Replay\'ini paylaş</string>
     <string name="tap_share_for_picture">Bir resim oluşturmak için Paylaş\'a dokun</string>
     <string name="top_album">En çok dinlenen albüm</string>
     <string name="top_artist">En çok dinlenen sanatçı</string>
@@ -646,18 +610,9 @@
     <string name="your_biggest_day">En yoğun günün: %1$s</string>
     <string name="your_listening_experience">Dinleme deneyimin</string>
     <string name="your_lyrics_card">Şarkı sözü kartın</string>
-    <string name="your_replay">Replay\'in</string>
-    <plurals name="replay_artist_count">
-        <item quantity="one">%1$s sanatçı</item>
-        <item quantity="other">%1$s sanatçı</item>
-    </plurals>
     <plurals name="replay_play_count">
         <item quantity="one">%1$s çalma</item>
         <item quantity="other">%1$s çalma</item>
-    </plurals>
-    <plurals name="replay_song_count">
-        <item quantity="one">%1$s şarkı</item>
-        <item quantity="other">%1$s şarkı</item>
     </plurals>
     <string name="all_audio_folders">Tüm ses klasörleri</string>
     <string name="local_music_folder">Yerel müzik klasörü</string>
@@ -673,7 +628,7 @@
     <string name="sort_newest_first">Önce en yeni</string>
     <string name="sort_oldest_first">Önce en eski</string>
     <string name="use_all_audio_folders">Tüm ses klasörlerini kullan</string>
-    <string name="use_all_audio_folders_subtitle">Klasör sınırını kaldırır ve tüm cihazda müzik tarar</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">albüm</string>
     <string name="artist">sanatçı</string>
     <string name="webdav">WebDAV</string>
@@ -725,7 +680,6 @@
     <string name="automix_disabled_subtitle">Geçişlerin zamanlamasını ve karışımını kaydırıcı olmadan otomatik olarak yapar. Performans daha yavaş cihazlarda değişebilir.</string>
     <string name="advanced_automix">Gelişmiş Automix</string>
     <string name="advanced_automix_subtitle">Bir DJ gibi miksler: ritimleri senkron tutar, her geçişi vuruşta yapar ve uyuşmayan şarkılar arasında keser. Ek işlem yok.</string>
-    <string name="no_lyrics_sources_enabled">Yok. Sözler alınmayacak.</string>
     <string name="song_cache_large_subtitle">Diskte %1$s\'a kadar indirilen sesi tutar. Bu, boş alanının önemli bir kısmını kaplayabilir.</string>
     <string name="song_cache_limit_subtitle">Anında atlama ve tekrar dinleme için indirilen sesi diskte tutar</string>
     <string name="replay_genres_enabled_subtitle">Last.fm\'den bir sanatçının türlerini ister. Yalnızca sanatçı adı gönderilir.</string>
@@ -746,9 +700,13 @@
         <item quantity="other">%1$d aylık dinleme</item>
     </plurals>
     <string name="no_local_albums">Burada henüz bir albüme veya çalma listesine ait bir şey yok. Tam bir albüm veya çalma listesi indir, burada görünecek.</string>
-    <string name="play_your_replay">Replay\'ini çal</string>
     <string name="counted_on_device_with_bitchord">Bu cihazda Dial ile sayıldı</string>
     <string name="this_month">Bu ay</string>
+    <string name="stats_period_week">Hafta</string>
+    <string name="stats_period_month">Ay</string>
+    <string name="stats_period_year">Yıl</string>
+    <string name="stats_period_all">Tümü</string>
+    <string name="stats_your_stats">İstatistiğin</string>
     <string name="this_year">Bu yıl</string>
     <string name="all_time">Tüm zamanlar</string>
     <string name="switch_account">Hesap değiştir</string>
@@ -880,13 +838,11 @@
 
     <string name="add_addon_detail">Dial\'ı barındırdığınız veya bağlantısını aldığınız bir eklenti sunucusuna yönlendirin</string>
 
-    <string name="addon_url_description">Eklentinin URL\'sini yapıştırın — kök dizin veya manifest.json. Dial arama ve oynatma yeteneklerini okur.</string>
 
     <string name="advanced_options">Gelişmiş seçenekler</string>
 
     <string name="blur_unfocused_lyrics">Odaklanmamış şarkı sözlerini bulanıklaştır</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Geçerli satırı vurgular</string>
 
     <string name="card_plays_format">%1$s oynatma</string>
 
@@ -910,7 +866,31 @@
 
     <string name="player_theme_simple">Sade</string>
 
-    <string name="player_blur_style_subtitle">Albüm kapağının altındaki bulanıklığın stili</string>
+    <string name="player_layout">Oynatıcı düzeni</string>
+    <string name="player_layout_subtitle"></string>
+    <string name="player_style">Oynatıcı stili</string>
+    <string name="player_style_subtitle"></string>
+    <string name="player_style_follow">Uygulama</string>
+    <string name="match_files">Dosyaları YT Music ile eşleştir</string>
+    <string name="match_files_subtitle">Her dosya için YT Music şarkısını bulur: beğeniler, yorumlar ve oynatma listeleri için</string>
+    <string name="match_files_progress">%2$d dosyadan %1$d tanesi denetlendi</string>
+    <string name="match_files_result">%1$d eşleşti · %2$d denetlenecek</string>
+    <string name="match_files_failed">Tarama durdu. Bağlantıyı denetleyin.</string>
+    <string name="match_files_access">Dial uygulamasının müzik dosyalarınızı okuması için dokunun</string>
+    <string name="match_files_none">Eşleştirilecek dosya yok. Her dosya eşleşti.</string>
+    <string name="lyric_word_pop">Söylenen kelimeyi vurgula</string>
+    <string name="lyric_word_pop_subtitle">Kelime yavaş yavaş dolmak yerine bir anda parlar ve biraz büyür. Kelime kelime eşitlenmiş şarkı sözleri için.</string>
+    <string name="song_fix_compare_link">Bu YT Music şarkısı olarak kullan</string>
+    <string name="song_fix_compare_link_about">Beğenilerini ve yorumlarını gösterir, albüm ve sanatçı sayfalarını açar. Dosya çalmaya devam eder.</string>
+    <string name="match_review">Denetlenecek eşleşmeler</string>
+    <string name="match_review_about">Dial bunlardan emin değil. İkisi aynıysa \"Aynı şarkı\" seçeneğine dokunun.</string>
+    <string name="match_doubt_runtime">Farklı süre</string>
+    <string name="match_doubt_artist">Farklı sanatçı</string>
+    <string name="match_doubt_version">Farklı sürüm</string>
+    <string name="match_doubt_title">Farklı başlık</string>
+    <string name="match_same_song">Aynı şarkı</string>
+    <string name="match_not_this">Bu şarkı değil</string>
+    <string name="match_choose_other">Başka birini seç</string>
 
     <string name="lyrics_debug_logs">Şarkı sözü hata ayıklama günlükleri</string>
 
@@ -1029,7 +1009,7 @@
 
     <string name="unsubscribe">Abonelikten çık</string>
 
-    <string name="upgrade_quality">Kaliteyi yükselt</string>
+    <string name="upgrade_quality">Ses kaynağını seç</string>
 
 
     <string name="lyrics_offset">Söz zamanlama ayarı</string>
@@ -1247,6 +1227,35 @@
     <string name="song_added_to_queue">Şarkı sıraya eklendi</string>
     <string name="song_added_to_playlist">Çalma listesine eklendi</string>
     <string name="song_already_in_playlist">Zaten çalma listesinde</string>
+    <string name="could_not_add_to_playlist">%1$s listesine eklenemedi</string>
+    <string name="could_not_remove_from_playlist">%1$s listesinden kaldırılamadı</string>
+    <string name="undo">Geri al</string>
+    <string name="could_not_undo">Geri alınamadı</string>
+    <string name="hide_folder_art">Google Fotoğraflar\'dan gizle</string>
+    <string name="hide_folder_art_subtitle">Music/Dial içindeki Canvas videolarını ve kapakları gizli adlarla kaydeder, böylece Google Fotoğraflar gibi galeri uygulamaları bunları atlar. Müziğiniz görünür kalır; diğer oynatıcılar bu kapakları görmez.</string>
+    <string name="hide_folder_art_needs_export">Yalnızca dışa aktarılan indirmeler için. Önce Uyumlu İndirmeleri Dışa Aktar\'ı açın.</string>
+    <string name="logging_notification_channel">Günlük kaydı</string>
+    <string name="logging_notification_title">Günlük kaydı açık</string>
+    <string name="logging_notification_text">Günlük kaydını bitirmek için Durdur\'a dokunun</string>
+    <string name="logging_stop">Günlük kaydını durdur</string>
+    <string name="download_from">Şuradan indir</string>
+    <string name="choose_download_source">İndirme kaynağını seç</string>
+    <string name="downloading_from">%1$s kaynağından indiriliyor</string>
+    <string name="download_source_not_keepable">%1$s · bu cihaza kaydedilemez</string>
+    <string name="more_destinations">Diğer sayfalar</string>
+    <string name="audio_effects">Ses Efektleri</string>
+    <string name="fx_lock_on">Sonraki şarkılar için koru</string>
+    <string name="fx_lock_off">Yalnızca bu şarkı</string>
+    <string name="fx_speed">Hız</string>
+    <string name="fx_normal">Normal</string>
+    <string name="fx_pitch_shifted">Perde Kaydırılmış</string>
+    <string name="fx_reverb">Yankı</string>
+    <string name="fx_muffle">Boğuk</string>
+    <string name="fx_circle">8D</string>
+    <string name="fx_reset">Sıfırla</string>
+    <string name="fx_not_on_output">Bit-perfect çıkış bu efektler olmadan çalar.</string>
+    <string name="artist_cannot_be_found">Sanatçı bulunamadı</string>
+    <string name="album_cannot_be_found">Albüm bulunamadı</string>
     <plurals name="add_to_playlists_count">
         <item quantity="one">%1$d çalma listesine ekle</item>
         <item quantity="other">%1$d çalma listesine ekle</item>
@@ -1257,11 +1266,8 @@
     </plurals>
     <string name="party_queue_full">Sıra dolu (partide en fazla %d şarkı)</string>
 
-    <string name="paxsenix_api_key">PaxSenix API anahtarı</string>
 
-    <string name="paxsenix_api_key_configured">PaxSenix API anahtarı — yapılandırıldı</string>
 
-    <string name="paxsenix_api_key_missing">PaxSenix API anahtarı — isteğe bağlı, yapılandırılmadı</string>
 
 
 
@@ -1277,6 +1283,8 @@
     <string name="source_needs_lossless_bt_codec">Kayıpsız çıkış gerekir · Bluetooth %1$s kullanıyor; kayıpsız sesi destekleyen bir cihaz kullanın</string>
     <string name="source_needs_lossless_bt_unknown">Kayıpsız çıkış gerekir · hangi Bluetooth kodeğinin kullanıldığı anlaşılamıyor</string>
     <string name="source_downloads_off">Yalnızca akış</string>
+    <string name="source_downloads_on">İndirmeye izin verilir</string>
+    <string name="addon_quality_automatic">Otomatik</string>
     <string name="lossless_output_permission">Bluetooth kodeğini kontrol et</string>
     <string name="lossless_output_permission_detail">LDAC veya LHDC kulaklıkların kayıpsız eklentileri açabilmesi için Yakındaki cihazlar iznini verin</string>
     <string name="cached_songs">Önbellekteki şarkılar</string>
@@ -1357,8 +1365,8 @@
     <string name="remove_from_history_failed">Geçmişten kaldırılamadı</string>
     <string name="korean">Korece</string>
     <string name="direct_source_stream_in_party">Listen Together partisi sırasında kapalı</string>
-    <string name="direct_source_stream">Doğrudan kaynak akışı</string>
-    <string name="direct_source_stream_subtitle">YouTube\'da başlayıp şarkının ortasında daha yüksek kaliteye geçmek yerine, ilk notadan itibaren eklentinizden çal</string>
+    <string name="direct_source_stream">Eklenti kaynaklarını bekle</string>
+    <string name="direct_source_stream_subtitle">Oynatma yalnızca bir eklenti kaynağı bulunduğunda başlar. Hiçbir eklenti eşleşme bulamazsa YT Music kullanılır.</string>
     <string name="show_listen_together_button">Birlikte dinle düğmesini göster</string>
     <string name="show_listen_together_button_subtitle">Oynatıcı kontrollerinin altındaki çıkış ve Birlikte Dinle düğmesi</string>
     <string name="sync_downloaded_playlists">Çalma listelerini güncel tut</string>
@@ -1431,7 +1439,6 @@
     <string name="canvas_fix_resync_failed">Canvas bu şarkıyla hizalanamadı</string>
     <string name="canvas_fix_reset_done">Bu şarkının düzeltmeleri geri alındı</string>
     <string name="speed_dials_setting">Hızlı arama</string>
-    <string name="speed_dials_setting_subtitle">Ana sayfayı hızlı arama sayfalarında aç. Kapalıyken ana sayfa yalnızca bölüm listesidir</string>
     <string name="glass_style">Stil</string>
     <string name="glass_style_classic">Klasik</string>
     <string name="glass_style_new">Yeni</string>
@@ -1462,8 +1469,6 @@
     <string name="old_app_notice_body">Eski uygulamadaki ayarlar, kitaplık, dinleme geçmişi ve oturumlar kendiliğinden taşınmaz. Eski uygulamada Ayarlar\'ı, ardından Verileriniz bölümünü aç ve Verileri dışa aktar\'a dokun. Sonra burada Verileri içe aktar\'a dokunup o dosyayı seç. Yeniden oturum açman gerekecek.</string>
     <string name="old_app_notice_take_me_there">Beni Oraya Götür</string>
     <string name="old_app_notice_got_it">Anladım</string>
-    <string name="upcoming_update_notice_title">Gelecek hafta büyük bir güncelleme geliyor</string>
-    <string name="upcoming_update_notice_body">Bu güncelleme yalnızca hata düzeltmeleri içerir. Gelecek hafta Dial, yeni özelliklerle büyük bir güncelleme alacak. Dial\'ı kullandığınız için teşekkürler.</string>
     <string name="episode_info">Bilgi</string>
     <string name="episode_play_video">Videoyu oynat</string>
     <string name="search_podcasts_hint">Podcast ara</string>
@@ -1485,4 +1490,215 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Ücretsiz</string>
     <string name="youtube_premium_audio_needs_premium">Yalnızca YouTube Music Premium ile</string>
+    <string name="home_sections">Ana sayfa bölümleri</string>
+    <string name="home_sections_subtitle"></string>
+    <string name="home_section_categories">Kategori çipleri</string>
+    <string name="home_section_recents">Son çalınanlar</string>
+    <string name="home_section_top_picks">Sana özel en iyiler</string>
+    <string name="home_section_moods">Ruh halini bul</string>
+    <string name="home_section_feed">YouTube Music önerileri</string>
+    <string name="no_file_manager">Bu telefonda klasörü açabilecek bir uygulama yok</string>
+    <string name="delete_download_question">İndirilen dosyayı silmek istediğinizden emin misiniz?</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+    <string name="theme_vibrant">Canlı</string>
+    <string name="app_color_primary">Ana renk</string>
+    <string name="app_color_secondary">İkinci renk</string>
+    <string name="app_color_default">Varsayılan</string>
+    <string name="top_bar_blur">Üst çubuğun altında bulanıklık</string>
+    <string name="canvas_cover_thumbnail">Canvas üzerinde başlığın yanında kapak</string>
+    <string name="canvas_cover_thumbnail_subtitle">Bir Canvas oynatılırken albüm kapağı şarkı adının yanında küçük olarak gösterilir.</string>
+    <string name="downloads_kept_private">İndirmeler Dial içinde tutulur ve dosya yöneticileri bunları göremez. Music/Dial içine kaydetmek için Ayarlar &gt; İndirmeler bölümünde Uyumlu indirmeleri dışa aktar seçeneğini açın.</string>
+    <string name="addon_disclaimer">Dial üçüncü taraf eklentileri sağlamaz, önermez ve desteklemez.</string>
+    <string name="ui_flip">Arayüz çevirme</string>
+    <string name="ui_flip_subtitle">Açık renkli bir kapağın üzerinde metin ve düğmeler koyulaşır</string>
+    <string name="toggle_visibility">Görünürlük</string>
+    <string name="vis_volume_bar">Ses çubuğu</string>
+    <string name="vis_song_status">Şarkı durumu</string>
+    <string name="vis_status_bar">Durum çubuğu</string>
+    <string name="vis_canvas_thumbnail">Canvas küçük resmi</string>
+    <string name="vis_queue_history">Sıra geçmişi</string>
+    <string name="vis_listen_together">Birlikte Dinle düğmesi</string>
+    <string name="vis_nerd_stats">Teknik ayrıntılar</string>
+    <string name="vis_lyrics_line">Şarkı sözü satırı</string>
+    <string name="vis_canvas_controls">Canvas kontrolleri</string>
+
+    <!-- Monochrome sign-in and like sync -->
+    <string name="monochrome_signed_in">Oturum açıldı</string>
+    <string name="monochrome_sign_in_title">Monochrome\'da oturum aç</string>
+    <string name="monochrome_sign_in_body">Monochrome hesabınızın e-postasını ve şifresini kullanın.</string>
+    <string name="monochrome_email">E-posta</string>
+    <string name="monochrome_continue_with">%1$s ile devam et</string>
+    <string name="monochrome_or">veya</string>
+    <string name="monochrome_copy">YouTube Music kitaplığımı Monochrome\'a kopyala</string>
+    <string name="monochrome_copy_summary">Beğendiğiniz şarkıları ve çalma listelerini kopyalar. İkinci kopya yalnızca eksik şarkıları ekler.</string>
+    <string name="monochrome_copy_confirm_title">Kitaplığınız kopyalansın mı?</string>
+    <string name="monochrome_copy_confirm_body">Dial, beğenilen her şarkıyı ve her çalma listesi şarkısını Monochrome\'da bulur ve Monochrome hesabınıza ekler. Dial hiçbir şeyi silmez. Bu birkaç dakika sürebilir.</string>
+    <string name="monochrome_copy_start">Kopyala</string>
+    <string name="monochrome_copy_loading">YouTube Music kitaplığınız okunuyor…</string>
+    <string name="monochrome_copy_matching">Şarkılar aranıyor: %1$d / %2$d</string>
+    <string name="monochrome_copy_saving">Monochrome\'a kaydediliyor…</string>
+    <string name="monochrome_copy_done">%1$d şarkı ve %2$d çalma listesi eklendi.</string>
+    <string name="monochrome_copy_unmatched">Monochrome\'da %1$d şarkı için eşleşme yok:</string>
+    <string name="monochrome_copy_failed">Kopyalama durdu: %1$s</string>
+    <string name="monochrome_like_sync">Beğeni eşitleme</string>
+    <string name="monochrome_like_sync_summary">Dial\'da, Monochrome\'da veya Spotify\'da bir şarkıyı beğendiğinizde Dial onu hepsinde beğenir.</string>
+    <string name="monochrome_sync_now">Şimdi eşitle</string>
+    <string name="monochrome_last_sync">Son eşitleme: %1$s</string>
+    <string name="monochrome_never_synced">Henüz eşitlenmedi</string>
+    <string name="monochrome_last_error">Son hata: %1$s</string>
+    <string name="monochrome_syncing">Eşitleniyor…</string>
+    <string name="monochrome_social_failed">Oturum açılamadı: %1$s</string>
+    <string name="spotify_likes_in">Spotify beğenilerini Dial\'a getir</string>
+    <string name="spotify_likes_in_summary">Spotify\'da bir şarkıyı beğendiğinizde Dial onu YouTube Music\'te de beğenir.</string>
+    <string name="bluetooth_delay">Bluetooth gecikmesi</string>
+    <string name="bluetooth_delay_subtitle">Bluetooth kulaklıkta videonun ve şarkı sözlerinin sesi ne kadar beklediği. Ses görüntüden sonra geliyorsa artırın.</string>
+    <string name="bluetooth_delay_auto">Otomatik</string>
+    <string name="playlist_belongs_to_you">Bu çalma listesi senin!</string>
+    <string name="block_artist">Sanatçıyı engelle</string>
+    <string name="unblock_artist">Sanatçının engelini kaldır</string>
+    <string name="artist_blocked">%1$s engellendi: önerilerde ve otomatik oynatmada artık yok</string>
+    <string name="artist_unblocked">%1$s engeli kaldırıldı</string>
+    <string name="download_canvases_subtitle">Videoları Müzik klasörüne koymak için Dial\'a tam dosya erişimi vermek gerekir.</string>
+    <string name="app_icon_color_glass">Cam</string>
+    <string name="app_font">Yazı tipi</string>
+    <string name="app_font_classic">Klasik</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Yazı tipini özelleştir</string>
+    <string name="font_weight">Kalınlık</string>
+    <string name="font_roundness">Yuvarlaklık</string>
+    <string name="font_optical_size">Optik boyut</string>
+    <string name="font_defaults">Varsayılanlar</string>
+    <string name="font_revert">Geri al</string>
+    <string name="font_hide_sliders">Kaydırıcıları gizle</string>
+    <string name="font_show_sliders">Kaydırıcıları göster</string>
+    <string name="font_sample_song">Şarkı adı</string>
+    <string name="font_sample_artist">Sanatçı</string>
+    <string name="font_sample_album">Albüm adı</string>
+    <string name="song_removed_from_playlist">Çalma listesinden kaldırıldı</string>
+    <string name="delete_local_files_question">Yerel dosyaları silmek istediğinizden emin misiniz?</string>
+    <string name="widget_settings">Widget</string>
+    <string name="widget_show_controls">Denetimler</string>
+    <string name="widget_show_song_name">Şarkı adı</string>
+    <string name="widget_show_artist">Sanatçı</string>
+    <string name="widget_text_position">Şarkı ve sanatçı konumu</string>
+    <string name="widget_position_bottom">Alt</string>
+    <string name="widget_position_top">Üst</string>
+    <string name="widget_icon_when_closed">Uygulama kapalıyken uygulama simgesini göster</string>
+    <string name="widget_icon_when_closed_subtitle">Dial kapalıyken kapağın yerine</string>
+    <string name="widget_icon_when_paused">Duraklatıldığında uygulama simgesini göster</string>
+    <string name="widget_icon_when_paused_subtitle">Şarkı duraklatıldığında kapağın yerine</string>
+    <string name="widget_text_alignment">Metin hizalama</string>
+    <string name="widget_align_left">Sol</string>
+    <string name="widget_align_center">Ortala</string>
+    <string name="widget_align_right">Sağ</string>
+    <string name="widget_controls_accent_gradient">Kontrollerin arkasında vurgu geçişi</string>
+    <string name="widget_controls_accent_gradient_subtitle">Oynatma düğmelerinin arkasındaki geçişi vurgu rengiyle renklendir</string>
+    <string name="widget_show_logo_over_art">Albüm kapağı üzerinde logo göster</string>
+    <string name="widget_show_logo_over_art_subtitle">Dial’ın 3×4 logosunu vurgu geçişi üzerinde bir köşeye yerleştir</string>
+    <string name="widget_logo_corner">Logo köşesi</string>
+    <string name="widget_corner_top_left">Sol üst</string>
+    <string name="widget_corner_top_right">Sağ üst</string>
+    <string name="widget_corner_bottom_left">Sol alt</string>
+    <string name="widget_corner_bottom_right">Sağ alt</string>
+    <string name="plex_empty">Plex kitaplığında şarkı bulunamadı. Sunucuyu Ayarlar › Hesaplar bölümünden kontrol et.</string>
+    <string name="plex_playlist_empty">Bu Plex çalma listesi boş.</string>
+    <string name="plex_library_subtitle">Plex sunucundaki müzik</string>
+    <string name="plex_waiting">Tarayıcıdaki Plex sayfasında oturum aç, sonra geri dön. İptal etmek için dokun.</string>
+    <string name="plex_working">Plex’e bağlanılıyor…</string>
+    <string name="plex_server">Plex sunucusu</string>
+    <string name="plex_choose_server">Plex sunucusu seç</string>
+    <string name="plex_choose_library">Müzik kitaplığı seç</string>
+    <string name="plex_no_servers">Bu hesapta Plex Media Server bulunamadı.</string>
+    <string name="plex_no_music">%1$s üzerinde müzik kitaplığı yok.</string>
+    <string name="plex_failed">Plex’e ulaşılamadı: %1$s</string>
+    <string name="plex_match">Plex şarkılarını YT Music ile eşleştir</string>
+    <string name="plex_match_subtitle">Her Plex şarkısını YT Music’teki şarkısına bağlar; şarkı sözleri, beğeniler ve radyo için</string>
+    <string name="plex_match_result">%1$d eşleşti · %2$d eşleşmesiz</string>
+    <string name="plex_match_no_library">Plex kitaplığı okunamadı. Sunucuyu kontrol et.</string>
+    <string name="plex_match_none">Kontrol edilecek bir şey kalmadı. Her şarkı eşleşti ya da aşağıdaki listede.</string>
+    <string name="plex_matched_count">%2$d şarkıdan %1$d tanesi eşleşti · taramak için dokun</string>
+    <string name="plex_unmatched">Eşleşmesi olmayan şarkılar</string>
+    <string name="plex_unmatched_about">YT Music’te aramak ve eşini seçmek için bir şarkıya dokun.</string>
+    <string name="plex_unmatched_empty">Her şarkının bir eşi var.</string>
+    <string name="plex_pick_title">YT Music şarkısını seç</string>
+    <string name="plex_search_hint">YT Music’te ara</string>
+    <string name="plex_search_none">YT Music bir şey bulamadı. Başka kelimeler dene.</string>
+    <string name="plex_rescan">Yeniden tara</string>
+    <string name="plex_rescan_stop">Durdur</string>
+    <string name="quick_themes">Hızlı temalar</string>
+    <string name="quick_themes_subtitle">Uygulamanın görünümünü tek dokunuşla ayarlar</string>
+    <string name="lucky_die_style">Zar stili</string>
+    <string name="lucky_die_accent">Vurgu</string>
+    <string name="player_theme_color">Renk</string>
+    <string name="player_style_locked_material_you">Material You düzeni her zaman Düz kullanır</string>
+    <string name="material_you_colors">Material You Renkleri</string>
+    <string name="ambient_follows_artwork">Dinamik Vurgu Rengi</string>
+    <string name="mini_player_color">Renk</string>
+    <string name="skip_this_update">Bu Güncellemeyi Atla</string>
+    <string name="update_new_version_body">Yeni bir sürüm var.</string>
+    <string name="update_changelog">Değişiklikler</string>
+    <string name="quick_theme_locked_ask">Hızlı Tema kullanılırken bu ayar kilitlidir. Özel temaya geçmek ister misin?</string>
+    <string name="app_icon_color_adaptive">Uyarlanabilir</string>
+    <string name="multi_select">Çoklu seçim</string>
+    <string name="menu_artist">Sanatçı</string>
+    <string name="menu_album">Albüm</string>
+    <string name="tablet_layout">Tablet düzeni</string>
+    <string name="tablet_layout_split">Bölünmüş</string>
+    <string name="tablet_layout_classic">Klasik</string>
+    <string name="tablet_layout_subtitle">Büyük ekranda oynatıcı uygulamanın yanında açık kalır</string>
+    <string name="player_full_screen">Tam ekran oynatıcı</string>
+    <string name="player_exit_full_screen">Tam ekrandan çık</string>
+    <string name="player_nothing_playing">Çalan bir şey yok</string>
+    <string name="player_nothing_playing_hint">Bir şarkı çal, burada görünsün</string>
+    <string name="seasonal_decorations">Mevsimsel Süslemeler</string>
+    <string name="seasonal_decorations_subtitle">Tatillere özel dokunuşlar, örneğin aralıkta kar</string>
+    <string name="jellyfin_empty">Jellyfin kitaplığında şarkı bulunamadı. Sunucuyu Ayarlar › Hesaplar bölümünden kontrol edin.</string>
+    <string name="jellyfin_playlist_empty">Bu Jellyfin çalma listesi boş.</string>
+    <string name="jellyfin_library_subtitle">Jellyfin sunucunuzdaki müzik</string>
+    <string name="jellyfin_working">Jellyfin\'e bağlanılıyor…</string>
+    <string name="jellyfin_sign_in_title">Jellyfin\'de oturum aç</string>
+    <string name="jellyfin_server_address">Sunucu adresi</string>
+    <string name="jellyfin_beta_note">Jellyfin desteği beta aşamasında. Bir şey çalışmazsa lütfen bildirin.</string>
+    <string name="jellyfin_report">Sorun bildir</string>
+    <string name="jellyfin_quick_connect">Quick Connect kullan</string>
+    <string name="jellyfin_quick_connect_code">Jellyfin\'de oturum açık bir cihazda profilinizi açın, sonra Quick Connect\'e gidin ve bu kodu yazın.</string>
+    <string name="jellyfin_quick_connect_off">Bu sunucuda Quick Connect kapalı. Kullanıcı adı ve şifrenizle oturum açın.</string>
+    <string name="jellyfin_plain_title">Bu sunucu adresi şifrelenmemiş</string>
+    <string name="jellyfin_plain_body">Şifreniz ve müziğiniz ağda düz metin olarak gider. Yalnızca güvendiğiniz bir ağda devam edin.</string>
+    <string name="jellyfin_continue">Devam et</string>
+    <string name="jellyfin_bad_address">Bir sunucu adresi yazın, örneğin 192.168.1.20:8096.</string>
+    <string name="jellyfin_no_server">Bu adreste hiçbir Jellyfin sunucusu yanıt vermedi.</string>
+    <string name="jellyfin_bad_login">Kullanıcı adı veya şifre yanlış.</string>
+    <string name="jellyfin_failed">Jellyfin\'e ulaşılamadı: %1$s</string>
+    <string name="jellyfin_expired">Oturum kapatıldı. Yeniden oturum açın.</string>
+    <string name="jellyfin_signed_in">%2$s üzerinde %1$s</string>
+    <string name="jellyfin_libraries">Müzik kitaplıkları</string>
+    <string name="jellyfin_libraries_all">Tümü</string>
+    <string name="jellyfin_no_music">Bu sunucuda müzik kitaplığı yok.</string>
+    <string name="jellyfin_match">Jellyfin şarkılarını YouTube Music ile eşleştir</string>
+    <string name="jellyfin_match_no_library">Jellyfin kitaplığı okunamadı. Sunucuyu kontrol edin.</string>
+    <string name="jellyfin_copy_log">Jellyfin günlüğünü kopyala</string>
+    <string name="jellyfin_log_copied">Jellyfin günlüğü kopyalandı</string>
+    <string name="jellyfin_match_subtitle">Her Jellyfin şarkısını YT Music’teki şarkısına bağlar; şarkı sözleri, beğeniler ve radyo için</string>
+    <string name="sponsorblock_subtitle">YouTube videolarının müzik olmayan kısımlarını, örneğin girişleri ve sponsor mesajlarını atlar. Veriler SponsorBlock topluluğundan.</string>
+    <string name="sponsorblock_music_offtopic">Müzik olmayan bölüm</string>
+    <string name="sponsorblock_sponsor">Sponsor</string>
+    <string name="sponsorblock_selfpromo">Kendi tanıtımı</string>
+    <string name="sponsorblock_interaction">Etkileşim hatırlatması</string>
+    <string name="sponsorblock_intro">Giriş</string>
+    <string name="sponsorblock_outro">Kapanış / jenerik</string>
+    <string name="sponsorblock_preview">Önizleme / özet</string>
+    <string name="sponsorblock_filler">Dolgu</string>
+    <string name="sponsorblock_part">Bölüm</string>
+    <string name="sponsorblock_toast">Bir bölüm atlandığında mesaj göster</string>
+    <string name="sponsorblock_podcasts">Podcast\'lerde de kullan</string>
+    <string name="sponsorblock_about">SponsorBlock API\'sini kullanır. Yalnızca video kimliğinin kısa bir karması gönderilir.</string>
+    <string name="sponsorblock_skipped">Atlandı: %1$s</string>
+    <string name="sponsorblock_attribution">SponsorBlock verilerini şuradan kullanır:</string>
+    <string name="sponsorblock_license">Veri lisansı:</string>
+    <string name="fx_always_song">Bu şarkı için her zaman</string>
+    <string name="fx_always_song_and_next">Bu şarkı ve sonraki şarkılar için her zaman</string>
+    <string name="fx_lock_desc">Bu şarkıya her zaman uygula</string>
+    <string name="fx_chain_desc">Şarkılar arasında koru</string>
 </resources>

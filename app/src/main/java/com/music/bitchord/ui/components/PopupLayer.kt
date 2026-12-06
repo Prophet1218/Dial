@@ -6,11 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -85,12 +88,24 @@ fun PopupLayer(
         progress.runMenuMorph(visible, menuAnchor, reduceMotion)
         if (!visible) closed = true
     }
-    BackHandler(enabled = visible, onBack = onDismiss)
+    // Back folds the card back toward its pill as the swipe goes, as the
+    // player's menus do: see [menuPredictiveBack]. Every card opened through
+    // here (the profile card, Home's and Library's menus, the sort menus, the
+    // downloads card) answers back this way.
+    menuPredictiveBack(visible, reduceMotion, progress, menuAnchor, onDismiss)
 
     val geometry = remember { MenuMorphGeometry() }
     val insets = WindowInsets.safeDrawing
     val statusBar = WindowInsets.statusBars
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    val fullStatusBar = WindowInsets.statusBarsIgnoringVisibility
+    val cameraCutout = WindowInsets.displayCutout
     var overlayOffset by remember { mutableStateOf(Offset.Zero) }
+    // The Google theme: the card solid in the accent (the page's colour on a
+    // release or artist page), its options in Material 3's grouped containers,
+    // as the ⋮ menus are. See [menuFill].
+    val accentFill = menuFill()
+    val segments = segmentedMenuGroups(solid = accentFill != null)
 
     Layout(
         modifier = Modifier
@@ -113,11 +128,11 @@ fun PopupLayer(
             CompositionLocalProvider(LocalGlassUnderlay provides scrim) {
                 Surface(
                     color = Color.Transparent,
-                    contentColor = contentColor,
+                    contentColor = if (accentFill != null) com.music.bitchord.ui.player.tonalInk(accentFill) else contentColor,
                     shape = shape,
                     modifier = Modifier
                         .then(if (fullWidth) Modifier else Modifier.width(IntrinsicSize.Max))
-                        .then(surface())
+                        .then(surface().let { own -> if (accentFill != null) Modifier.clip(shape).background(accentFill) else own })
                         .menuMorphRim(
                             geometry,
                             { progress.value },
@@ -125,7 +140,20 @@ fun PopupLayer(
                             reduceMotion,
                         ),
                 ) {
-                    Box(Modifier.menuMorphContent({ progress.value }, reduceMotion)) { card() }
+                    // The card is placed clear of the bars and the keyboard
+                    // (safeDrawing, below): what is in it keeps no room for them
+                    // again. A form's own imePadding added the keyboard's height
+                    // a second time, and the card was pushed up under the status bar.
+                    Box(
+                        Modifier
+                            .consumeWindowInsets(insets)
+                            .menuMorphContent({ progress.value }, reduceMotion)
+                            .segmentPanel(segments),
+                    ) {
+                        CompositionLocalProvider(LocalSegmentGroups provides segments) {
+                            if (accentFill != null) AccentMenuTheme(accentFill) { card() } else card()
+                        }
+                    }
                 }
             }
         },
@@ -133,7 +161,8 @@ fun PopupLayer(
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val margin = PAGE_GUTTER.roundToPx()
-        val top = insets.getTop(this)
+        // Below the status bar's full height and the camera even with the bar hidden: see [menuSafeTop].
+        val top = menuSafeTop(insets.getTop(this), fullStatusBar.getTop(this), cameraCutout.getTop(this))
         val bottom = height - insets.getBottom(this) - 12.dp.roundToPx()
         val pill = menuAnchor?.translate(-overlayOffset)
 
@@ -143,14 +172,17 @@ fun PopupLayer(
         val maxHeight = (bottom - top).coerceAtLeast(0)
         val card = measurables[1].measure(
             if (fullWidth) {
-                Constraints(minWidth = width - side * 2, maxWidth = width - side * 2, maxHeight = maxHeight)
+                // Across a phone's page; on a tablet no wider than a phone's
+                // would be, at the end the pill is at.
+                val across = (width - side * 2).coerceAtMost(POPUP_MAX_WIDTH.roundToPx())
+                Constraints(minWidth = across, maxWidth = across, maxHeight = maxHeight)
             } else {
                 Constraints(maxWidth = (width - margin * 2).coerceAtLeast(0), maxHeight = maxHeight)
             },
         )
         val right = pill?.right?.roundToInt() ?: (width - side)
         val cardX = if (fullWidth) {
-            side
+            (width - side - card.width).coerceAtLeast(side.coerceAtMost(width - card.width))
         } else {
             (right - card.width).coerceIn(margin.coerceAtMost(width - card.width), (width - card.width).coerceAtLeast(0))
         }
@@ -177,6 +209,9 @@ private class PopupAnchor {
     var bounds: Rect? = null
 }
 
+/** The widest a card that spans the page gets: a tablet's page is far wider than its rows need. */
+private val POPUP_MAX_WIDTH = 440.dp
+
 /** The rim's corner while the card opens; a top bar card's is the theme's extra large. */
 private val POPUP_CORNER_HINT = 28.dp
 
@@ -190,6 +225,8 @@ private val POPUP_CORNER_HINT = 28.dp
 fun Modifier.popupSurface(shape: CornerBasedShape, hazeState: HazeState): Modifier {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    // The Google theme: the flat fill a step off the page, no rim.
+    googleSurfaceHigh()?.let { return clip(shape).background(it) }
     return clip(shape).then(
         when {
             // Glass, frost or solid, as the app style has it; see [liquidGlass].

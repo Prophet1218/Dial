@@ -114,6 +114,8 @@ internal fun SegmentedControl(
     enabled: Boolean = true,
     /** A glass track (liquid glass when that is on, a frosted film otherwise) for over the page's backdrop. */
     glass: Boolean = false,
+    /** Options shown dimmed that cannot be picked (by tap or by dragging the thumb). */
+    disabledOptions: Set<Int> = emptySet(),
 ) {
     val haptics = rememberHaptics()
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -122,6 +124,9 @@ internal fun SegmentedControl(
     // The lens is liquid glass's own, and its shader needs Android 13.
     val lens = LocalLiquidGlassEnabled.current && isGlassSupported() && appStyle() == AppStyle.GLASS &&
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    // Solid: the track and the thumb are each one flat colour, no sheen, rim or shadow.
+    // The Apple theme's selectors are flat too, as the Google theme's are.
+    val solid = appStyle() == AppStyle.SOLID || com.music.bitchord.ui.components.appleTheme()
 
     val count = options.size
     // Nothing is marked when the choice is not one of the options.
@@ -193,6 +198,10 @@ internal fun SegmentedControl(
     }
     val labelStyle = MaterialTheme.typography.labelMedium
     val idleColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // The Google theme's thumb: the second accent (the song's, or the theme's),
+    // easing with the page's colours, its label in the ink that reads on it.
+    val googleFill = com.music.bitchord.ui.components.googleSecondAccent()
+    val chosenInk = googleFill?.let { remember(it) { com.music.bitchord.ui.player.tonalInk(it) } } ?: Color.Black.copy(alpha = 0.87f)
 
     // Not clipped: the lifted thumb stands past the track's edges.
     Box(modifier.fillMaxWidth()) {
@@ -202,13 +211,13 @@ internal fun SegmentedControl(
             Modifier
                 .matchParentSize()
                 .then(
-                    if (glass) {
+                    if (glass && !solid) {
                         Modifier.lightweightLiquidGlass(
                             shape = TrackShape,
                             fallbackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                         )
                     } else {
-                        Modifier.frostedGlassFill(frostedTrackTint(dark, glassDensity), TrackShape, dark)
+                        Modifier.frostedGlassFill(frostedTrackTint(dark, glassDensity), TrackShape, dark, solid)
                     },
                 ),
         )
@@ -222,11 +231,19 @@ internal fun SegmentedControl(
                         center = { centerInRow(pill.position) + Offset(padPx, padPx) },
                         size = { pill.liveSize(restSize, liftedSize) },
                     )
-                    .then(thumbShadow)
+                    .then(if (solid) Modifier else thumbShadow)
                     .drawBehind {
+                        val radius = CornerRadius(THUMB_CORNER.toPx())
+                        if (googleFill != null) {
+                            drawRoundRect(color = googleFill, cornerRadius = radius)
+                            return@drawBehind
+                        }
+                        if (solid) {
+                            drawRoundRect(color = Color.White, cornerRadius = radius)
+                            return@drawBehind
+                        }
                         val lifted = if (lens) pill.material else 0f
                         val rest = thumbAlpha(dark)
-                        val radius = CornerRadius(THUMB_CORNER.toPx())
                         drawRoundRect(
                             color = Color.White.copy(alpha = rest + (liftedThumbAlpha(dark) - rest) * lifted),
                             cornerRadius = radius,
@@ -274,8 +291,8 @@ internal fun SegmentedControl(
                     }
                 }
                 .then(if (lens) Modifier.layerBackdrop(labels) else Modifier)
-                .pointerInput(count, stepPx, isRtl, enabled, shown >= 0) {
-                    if (!enabled || currentShown < 0 || stepPx <= 0f) return@pointerInput
+                .pointerInput(count, stepPx, isRtl, enabled, shown >= 0, disabledOptions) {
+                    if (!enabled || disabledOptions.isNotEmpty() || currentShown < 0 || stepPx <= 0f) return@pointerInput
 
                     // In option order, whichever way the row runs.
                     val direction = if (isRtl) -1f else 1f
@@ -321,15 +338,17 @@ internal fun SegmentedControl(
         ) {
             options.forEachIndexed { index, label ->
                 val chosen = index == shown
+                val optionDisabled = index in disabledOptions
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .graphicsLayer { alpha = if (optionDisabled) DISABLED_OPTION_ALPHA else 1f }
                         // No ripple: the thumb's own travel answers the tap.
                         .selectable(
                             selected = chosen,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                            enabled = enabled,
+                            enabled = enabled && !optionDisabled,
                             role = Role.Tab,
                         ) {
                             if (!chosen) {
@@ -355,8 +374,9 @@ internal fun SegmentedControl(
                     Text(
                         text = label,
                         style = labelStyle,
-                        // Dark on the white thumb, as the switch's thumb would carry it.
-                        color = Color.Black.copy(alpha = 0.87f),
+                        // Dark on the white thumb, as the switch's thumb would carry it;
+                        // the second accent's own ink in the Google theme.
+                        color = chosenInk,
                         maxLines = 1,
                         modifier = Modifier.graphicsLayer {
                             alpha = cover(index)
@@ -450,6 +470,9 @@ private class MagnifiedBackdrop(
 
 /** How milky the thumb's fill is while it is lifted glass: a trace, so the bead still reads as a thing. */
 private fun liftedThumbAlpha(dark: Boolean): Float = if (dark) 0.12f else 0.35f
+
+/** How strong a disabled option's label is. */
+private const val DISABLED_OPTION_ALPHA = 0.4f
 
 private val TRACK_PADDING = 4.dp
 private val SEGMENT_GAP = 2.dp

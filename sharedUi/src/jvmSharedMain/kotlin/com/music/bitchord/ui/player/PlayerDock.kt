@@ -1,6 +1,14 @@
 package com.music.bitchord.ui.player
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -10,7 +18,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -39,6 +50,13 @@ class PlayerDock {
      */
     private var miniArt: LayoutCoordinates? = null
     private var miniArtCorner: Dp = 8.dp
+
+    /**
+     * The mini player's cover when it is cut to its turning cookie (the
+     * circular mini player), or null: the flying cover keeps that shape, still
+     * turning, for the first of the way up and the last of the way down.
+     */
+    var miniArtCookie: com.music.bitchord.ui.components.CookieArtState? = null
     private var miniArtBordered = false
 
     /**
@@ -59,16 +77,228 @@ class PlayerDock {
     var attached by mutableStateOf(false)
         internal set
 
-    /** Reported by the mini player's cover whenever it is placed. */
-    fun reportMiniArt(coordinates: LayoutCoordinates, corner: Dp, bordered: Boolean = false) {
+    /**
+     * Whether the player has a cover in flight this frame: one with its
+     * picture, drawn. The mini player's own cover stands aside only then. A
+     * player just composed has no picture for a frame or two, and a cover
+     * hidden for those frames was a hole in the pill, with the flying cover
+     * then appearing in it all at once.
+     */
+    var artFlying by mutableStateOf(false)
+        internal set
+
+    /**
+     * The flying cover this frame, on screen, or null with none. Written as
+     * the player draws, and read in drawing after it: no state.
+     */
+    internal var flyingArt: Rect? = null
+
+    /**
+     * How far the flying cover reaches past the mini player's cover on the
+     * side its words are on, in pixels: the words on the pill move over by
+     * this much, so the cover never grows across them. Read when drawing.
+     */
+    fun artOverhang(rtl: Boolean = false): Float {
+        // Read first, whatever comes of it: what calls this redraws with the trip.
+        val open = openFraction()
+        if (open <= 0f || !artFlying) return 0f
+        val flying = flyingArt ?: return 0f
+        val mini = miniArtOnScreen() ?: return 0f
+        return (if (rtl) mini.left - flying.left else flying.right - mini.right).coerceAtLeast(0f)
+    }
+
+    // ---- The song's name and artist ----
+    // They are on the pill and in the player, the same words: the player's
+    // fly to the pill's and back with the cover, and the two fade into each
+    // other where they meet.
+    private var miniText: LayoutCoordinates? = null
+    private var frozenText: Rect? = null
+
+    private var miniTitleFont = 0f
+    private var miniTitleLine = 0f
+    private var miniArtistFont = 0f
+    private var miniArtistLine = 0f
+    private var miniTitleWidth = 0f
+
+    /**
+     * How much larger than laid out the pill's words are on screen: the glass
+     * bar draws its player scaled. Measured with the words (see [liveText]).
+     */
+    private var miniTextScale = 1f
+
+    /** The size of the pill's song name on screen, and the height of its line, in pixels. */
+    internal val miniTitleFontPx: Float get() = miniTitleFont * miniTextScale
+    internal val miniTitleLinePx: Float get() = miniTitleLine * miniTextScale
+
+    /** The same for the pill's artist line; 0 where the pill has none (the inline bar). */
+    internal val miniArtistFontPx: Float get() = miniArtistFont * miniTextScale
+    internal val miniArtistLinePx: Float get() = miniArtistLine * miniTextScale
+
+    /** How wide the pill's name is on screen, whole; 0 where not known. */
+    internal val miniTitleWidthPx: Float get() = miniTitleWidth * miniTextScale
+
+    /**
+     * Reported by the pill's name and artist whenever they are placed: the
+     * type of the name's line, and of the artist's under it (0 for none).
+     */
+    fun reportMiniText(
+        coordinates: LayoutCoordinates,
+        titleFontPx: Float,
+        titleLinePx: Float,
+        artistFontPx: Float = 0f,
+        artistLinePx: Float = 0f,
+        /** How wide the name's words are, whole, at the pill's size (0: not known). */
+        titleWidthPx: Float = 0f,
+    ) {
+        miniText = coordinates
+        miniTitleWidth = titleWidthPx
+        miniTitleFont = titleFontPx
+        miniTitleLine = titleLinePx
+        miniArtistFont = artistFontPx
+        miniArtistLine = artistLinePx
+    }
+
+    /**
+     * One line of the pill's words inside their block [text] (on screen): the
+     * name's line at its top, the artist's under it, the block's height shared
+     * between them as their type's lines share it. Null for an artist line the
+     * pill does not have.
+     */
+    internal fun miniLine(text: Rect, artist: Boolean): Rect? =
+        miniLineIn(text, miniTitleLinePx, miniArtistLinePx, artist)
+
+    fun releaseMiniText(coordinates: LayoutCoordinates) {
+        if (miniText === coordinates) miniText = null
+    }
+
+    private fun liveText(): Rect? {
+        val coordinates = miniText?.takeIf { it.isAttached } ?: return null
+        val size = coordinates.size.toSize()
+        if (size.width <= 0f || size.height <= 0f) return null
+        val rect = Rect(
+            coordinates.localToScreen(Offset.Zero),
+            coordinates.localToScreen(Offset(size.width, size.height)),
+        )
+        miniTextScale = (rect.height / size.height).takeIf { it.isFinite() && it > 0f } ?: 1f
+        return rect
+    }
+
+    /** The pill's name and artist where the pill has them at rest: see [miniArtAtRest]. */
+    internal fun miniTextAtRest(): Rect? = frozenText ?: liveText()
+
+    /** The pill's name and artist on screen, carried with the panel as its cover is. */
+    internal fun miniTextOnScreen(): Rect? {
+        val text = frozenText ?: return liveText()
+        val pill = miniPillInWindow() ?: return text
+        val window = panelWindow.takeIf { it.width > 0f && it.height > 0f } ?: return text
+        val bounds = panelBounds(window)
+        return text.translate(bounds.left - pill.left, bounds.top - pill.top)
+    }
+
+    /**
+     * How far open the panel is when the last of the pill's own row has
+     * faded off it. Set by the panel, which draws that row.
+     */
+    var pillRowUntil = 0.2f
+
+    /** The player's name and artist: see [Modifier.dockCredits]. */
+    internal val textFlight = CoverFlight()
+
+    /**
+     * The player's name and its artist, each its own line on its own way to
+     * the pill's same line and back: see [Modifier.dockCreditsLine]. One of
+     * each on screen all the way, each from its own size to the pill's.
+     */
+    internal val titleFlight = CoverFlight()
+    internal val artistFlight = CoverFlight()
+
+    /**
+     * How far the flying words are from the pill's own this frame, in
+     * pixels, or null with none flying. Written as the player draws; the
+     * pill's words on the panel are drawn that far over, so the two are in
+     * one place while they fade into each other.
+     */
+    internal var flyingTextDrift: Offset? = null
+
+    /** How much larger than its own the pill's words are drawn this frame, with the flying words. */
+    internal var flyingTextScale = 1f
+
+    /**
+     * Whether the player's words are on their way this trip. State: the
+     * panel keeps the pill's words up for as long as the two cross, which
+     * is longer than the rest of the pill's row stays.
+     */
+    var wordsFlying by mutableStateOf(false)
+        internal set
+
+    /**
+     * Where the pill's words are drawn from their place this frame: with
+     * the flying words, or else aside for the flying cover (see
+     * [artOverhang]). Read when drawing.
+     */
+    fun textShift(rtl: Boolean = false): Offset {
+        // Read first, whatever comes of it: what calls this redraws with the trip.
+        val open = openFraction()
+        val drift = flyingTextDrift
+        if (open > 0f && drift != null) return drift
+        val over = artOverhang(rtl)
+        return Offset(if (rtl) -over else over, 0f)
+    }
+
+    /** How much larger than laid out the pill's words are drawn this frame, about their top start corner. */
+    fun textScale(): Float {
+        val open = openFraction()
+        return if (open > 0f && flyingTextDrift != null) flyingTextScale else 1f
+    }
+
+    /**
+     * How much of the pill's row the panel draws this frame, for [part] of it.
+     * The row is whole on the pill and gone by [pillRowUntil]; while the words
+     * fly they are kept out of that fade and go on their own, into the
+     * player's, so the row as a whole is not faded then, only its other parts.
+     */
+    fun pillRowAlpha(part: PillRowPart): Float {
+        val open = openFraction()
+        val row = (1f - open / pillRowUntil).coerceIn(0f, 1f)
+        val flying = open > 0f && flyingTextDrift != null
+        return when (part) {
+            PillRowPart.ROW -> if (flying) 1f else row
+            PillRowPart.OTHERS -> if (flying) row else 1f
+            PillRowPart.WORDS -> if (flying) 1f - dockTextCrossAt(open) else 1f
+        }
+    }
+
+    /** The small cover beside the song's name over a Canvas: see [CoverFlight]. */
+    internal val creditsFlight = CoverFlight()
+
+    /** The player's large cover, where it is not the Apple Music layout's sleeve. */
+    internal val artFlight = CoverFlight()
+
+    /**
+     * Reported by the mini player's cover whenever it is placed, and as its
+     * shape changes: its corner, and its turning [cookie] when it is cut to
+     * one (null when it is not). The cookie goes with the cover that reports
+     * it: a cookie left by a round mini player no longer on screen cut the
+     * flying cover round under a square one.
+     */
+    fun reportMiniArt(
+        coordinates: LayoutCoordinates,
+        corner: Dp,
+        bordered: Boolean = false,
+        cookie: com.music.bitchord.ui.components.CookieArtState? = null,
+    ) {
         miniArt = coordinates
         miniArtCorner = corner
         miniArtBordered = bordered
+        miniArtCookie = cookie
     }
 
-    /** From the cover leaving composition, so a stale rect is never flown to. */
+    /** From the cover leaving composition, so a stale rect (or cookie) is never flown to. */
     fun releaseMiniArt(coordinates: LayoutCoordinates) {
-        if (miniArt === coordinates) miniArt = null
+        if (miniArt === coordinates) {
+            miniArt = null
+            miniArtCookie = null
+        }
     }
 
     internal fun hasMiniArt(): Boolean = frozenArt != null || miniArt?.isAttached == true
@@ -89,6 +319,12 @@ class PlayerDock {
         val bounds = panelBounds(window)
         return art.translate(bounds.left - pill.left, bounds.top - pill.top)
     }
+
+    /**
+     * The cover where the pill has it at rest, not carried with the panel:
+     * the end of a flight that goes straight there (see [CoverFlight.straight]).
+     */
+    internal fun miniArtAtRest(): Rect? = frozenArt ?: liveArt()
 
     private fun liveArt(): Rect? {
         val coordinates = miniArt?.takeIf { it.isAttached } ?: return null
@@ -212,11 +448,13 @@ class PlayerDock {
         // The bar may have slid away since; the pill moves with it, so the
         // cover is put back by however far the pill has gone.
         frozenArt = art.translate(held.left - pill.left, held.top - pill.top)
+        liveText()?.let { frozenText = it.translate(held.left - pill.left, held.top - pill.top) }
     }
 
     fun freezeEnds() {
         if (frozenPill == null) frozenPill = livePill()
         if (frozenArt == null) frozenArt = liveArt()
+        if (frozenText == null) frozenText = liveText()
     }
 
     /** The pill comes back. Called as the panel goes, not after it has. */
@@ -224,6 +462,7 @@ class PlayerDock {
         panelShown = false
         frozenPill = null
         frozenArt = null
+        frozenText = null
     }
 
     /**
@@ -246,7 +485,10 @@ class PlayerDock {
         val right = window.width - (window.width - pill.right) * (1f - wide)
         // The artwork grows out of the pill faster than the panel climbs, and
         // a bottom that only kept pace with the climb cut the cover's foot off.
-        val deep = 1f - (1f - (progress / PANEL_DEEP_AT).coerceIn(0f, 1f)).let { it * it }
+        // Eased at the pill's end as well: the last of the way home is slow,
+        // and a bottom that was still well below the pill's for all of it made
+        // the pill land tall and then shrink.
+        val deep = (progress / PANEL_DEEP_AT).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
         val bottom = pill.bottom + (window.height - pill.bottom) * deep
         return Rect(left, offset, right.coerceAtLeast(left + 1f), bottom.coerceAtLeast(offset + 1f))
     }
@@ -297,6 +539,19 @@ class PlayerDock {
     }
 
     /**
+     * Whether the player is fully open: null while the sheet cannot say (its
+     * offset not read yet, or no travel measured), as happens for a frame or
+     * a few at a change of song. Read as "not open", those frames brought the
+     * hidden status bar back for a moment at every skip.
+     */
+    fun fullyOpenOrNull(): Boolean? {
+        val travel = travel()
+        val offset = offset() ?: return null
+        if (travel <= 0f) return null
+        return (1f - offset / travel) >= 1f
+    }
+
+    /**
      * Whether the mini player's own cover should stand aside, because the
      * player's is on its way to or from it. Not before the sheet has moved at
      * all: the sheet's window can land a frame after the page's, and a cover
@@ -311,8 +566,305 @@ class PlayerDock {
     // and every one of those invalidated the page's whole window behind the
     // player: a full redraw, liquid glass and all, for a cover that hadn't
     // changed.
-    private val coversMiniArtState = derivedStateOf { attached && (openFraction() > 0f || panelShown) }
+    private val coversMiniArtState = derivedStateOf {
+        attached && artFlying && (openFraction() > 0f || panelShown)
+    }
 }
+
+/**
+ * A cover of the player's that flies to the mini player's cover and back,
+ * where the player has no sleeve to do it: the small cover beside the song's
+ * name over a Canvas, and the YT Music layout's large cover. The cover gives
+ * its place and its picture (see `dockFlier`), and the player draws that
+ * picture between the two places, over itself and outside its own fade.
+ */
+@Stable
+internal class CoverFlight {
+    /** The cover's picture, recorded while it flies. */
+    var layer: GraphicsLayer? = null
+
+    /** The cover where the player has laid it out. */
+    var source: LayoutCoordinates? = null
+
+    /** Its corner there. */
+    var corner: Dp = 0.dp
+
+    /** Whether it has its picture. */
+    var loaded = false
+
+    /** Set by the player for the trip this cover flies. */
+    var flying = false
+
+    /** Whether the cover has given its picture to [layer] this trip. */
+    var recorded = false
+
+    /**
+     * How small the cover is drawn this frame against its size in the player,
+     * 1 in its place. Written as the player draws it; for a cover that rounds
+     * its own corners, which are drawn that much smaller with it.
+     */
+    var scale = 1f
+
+    /** Whether the player cuts the corners as it draws the cover; else the cover's own shape does. */
+    var clips = true
+
+    /**
+     * Whether it goes in a straight line on screen between its place in the
+     * player and its place on the pill, at the trip's own pace.
+     *
+     * The sleeve and the large cover are at the top of the player, and ride
+     * up and down with the panel's top edge. The song's name, its artist
+     * and the small cover beside them are low in the player: carried the
+     * same way, they left their row, went up the screen to the panel's top
+     * edge and came down again with it, alone above an emptying player.
+     * Straight, they move the short way down the screen into the pill and
+     * the panel closes round them.
+     */
+    var straight = false
+
+    /** For the song's name and artist: the size of the name's type and the height of its line, in pixels. */
+    var fontPx = 0f
+    var linePx = 0f
+
+    /** Whether the cover is on screen with its picture, and so can fly. */
+    fun ready(): Boolean = loaded && layer != null && source?.isAttached == true
+
+    /** The trip is over: the cover is drawn in its own place again. */
+    fun land() {
+        flying = false
+        recorded = false
+        scale = 1f
+    }
+}
+
+/**
+ * Makes this the cover that [flight] flies to the mini player and back: its
+ * place is the player's end of the trip, and while it flies it gives its
+ * picture to the player to draw (see `dockHost` in NowPlayingScreen) instead
+ * of drawing it here. [loaded]: it has a picture to give. [clips]: the player
+ * rounds the flying picture's corners, from [corner] to the mini player's;
+ * false for a cover that reshapes itself off [CoverFlight.scale].
+ */
+@Composable
+internal fun Modifier.dockFlier(
+    dock: PlayerDock?,
+    flight: CoverFlight?,
+    corner: Dp,
+    loaded: Boolean,
+    clips: Boolean = true,
+    /** How much of the cover shows where it stands in something fading: the flying picture fades with it. */
+    alpha: () -> Float = { 1f },
+    /** For words: see [CoverFlight.fontPx]. */
+    fontPx: Float = 0f,
+    linePx: Float = 0f,
+    /** See [CoverFlight.straight]. */
+    straight: Boolean = false,
+): Modifier {
+    if (dock == null || flight == null) return this
+    val layer = rememberGraphicsLayer()
+    // Two of these can stand on one flight for a moment (one song's cover
+    // fading into the next's): the one placed last has it, and each speaks
+    // only for itself.
+    val mine = remember { BooleanArray(1) }
+    val type = remember { FloatArray(2) }
+    SideEffect {
+        mine[0] = loaded
+        type[0] = fontPx
+        type[1] = linePx
+        if (flight.layer === layer) {
+            flight.loaded = loaded
+            flight.fontPx = fontPx
+            flight.linePx = linePx
+        }
+    }
+    DisposableEffect(flight, layer) {
+        onDispose {
+            if (flight.layer === layer) {
+                flight.layer = null
+                flight.source = null
+                flight.loaded = false
+            }
+        }
+    }
+    return this
+        .onGloballyPositioned {
+            flight.layer = layer
+            flight.source = it
+            flight.corner = corner
+            flight.clips = clips
+            flight.straight = straight
+            flight.loaded = mine[0]
+            flight.fontPx = type[0]
+            flight.linePx = type[1]
+        }
+        .drawWithContent {
+            // Read whatever comes of it, so every frame of a trip draws this again.
+            val open = dock.openFraction()
+            if (flight.flying && flight.layer === layer && open < 1f) {
+                layer.record { this@drawWithContent.drawContent() }
+                layer.alpha = alpha().coerceIn(0f, 1f)
+                flight.recorded = true
+            } else {
+                drawContent()
+            }
+        }
+}
+
+/**
+ * Makes these the song's name and artist that fly to the mini player's and
+ * back with the player: [titleStyle] is the name's type. [flies]: they are
+ * the player's main face, not a header over the lyrics or the queue.
+ */
+@Composable
+internal fun Modifier.dockCredits(titleStyle: TextStyle, flies: Boolean): Modifier {
+    val dock = LocalPlayerDock.current ?: return this
+    val density = LocalDensity.current
+    val fontPx = with(density) { titleStyle.fontSize.takeIf { it.isSp }?.toPx() ?: 0f }
+    val linePx = with(density) {
+        val line = titleStyle.lineHeight
+        when {
+            line.isSp -> line.toPx()
+            line.isEm -> line.value * fontPx
+            else -> fontPx * 1.3f
+        }
+    }
+    return dockFlier(
+        dock = dock,
+        flight = dock.textFlight,
+        corner = 0.dp,
+        loaded = flies && fontPx > 0f,
+        clips = false,
+        alpha = { dockTextCrossAt(dock.openFraction()) },
+        fontPx = fontPx,
+        linePx = linePx,
+        straight = true,
+    )
+}
+
+/**
+ * How much of the player's flying name and artist shows, [t] of the way
+ * open; the pill's own words, which travel with them at the same place and
+ * size, are the rest. The two cross in the middle of the trip, where the
+ * words move fast, and not at either end: the pill's words are set in their
+ * own type, and the two side by side at rest read as a second, blurred copy
+ * laid over the words.
+ */
+internal fun dockTextCrossAt(t: Float): Float {
+    val x = ((t - DOCK_TEXT_CROSS_FROM) / (DOCK_TEXT_CROSS_UNTIL - DOCK_TEXT_CROSS_FROM)).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+// Only the first and last of the way, where the player's words, at the pill's
+// size, stand on the pill's own, line on line: the one becomes the other in
+// place (their type's weight and colour), and is never two sets of words.
+internal const val DOCK_TEXT_CROSS_FROM = 0.0f
+const val DOCK_TEXT_CROSS_UNTIL = 0.08f
+
+/**
+ * Makes this one line of the player's song credits ([artist]: the artist's,
+ * else the name's) that flies to the same line on the mini player and back:
+ * [style] is its type, which sets how small it is drawn on the pill.
+ */
+@Composable
+internal fun Modifier.dockCreditsLine(style: TextStyle, artist: Boolean, flies: Boolean): Modifier {
+    val dock = LocalPlayerDock.current ?: return this
+    val density = LocalDensity.current
+    val fontPx = with(density) { style.fontSize.takeIf { it.isSp }?.toPx() ?: 0f }
+    val linePx = with(density) {
+        val line = style.lineHeight
+        when {
+            line.isSp -> line.toPx()
+            line.isEm -> line.value * fontPx
+            else -> fontPx * 1.3f
+        }
+    }
+    return dockFlier(
+        dock = dock,
+        flight = if (artist) dock.artistFlight else dock.titleFlight,
+        corner = 0.dp,
+        loaded = flies && fontPx > 0f,
+        clips = false,
+        alpha = { dockTextCrossAt(dock.openFraction()) },
+        fontPx = fontPx,
+        linePx = linePx,
+        straight = true,
+    )
+}
+
+/**
+ * The name's line ([artist] false) or the artist's within the pill's block of
+ * words [text]: the block's height shared between the two lines as their
+ * type's line heights share it. Null for an artist line where the pill has
+ * none ([artistLinePx] 0), or where the block is too short to hold one.
+ * Pure, for the tests.
+ */
+internal fun miniLineIn(text: Rect, titleLinePx: Float, artistLinePx: Float, artist: Boolean): Rect? {
+    val both = titleLinePx + artistLinePx
+    val hasArtist = artistLinePx > 0f && both > 0f && text.height > titleLinePx * 1.25f
+    if (!hasArtist) {
+        return if (artist) null else text
+    }
+    val titleHeight = text.height * titleLinePx / both
+    return if (artist) {
+        Rect(text.left, text.top + titleHeight, text.right, text.bottom)
+    } else {
+        Rect(text.left, text.top, text.right, text.top + titleHeight)
+    }
+}
+
+/**
+ * The rect of a cover in flight, [t] of the way from the mini player's cover
+ * ([mini]) to its place in the open player ([open]). Its corner moves with
+ * the trip; its size is eased at both ends, so for the slow last of the way
+ * home it is the mini player's cover already, and only moving.
+ */
+internal fun dockRect(mini: Rect, open: Rect, t: Float): Rect {
+    val x = t.coerceIn(0f, 1f)
+    val s = x * x * (3f - 2f * x)
+    val left = mini.left + (open.left - mini.left) * x
+    val top = mini.top + (open.top - mini.top) * x
+    return Rect(
+        left = left,
+        top = top,
+        right = left + mini.width + (open.width - mini.width) * s,
+        bottom = top + mini.height + (open.height - mini.height) * s,
+    )
+}
+
+/**
+ * How much of the player itself shows, [t] of the way open, on its way to and
+ * from the mini player: whole for the top of the trip, where it is most of
+ * the screen, then fading, and gone a little before the cover lands, so that
+ * the cover lands on the pill and not on a ghost of the player. Eased at both
+ * ends: nothing of it starts or stops fading in one frame.
+ */
+internal fun dockFadeAt(t: Float): Float {
+    val x = ((t - DOCK_FADE_GONE) / (DOCK_FADE_WHOLE - DOCK_FADE_GONE)).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
+}
+
+/** The player has faded out with this much of the way down still to go. */
+internal const val DOCK_FADE_GONE = 0.15f
+
+/** The player is whole from this far open. */
+internal const val DOCK_FADE_WHOLE = 0.72f
+
+/**
+ * How far open the player can be, on its way up, and still have a cover take
+ * off from the pill: past this the pill's own cover has faded, and a cover
+ * that only then had its picture would appear in mid-air.
+ */
+internal const val FLIGHT_TAKEOFF_UNTIL = 0.12f
+
+/**
+ * Near enough to its end for a spring on a fraction (a scale, how far a swipe
+ * has gone) to stop there. The default is a hundredth, and a hundredth of a
+ * thing the size of the screen is a jump that can be seen as it stops.
+ */
+internal const val FRACTION_SETTLED = 0.0005f
+
+/** The parts of the pill's row on the panel: see [PlayerDock.pillRowAlpha]. */
+enum class PillRowPart { ROW, OTHERS, WORDS }
 
 /** How far open the player is when the last of the cover's hairline has left its artwork. */
 internal const val COVER_EDGE_UNTIL = 0.5f

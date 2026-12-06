@@ -2,6 +2,7 @@ package com.music.bitchord.data.canvas
 
 import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.data.runCatchingCancellable
 import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -49,7 +50,13 @@ object CanvasRepository {
      * it resolves a beat after the track starts. A miss reached without it is
      * therefore provisional; everything else is final.
      */
-    private class Entry(val artwork: CanvasArtwork?, val withAlbum: Boolean)
+    private class Entry(
+        val artwork: CanvasArtwork?,
+        val withAlbum: Boolean,
+        /** Whether [artwork] is of the kind ranked first: nothing can beat it. */
+        val best: Boolean,
+        val atMs: Long = System.currentTimeMillis(),
+    )
 
     private val cache = object : LinkedHashMap<String, Entry>(CACHE_SIZE, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>) =
@@ -88,7 +95,7 @@ object CanvasRepository {
         val kinds = AppSettings.animatedArt.value.clipOrder
         val key = cacheKey("song|${song.videoId}", kinds)
 
-        return resolve(key, album != null) {
+        return resolve(key, album != null, kinds.firstOrNull()) {
             firstHit(
                 *kinds.flatMap<AnimatedArtKind, suspend () -> CanvasArtwork?> { kind ->
                     when (kind) {
@@ -141,6 +148,11 @@ object CanvasRepository {
      * motion artwork off the album, so asking for it directly is both fewer
      * requests and a better match than picking a song and hoping it sits on
      * the right edition.
+     *
+     * A downloaded album's saved animated cover comes first, with a network
+     * or without: it is the one in the album's folder, and nothing is asked
+     * or fetched for it. The services are asked only for an album with none
+     * saved.
      */
     suspend fun canvasForAlbum(album: String, artist: String): CanvasArtwork? {
         val name = album.cleaned()
@@ -148,7 +160,11 @@ object CanvasRepository {
         if (name.isBlank() || credit.isBlank()) return null
 
         val kinds = AppSettings.animatedArt.value.clipOrder
-        return resolve(cacheKey("album|$name|$credit", kinds), withAlbum = true) {
+        if (AnimatedArtKind.ANIMATED_COVER in kinds) {
+            // By the names as they were given: the downloads compare them their own way.
+            CanvasDownloads.storedAlbumCanvas(album, artist)?.let { return it }
+        }
+        return resolve(cacheKey("album|$name|$credit", kinds), withAlbum = true, best = kinds.firstOrNull()) {
             firstHit(
                 *kinds.flatMap<AnimatedArtKind, suspend () -> CanvasArtwork?> { kind ->
                     when (kind) {
@@ -175,25 +191,43 @@ object CanvasRepository {
     private suspend fun resolve(
         key: String,
         withAlbum: Boolean,
+        best: AnimatedArtKind?,
         lookUp: suspend () -> CanvasArtwork?,
     ): CanvasArtwork? = lock.withLock {
+        val earlier = synchronized(cache) { cache[key] }
+        if (earlier != null && earlier.reusable(withAlbum)) return@withLock earlier.artwork
+        // A second look that finds nothing (a source down this time) keeps
+        // what the first one found.
+        val found = withContext(Dispatchers.IO) { lookUp() } ?: earlier?.artwork
         synchronized(cache) {
-            cache[key]?.let { if (it.reusable(withAlbum)) return@withLock it.artwork }
+            cache[key] = if (found != null && found === earlier?.artwork) {
+                Entry(found, withAlbum, earlier.best)
+            } else {
+                Entry(found, withAlbum, found != null && found.kind == best)
+            }
         }
-        val found = withContext(Dispatchers.IO) { lookUp() }
-        synchronized(cache) { cache[key] = Entry(found, withAlbum) }
         found
     }
 
     /**
      * Whether this answer can stand in for a lookup that now knows [withAlbum].
      *
-     * A hit is a hit — the album could only have confirmed it. A miss stands
-     * too, unless it was reached blind and there is now an album name to try,
-     * which is the one case worth spending a second round of requests on.
+     * A hit of the kind ranked first is a hit — the album could only have
+     * confirmed it. Any other answer stands unless it was reached blind and
+     * there is now an album name to try. A hit of a lower kind stands only
+     * for [RECHECK_MS] as well: the sources ranked above it answer "nothing"
+     * when they are down or refuse the request, and the listener's first
+     * choice was then put aside for the rest of the session (Spotify's Canvas
+     * in place of the animated album art ranked above it).
      */
-    private fun Entry.reusable(withAlbum: Boolean): Boolean =
-        artwork != null || this.withAlbum || !withAlbum
+    private fun Entry.reusable(withAlbum: Boolean): Boolean {
+        if (artwork != null && best) return true
+        if (!this.withAlbum && withAlbum) return false
+        return artwork == null || System.currentTimeMillis() - atMs < RECHECK_MS
+    }
+
+    /** How long a clip of a kind ranked below the first stands before the higher ones are asked again. */
+    private const val RECHECK_MS = 10L * 60 * 1000
 
     /**
      * The first source that answers with something that survives [accept].
@@ -208,7 +242,8 @@ object CanvasRepository {
         accept: (CanvasArtwork) -> Boolean,
     ): CanvasArtwork? {
         for (source in sources) {
-            val found = runCatching { source() }
+            // Cancellable: a cancelled lookup must stop here, not go on to ask the next source.
+            val found = runCatchingCancellable { source() }
                 .onFailure { Log.d(TAG, "source failed: ${it.message}") }
                 .getOrNull()
                 ?: continue

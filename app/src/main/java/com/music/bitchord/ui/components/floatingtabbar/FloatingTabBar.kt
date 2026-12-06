@@ -62,6 +62,10 @@ import androidx.compose.foundation.Indication
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import com.music.bitchord.ui.components.navTabClickable
+import com.music.bitchord.ui.components.TabletNavBarCompact
+import com.music.bitchord.ui.components.rememberTabletCompactProgress
+import com.music.bitchord.ui.components.shrinkAwayVertically
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -160,6 +164,7 @@ fun FloatingTabBar(
     sizes: FloatingTabBarSizes = FloatingTabBarDefaults.sizes(),
     elevations: FloatingTabBarElevations = FloatingTabBarDefaults.elevations(),
     contentKey: Any? = null,
+    compactOnScroll: Boolean = false,
     content: FloatingTabBarScope.() -> Unit
 ) {
     val scrollConnection = rememberFloatingTabBarScrollConnection(
@@ -183,6 +188,7 @@ fun FloatingTabBar(
         sizes = sizes,
         elevations = elevations,
         contentKey = contentKey,
+        compactOnScroll = compactOnScroll,
         content = content
     )
 }
@@ -217,15 +223,26 @@ fun FloatingTabBar(
     sizes: FloatingTabBarSizes = FloatingTabBarDefaults.sizes(),
     elevations: FloatingTabBarElevations = FloatingTabBarDefaults.elevations(),
     contentKey: Any? = null,
+    /**
+     * Tablets and foldables with the player docked on the right: no miniplayer
+     * to sit beside, so a scroll down keeps every tab and makes the bar shorter
+     * (labels away, padding tighter) instead of folding it to one circle.
+     */
+    compactOnScroll: Boolean = false,
     content: FloatingTabBarScope.() -> Unit
 ) {
     val scope = remember(contentKey) { FloatingTabBarScopeImpl().apply { content() } }
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val compactProgress by rememberTabletCompactProgress(
+        compact = compactOnScroll && scrollConnection.isInline,
+        reduceAnimation = reduceAnimation,
+    )
 
     val isAccessoryShared = inlineAccessory != null && expandedAccessory != null
 
     SharedTransitionLayout(modifier = modifier) {
         AnimatedContent(
-            targetState = scrollConnection.isInline,
+            targetState = if (compactOnScroll) false else scrollConnection.isInline,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             contentAlignment = Alignment.BottomCenter
         ) { isInline ->
@@ -254,7 +271,8 @@ fun FloatingTabBar(
                     sizes = sizes,
                     elevations = elevations,
                     tabBarContentModifier = tabBarContentModifier,
-                    animatedVisibilityScope = this@AnimatedContent
+                    animatedVisibilityScope = this@AnimatedContent,
+                    compactProgress = compactProgress,
                 )
             }
         }
@@ -399,7 +417,11 @@ interface FloatingTabBarScope {
         title: @Composable () -> Unit,
         icon: @Composable () -> Unit,
         onClick: () -> Unit,
-        indication: (@Composable () -> Indication)? = { LocalIndication.current }
+        indication: (@Composable () -> Indication)? = { LocalIndication.current },
+        /** The tab's name, and what holding it does: see [com.music.bitchord.ui.components.BottomTab.onLongClick]. */
+        label: String = "",
+        onLongClick: (() -> Unit)? = null,
+        longClickLabel: String? = null,
     )
 
     /**
@@ -416,7 +438,10 @@ interface FloatingTabBarScope {
         key: Any,
         icon: @Composable () -> Unit,
         onClick: () -> Unit,
-        indication: (@Composable () -> Indication)? = { LocalIndication.current }
+        indication: (@Composable () -> Indication)? = { LocalIndication.current },
+        /** Held: see [com.music.bitchord.ui.components.BottomTab.onLongClick]. */
+        onLongClick: (() -> Unit)? = null,
+        longClickLabel: String? = null,
     )
 }
 
@@ -522,13 +547,17 @@ private fun SharedTransitionScope.InlineTab(
             )
             .clip(shapes.tabBarShape)
             .then(tabBarContentModifier())
-            .clickable(
+            // Held, folded: the More menu too, from the tab it shows.
+            .navTabClickable(
+                label = inlineTab.label,
+                onLongClick = inlineTab.onLongClick,
+                longClickLabel = inlineTab.longClickLabel,
+                interactionSource = press,
+                indication = inlineTab.indication?.invoke(),
                 onClick = {
                     onInlineTabClick()
                     inlineTab.onClick()
                 },
-                indication = inlineTab.indication?.invoke(),
-                interactionSource = press
             )
             .padding(sizes.tabInlineContentPadding)
     ) {
@@ -582,10 +611,16 @@ private fun SharedTransitionScope.InlineStandaloneTab(
             )
             .clip(shapes.standaloneTabShape)
             .then(tabBarContentModifier())
-            .clickable(
-                onClick = standaloneTab.onClick,
+            .navTabClickable(
+                com.music.bitchord.ui.components.BottomTab(
+                    label = "",
+                    icon = com.music.bitchord.ui.icons.BitChordIcons.TabSearch,
+                    onLongClick = standaloneTab.onLongClick,
+                    longClickLabel = standaloneTab.longClickLabel,
+                ),
+                interactionSource = press,
                 indication = standaloneTab.indication?.invoke(),
-                interactionSource = press
+                onClick = standaloneTab.onClick,
             )
     )
 }
@@ -643,7 +678,8 @@ private fun SharedTransitionScope.ExpandedBar(
     sizes: FloatingTabBarSizes,
     elevations: FloatingTabBarElevations,
     tabBarContentModifier: @Composable () -> Modifier,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    compactProgress: Float = 0f,
 ) {
     val standaloneTab = scope.standaloneTab
     val hasTabGroup = scope.tabs.isNotEmpty()
@@ -677,6 +713,7 @@ private fun SharedTransitionScope.ExpandedBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = TabletNavBarCompact.horizontalInset(compactProgress))
                 .height(IntrinsicSize.Max)
         ) {
             if (hasTabGroup) {
@@ -689,7 +726,8 @@ private fun SharedTransitionScope.ExpandedBar(
                     elevations = elevations,
                     animatedVisibilityScope = animatedVisibilityScope,
                     tabBarContentModifier = tabBarContentModifier,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    compactProgress = compactProgress,
                 )
             }
 
@@ -703,7 +741,8 @@ private fun SharedTransitionScope.ExpandedBar(
                     tabBarContentModifier = tabBarContentModifier,
                     modifier = Modifier
                         .fillMaxHeight()
-                        .aspectRatio(1f)
+                        .aspectRatio(1f),
+                    compactProgress = compactProgress,
                 )
             }
         }
@@ -758,7 +797,8 @@ private fun SharedTransitionScope.ExpandedTabs(
     elevations: FloatingTabBarElevations,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier,
-    tabBarContentModifier: @Composable () -> Modifier
+    tabBarContentModifier: @Composable () -> Modifier,
+    compactProgress: Float = 0f,
 ) {
     val inlineTab = scope.getInlineTab(selectedTabKey)
     val selectedTabIndex = scope.tabs.indexOfFirst { it.key == selectedTabKey }
@@ -812,7 +852,11 @@ private fun SharedTransitionScope.ExpandedTabs(
     // bar's inset taken up on every side — and is never drawn past the bar
     // ([fitInsideBar]), so the lift's overshoot and the travel's squash cannot
     // reach the edge either.
-    val contentPadding = sizes.tabBarContentPadding
+    val contentPadding = if (compactProgress > 0f) {
+        PaddingValues(TabletNavBarCompact.pillInset(compactProgress))
+    } else {
+        sizes.tabBarContentPadding
+    }
     val padLeftPx = with(density) { contentPadding.calculateLeftPadding(layoutDirection).toPx() }
     val padTopPx = with(density) { contentPadding.calculateTopPadding().toPx() }
     val padBottomPx = with(density) { contentPadding.calculateBottomPadding().toPx() }
@@ -891,7 +935,8 @@ private fun SharedTransitionScope.ExpandedTabs(
                     // the lifted Frost/Solid pill flat a bar's inset short of
                     // the bar's top and bottom. Here its bounds are the bar's,
                     // which is clipped to its shape anyway.
-                    .animateContentSize()
+                    // Not while the tablet bar shrinks: that is already eased frame by frame.
+                    .then(if (compactProgress == 0f) Modifier.animateContentSize() else Modifier)
                     .padding(contentPadding)
             ) {
                 if (showPill && (!glassPill || pill.isFlat)) {
@@ -984,8 +1029,9 @@ private fun SharedTransitionScope.ExpandedTabs(
                                             animatedVisibilityScope = animatedVisibilityScope
                                         )
                                     }).graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
+                                        val compactScale = TabletNavBarCompact.iconScale(compactProgress)
+                                        scaleX = iconScale * compactScale
+                                        scaleY = iconScale * compactScale
                                     }.pressBounce(press)
                                 ) {
                                     tab.icon()
@@ -1002,6 +1048,7 @@ private fun SharedTransitionScope.ExpandedTabs(
                                 }
                             },
                             isInline = false,
+                            labelShown = 1f - compactProgress,
                             // An equal share of the pill each, the way the plain nav bar
                             // divides its own width, rather than each tab being as wide as
                             // its label happens to be.
@@ -1009,12 +1056,22 @@ private fun SharedTransitionScope.ExpandedTabs(
                                 .weight(1f)
                                 .skipToLookaheadSize()
                                 .clip(shapes.tabShape)
-                                .clickable(
-                                    onClick = tab.onClick,
+                                // Held, any tab: the More menu (see [NavMoreMenu]).
+                                .navTabClickable(
+                                    label = tab.label,
+                                    onLongClick = tab.onLongClick,
+                                    longClickLabel = tab.longClickLabel,
+                                    interactionSource = press,
                                     indication = tab.indication?.invoke(),
-                                    interactionSource = press
+                                    onClick = tab.onClick,
                                 )
-                                .padding(sizes.tabExpandedContentPadding)
+                                .padding(
+                                    if (compactProgress > 0f) {
+                                        PaddingValues(vertical = TabletNavBarCompact.tabVerticalPadding(compactProgress))
+                                    } else {
+                                        sizes.tabExpandedContentPadding
+                                    }
+                                )
                         )
                     }
                 }
@@ -1046,11 +1103,22 @@ private fun SharedTransitionScope.ExpandedStandaloneTab(
     elevations: FloatingTabBarElevations,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier,
-    tabBarContentModifier: @Composable () -> Modifier
+    tabBarContentModifier: @Composable () -> Modifier,
+    compactProgress: Float = 0f,
 ) {
     val press = remember { MutableInteractionSource() }
     Tab(
-        icon = { Box(Modifier.pressBounce(press)) { standaloneTab.icon() } },
+        icon = {
+            Box(
+                Modifier
+                    .graphicsLayer {
+                        val s = TabletNavBarCompact.iconScale(compactProgress)
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .pressBounce(press)
+            ) { standaloneTab.icon() }
+        },
         title = standaloneTab.title,
         isInline = false,
         isStandalone = true,
@@ -1070,10 +1138,16 @@ private fun SharedTransitionScope.ExpandedStandaloneTab(
             )
             .clip(shapes.standaloneTabShape)
             .then(tabBarContentModifier())
-            .clickable(
-                onClick = standaloneTab.onClick,
+            .navTabClickable(
+                com.music.bitchord.ui.components.BottomTab(
+                    label = "",
+                    icon = com.music.bitchord.ui.icons.BitChordIcons.TabSearch,
+                    onLongClick = standaloneTab.onLongClick,
+                    longClickLabel = standaloneTab.longClickLabel,
+                ),
+                interactionSource = press,
                 indication = standaloneTab.indication?.invoke(),
-                interactionSource = press
+                onClick = standaloneTab.onClick,
             )
     )
 }
@@ -1084,7 +1158,9 @@ private fun Tab(
     title: @Composable () -> Unit,
     isInline: Boolean,
     modifier: Modifier = Modifier,
-    isStandalone: Boolean = false
+    isStandalone: Boolean = false,
+    /** How much of the label shows: 1 in full, 0 gone (the tablet bar made small). */
+    labelShown: Float = 1f,
 ) {
     Column(
         verticalArrangement = Arrangement.Center,
@@ -1092,8 +1168,10 @@ private fun Tab(
         modifier = modifier
     ) {
         icon()
-        if (!isStandalone && !isInline) {
-            title()
+        if (!isStandalone && !isInline && labelShown > 0f) {
+            Box(Modifier.shrinkAwayVertically(labelShown)) {
+                title()
+            }
         }
     }
 }
@@ -1217,7 +1295,10 @@ private class FloatingTabBarScopeImpl : FloatingTabBarScope {
         title: @Composable () -> Unit,
         icon: @Composable () -> Unit,
         onClick: () -> Unit,
-        indication: (@Composable () -> Indication)?
+        indication: (@Composable () -> Indication)?,
+        label: String,
+        onLongClick: (() -> Unit)?,
+        longClickLabel: String?,
     ) {
         tabs.add(
             FloatingTabBarTab(
@@ -1225,7 +1306,10 @@ private class FloatingTabBarScopeImpl : FloatingTabBarScope {
                 title = title,
                 icon = icon,
                 onClick = onClick,
-                indication = indication
+                indication = indication,
+                label = label,
+                onLongClick = onLongClick,
+                longClickLabel = longClickLabel,
             )
         )
     }
@@ -1234,14 +1318,18 @@ private class FloatingTabBarScopeImpl : FloatingTabBarScope {
         key: Any,
         icon: @Composable () -> Unit,
         onClick: () -> Unit,
-        indication: (@Composable () -> Indication)?
+        indication: (@Composable () -> Indication)?,
+        onLongClick: (() -> Unit)?,
+        longClickLabel: String?,
     ) {
         standaloneTab = FloatingTabBarTab(
             key = key,
             title = {},
             icon = icon,
             onClick = onClick,
-            indication = indication
+            indication = indication,
+            onLongClick = onLongClick,
+            longClickLabel = longClickLabel,
         )
     }
 }
@@ -1251,7 +1339,10 @@ private data class FloatingTabBarTab(
     val title: @Composable () -> Unit,
     val icon: @Composable () -> Unit,
     val onClick: () -> Unit,
-    val indication: (@Composable () -> Indication)?
+    val indication: (@Composable () -> Indication)?,
+    val onLongClick: (() -> Unit)? = null,
+    val longClickLabel: String? = null,
+    val label: String = "",
 )
 
 /**

@@ -49,9 +49,6 @@ object SleepTimer {
     fun fractionOf(minutes: Int): Float =
         (minutes - STEP_MINUTES).toFloat() / (MAX_MINUTES - STEP_MINUTES)
 
-    /** Whether any kind of timer is currently armed. */
-    val isRunning: Boolean get() = deadline.value != null || afterTrack.value
-
     fun start(minutes: Int) {
         afterTrack.value = false
         this.minutes.value = minutes

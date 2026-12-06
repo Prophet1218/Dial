@@ -121,11 +121,22 @@ fun ThinSlider(
     glow: WaveAccents? = null,
     /** The glow style's row lean, which this bar drives while dragging — see [GlowLean]. */
     glowLean: GlowLean? = null,
+    /**
+     * Where the fill is drawn to, where that moves more often than [value] is told: the
+     * player's seek bar, gliding between two readings of the playhead. Read in the draw
+     * phase, so its moving recomposes nothing. Null draws [value].
+     */
+    drawnValue: (() -> Float)? = null,
+    /** Material You's squiggle instead: see [SquiggleTrack]. Wins over [waves]; [glow] wins over it. */
+    squiggle: SquiggleColors? = null,
 ) {
     var dragging by remember { mutableStateOf(false) }
-    val waveStyle = rememberUpdatedState(waves != null)
+    val drawn = drawnValue ?: { value }
+    val waveStyle = rememberUpdatedState(waves != null && squiggle == null)
+    val squiggleStyle = rememberUpdatedState(squiggle != null && glow == null)
     val glowStyle = glow != null
-    val currentValue = rememberUpdatedState(value)
+    // Where the bar is drawn, which is where a relative drag starts from.
+    val currentDrawn = rememberUpdatedState(drawn)
     val currentLean = rememberUpdatedState(glowLean)
     val scope = rememberCoroutineScope()
     val height by animateDpAsState(
@@ -181,7 +192,7 @@ fun ThinSlider(
                 if (glowStyle) awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
-                    val start = currentValue.value.coerceIn(0f, 1f)
+                    val start = currentDrawn.value().coerceIn(0f, 1f)
                     val width = size.width.toFloat().coerceAtLeast(1f)
                     val slop = viewConfiguration.touchSlop
                     val follow = GLOW_LEAN_FOLLOW_MAX.toPx()
@@ -222,7 +233,11 @@ fun ThinSlider(
                     if (scrubbing || tapped) onValueChangeFinished?.invoke()
                 } else awaitEachGesture {
                     // The wave style's line is inset for its bead; map the finger onto it.
-                    val inset = if (waveStyle.value) THUMB_INSET.toPx() else 0f
+                    val inset = when {
+                        squiggleStyle.value -> SQUIGGLE_INSET.toPx()
+                        waveStyle.value -> THUMB_INSET.toPx()
+                        else -> 0f
+                    }
                     fun at(x: Float) = ((x - inset) / (size.width - inset * 2f)).coerceIn(0f, 1f)
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
@@ -249,7 +264,7 @@ fun ThinSlider(
     ) {
         if (glow != null) {
             GlowTrack(
-                value = value,
+                value = drawn,
                 lineHeight = height,
                 dragging = dragging,
                 fillFactor = { fillFactor },
@@ -261,9 +276,22 @@ fun ThinSlider(
                 inactiveColor = inactiveColor,
                 markerColor = markerColor,
             )
+        } else if (squiggle != null) {
+            SquiggleTrack(
+                value = drawn,
+                dragging = dragging,
+                fillFactor = { fillFactor },
+                mixPulse = mixPulse,
+                transitionWindow = transitionWindow,
+                colors = squiggle,
+                playing = wavesPlaying,
+                animate = animateWaves,
+                inactiveColor = inactiveColor,
+                markerColor = markerColor,
+            )
         } else if (waves != null) {
             WaveTrack(
-                value = value,
+                value = drawn,
                 lineHeight = height,
                 dragging = dragging,
                 fillFactor = { fillFactor },
@@ -304,7 +332,7 @@ fun ThinSlider(
             // brightest on each beat, easing down between them over the unplayed
             // track colour. A drag in progress always shows the finger.
             val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
-            val base = value.coerceIn(0f, 1f)
+            val base = drawn().coerceIn(0f, 1f)
             val fraction = base + (1f - base) * cover
             // Scaled by [fillFactor]: retracted to nothing while the sheen
             // runs (two white signals on one bar would read as progress
@@ -358,7 +386,8 @@ private val WAVE_LINE_ACTIVE = 5.dp
  */
 @Composable
 private fun WaveTrack(
-    value: Float,
+    /** Read in the draw: see [ThinSlider]'s drawnValue. */
+    value: () -> Float,
     lineHeight: Dp,
     dragging: Boolean,
     fillFactor: () -> Float,
@@ -412,7 +441,7 @@ private fun WaveTrack(
         }
         val factor = fillFactor()
         val cover = if (dragging) 0f else mixPulse?.cover ?: 0f
-        val base = value.coerceIn(0f, 1f)
+        val base = value().coerceIn(0f, 1f)
         val played = width * (base + (1f - base) * cover) * factor
         val alpha = if (dragging) 1f else mixPulse?.alpha(1f) ?: 1f
         // Waves, then the line over their feet, then the bead: the waves rise out of the line.

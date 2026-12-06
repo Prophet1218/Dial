@@ -48,6 +48,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.SilenceSkippingAudioProcessor
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -82,6 +83,7 @@ import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.playback.cast.CastPlayback
 import com.music.bitchord.playback.cast.CastSink
 import com.music.bitchord.playback.cast.CastStream
+import com.music.bitchord.playback.audio.OutputLatency
 import com.music.bitchord.playback.audio.PrecisionAudioSink
 import com.music.bitchord.playback.audio.SinkSplice
 import com.music.bitchord.playback.audio.SpliceFeed
@@ -194,6 +196,20 @@ import java.util.UUID
 /** Session command used by both the player UI and the media notification. */
 const val ACTION_TOGGLE_AUTOPLAY = "com.music.bitchord.action.TOGGLE_AUTOPLAY"
 
+/**
+ * Session command from the queue's AutoPlay chips: selects the style in
+ * [EXTRA_AUTOPLAY_STYLE_ID] and loads AutoPlay's songs again in that style.
+ * No id is the default selection. See [AutoplayStyles].
+ */
+const val ACTION_SET_AUTOPLAY_STYLE = "com.music.bitchord.action.SET_AUTOPLAY_STYLE"
+const val EXTRA_AUTOPLAY_STYLE_ID = "bitchord.autoplay.styleId"
+
+/**
+ * Session command from the queue, scrolled to its end: AutoPlay adds a
+ * batch of songs past its usual number, as YouTube Music does.
+ */
+const val ACTION_LOAD_MORE_AUTOPLAY = "com.music.bitchord.action.LOAD_MORE_AUTOPLAY"
+
 /** Backoff before each retry of a failed bounded continuation page. */
 private val BOUNDED_CONTINUATION_RETRIES_MS = longArrayOf(2_000L, 5_000L, 15_000L)
 
@@ -201,11 +217,6 @@ private val BOUNDED_CONTINUATION_RETRIES_MS = longArrayOf(2_000L, 5_000L, 15_000
 const val ACTION_START_BOUNDED_CONTEXT = "com.music.bitchord.action.START_BOUNDED_CONTEXT"
 const val ACTION_CLEAR_BOUNDED_CONTEXT = "com.music.bitchord.action.CLEAR_BOUNDED_CONTEXT"
 const val EXTRA_BOUNDED_CONTEXT_SONGS = "bitchord.boundedContext.songs"
-const val EXTRA_BOUNDED_CONTEXT_START_INDEX = "bitchord.boundedContext.startIndex"
-const val EXTRA_BOUNDED_CONTEXT_SOURCE_TITLE = "bitchord.boundedContext.sourceTitle"
-const val EXTRA_BOUNDED_CONTEXT_SOURCE_TYPE = "bitchord.boundedContext.sourceType"
-const val EXTRA_BOUNDED_CONTEXT_SOURCE_ID = "bitchord.boundedContext.sourceId"
-const val EXTRA_BOUNDED_CONTEXT_CONTINUATION = "bitchord.boundedContext.continuation"
 
 /** Session command used to smoothly swap the current track's version (film vs release). */
 const val ACTION_SWAP_VERSION = "com.music.bitchord.action.SWAP_VERSION"
@@ -799,7 +810,7 @@ class PlaybackService : MediaLibraryService() {
         scope = scope,
         localPlayer = { player },
         resolve = ::resolveForCast,
-        say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
+        say = { message -> com.music.bitchord.ui.components.DialToast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
     )
 
     /**
@@ -815,6 +826,11 @@ class PlaybackService : MediaLibraryService() {
     private val clearBoundedContextCommand = SessionCommand(ACTION_CLEAR_BOUNDED_CONTEXT, Bundle.EMPTY)
     private val favoriteCommand = SessionCommand(ACTION_TOGGLE_FAVORITE, Bundle.EMPTY)
     private val autoplayCommand = SessionCommand(ACTION_TOGGLE_AUTOPLAY, Bundle.EMPTY)
+    private val autoplayStyleCommand = SessionCommand(ACTION_SET_AUTOPLAY_STYLE, Bundle.EMPTY)
+    private val loadMoreAutoplayCommand = SessionCommand(ACTION_LOAD_MORE_AUTOPLAY, Bundle.EMPTY)
+
+    /** The load [loadMoreAutoplay] started, so a second scroll to the end does not start another. */
+    private var autoplayMoreJob: Job? = null
     private val shuffleCommand = SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY)
     private val startStationCommand = SessionCommand(ACTION_START_STATION, Bundle.EMPTY)
     private val revertToOriginalCommand = SessionCommand(ACTION_REVERT_TO_ORIGINAL, Bundle.EMPTY)
@@ -878,10 +894,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private val sessionSongHistory = mutableListOf<Song>()
 
-    private var serviceLyricsJob: Job? = null
-    private var serviceLyrics: List<LyricLine>? = null
     private var lastPublishedSubtitle: String? = null
-    private var lyricsTickerJob: Job? = null
 
     /**
      * Everything the service books against the player it is currently on.
@@ -964,10 +977,9 @@ class PlaybackService : MediaLibraryService() {
             // on advancing through a song that has stopped — and finishes it.
             if (isPlaying) {
                 pushDiscordPresence(exoPlayer)
-                startLyricsTicker()
             } else {
                 clearDiscordPresence()
-                stopLyricsTicker()
+                publishArtistSubtitle()
             }
         }
 
@@ -1011,13 +1023,16 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 lastSeekAt = SystemClock.elapsedRealtime()
+                // A part sought into by hand is heard: see SponsorBlockSkipper.
+                sponsorBlock.onSeek(newPosition.positionMs)
                 installSplicedUpgrade(exoPlayer, newPosition.positionMs)
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
-                updateLyricSubtitle()
+                publishArtistSubtitle()
             }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            followRenditionShift()
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
@@ -1042,6 +1057,11 @@ class PlaybackService : MediaLibraryService() {
                 return
             }
 
+            // SponsorBlock: this play's parts start afresh; the next track's are asked for.
+            sponsorBlock.onTransition(mediaItem)
+            // Audio Effects with the lock off last for the one song.
+            resetAudioFxOnSongChange(mediaItem?.mediaId, reason)
+
             // A receiver, if it is the speaker, is put on whatever became
             // current — or it is the one that moved, and this is the phone
             // catching up, which [CastPlayback] tells apart by track.
@@ -1058,10 +1078,6 @@ class PlaybackService : MediaLibraryService() {
                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT,
                 reason = reason,
             )
-            // Prune consumed USER_QUEUE entries when playback enters CONTEXT,
-            // keeping the timeline clean and ensuring REPEAT_MODE_ALL loops only CONTEXT items.
-            QueueCoordinator.consumePlayedUserQueue(exoPlayer)
-
             // The queue moving on by itself. Nobody pressed anything, but it
             // is still this device deciding what the party plays next, and no
             // other path reports it: an automatic advance never passes through
@@ -1074,8 +1090,7 @@ class PlaybackService : MediaLibraryService() {
             autoplayLoadJob = null
             autoplaySeed = null
             loadAutoplayForCurrentTrack()
-            loadLyricsForCurrentTrack()
-            if (exoPlayer.isPlaying) startLyricsTicker()
+            publishArtistSubtitle()
             refreshCustomLayouts()
         }
 
@@ -1372,6 +1387,10 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // The widgets know the app is open from this (see MediaWidgetSnapshot.serviceRunning).
+        MediaWidgetSnapshot.markService(this, true)
+        MediaWidget.refresh(this)
 
         // No cookie is the placeholder account's whole point: leave it without one.
         if (com.music.bitchord.data.innertube.Innertube.cookie == null &&
@@ -1842,6 +1861,10 @@ class PlaybackService : MediaLibraryService() {
         }
         if (restored) {
             publishWidgetState()
+            // The queue came back before the listener: the song it came back
+            // on is the one Audio Effects' lock is for, and its own effects
+            // (its lock closed) are heard from the start.
+            resetAudioFxOnSongChange(exoPlayer.currentMediaItem?.mediaId, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
         } else {
             MediaWidgetSnapshot.save(this, MediaWidgetSnapshot.EMPTY)
             MediaWidget.refresh(this)
@@ -1890,6 +1913,9 @@ class PlaybackService : MediaLibraryService() {
 
         reportProgress()
         watchDirectWindow()
+        sponsorBlock.start()
+        // A song fix shows on every entry of the song in the queue.
+        scope.launch { com.music.bitchord.data.SongMetadataFixes.changes.collect(::retagForChange) }
 
         val controller = createCrossfadeController()
         crossfade = controller
@@ -1903,6 +1929,8 @@ class PlaybackService : MediaLibraryService() {
         )
             .setId(SESSION_ID)
             .setSessionActivity(sessionActivity())
+            // Plex covers need the server's token; see PlexAwareBitmapLoader.
+            .setBitmapLoader(PlexAwareBitmapLoader.create(this))
             .build()
         refreshCustomLayouts()
 
@@ -2221,6 +2249,15 @@ class PlaybackService : MediaLibraryService() {
      * using a smooth equal-power crossfade across the two ExoPlayers so there is zero
      * audible stutter, gap, pause or loading hiccup.
      */
+    /** Points [com.music.bitchord.data.RenditionShift] at the item playing now. */
+    private fun followRenditionShift() {
+        val item = player?.currentMediaItem
+        com.music.bitchord.data.RenditionShift.follow(
+            item?.mediaId,
+            item?.mediaMetadata?.extras?.getBoolean(EXTRA_QUALITY_UPGRADED) == true,
+        )
+    }
+
     private fun smoothSwapCurrentTrackVersion(
         targetMediaItem: MediaItem,
         onSwapCommitted: (() -> Unit)? = null,
@@ -2332,7 +2369,7 @@ class PlaybackService : MediaLibraryService() {
             // The listener's speed, not the active player's: straight after an
             // Advanced Automix blend the active player is still easing off its
             // beatmatch stretch, and copying that would keep it for good.
-            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.setDialSpeed(AppSettings.playbackSpeed.value)
             standbyPlayer.volume = 0f
             standbyPlayer.setMediaItems(newItems, currentIndex, alignedStartPos)
             spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
@@ -2790,6 +2827,27 @@ class PlaybackService : MediaLibraryService() {
         activePlayer.replaceMediaItem(activePlayer.currentMediaItemIndex, retagged)
     }
 
+    /**
+     * A song fix picked or put back while the song is in the queue: every
+     * entry of it shows the new details (the notification and the lock
+     * screen with them), not only the playing one. The audio is untouched.
+     */
+    private fun retagForChange(change: com.music.bitchord.data.SongMetadataFixes.Change) {
+        val activePlayer = player ?: return
+        for (index in 0 until activePlayer.mediaItemCount) {
+            val item = activePlayer.getMediaItemAt(index)
+            val live = item.toSong()
+            val target = com.music.bitchord.data.SongMetadataFixes.refreshed(live, change)
+            if (target == live) continue
+            if (index == activePlayer.currentMediaItemIndex && crossfade?.isTransitioning() == true) continue
+            val metadata = target.toMediaItem().mediaMetadata
+            val retagged = item.buildUpon().setMediaMetadata(metadata).build()
+            live.queueEntryId?.let { mediaItemEntryIds[retagged] = it }
+            mediaItemTiers[retagged] = live.queueTier
+            activePlayer.replaceMediaItem(index, retagged)
+        }
+    }
+
     private fun toggleShuffleFromSession() {
         val window = boundedContextWindow
         if (window != null && !ListenTogether.state.value.inParty) {
@@ -2929,14 +2987,16 @@ class PlaybackService : MediaLibraryService() {
             emptyList()
         }
         val userQueue = upcoming.filter { it.queueTier == QueueTier.USER_QUEUE }.map(MediaItem::toSong)
-        val autoplay = upcoming.filter { it.queueTier == QueueTier.AUTOPLAY }.map(MediaItem::toSong)
         val repeatAll = exoPlayer.repeatMode == Player.REPEAT_MODE_ALL
         val plan = BoundedQueuePlanner.buildInitialPlan(
             contextSnapshot = registered,
             selectedIndex = selectedIndex,
             queueWindow = window,
             preservedUserQueue = userQueue,
-            existingAutoplay = if (repeatAll) emptyList() else autoplay,
+            // AutoPlay's songs from the queue before are not kept: they were
+            // put after the old songs and would come in the middle of this
+            // album or playlist. AutoPlay starts again after its last song.
+            existingAutoplay = emptyList(),
             repeatAll = repeatAll,
         )
 
@@ -3040,7 +3100,27 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun applyBoundedContextTopUp() {
+    /**
+     * Whether every song still to come of the album or playlist is in the
+     * queue already, its last page loaded: the foot of the queue can then go
+     * on into AutoPlay, ahead of the last song playing.
+     */
+    private fun boundedContextFullyQueued(exoPlayer: ExoPlayer): Boolean {
+        val window = boundedContextWindow ?: return false
+        val snapshot = boundedContextRegistry.snapshot() ?: return false
+        if (snapshot.contextToken != boundedContextToken) return false
+        if (exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return false
+        if (!BoundedQueuePlanner.canRepeat(snapshot.continuationState)) return false
+        val now = exoPlayer.currentMediaItemIndex
+        if (now !in 0 until exoPlayer.mediaItemCount) return false
+        val queued = (now + 1 until exoPlayer.mediaItemCount)
+            .count { exoPlayer.getMediaItemAt(it).queueTier == QueueTier.CONTEXT }
+        val size = snapshot.songs.size
+        val toCome = window.upcoming(size, repeatAll = false, limit = size).size
+        return queued >= toCome
+    }
+
+    private fun applyBoundedContextTopUp(more: Int = 0) {
         val exoPlayer = player ?: return
         val window = boundedContextWindow ?: return
         val snapshot = boundedContextRegistry.snapshot() ?: return
@@ -3062,11 +3142,15 @@ class PlaybackService : MediaLibraryService() {
             }
         val repeatAll = exoPlayer.repeatMode == Player.REPEAT_MODE_ALL &&
             BoundedQueuePlanner.canRepeat(snapshot.continuationState)
-        val additions = BoundedQueuePlanner.topUpEntries(
-            window = window,
-            materialized = existingEntries,
-            repeatAll = repeatAll,
-        )
+        val additions = if (more > 0) {
+            BoundedQueuePlanner.moreEntries(window, existingEntries, repeatAll, more)
+        } else {
+            BoundedQueuePlanner.topUpEntries(
+                window = window,
+                materialized = existingEntries,
+                repeatAll = repeatAll,
+            )
+        }
         if (additions.isEmpty()) return
         val autoplayIndex = (now + 1 until exoPlayer.mediaItemCount)
             .firstOrNull { exoPlayer.getMediaItemAt(it).queueTier == QueueTier.AUTOPLAY }
@@ -3164,7 +3248,8 @@ class PlaybackService : MediaLibraryService() {
         )
     }
 
-    private fun toggleAutoplayFromNotification() {
+    /** Switches AutoPlay; switched on, the load it starts at once (see [autoplayLoadOnSwitchOn]), if any. */
+    private fun toggleAutoplayFromNotification(): Job? {
         val party = ListenTogether.state.value
         val enabled = if (party.inParty) !party.playback.autoplayEnabled else !AppSettings.autoplay.value
         AppSettings.setAutoplay(enabled)
@@ -3174,8 +3259,9 @@ class PlaybackService : MediaLibraryService() {
             // election, including after the host has become unreachable.
             ListenTogether.setAutoplay(enabled)
             refreshCustomLayouts()
-            return
+            return null
         }
+        var loading: Job? = null
         if (enabled) {
             // The other half of the rule in onRepeatModeChanged: AutoPlay on
             // takes repeat-all off, or it would sit lit and do nothing.
@@ -3186,7 +3272,27 @@ class PlaybackService : MediaLibraryService() {
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
             autoplaySeed = null
-            loadAutoplayForCurrentTrack()
+            val exoPlayer = player
+            val load = if (exoPlayer == null) {
+                AutoplaySwitchOnLoad.NONE
+            } else {
+                autoplayLoadOnSwitchOn(
+                    contextPlaying = boundedContextWindow != null,
+                    contextAutoplayEligible = boundedContextWindow != null && boundedAutoplayEligible(exoPlayer),
+                    contextFullyQueued = boundedContextFullyQueued(exoPlayer),
+                    repeatAll = exoPlayer.repeatMode == Player.REPEAT_MODE_ALL,
+                    inParty = party.inParty,
+                )
+            }
+            loading = when (load) {
+                AutoplaySwitchOnLoad.CURRENT -> {
+                    loadAutoplayForCurrentTrack()
+                    autoplayLoadJob?.takeIf { it.isActive }
+                }
+                // Mid-album: its songs go on after the last one now, not once it plays.
+                AutoplaySwitchOnLoad.AFTER_CONTEXT -> loadMoreAutoplay()
+                AutoplaySwitchOnLoad.NONE -> null
+            }
         } else {
             autoplayLoadJob?.cancel()
             autoplayLoadJob = null
@@ -3199,6 +3305,96 @@ class PlaybackService : MediaLibraryService() {
             repeatAllStashSeed = null
         }
         refreshCustomLayouts()
+        return loading
+    }
+
+    /**
+     * Adds one more batch of AutoPlay's songs at the end of the queue, past
+     * [MAX_QUEUED_AUTOPLAY], because the listener scrolled the queue to its
+     * end. The radio goes on from the last song in the queue, in the style
+     * that is selected. Not in a party, where the queue is the server's, and
+     * not while the context (an album, a playlist) still has songs to come.
+     */
+    private fun loadMoreAutoplay(): Job? {
+        val exoPlayer = player ?: return null
+        val party = ListenTogether.state.value
+        // An album or playlist with more songs than the queue holds yet: the
+        // foot of the queue brings in its next songs, as the web player does.
+        // AutoPlay comes only after its last one.
+        // Once all of it is in the queue, the foot goes on into AutoPlay.
+        if (!party.inParty && boundedContextWindow != null && !boundedAutoplayEligible(exoPlayer)) {
+            if (crossfade?.isTransitioning() == true) return null
+            val before = exoPlayer.mediaItemCount
+            applyBoundedContextTopUp(more = WINDOW_AHEAD)
+            if (exoPlayer.mediaItemCount != before) {
+                saveBoundedContextSnapshot(exoPlayer)
+                return null
+            }
+            if (!boundedContextFullyQueued(exoPlayer)) return null
+        }
+        if (party.inParty || !autoplayEnabled(party) || exoPlayer.repeatMode == Player.REPEAT_MODE_ALL) return null
+        // A load already on its way: the queue waits for that one.
+        autoplayMoreJob?.takeIf { it.isActive }?.let { return it }
+        // Not held back by the usual top-up, which can wait on a watchdog
+        // for a long time: the two do not add the same song (see below).
+        if (exoPlayer.mediaItemCount == 0) return null
+        // Here the album or playlist is all in the queue (see above), so the
+        // radio goes on from the last song, whichever kind it is.
+        val last = exoPlayer.getMediaItemAt(exoPlayer.mediaItemCount - 1).toSong()
+        val job = scope.launch {
+            val queueSongs = (0 until exoPlayer.mediaItemCount).map { exoPlayer.getMediaItemAt(it).toSong() }
+            val existing = if (AppSettings.dontRepeatSuggestions.value) queueSongs + sessionSongHistory else queueSongs
+            val resolved = loadAutoplayTracks(existing, last, MAX_QUEUED_AUTOPLAY, AutoplayStyles.chosen.value)
+                .getOrElse { emptyList() }
+            val latest = player ?: return@launch
+            if (!autoplayEnabled(ListenTogether.state.value) || ListenTogether.state.value.inParty) return@launch
+            val queuedNow = (0 until latest.mediaItemCount).map { latest.getMediaItemAt(it).toSong() }
+            val fresh = resolved.filterNot { song -> queuedNow.any { QueueBuilder.isSameRecording(it, song) } }
+            if (fresh.isEmpty()) return@launch
+            latest.addMediaItems(fresh.map { it.toMediaItem() })
+            if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += fresh
+        }
+        autoplayMoreJob = job
+        return job
+    }
+
+    /**
+     * Selects the AutoPlay style [id] (null for the default one) and loads
+     * AutoPlay's songs again in it: the songs AutoPlay queued and has not
+     * played are taken out, and the new selection goes in their place. The
+     * playing song and the songs the listener queued stay.
+     */
+    private fun setAutoplayStyle(id: String?): Job? {
+        val before = AutoplayStyles.chosen.value
+        AutoplayStyles.choose(id)
+        if (AutoplayStyles.chosen.value == before) return null
+        val party = ListenTogether.state.value
+        // The party's queue is the server's, and its AutoPlay is shared.
+        if (party.inParty || !autoplayEnabled(party)) return null
+        autoplayLoadJob?.cancel()
+        autoplayLoadJob = null
+        autoplaySeed = null
+        val dropped = dropAutoplayTracksFromQueue()
+        // Not heard, so they can be suggested again.
+        val droppedIds = dropped.mapTo(HashSet()) { it.mediaId }
+        sessionSongHistory.removeAll { it.videoId in droppedIds }
+        repeatAllStash = emptyList()
+        repeatAllStashSeed = null
+        // Each removal above is a queue edit, and the first one starts a load
+        // for the one free place. That load is stopped, and one for the full
+        // set starts in its place.
+        autoplayLoadJob?.cancel()
+        autoplayLoadJob = null
+        autoplaySeed = null
+        autoplayMoreJob?.cancel()
+        autoplayMoreJob = null
+        loadAutoplayForCurrentTrack()
+        autoplayLoadJob?.takeIf { it.isActive }?.let { return it }
+        // AutoPlay's songs after an album or playlist that is all in the
+        // queue but still playing: put back from its last song, in the new
+        // selection, as the foot of the queue had them.
+        if (dropped.isNotEmpty()) return loadMoreAutoplay()
+        return null
     }
 
     /**
@@ -3264,7 +3460,10 @@ class PlaybackService : MediaLibraryService() {
                     val at = activePlayer.currentMediaItemIndex - seedBack
                     if (at >= 0) activePlayer.getMediaItemAt(at).toSong() else current
                 }
-                val result = loadAutoplayTracks(existing, seedSong, remaining)
+                // A party's AutoPlay is the same for all its members, so a
+                // style one member selected does not apply there.
+                val styleId = AutoplayStyles.chosen.value.takeUnless { activeParty.inParty }
+                val result = loadAutoplayTracks(existing, seedSong, remaining, styleId)
                 val resolved = result.getOrElse {
                     TrackLog.w(
                         "BitChord",
@@ -3541,6 +3740,13 @@ class PlaybackService : MediaLibraryService() {
                     com.music.bitchord.data.spotify.SpotifyLikeSync.mirror(
                         metadata?.title?.toString(),
                         metadata?.artist?.toString(),
+                        liked = target == LikeStatus.LIKE,
+                    )
+                    com.music.bitchord.data.monochrome.MonochromeSync.onDialLike(
+                        videoId,
+                        song = null,
+                        title = metadata?.title?.toString(),
+                        artist = metadata?.artist?.toString(),
                         liked = target == LikeStatus.LIKE,
                     )
                 }
@@ -3939,8 +4145,7 @@ class PlaybackService : MediaLibraryService() {
         // Covers crossfades too: a blended advance never reaches
         // onMediaItemTransition, and [adoptPlayer] calls this handler by hand.
         publishWidgetState()
-        loadLyricsForCurrentTrack()
-        if (exoPlayer.isPlaying) startLyricsTicker()
+        publishArtistSubtitle()
     }
 
     /** The background hunt for a better copy of whatever is playing. */
@@ -5690,7 +5895,7 @@ class PlaybackService : MediaLibraryService() {
             standbyPlayer.skipSilenceEnabled = activePlayer.skipSilenceEnabled
             standbyPlayer.repeatMode = activePlayer.repeatMode
             standbyPlayer.shuffleModeEnabled = activePlayer.shuffleModeEnabled
-            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.setDialSpeed(AppSettings.playbackSpeed.value)
             standbyPlayer.volume = 0f
             val items = (0 until activePlayer.mediaItemCount).map { i ->
                 if (i == index) upgradedItem else activePlayer.getMediaItemAt(i)
@@ -5796,6 +6001,11 @@ class PlaybackService : MediaLibraryService() {
             adoptPlayerForVersionSwap(outgoing = activePlayer, incoming = standbyPlayer, asNewTrack = false)
             legs.replayInto(formatListener)
             committed = true
+            // The new copy reads the same sound [offsetMs] on: the video and
+            // the lyrics take it off — see [RenditionShift].
+            com.music.bitchord.data.RenditionShift.record(mediaId, Math.round(offsetMs))
+            println("RenditionShift: $mediaId upgraded copy is ${Math.round(offsetMs)}ms on")
+            followRenditionShift()
             TrackLog.d(
                 "BitChord",
                 "swap seam: none — blended over ${UPGRADE_BLEND_MS}ms; stand-by ready in ${readyIn}ms, " +
@@ -7271,6 +7481,18 @@ class PlaybackService : MediaLibraryService() {
         warm(upcomingSongs)
     }
 
+    /** SponsorBlock's skips in what plays from YouTube; see [SponsorBlockSkipper]. */
+    private val sponsorBlock by lazy {
+        SponsorBlockSkipper(scope, { player }) { category, undo ->
+            val label = getString(com.music.bitchord.ui.screens.sponsorBlockCategoryLabel(category))
+            com.music.bitchord.ui.components.DialToasts.show(
+                text = getString(com.music.bitchord.R.string.sponsorblock_skipped, label),
+                actionLabel = getString(com.music.bitchord.R.string.undo),
+                onAction = undo,
+            )
+        }
+    }
+
     /** When the listener last seeked, so [driveDirectWindow] can tell a scrub from playback. */
     private var lastSeekAt = 0L
 
@@ -7361,7 +7583,18 @@ class PlaybackService : MediaLibraryService() {
                     // that ticks exactly while audio is coming out, which is what
                     // makes it the right place to count from.
                     player.currentMediaItem?.toSong()?.let {
-                        ListeningRecorder.onSample(it, player.duration)
+                        val params = player.playbackParameters
+                        ListeningRecorder.onSample(
+                            song = it,
+                            durationMs = player.duration,
+                            // What Dial Wrapped notes alongside: quality, source, speed, EQ.
+                            wrappedContext = com.music.bitchord.data.stats.wrappedSampleContext(
+                                it,
+                                boundedContextSource?.type,
+                                params.speed,
+                                params.pitch,
+                            ),
+                        )
                     }
                     // Only two primitive preference values, in a file of
                     // their own. Queue JSON is written from onTimelineChanged,
@@ -7515,6 +7748,12 @@ class PlaybackService : MediaLibraryService() {
             enableAudioTrackPlaybackParams: Boolean,
         ): AudioSink {
             val defaultSink = DefaultAudioSink.Builder(context)
+                // The stock AudioTrack output, wrapped only so the delay of
+                // the output can be read off the track the clock comes from —
+                // see [OutputLatency]. Every track is built as before.
+                .setAudioOutputProvider(
+                    OutputLatency.wrap(AudioTrackAudioOutputProvider.Builder(context).build()),
+                )
                 .setEnableFloatOutput(enableFloatOutput)
                 // Speed handled by the AudioTrack itself on a float-capable
                 // route, rather than by Sonic. `DefaultAudioSink.configure`
@@ -7582,7 +7821,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun applySettings(player: ExoPlayer) {
         player.skipSilenceEnabled = AppSettings.skipSilence.value
-        player.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        player.setDialSpeed(AppSettings.playbackSpeed.value)
         // Restore persisted shuffle and repeat states on startup. Assign both
         // values: Android can destroy and recreate the service while retaining
         // this process, so QueueShuffle's process-wide object may still hold
@@ -7646,7 +7885,6 @@ class PlaybackService : MediaLibraryService() {
                 audioManager = manager,
                 sampleRateHz = sampleRate,
                 channelCount = channels,
-                activeDevice = activeDevice,
             )
         } else {
             DirectAudioProbe.DirectSupport.NONE
@@ -7731,7 +7969,6 @@ class PlaybackService : MediaLibraryService() {
             audioManager = manager,
             sampleRateHz = sampleRate,
             channelCount = channels,
-            activeDevice = activeDevice,
         )
         val btTelemetry = if (routeKind == AudioRouting.Kind.BLUETOOTH) bluetoothTracker.telemetry.value else null
 
@@ -7884,7 +8121,7 @@ class PlaybackService : MediaLibraryService() {
         val routeKind = resolveActiveRouteKind(activeDevice)
         val advertisesFloat = activeDevice?.encodings?.contains(AudioFormat.ENCODING_PCM_FLOAT) == true
         val directFloatSupported = audioManager?.let { mgr ->
-            DirectAudioProbe.probeDirectSupport(mgr, 48000, 2, activeDevice).supportsFloat
+            DirectAudioProbe.probeDirectSupport(mgr, 48000, 2).supportsFloat
         } ?: false
         // Worth knowing which way this cuts for a hi-res stream: with float
         // off, Media3 downconverts *every* input encoding to 16-bit, because
@@ -7981,21 +8218,41 @@ class PlaybackService : MediaLibraryService() {
             // when it restores the rate, so the change still lands.
             AppSettings.playbackSpeed.collect { speed ->
                 if (crossfade?.isTransitioning() == true) return@collect
-                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setPlaybackSpeed(speed) }
+                crossfade?.applyPlaybackSpeed(speed) ?: eachPlayer { it.setDialSpeed(speed) }
             }
         }
         scope.launch {
-            combine(
-                AppSettings.syncedLyrics,
-                AppSettings.lyricsSources,
-                AppSettings.lyricsSourceOrder,
-                AppSettings.prioritizeSyllableSync,
-                AppSettings.lyricsInNotification,
-            ) { synced, sources, order, prio, onNotification ->
-                Triple(synced, sources, onNotification)
-            }.distinctUntilChanged().collect {
-                loadLyricsForCurrentTrack()
+            // The pitch alone: each player keeps the rate it has (a blend's
+            // stretch included) and takes the pitch the setting now says.
+            AppSettings.playbackPitchShift.drop(1).collect {
+                eachPlayer { it.setDialSpeed(it.playbackParameters.speed) }
             }
+        }
+        scope.launch {
+            // Every chain reads the one target and eases its own mix to it.
+            AppSettings.playbackReverb.collect { percent ->
+                com.music.bitchord.playback.audio.ReverbProcessor.target =
+                    com.music.bitchord.playback.audio.ReverbProcessor.amountFor(percent)
+            }
+        }
+        scope.launch {
+            // The song effects are put on in: what a new song is told apart from,
+            // also where the queue came back at start with no transition of its own.
+            combine(
+                AppSettings.playbackSpeed,
+                AppSettings.playbackPitchShift,
+                AppSettings.playbackReverb,
+                AppSettings.playbackMuffle,
+                AppSettings.playbackCircle,
+            ) { _, _, _, _, _ -> AppSettings.audioFx() }.collect { fx ->
+                if (!fx.isNormal && audioFxSongId == null) audioFxSongId = player?.currentMediaItem?.mediaId
+            }
+        }
+        scope.launch {
+            AppSettings.playbackMuffle.collect { com.music.bitchord.playback.audio.FxFilterProcessor.lowPassTarget = it.coerceIn(0, 100) / 100f }
+        }
+        scope.launch {
+            AppSettings.playbackCircle.collect { com.music.bitchord.playback.audio.FxFilterProcessor.panTarget = it.coerceIn(0, 100) / 100f }
         }
         scope.launch {
             AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
@@ -8048,6 +8305,35 @@ class PlaybackService : MediaLibraryService() {
      * the make-up attenuation walks the whole response ([EqCurve]), and the
      * audio thread is the one place that must not do that.
      */
+    /** The song Audio Effects last saw, to tell a new song from the same one again. */
+    private var audioFxSongId: String? = null
+
+    /**
+     * With Audio Effects' lock off, a new song starts back at normal: a skip,
+     * the queue moving on, a jump, a crossfade into it. The same song again
+     * (repeat one, a seek) keeps them. Each effect eases back on its own.
+     */
+    private fun resetAudioFxOnSongChange(mediaId: String?, reason: Int) {
+        val from = audioFxSongId
+        audioFxSongId = mediaId
+        com.music.bitchord.data.settings.SongAudioFx.playingId = mediaId
+        val repeat = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+        val own = com.music.bitchord.data.settings.SongAudioFx.of(mediaId)
+        val chain = AppSettings.playbackFxChain.value
+        val target = com.music.bitchord.data.settings.AudioFx.onSongStart(
+            own = own,
+            chain = chain,
+            heard = AppSettings.audioFx(),
+            carried = AppSettings.carriedAudioFx(),
+            fromId = from,
+            toId = mediaId,
+            repeat = repeat,
+        ) ?: return
+        // A song's own effects, or what the chain carries: heard, the carried
+        // ones kept as they are. Back to normal with the chain broken: kept so.
+        if (own == null && !chain) AppSettings.resetAudioFxToNormal() else AppSettings.previewAudioFx(target)
+    }
+
     private fun applyEqualizer() {
         val enabled = AppSettings.equalizerEnabled.value
         val curve = when (AppSettings.equalizerMode.value) {
@@ -8482,6 +8768,9 @@ class PlaybackService : MediaLibraryService() {
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        // The app's window went with its task: for the widgets, the app is closed.
+        MediaWidgetSnapshot.markUi(this, false)
+        MediaWidget.refreshNow(this)
         if (AppSettings.stopOnTaskRemoved.value) {
             // A receiver left playing with nothing on the phone to drive it
             // would run out its few queued tracks and stop on its own anyway;
@@ -8514,12 +8803,9 @@ class PlaybackService : MediaLibraryService() {
         // And to leave the widgets showing a play button. Nothing else reports a
         // swipe-away, so a widget left on the home screen would sit there with a
         // pause glyph on a service that no longer exists.
+        MediaWidgetSnapshot.markService(this, false)
         publishWidgetState(playing = false)
-        lyricsTickerJob?.cancel()
-        lyricsTickerJob = null
-        serviceLyricsJob?.cancel()
-        serviceLyricsJob = null
-        serviceLyrics = null
+        MediaWidget.refresh(this)
         cancelPrefetch()
         trackAnalyzer.release()
         loudnessRetryJob?.cancel()
@@ -8572,6 +8858,10 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.cancel()
+        // Both hold this service: a callback and a data source factory made
+        // here, in objects that outlive it.
+        UsbDirectDevices.onChanged = null
+        AudioCache.setUpstream(null)
         QueueShuffle.isCrossfadeTransitioning = null
         crossfade?.release()
         crossfade = null
@@ -8593,109 +8883,24 @@ class PlaybackService : MediaLibraryService() {
         super.onDestroy()
     }
 
-    private fun loadLyricsForCurrentTrack() {
-        val currentSong = player?.currentMediaItem?.toSong() ?: run {
-            serviceLyrics = null
-            stopLyricsTicker()
-            return
-        }
-
-        // Nor for a podcast episode, which has none.
-        if (!lyricsOnNotification() || currentSong.isEpisode) {
-            serviceLyricsJob?.cancel()
-            serviceLyrics = null
-            stopLyricsTicker()
-            return
-        }
-
-        val trackDurationMs = (player?.duration ?: 0L).takeIf { it > 0 } ?: 0L
-
-        serviceLyricsJob?.cancel()
-        serviceLyricsJob = scope.launch(Dispatchers.IO) {
-            val localUri = currentSong.localUri
-            var lines: List<LyricLine>? = null
-            if (localUri != null) {
-                lines = EmbeddedLyrics.forUri(this@PlaybackService, localUri)
-            }
-            if (lines == null) {
-                val found = LyricsRepository.lyrics(
-                    videoId = currentSong.videoId,
-                    title = currentSong.title,
-                    artist = currentSong.artist,
-                    durationMs = trackDurationMs,
-                    album = currentSong.albumName,
-                    sources = AppSettings.lyricsSources.value,
-                    order = AppSettings.lyricsSourceOrder.value,
-                    prioritizeSyllableSync = AppSettings.prioritizeSyllableSync.value,
-                    ignoreShort = AppSettings.ignoreShortLyrics.value,
-                )
-                lines = found?.lines
-            }
-            withContext(Dispatchers.Main) {
-                serviceLyrics = lines
-                if (player?.isPlaying == true) {
-                    updateLyricSubtitle()
-                    // The setting may have been switched on mid-song, after
-                    // the play that would have started this.
-                    startLyricsTicker()
-                }
-            }
-        }
-    }
-
     /**
-     * Whether the sung line goes out on the media session at all. Without it
-     * the service neither fetches lyrics nor runs the ticker — see
-     * [AppSettings.lyricsInNotification].
+     * Puts the artist out as the media session's subtitle. The line being sung
+     * used to be able to take its place (lyrics on the notification); that is
+     * gone, and this is what was published all the while it was off.
      */
-    private fun lyricsOnNotification(): Boolean =
-        AppSettings.syncedLyrics.value && AppSettings.lyricsInNotification.value
-
-    private fun startLyricsTicker() {
-        if (!lyricsOnNotification()) return
-        if (lyricsTickerJob?.isActive == true) return
-        lyricsTickerJob = scope.launch(Dispatchers.Main) {
-            while (isActive) {
-                updateLyricSubtitle()
-                delay(500L)
-            }
-        }
-    }
-
-    private fun stopLyricsTicker() {
-        lyricsTickerJob?.cancel()
-        lyricsTickerJob = null
-        updateLyricSubtitle()
-    }
-
-    private fun updateLyricSubtitle() {
+    private fun publishArtistSubtitle() {
         val exoPlayer = player ?: return
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
-        val lines = serviceLyrics
-        val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
-        val subtitleText = if (lines != null && lines.isNotEmpty() && lyricsOnNotification()) {
-            val idx = lines.indexOfLast { it.timeMs <= pos }
-            val currentLine = lines.getOrNull(idx)
-            if (currentLine != null && !currentLine.isGap && currentLine.text.isNotBlank()) {
-                "♪ ${currentLine.text}"
-            } else {
-                currentSong.artist
-            }
-        } else {
-            currentSong.artist
-        }
-
+        val subtitleText = currentSong.artist
         if (subtitleText != lastPublishedSubtitle) {
             lastPublishedSubtitle = subtitleText
             // buildUpon() off the metadata that's already playing, not a fresh
-            // Builder() — a synced lyric line can advance every second or two,
-            // and re-stating setArtworkUri() on every tick made media3 treat
-            // the cover as newly changed that often, racing its own artwork
-            // decode/cache against the legacy MediaSession broadcast and
-            // crashing with "cannot use a recycled source in createBitmap".
-            // Carrying the existing artwork field forward keeps that field
-            // untouched while still firing onMediaMetadataChanged for the
-            // subtitle itself.
+            // Builder(): re-stating setArtworkUri() made media3 treat the cover
+            // as newly changed, racing its own artwork decode/cache against the
+            // legacy MediaSession broadcast and crashing with "cannot use a
+            // recycled source in createBitmap". Carrying the existing artwork
+            // field forward keeps that field untouched while still firing
+            // onMediaMetadataChanged for the subtitle itself.
             exoPlayer.playlistMetadata = exoPlayer.mediaMetadata
                 .buildUpon()
                 .setSubtitle(subtitleText)
@@ -9266,24 +9471,12 @@ class PlaybackService : MediaLibraryService() {
                 cast.seekTo(positionMs)
                 return
             }
-            if (mediaItemIndex <= wrappedPlayer.currentMediaItemIndex) {
-                wrappedPlayer.seekTo(mediaItemIndex, positionMs)
-                return
-            }
-            // A direct choice of a later queue row bypasses items between
-            // current and target (and an AutoPlay row, even the next one,
-            // becomes the new context). The in-app queue tap lands here too (as a
-            // controller seek), so the notification, Auto, Wear and the app
-            // all follow the one plan in [QueueTimeline.computeJumpOrder] —
-            // in particular, bypassed USER_QUEUE rows are re-pinned after the
-            // target rather than left behind the playhead, where
-            // [QueueCoordinator.consumePlayedUserQueue] would delete them.
-            QueueCoordinator.jumpToQueueItem(
-                wrappedPlayer,
-                mediaItemIndex,
-                positionMs = positionMs,
-                play = false,
-            )
+            // A direct choice of a queue row only moves the playhead to it: no
+            // row moves and none is removed, whatever stands between the two,
+            // a song added by hand included. The in-app queue tap lands here
+            // too (as a controller seek), so the notification, Auto, Wear and
+            // the app all do the same.
+            wrappedPlayer.seekTo(mediaItemIndex, positionMs)
         }
 
         override fun seekToPreviousMediaItem() {
@@ -9327,6 +9520,8 @@ class PlaybackService : MediaLibraryService() {
                 .add(boundedContextCommand)
                 .add(clearBoundedContextCommand)
                 .add(autoplayCommand)
+                .add(autoplayStyleCommand)
+                .add(loadMoreAutoplayCommand)
                 .add(shuffleCommand)
                 .add(startStationCommand)
                 .add(revertToOriginalCommand)
@@ -9365,7 +9560,36 @@ class PlaybackService : MediaLibraryService() {
             when (customCommand.customAction) {
                 ACTION_START_BOUNDED_CONTEXT -> startBoundedContext(args)
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
-                ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
+                ACTION_TOGGLE_AUTOPLAY -> {
+                    // Answered once the songs it started loading are in, so the
+                    // queue can show that it is loading until then.
+                    val job = toggleAutoplayFromNotification()
+                    if (job != null && job.isActive) {
+                        val answer = com.google.common.util.concurrent.SettableFuture.create<SessionResult>()
+                        job.invokeOnCompletion { answer.set(SessionResult(SessionResult.RESULT_SUCCESS)) }
+                        return answer
+                    }
+                }
+                ACTION_SET_AUTOPLAY_STYLE -> {
+                    // Answered once the new selection's songs are in, so the
+                    // chip can show that it is loading until then.
+                    val job = setAutoplayStyle(args.getString(EXTRA_AUTOPLAY_STYLE_ID))
+                    if (job != null && job.isActive) {
+                        val answer = com.google.common.util.concurrent.SettableFuture.create<SessionResult>()
+                        job.invokeOnCompletion { answer.set(SessionResult(SessionResult.RESULT_SUCCESS)) }
+                        return answer
+                    }
+                }
+                ACTION_LOAD_MORE_AUTOPLAY -> {
+                    // Answered once the songs are in, so the queue can show
+                    // that it is loading until then.
+                    val job = loadMoreAutoplay()
+                    if (job != null && job.isActive) {
+                        val answer = com.google.common.util.concurrent.SettableFuture.create<SessionResult>()
+                        job.invokeOnCompletion { answer.set(SessionResult(SessionResult.RESULT_SUCCESS)) }
+                        return answer
+                    }
+                }
                 ACTION_TOGGLE_SHUFFLE -> toggleShuffleFromSession()
                 ACTION_START_STATION -> startStationFromSession()
                 ACTION_REVERT_TO_ORIGINAL -> revertCurrentToOriginal()
@@ -10064,34 +10288,6 @@ class PlaybackService : MediaLibraryService() {
             .build()
     }
 
-    private fun MediaItem.withGridStyle(): MediaItem {
-        val currentExtras = mediaMetadata.extras ?: Bundle()
-        val newExtras = Bundle(currentExtras).apply {
-            putInt(EXTRA_CONTENT_STYLE_BROWSABLE_HINT, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_BROWSABLE_HINT_AX, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_PLAYABLE_HINT_AX, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_BROWSABLE_HINT_LEGACY, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt(EXTRA_CONTENT_STYLE_PLAYABLE_HINT_LEGACY, CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.extras.CONTENT_STYLE_BROWSABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.extras.CONTENT_STYLE_PLAYABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", CONTENT_STYLE_GRID_ITEM_HINT_VALUE)
-            putBoolean(EXTRA_CONTENT_STYLE_SUPPORTED, true)
-            putBoolean(EXTRA_CONTENT_STYLE_SUPPORTED_AX, true)
-        }
-        return buildUpon()
-            .setMediaMetadata(
-                mediaMetadata.buildUpon()
-                    .setIsBrowsable(true)
-                    .setIsPlayable(true)
-                    .setFolderType(MediaMetadata.FOLDER_TYPE_ALBUMS)
-                    .setExtras(newExtras)
-                    .build(),
-            )
-            .build()
-    }
-
     private fun ShelfItem.toMediaItemOrNull(): MediaItem? {
         val vid = videoId
         if (vid != null) {
@@ -10176,14 +10372,6 @@ class PlaybackService : MediaLibraryService() {
         const val MAX_AUTO_PAGE_SIZE = 50
         const val MAX_AUTO_SEARCH_QUERY_CHARS = 200
         const val MAX_AUTO_SEARCH_CACHE_ENTRIES = 20
-
-        val ROOT_CHILDREN: List<String> = listOf(
-            MEDIA_QUICK_PICKS_ID,
-            MEDIA_RECENTS_ID,
-            MEDIA_PLAYLISTS_ID,
-            MEDIA_LIKED_ID,
-            MEDIA_MORE_ID,
-        )
 
         // Android Auto Content Style Hints
         const val EXTRA_CONTENT_STYLE_SUPPORTED = "android.media.browse.extra.CONTENT_STYLE_SUPPORTED"

@@ -73,7 +73,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -82,11 +86,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.bitchord.data.model.ROW_ART_PX
+import com.music.bitchord.data.aimusic.AiMusicFilter
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.isMatchPending
 import com.music.bitchord.data.model.isMatchMissing
@@ -232,6 +238,24 @@ private val TRACK_COLUMN_MAX_WIDTH = 400.dp
 fun trackColumnWidth(available: Dp): Dp =
     minOf(available * TRACK_COLUMN_FRACTION, TRACK_COLUMN_MAX_WIDTH)
 
+/**
+ * The gap between two columns of track rows.
+ *
+ * It is the same as the gutter, so the page before ends at the screen edge.
+ * With a smaller gap, the menu dots of the page before show at the left edge.
+ */
+val TRACK_COLUMN_GAP = PAGE_GUTTER
+
+/**
+ * The padding of a sideways row of track columns [available] wide.
+ *
+ * The end padding lets the last column snap to the [gutter] the same as each
+ * other column. Without it the row stops when the last column touches the end,
+ * and the menu dots of the column before it show at the left edge.
+ */
+fun trackColumnPadding(available: Dp, gutter: Dp): PaddingValues =
+    PaddingValues(start = gutter, end = maxOf(gutter, available - gutter - trackColumnWidth(available)))
+
 /** How many cards sit across a library grid row, and how wide each lands. */
 data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)
 
@@ -369,6 +393,12 @@ fun SongRow(
      * search, where rows are alternatives to pick between.
      */
     showSourceQuality: Boolean = false,
+    /**
+     * Room kept clear at the row's end for something over the list there (the
+     * A–Z index): the words and the ⋮ stay out of it, while the row's own
+     * highlight (playing, ticked) runs on under it to the edge.
+     */
+    endInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     SwipeToQueueBox(
         onSwipeToQueue = onSwipeToQueue,
@@ -393,15 +423,32 @@ fun SongRow(
             selectionMode = selectionMode,
             trailing = trailing,
             showSourceQuality = showSourceQuality,
+            endInset = endInset,
         )
     }
 }
+
+/** How far a song row must go to the side, as a share of its width, for the release to queue it. */
+internal const val QUEUE_SWIPE_COMMIT_FRACTION = 0.45f
+
+/** What the band behind a swiped song row turns to once a release would queue the song. */
+internal val QUEUE_SWIPE_ARMED_COLOR = Color(0xFF0A84FF)
+
+/**
+ * Whether a song row let go at [offsetPx] of a [widthPx] wide row is queued.
+ * A row that did not go [QUEUE_SWIPE_COMMIT_FRACTION] of the way only comes back.
+ */
+internal fun queueSwipeCommits(offsetPx: Float, widthPx: Float): Boolean =
+    widthPx > 0f && abs(offsetPx) >= widthPx * QUEUE_SWIPE_COMMIT_FRACTION
 
 /**
  * Wraps [content] in the song rows' swipe: right plays next, left queues,
  * each committing past 45% of the width and snapping back either way. Called
  * with true for a swipe right (play next), false for a swipe left (queue).
  * With no [onSwipeToQueue], [content] is drawn as it is.
+ *
+ * At that 45% the band behind the row turns blue and the phone bumps, as the
+ * queue's own swipe turns red where a release removes the row.
  *
  * [content] has to paint its own background, or the reveal shows through it.
  */
@@ -424,13 +471,17 @@ fun SwipeToQueueBox(
     var boxWidth by remember { mutableFloatStateOf(0f) }
 
     val currentOnSwipeToQueue by rememberUpdatedState(onSwipeToQueue)
+    // Set by a release that queued: the row's way back crosses the line again,
+    // and that crossing is not the finger backing out of it.
+    val queuedOnRelease = remember { booleanArrayOf(false) }
 
     val swipeState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value != SwipeToDismissBoxValue.Settled && currentOnSwipeToQueue != null) {
                 val offset = try { swipeStateHolder.value?.requireOffset() ?: 0f } catch (e: Exception) { 0f }
-                // Only queue if the physical drag reached half the box width, ignoring short accidental flings.
-                if (abs(offset) >= boxWidth * 0.45f) {
+                // Only queue if the physical drag reached the line, ignoring short accidental flings.
+                if (queueSwipeCommits(offset, boxWidth)) {
+                    queuedOnRelease[0] = true
                     haptics.play(Haptic.Select)
                     // By the physical direction rather than the dismiss value,
                     // so it matches the label the reveal is showing.
@@ -439,7 +490,8 @@ fun SwipeToQueueBox(
             }
             false // never actually dismiss; snap back
         },
-        positionalThreshold = { distance -> distance * 0.5f },
+        // The same line the band turns blue at, so a row let go in the blue is queued.
+        positionalThreshold = { distance -> distance * QUEUE_SWIPE_COMMIT_FRACTION },
     )
     swipeStateHolder.value = swipeState
 
@@ -457,24 +509,21 @@ fun SwipeToQueueBox(
 
     // The row reveals its action from the first pixel of the drag, but it only
     // *commits* past 45% of the width — so without this the label is a promise
-    // the finger can't check. One light tick at the crossing is the whole point:
-    // let go now and it queues.
+    // the finger can't check. As in the queue's own swipe: into the blue is a
+    // firm bump (let go now and it queues), back out of it a tick.
     if (moved) LaunchedEffect(swipeState, boxWidth) {
         if (boxWidth <= 0f) return@LaunchedEffect
-        val armAt = boxWidth * 0.45f
         var armed = false
-        snapshotFlow { try { swipeState.requireOffset() } catch (e: Exception) { 0f } }
-            .collect { offset ->
-                val travelled = abs(offset)
+        snapshotFlow { queueSwipeCommits(try { swipeState.requireOffset() } catch (e: Exception) { 0f }, boxWidth) }
+            .collect { now ->
+                if (now == armed) return@collect
+                armed = now
                 when {
-                    !armed && travelled >= armAt -> {
-                        armed = true
-                        haptics.play(Haptic.Tick)
-                    }
-                    // Silent, and with hysteresis: dragging back under the line
-                    // re-arms, but so does the spring-back after a successful
-                    // queue, and that must not buzz the same gesture twice.
-                    armed && travelled < armAt * 0.8f -> armed = false
+                    now -> haptics.play(Haptic.Bump)
+                    // The spring-back after a release that queued: the same
+                    // gesture must not buzz twice.
+                    queuedOnRelease[0] -> queuedOnRelease[0] = false
+                    else -> haptics.play(Haptic.Tick)
                 }
             }
     }
@@ -493,47 +542,62 @@ fun SwipeToQueueBox(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QueueSwipeBackground(swipeState: SwipeToDismissBoxState) {
+    var width by remember { mutableFloatStateOf(0f) }
+    // From where a release queues the song the band is blue and its label
+    // white, fading to them rather than changing at once.
+    val armed by remember(swipeState) {
+        derivedStateOf { queueSwipeCommits(try { swipeState.requireOffset() } catch (e: Exception) { 0f }, width) }
+    }
+    val primary = MaterialTheme.colorScheme.primary
+    val band by animateColorAsState(
+        targetValue = if (armed) QUEUE_SWIPE_ARMED_COLOR else primary.copy(alpha = 0.18f),
+        animationSpec = tween(220),
+        label = "queueSwipeBand",
+    )
+    val ink by animateColorAsState(
+        targetValue = if (armed) Color.White else primary,
+        animationSpec = tween(220),
+        label = "queueSwipeInk",
+    )
     Row(
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { width = it.width.toFloat() }
             .drawWithContent {
                 val offset = try { swipeState.requireOffset() } catch (e: Exception) { 0f }
-                if (offset > 0f) {
-                    clipRect(left = 0f, top = 0f, right = offset, bottom = size.height) {
-                        this@drawWithContent.drawContent()
-                    }
-                } else if (offset < 0f) {
-                    clipRect(left = size.width + offset, top = 0f, right = size.width, bottom = size.height) {
-                        this@drawWithContent.drawContent()
-                    }
+                if (offset == 0f) return@drawWithContent
+                val left = if (offset > 0f) 0f else size.width + offset
+                val right = if (offset > 0f) offset else size.width
+                clipRect(left = left, top = 0f, right = right, bottom = size.height) {
+                    drawRect(band)
+                    this@drawWithContent.drawContent()
                 }
             }
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
             .padding(horizontal = PAGE_GUTTER),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         // A swipe right uncovers the left edge, and plays next; a swipe left
         // uncovers the right edge, and queues.
-        QueueSwipeLabel(playNext = true)
-        QueueSwipeLabel(playNext = false)
+        QueueSwipeLabel(playNext = true, tint = ink)
+        QueueSwipeLabel(playNext = false, tint = ink)
     }
 }
 
 @Composable
-private fun QueueSwipeLabel(playNext: Boolean) {
+private fun QueueSwipeLabel(playNext: Boolean, tint: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             if (playNext) Icons.Rounded.PlaylistPlay else Icons.Rounded.PlaylistAdd,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = tint,
             modifier = Modifier.size(20.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = stringResource(if (playNext) Res.string.play_next else Res.string.queue),
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
+            color = tint,
         )
     }
 }
@@ -563,6 +627,7 @@ private fun SongRowContent(
      * search, where rows are alternatives to pick between.
      */
     showSourceQuality: Boolean = false,
+    endInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val titleColor by animateColorAsState(
         targetValue = if (isCurrent) activeTint else MaterialTheme.colorScheme.onBackground,
@@ -594,10 +659,18 @@ private fun SongRowContent(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = dim }
-            .background(activeBackground)
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .contextClick(onMore ?: onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            // The press wash and the playing tint inset from the page's sides
+            // and rounded, as Home's rows have them: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier
+                    .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+                    .contextClick(onMore ?: onLongPress),
+                gutter = PAGE_GUTTER,
+                endGutter = PAGE_GUTTER + endInset,
+                top = 4.dp,
+                bottom = 4.dp,
+                background = Modifier.background(activeBackground),
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SelectionTick(visible = selectionMode, selected = selected, tint = activeTint, idleTint = subtitleColor)
@@ -668,12 +741,22 @@ private fun SongRowContent(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                Text(
+                // A play count's icon drawn, not a text glyph: see [PlayCountAwareText].
+                PlayCountAwareText(
                     text = if (quality != null && subtitle.isNotEmpty()) " · $subtitle" else subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    // Room is kept for the AI badge when the line is long.
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                // The AI badge, after the artist, when one is marked or listed.
+                val aiFlags = rememberAiFlags()
+                AiBadgeAfterName(
+                    show = remember(song, aiFlags) { AiMusicFilter.isFlagged(song) },
+                    color = subtitleColor,
+                    fontSize = 14.sp,
                 )
             }
         }
@@ -689,10 +772,13 @@ private fun SongRowContent(
                 modifier = Modifier.size(20.dp),
             )
         }
-        if (isCurrent && trackNumber == null && !(searchPlayingStyle && isPlaying)) {
+        // Only while it sounds. A play arrow stood here for a song that was
+        // picked and not sounding yet, and went as it started: a flicker
+        // beside the song's length on every tap.
+        if (isCurrent && isPlaying && trackNumber == null && !searchPlayingStyle) {
             Spacer(Modifier.width(8.dp))
             Icon(
-                imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
+                imageVector = Icons.Rounded.GraphicEq,
                 contentDescription = stringResource(Res.string.now_playing),
                 tint = activeTint,
                 modifier = Modifier.size(20.dp),
@@ -837,9 +923,11 @@ val PlayingAccent: Color
 
 @Composable
 fun SearchPlayingBars(modifier: Modifier = Modifier) {
+    // One transition for the three, and each height read where it is drawn:
+    // read here, every frame of the animation recomposed and measured the bars.
+    val transition = rememberInfiniteTransition(label = "search playing bars")
     val heights = listOf(0.38f, 0.78f, 0.52f).mapIndexed { index, minimum ->
-        val transition = rememberInfiniteTransition(label = "search playing bar $index")
-        val height by transition.animateFloat(
+        transition.animateFloat(
             initialValue = minimum,
             targetValue = 1f - (index * 0.12f),
             animationSpec = infiniteRepeatable(
@@ -853,32 +941,37 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
             ),
             label = "search bar height $index",
         )
-        height
     }
     // The plate is a fixed square so only the bars move, never the box around them.
     Box(
         modifier = modifier
             .size(24.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(Color.Black.copy(alpha = 0.52f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            modifier = Modifier.height(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            heights.forEach { height ->
-                Box(
-                    Modifier
-                        .width(3.dp)
-                        .height(14.dp * height)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White),
-                )
-            }
-        }
-    }
+            .background(Color.Black.copy(alpha = 0.52f))
+            // The bars where a centred row of three boxes put them: 3dp wide,
+            // 2dp apart, standing on the bottom of a 14dp row, every size and
+            // place a whole pixel as a layout makes it.
+            .drawBehind {
+                val barWidth = 3.dp.roundToPx()
+                val gap = 2.dp.roundToPx()
+                val rowHeight = 14.dp.roundToPx()
+                val left = ((size.width - (barWidth * 3 + gap * 2)) / 2f).roundToInt()
+                val top = ((size.height - rowHeight) / 2f).roundToInt()
+                heights.forEachIndexed { index, height ->
+                    val barHeight = (14.dp * height.value).roundToPx().coerceIn(0, rowHeight)
+                    val radius = minOf(2.dp.toPx(), minOf(barWidth, barHeight) / 2f)
+                    drawRoundRect(
+                        color = Color.White,
+                        topLeft = Offset(
+                            (left + index * (barWidth + gap)).toFloat(),
+                            (top + rowHeight - barHeight).toFloat(),
+                        ),
+                        size = Size(barWidth.toFloat(), barHeight.toFloat()),
+                        cornerRadius = CornerRadius(radius),
+                    )
+                }
+            },
+    )
 }
 
 /**

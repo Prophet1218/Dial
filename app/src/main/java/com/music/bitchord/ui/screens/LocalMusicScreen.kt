@@ -1,7 +1,9 @@
 package com.music.bitchord.ui.screens
 
+import com.music.bitchord.ui.components.insetRowPress
 import com.music.bitchord.ui.components.menuAnchor
 import com.music.bitchord.ui.components.pageAccent
+import com.music.bitchord.ui.components.rememberSmoothProgress
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -102,6 +104,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -149,6 +153,7 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.icons.BitChordIcons
 import java.util.Locale
+import com.music.bitchord.ui.components.groupedRow
 
 internal const val LOCAL_TAB_SONGS = 0
 internal const val LOCAL_TAB_ARTISTS = 1
@@ -295,7 +300,15 @@ fun LocalMusicScreen(
     // also let an album be held into the selection; elsewhere that hold still
     // opens the album's menu, until something is already selected.
     val selectable = isDownloads || onDownload != null || onRemoveFromCache != null
-    val selectingDownloads = selectedDownloadIds.isNotEmpty()
+    // Picking started from the page's ⋯ menu (Multi-select), with nothing
+    // ticked yet; a hold on a row opens its menu, as on Home.
+    var selectMode by remember { mutableStateOf(false) }
+    val selectingDownloads = selectMode || selectedDownloadIds.isNotEmpty()
+    val startKey = remember { Any() }
+    androidx.compose.runtime.DisposableEffect(startKey) {
+        com.music.bitchord.ui.components.ListSelection.offerStart(startKey) { selectMode = true }
+        onDispose { com.music.bitchord.ui.components.ListSelection.withdrawStart(startKey) }
+    }
 
     fun toggleDownloadSelection(song: Song) {
         selectedDownloadIds = selectedDownloadIds.let { selected ->
@@ -312,6 +325,11 @@ fun LocalMusicScreen(
             selectedAlbumKeys = selectedAlbumKeys + entry.key
             selectedDownloadIds = selectedDownloadIds + albumIds
         }
+    }
+
+    // A hold: the row's menu, or while picking, a tick.
+    val holdRow: (Song) -> Unit = { song ->
+        if (selectingDownloads) toggleDownloadSelection(song) else onSongLongPress(song)
     }
 
     // When non-null, we are showing a drill-down list for that artist or album.
@@ -333,6 +351,7 @@ fun LocalMusicScreen(
     BackHandler(enabled = selectingDownloads) {
         selectedDownloadIds = emptySet()
         selectedAlbumKeys = emptySet()
+        selectMode = false
     }
     BackHandler(enabled = inDrillDown && !selectingDownloads) { leaveDrillDown() }
 
@@ -444,9 +463,9 @@ fun LocalMusicScreen(
                             val song = tracks[index]
                             if (selectingDownloads) toggleDownloadSelection(song) else onSongClick(tracks, index)
                         },
-                        onSongLongPress = { song -> toggleDownloadSelection(song) },
-                        // The hold selects, so the ⋮ carries the actions sheet.
-                        onSongMore = onSongLongPress,
+                        // A hold opens the song's menu (no ⋮); picking starts from the page's ⋯.
+                        onSongLongPress = holdRow,
+                        onSongMore = null,
                         selectionMode = selectingDownloads,
                         onSongSwipe = onSongSwipe,
                         onShuffle = onShuffle,
@@ -475,9 +494,9 @@ fun LocalMusicScreen(
                             val song = tracks[index]
                             if (selectingDownloads) toggleDownloadSelection(song) else onSongClick(tracks, index)
                         },
-                        onSongLongPress = { song -> toggleDownloadSelection(song) },
-                        // The hold selects, so the ⋮ carries the actions sheet.
-                        onSongMore = onSongLongPress,
+                        // A hold opens the song's menu (no ⋮); picking starts from the page's ⋯.
+                        onSongLongPress = holdRow,
+                        onSongMore = null,
                         selectionMode = selectingDownloads,
                         onSongSwipe = onSongSwipe,
                         onDownload = onDownload,
@@ -506,8 +525,16 @@ fun LocalMusicScreen(
                             }
                         },
                         onArtistLongPress = onCollectionLongPress,
+                        // The page the card really opens: see [libraryPageKey].
                         launchKey = { artist ->
-                            if (onOpenCollection != null) libraryGroupId(BrowseType.ARTIST, artist) else null
+                            if (onOpenCollection != null) {
+                                libraryPageKey(
+                                    BrowseType.ARTIST, artist, "",
+                                    artists.firstOrNull { it.key == artist }?.value.orEmpty(),
+                                )
+                            } else {
+                                null
+                            }
                         },
                         contentPadding = bodyContentPadding,
                     )
@@ -597,12 +624,14 @@ fun LocalMusicScreen(
                             } else onCollectionLongPress?.invoke(entry.title, entry.songs)
                         },
                         // Not while picking downloads, when a tap ticks the album.
+                        // The page the card really opens: see [libraryPageKey].
                         launchKey = { entry ->
                             if (onOpenCollection != null && !selectingDownloads) {
-                                libraryGroupId(
+                                libraryPageKey(
                                     if (entry.playlist) BrowseType.PLAYLIST else BrowseType.ALBUM,
                                     entry.title,
                                     entry.artist,
+                                    entry.songs,
                                 )
                             } else {
                                 null
@@ -732,8 +761,13 @@ private fun CollectionListTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .longPressMenuClickable(onClick = onNew, onLongClick = null)
-                        .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+                        // The press inset from the page's sides and rounded: see [insetRowPress].
+                        .insetRowPress(
+                            press = Modifier.longPressMenuClickable(onClick = onNew, onLongClick = null),
+                            gutter = PAGE_GUTTER,
+                            top = 10.dp,
+                            bottom = 10.dp,
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
@@ -767,11 +801,6 @@ private fun CollectionListTab(
                 onClick = { onClick(entry) },
                 onLongPress = onLongPress?.let { { it(entry) } },
                 launchKey = launchKey(entry),
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
             )
         }
     }
@@ -846,6 +875,14 @@ private fun SongsTab(
         }
     } else {
         Box(Modifier.fillMaxSize()) {
+            // With the A–Z index along the edge, each row's ⋮ moves in clear of it.
+            val indexed = remember(songs) {
+                com.music.bitchord.ui.components.alphabetIndexShown(songs.map { it.title })
+            }
+            val indexRoom by androidx.compose.animation.core.animateDpAsState(
+                targetValue = if (indexed) INDEX_ROOM else 0.dp,
+                label = "songsIndexRoom",
+            )
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
@@ -867,6 +904,8 @@ private fun SongsTab(
                         // the playing row gets a soft glow instead.
                         rowBackground = Color.Transparent,
                         modifier = Modifier.playingGlow(song.isSameTrackAs(currentSong)),
+                        // The words clear of the A–Z index; the row's highlight runs on under it.
+                        endInset = indexRoom,
                         song = song,
                         selected = song.videoId in selectedIds,
                         selectionMode = selectionMode,
@@ -882,13 +921,6 @@ private fun SongsTab(
                         showDuration = false,
                         onSwipeToQueue = { onSongSwipe(song, it) },
                     )
-                    if (index < songs.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                            thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                        )
-                    }
                 }
             }
             // Jump to a letter; only shown while the list is in alphabetical order.
@@ -1013,7 +1045,7 @@ private fun ArtistsTab(
                     ArtistGridCard(
                         name = artist,
                         songCount = artistSongs.size,
-                        thumbnailUrl = artistSongs.firstNotNullOfOrNull { it.thumbnailUrl },
+                        thumbnailUrl = com.music.bitchord.data.rememberArtistPicture(artist, artistSongs.firstNotNullOfOrNull { it.thumbnailUrl }),
                         onClick = { onArtistClick(artist, artistSongs) },
                         onLongPress = onArtistLongPress?.let { { it(artist, artistSongs) } },
                         launchKey = launchKey(artist),
@@ -1046,15 +1078,10 @@ private fun ArtistsTab(
                     ArtistRow(
                         name = artist,
                         songCount = artistSongs.size,
-                        thumbnailUrl = artistSongs.firstNotNullOfOrNull { it.thumbnailUrl },
+                        thumbnailUrl = com.music.bitchord.data.rememberArtistPicture(artist, artistSongs.firstNotNullOfOrNull { it.thumbnailUrl }),
                         onClick = { onArtistClick(artist, artistSongs) },
                         onLongPress = onArtistLongPress?.let { { it(artist, artistSongs) } },
                         launchKey = launchKey(artist),
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     )
                 }
             }
@@ -1084,8 +1111,13 @@ private fun ArtistRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress),
+                gutter = PAGE_GUTTER,
+                top = 10.dp,
+                bottom = 10.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Avatar circle
@@ -1409,11 +1441,6 @@ private fun AlbumsTab(
                         onLongPress = onAlbumLongPress?.let { { it(entry) } },
                         launchKey = launchKey(entry),
                     )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    )
                 }
             }
             // Jump to a letter; only shown while the list is in alphabetical order.
@@ -1526,8 +1553,13 @@ private fun AlbumRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(10.dp))
-            .longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            // The press inset from the page's sides and rounded: see [insetRowPress].
+            .insetRowPress(
+                press = Modifier.longPressMenuClickable(onClick = launching(launch, onClick), onLongClick = onLongPress),
+                gutter = PAGE_GUTTER,
+                top = 10.dp,
+                bottom = 10.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CollectionArtwork(
@@ -1724,8 +1756,9 @@ private fun DrillDownActionRow(
             modifier = Modifier
                 .size(50.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-                .border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                .background(com.music.bitchord.ui.components.googleSurfaceHigh() ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                // No rim in the Google theme.
+                .then(if (com.music.bitchord.ui.components.googleTheme()) Modifier else Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape))
                 .clickable { if (songs.isNotEmpty()) onShuffle(songs) },
             contentAlignment = Alignment.Center,
         ) {
@@ -1740,8 +1773,9 @@ private fun DrillDownActionRow(
             modifier = Modifier
                 .height(50.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-                .border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                .background(com.music.bitchord.ui.components.googleSurfaceHigh() ?: MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+                // No rim in the Google theme.
+                .then(if (com.music.bitchord.ui.components.googleTheme()) Modifier else Modifier.border(0.5.dp, Color.White.copy(alpha = 0.10f), CircleShape))
                 .clickable { if (songs.isNotEmpty()) onSongClick(songs, 0) }
                 .padding(horizontal = 32.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1873,15 +1907,10 @@ private fun DrillDownSongList(
                     onClick = { onSongClick(songs, index) },
                     onLongPress = { onSongLongPress(song) },
                     onMore = onSongMore?.let { more -> { more(song) } },
+                    // No ⋮ unless the hold does something else: the hold is the way to the menu.
+                    showMore = onSongMore != null,
                     onSwipeToQueue = { onSongSwipe(song, it) },
                 )
-                if (index < songs.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = NUMBERED_ROW_DIVIDER_INSET),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    )
-                }
             }
         }
     }
@@ -2153,6 +2182,24 @@ fun LibraryFolderSortMenu(
                 },
             )
         }
+        // Last: picking several songs at once, which a hold on a row no longer starts.
+        com.music.bitchord.ui.components.ListSelection.startHandler?.let { start ->
+            HorizontalDivider(
+                thickness = 0.5.dp,
+                color = LocalContentColor.current.copy(alpha = .2f),
+                modifier = Modifier.padding(vertical = 6.dp),
+            )
+            FolderMenuRow(
+                label = stringResource(R.string.multi_select),
+                icon = androidx.compose.material.icons.Icons.Rounded.CheckCircle,
+                picked = false,
+                accent = accent,
+                onClick = {
+                    start()
+                    onDismiss()
+                },
+            )
+        }
     }
 }
 
@@ -2172,6 +2219,7 @@ private fun FolderMenuRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
+            .groupedRow()
             .heightIn(min = 46.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 20.dp, end = 18.dp, top = 8.dp, bottom = 8.dp),
@@ -2293,10 +2341,19 @@ private fun SectionHeader(
  */
 @Composable
 private fun RowDownloadButton(song: Song, onDownload: () -> Unit) {
-    val active by Downloads.active.collectAsStateWithLifecycle()
-    val saved by Downloads.saved.collectAsStateWithLifecycle()
-    val state = active[song.videoId]
-    val done = state == null && song.videoId in saved
+    // This song's own entry of each map, not the maps: every step of any
+    // download recomposed the button of every row on screen. Under a key, so a
+    // row handed another song starts from that song's entry.
+    val id = song.videoId
+    val state = androidx.compose.runtime.key(id) {
+        remember { Downloads.active.map { it[id] }.distinctUntilChanged() }
+            .collectAsStateWithLifecycle(Downloads.active.value[id]).value
+    }
+    val isSaved = androidx.compose.runtime.key(id) {
+        remember { Downloads.saved.map { id in it }.distinctUntilChanged() }
+            .collectAsStateWithLifecycle(id in Downloads.saved.value).value
+    }
+    val done = state == null && isSaved
     val accent = PlayingAccent
     Box(
         modifier = Modifier
@@ -2313,7 +2370,7 @@ private fun RowDownloadButton(song: Song, onDownload: () -> Unit) {
         when (state) {
             is DownloadState.Running -> if (state.fraction > 0f) {
                 CircularProgressIndicator(
-                    progress = { state.fraction },
+                    progress = rememberSmoothProgress(state.fraction),
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
                     color = accent,
@@ -2361,3 +2418,6 @@ private fun Modifier.playingGlow(current: Boolean): Modifier {
         }
     }
 }
+
+/** How far in from the edge a song row ends beside the A–Z index, so its ⋮ is clear of the letters. */
+private val INDEX_ROOM = 14.dp

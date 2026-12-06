@@ -146,8 +146,8 @@
     <string name="source_unreachable">Сейчас недоступно · %1$s</string>
     <string name="checking">Проверка…</string>
     <string name="failed">Ошибка</string>
-    <string name="widget_square_label">Сейчас играет 2×2</string>
-    <string name="widget_wide_label">Сейчас играет 4×2</string>
+    <string name="widget_square_label">Dial</string>
+    <string name="widget_wide_label">Dial</string>
     <string name="widget_square_description">Обложка альбома с элементами управления воспроизведением, квадратная.</string>
     <string name="widget_wide_description">Обложка альбома с названием трека и элементами управления, во всю ширину.</string>
     <string name="widget_play">Играть</string>
@@ -159,7 +159,7 @@
     <string name="widget_open_bitchord">Открыть Dial</string>
     <string name="widget_preview_title">Название песни</string>
     <string name="widget_preview_artist">Исполнитель</string>
-    <string name="widget_pill_label">Сейчас играет 4×1</string>
+    <string name="widget_pill_label">Dial</string>
     <string name="widget_pill_description">Трек с лайком, перемешиванием и управлением воспроизведением в одну строку.</string>
     <string name="widget_preview_pill">Название песни - Исполнитель</string>
     <string name="download_quality">Качество загрузки</string>
@@ -168,8 +168,6 @@
     <string name="spatial_audio_subtitle">Расширяет стереодорожки для более глубокого погружения</string>
     <string name="spatial_audio_atmos_subtitle">Приостановлено для этого трека — Dolby Atmos уже пространственный</string>
     <string name="animated_cover_cellular">Воспроизводить анимированную обложку через мобильные данные</string>
-    <string name="replay">Replay</string>
-    <string name="replay_subtitle">Ваши любимые песни, исполнители, альбомы и жанры</string>
     <string name="work_out_genres">Определять жанры</string>
     <string name="export_data">Экспорт данных</string>
     <string name="export_data_subtitle">Настройки и история прослушивания в одном файле JSON</string>
@@ -206,6 +204,9 @@
     <string name="switch_to_list_view">Переключить на список</string>
     <string name="audio_quality">Качество звука</string>
     <string name="playback">Воспроизведение</string>
+    <string name="player_settings">Плеер</string>
+    <string name="lyrics_settings">Тексты песен</string>
+    <string name="mini_player_settings">Мини-плеер</string>
     <string name="appearance">Внешний вид</string>
     <string name="storage">Хранилище</string>
     <string name="your_data">Ваши данные</string>
@@ -236,18 +237,16 @@
     <string name="reduce_dynamic_blur_subtitle">Заменяет матовое стекло сплошной заливкой во всём приложении</string>
     <string name="full_screen_cover_art">Обложка на весь экран</string>
     <string name="animated_cover_art">Анимированная обложка</string>
-    <string name="synced_lyrics">Синхронизированный текст</string>
-    <string name="synced_lyrics_subtitle">Подсвечивает слова в плеере по мере исполнения</string>
     <string name="lyrics_sources">Источники текстов</string>
     <string name="song_cache_limit">Лимит кэша</string>
     <string name="clear_song_cache">Очистить кэш песен</string>
-    <string name="clear_song_cache_subtitle">Освобождает место, занятое загруженным аудио</string>
+    <string name="clear_song_cache_subtitle"></string>
     <string name="clear_image_cache">Очистить кэш изображений</string>
-    <string name="clear_image_cache_subtitle">Освобождает место, занятое обложками альбомов</string>
+    <string name="clear_image_cache_subtitle"></string>
     <string name="play_next_on_swipe">Играть следующим при свайпе</string>
     <string name="dont_repeat_songs">Не повторять песни в текущей сессии</string>
     <string name="stop_music_on_close">Останавливать музыку при закрытии из недавних</string>
-    <string name="stop_music_on_close_subtitle">Останавливает воспроизведение при удалении приложения из недавних</string>
+    <string name="stop_music_on_close_subtitle"></string>
     <string name="hide_volume_bar">Скрыть полосу громкости</string>
     <string name="hide_volume_bar_subtitle">Убирает ползунок громкости с главного плеера</string>
     <string name="hide_song_status">Скрыть статус песни</string>
@@ -263,7 +262,6 @@
     <string name="system">Системная</string>
     <string name="light">Светлая</string>
     <string name="dark">Тёмная</string>
-    <string name="full_screen_cover_art_subtitle">Растягивает обложку до краёв плеера вместо квадратного варианта</string>
     <string name="animated_cover_art_subtitle">Воспроизводит зацикленное видео, которое есть у некоторых релизов вместо неподвижной обложки</string>
     <string name="dont_repeat_songs_subtitle">Автовоспроизведение не будет предлагать уже сыгранную или предложенную в этой сессии песню</string>
     <string name="download_quality_subtitle">%1$s за трек, независимо от соединения</string>
@@ -271,14 +269,11 @@
     <string name="filter_non_music_audio_subtitle">Скрывает клипы короче 30 секунд, файлы WAV, голосовые заметки, записи и системные звуки</string>
     <string name="performance">Производительность</string>
     <string name="video_quality">Качество видео</string>
-    <string name="video_quality_subtitle">Для музыкальных клипов и для клипа, который показывается как Canvas песни. «Максимальное качество» использует до 4K. Оно расходует намного больше трафика и заряда и может работать медленно на слабых телефонах.</string>
     <string name="video_quality_mobile">Мобильный интернет</string>
     <string name="video_quality_mobile_off_note">В мобильной сети Canvas и видео не воспроизводятся. Плеер показывает обложку, музыка играет как обычно. Canvas, сохранённый вместе со скачанной песней, по-прежнему воспроизводится.</string>
-    <string name="bluetooth_video_delay">Задержка видео при Bluetooth</string>
-    <string name="bluetooth_video_delay_subtitle">Задерживает видео на это время, когда звук идёт через Bluetooth, потому что звук Bluetooth приходит позже. Если картинка опережает звук, задайте большее значение.</string>
     <string name="video_quality_max">Максимальное качество</string>
     <string name="high_performance_mode">Режим высокой производительности</string>
-    <string name="high_performance_subtitle">Запрашивает более высокую частоту обновления экрана</string>
+    <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Запрошена частота %1$d Гц. Android может снизить её при необходимости.</string>
     <string name="beta">Бета</string>
     <string name="refresh_rate">Частота обновления</string>
@@ -289,7 +284,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Убирает песни известных ИИ-исполнителей из поиска, главной, миксов и радио. Этот фильтр не на 100% эффективен.</string>
     <string name="hide_ai_music_sources">Списки: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial обновляет списки раз в день.</string>
     <string name="static_background">Статичные цвета фона</string>
-    <string name="static_background_subtitle">Останавливает движение цветов за страницами приложения</string>
+    <string name="static_background_subtitle"></string>
     <string name="enable">Включить</string>
     <string name="activity">Активность</string>
     <string name="activity_competing">Соревнуется</string>
@@ -451,10 +446,11 @@
     <string name="listening_history">История прослушивания</string>
     <string name="lyrics_sources_order">Источники пробуются в этом порядке. Перетащите, чтобы изменить порядок. Побеждает первый источник с текстом, если только не приоритизирован текст по слогам.</string>
     <string name="max_delay">Максимальная задержка</string>
-    <string name="max_delay_subtitle">Максимальная задержка скробблинга в секундах</string>
+    <string name="max_delay_subtitle"></string>
     <string name="min_song_duration">Минимальная длительность песни</string>
     <string name="min_song_duration_subtitle">Более короткие песни не будут скробблиться</string>
     <string name="monthly_listeners">%1$s слушателей в месяц</string>
+    <string name="stat_failed_to_fetch">Не удалось получить.</string>
     <string name="name">Название</string>
     <string name="no_playlists_yet">Пока нет плейлистов. Используйте строку выше, чтобы создать новый.</string>
     <string name="no_tracks_here">Здесь нет треков</string>
@@ -475,7 +471,7 @@
     <string name="quality_per_track">%1$s · %2$s за трек</string>
     <string name="queued">В очереди</string>
     <string name="remove">Удалить</string>
-    <string name="remove_from_liked">Удалить из понравившейся музыки</string>
+    <string name="remove_from_liked">Убрать лайк</string>
     <string name="remove_from_playlist">Удалить из этого плейлиста</string>
     <string name="rename_playlist">Переименовать плейлист</string>
     <string name="reorder_songs">Изменить порядок треков</string>
@@ -508,7 +504,7 @@
     <string name="start_sleep_timer">Запустить таймер</string>
     <string name="sources_no_lossless">Ни один включённый источник не может предоставить аудио без потерь. Добавьте пользовательский модуль, чтобы воспроизводить доступные файлы без потерь без перекодирования.</string>
     <string name="sources_order_footer">Если у источника нет трека или он недоступен, Dial пробует следующий. Источники выше YouTube могут заменить его запись, если предоставляют более качественную версию.</string>
-    <string name="sources_order_header">Источники, пробуются в этом порядке</string>
+    <string name="sources_order_header">Источники и дополнения</string>
     <string name="sources_quality_capped">Это соединение установлено ниже высокого качества, поэтому потоки перекодируются под это ограничение. На загрузки это не влияет.</string>
     <string name="jiosaavn_mismatch_warning">Может подобрать не ту версию песни. Включайте на свой страх и риск.</string>
     <string name="monochrome_source_detail">FLAC без потерь.</string>
@@ -553,9 +549,7 @@
         <item quantity="many">%1$d минут</item>
     </plurals>
     <string name="biggest_day_note">Ваш самый насыщенный день был %1$s — %2$s прослушивания.</string>
-    <string name="close_replay">Закрыть Replay</string>
     <string name="couldnt_draw_picture">Не удалось создать изображение</string>
-    <string name="default_replay_holder">Слушатель Dial</string>
     <string name="different_albums">Разные альбомы</string>
     <string name="genres_pending">Жанры появятся по мере роста вашей истории прослушивания</string>
     <string name="hour_am">%1$d утра</string>
@@ -578,43 +572,12 @@
     <string name="not_enough_listening">Пока недостаточно данных о прослушивании</string>
     <string name="not_enough_this_month">Прослушайте ещё немного песен в этом месяце, чтобы открыть свой Replay.</string>
     <string name="pinned">Закреплено</string>
-    <string name="replay_across"> в </string>
-    <string name="replay_album_end"> приковал ваше внимание.</string>
-    <string name="replay_album_focus">Один альбом</string>
-    <string name="replay_album_start">На этот раз </string>
-    <string name="replay_artist_end"> не отпускал вас.</string>
-    <string name="replay_artist_focus">Один исполнитель</string>
-    <string name="replay_artist_start">Весь месяц </string>
     <string name="replay_empty_description">Слушайте немного больше, и Dial превратит вашу историю в Replay.</string>
-    <string name="replay_genre_end"> определили ваше звучание.</string>
-    <string name="replay_genre_focus">Ваши жанры</string>
-    <string name="replay_genre_start">Вместе </string>
-    <string name="replay_habits_middle"> из </string>
-    <string name="replay_habits_start">Вы исследовали </string>
-    <string name="replay_hours_across">%1$s часов</string>
-    <string name="replay_intro_end"> готов.</string>
-    <string name="replay_intro_start">Ваш </string>
-    <string name="replay_minutes_end"> с музыкой.</string>
-    <string name="replay_minutes_start">Вы провели </string>
     <string name="replay_minutes_value">%1$s</string>
-    <plurals name="replay_minutes_unit">
-        <item quantity="one">%1$s минуту</item>
-        <item quantity="few">%1$s минуты</item>
-        <item quantity="many">%1$s минут</item>
-        <item quantity="other">%1$s минуты</item>
-    </plurals>
     <string name="replay_mostly_around">, в основном около %1$s.</string>
-    <string name="replay_private_counting">Формируется приватно на основе истории прослушивания на этом устройстве</string>
-    <string name="replay_share_card_description">Аккуратная карточка с главными моментами вашего прослушивания.</string>
-    <string name="replay_share_summary_description">Полная картина: песни, исполнители, альбомы, жанры и привычки.</string>
-    <string name="replay_songs_end"> заполнили ваш месяц.</string>
-    <string name="replay_songs_start">Всего </string>
-    <string name="replay_summary_start">В центре вашего прослушивания был </string>
     <string name="saved">Сохранено</string>
     <string name="saved_bang">Сохранено!</string>
-    <string name="share_my_replay">Поделиться моим Replay</string>
     <string name="share_your_lyrics">Отправить карточку с текстом</string>
-    <string name="share_your_replay">Поделиться своим Replay</string>
     <string name="tap_share_for_picture">Нажмите «Поделиться», чтобы создать изображение</string>
     <string name="top_album">Топ-альбом</string>
     <string name="top_artist">Топ-исполнитель</string>
@@ -624,21 +587,10 @@
     <string name="your_biggest_day">Ваш самый насыщенный день: %1$s</string>
     <string name="your_listening_experience">Ваш опыт прослушивания</string>
     <string name="your_lyrics_card">Ваша карточка с текстом</string>
-    <string name="your_replay">Ваш Replay</string>
-    <plurals name="replay_artist_count">
-        <item quantity="one">%1$s исполнитель</item>
-        <item quantity="few">%1$s исполнителя</item>
-        <item quantity="many">%1$s исполнителей</item>
-    </plurals>
     <plurals name="replay_play_count">
         <item quantity="one">%1$s прослушивание</item>
         <item quantity="few">%1$s прослушивания</item>
         <item quantity="many">%1$s прослушиваний</item>
-    </plurals>
-    <plurals name="replay_song_count">
-        <item quantity="one">%1$s песня</item>
-        <item quantity="few">%1$s песни</item>
-        <item quantity="many">%1$s песен</item>
     </plurals>
     <string name="all_audio_folders">Все папки с аудио</string>
     <string name="local_music_folder">Папка локальной музыки</string>
@@ -654,7 +606,7 @@
     <string name="sort_newest_first">Сначала новые</string>
     <string name="sort_oldest_first">Сначала старые</string>
     <string name="use_all_audio_folders">Использовать все папки с аудио</string>
-    <string name="use_all_audio_folders_subtitle">Снять ограничение по папкам и сканировать музыку по всему устройству</string>
+    <string name="use_all_audio_folders_subtitle"></string>
     <string name="album">альбом</string>
     <string name="artist">исполнитель</string>
     <string name="webdav">WebDAV</string>
@@ -705,7 +657,6 @@
     <string name="automix_disabled_subtitle">Автоматически рассчитывает время и смешивает переходы без ползунка. Производительность может отличаться на медленных устройствах.</string>
     <string name="advanced_automix">Расширенный автомикс</string>
     <string name="advanced_automix_subtitle">Сводит как диджей: держит биты синхронно, делает каждый переход в долю и режет между треками, которые не сочетаются. Без дополнительной обработки.</string>
-    <string name="no_lyrics_sources_enabled">Ничего. Текст песен не будет загружаться.</string>
     <string name="song_cache_large_subtitle">Хранит на диске до %1$s загруженного аудио. Это может занять заметную часть свободного места.</string>
     <string name="song_cache_limit_subtitle">Хранит загруженное аудио на диске для мгновенной перемотки и повторного прослушивания</string>
     <string name="replay_genres_enabled_subtitle">Запрашивает у Last.fm жанры исполнителя. Отправляется только имя исполнителя.</string>
@@ -727,9 +678,13 @@
         <item quantity="many">%1$d месяцев прослушивания</item>
     </plurals>
     <string name="no_local_albums">Здесь пока ничего нет из альбома или плейлиста. Загрузите полный альбом или плейлист, и он появится здесь.</string>
-    <string name="play_your_replay">Воспроизвести ваш Replay</string>
     <string name="counted_on_device_with_bitchord">Подсчитано на этом устройстве с помощью Dial</string>
     <string name="this_month">Этот месяц</string>
+    <string name="stats_period_week">Неделя</string>
+    <string name="stats_period_month">Месяц</string>
+    <string name="stats_period_year">Год</string>
+    <string name="stats_period_all">Всё</string>
+    <string name="stats_your_stats">Статистика</string>
     <string name="this_year">Этот год</string>
     <string name="all_time">За всё время</string>
 
@@ -857,7 +812,6 @@
 
     <string name="add_addon_detail">Подключите Dial к серверу плагина</string>
 
-    <string name="addon_url_description">Вставьте URL плагина — корень или manifest.json. Dial считает доступные треки.</string>
 
     <string name="advanced_options">Расширенные настройки</string>
 
@@ -882,7 +836,6 @@
 
     <string name="blur_unfocused_lyrics">Размывать неактивные строки</string>
 
-    <string name="blur_unfocused_lyrics_subtitle">Акцентирует внимание на текущей строке</string>
 
     <string name="brand_account">Брендовый аккаунт</string>
 
@@ -927,14 +880,37 @@
 
     <string name="player_theme_simple">Простая</string>
 
-    <string name="player_blur_style_subtitle">Стиль размытия под обложкой альбома</string>
+    <string name="player_layout">Макет плеера</string>
+    <string name="player_layout_subtitle"></string>
+    <string name="player_style">Стиль плеера</string>
+    <string name="player_style_subtitle"></string>
+    <string name="player_style_follow">Как в приложении</string>
+    <string name="match_files">Сопоставить файлы с YT Music</string>
+    <string name="match_files_subtitle">Найти для каждого файла трек в YT Music: лайки, комментарии и плейлисты</string>
+    <string name="match_files_progress">Проверено %1$d из %2$d</string>
+    <string name="match_files_result">Найдено: %1$d · Проверить: %2$d</string>
+    <string name="match_files_failed">Сканирование остановлено. Проверьте подключение.</string>
+    <string name="match_files_access">Нажмите, чтобы Dial мог читать ваши музыкальные файлы</string>
+    <string name="match_files_none">Нет файлов для сопоставления. Каждый файл уже сопоставлен.</string>
+    <string name="lyric_word_pop">Выделять поющееся слово</string>
+    <string name="lyric_word_pop_subtitle">Слово загорается сразу целиком и немного увеличивается, а не заполняется постепенно. Для текстов с синхронизацией по словам.</string>
+    <string name="song_fix_compare_link">Использовать как этот трек YT Music</string>
+    <string name="song_fix_compare_link_about">Показывает его лайки и комментарии и открывает страницы альбома и исполнителя. Воспроизводится по-прежнему файл.</string>
+    <string name="match_review">Совпадения для проверки</string>
+    <string name="match_review_about">Dial не уверен в этих совпадениях. Нажмите «Тот же трек», если это один и тот же трек.</string>
+    <string name="match_doubt_runtime">Другая длительность</string>
+    <string name="match_doubt_artist">Другой исполнитель</string>
+    <string name="match_doubt_version">Другая версия</string>
+    <string name="match_doubt_title">Другое название</string>
+    <string name="match_same_song">Тот же трек</string>
+    <string name="match_not_this">Не этот трек</string>
+    <string name="match_choose_other">Выбрать другой</string>
 
     <string name="liquid_glass">Жидкое стекло</string>
 
     <string name="liquid_glass_subtitle">Эффект стекла на панели навигации. Только Android 12+.</string>
 
     <string name="liquid_glass_unavailable">Требуется Android 12 или новее</string>
-    <string name="glass_options_subtitle">Настройте прозрачность, оттенок и размытие стекла</string>
     <string name="glass_transparency">Прозрачность</string>
     <string name="glass_blur">Размытие</string>
     <string name="glass_saturation">Насыщенность</string>
@@ -1098,7 +1074,7 @@
 
     <string name="unsubscribe">Отписаться</string>
 
-    <string name="upgrade_quality">Улучшить качество</string>
+    <string name="upgrade_quality">Выбрать источник звука</string>
 
     <string name="use_this_channel">Использовать этот канал</string>
 
@@ -1318,6 +1294,35 @@
     <string name="song_added_to_queue">Song added to queue</string>
     <string name="song_added_to_playlist">Добавлено в плейлист</string>
     <string name="song_already_in_playlist">Уже в плейлисте</string>
+    <string name="could_not_add_to_playlist">Не удалось добавить в %1$s</string>
+    <string name="could_not_remove_from_playlist">Не удалось удалить из %1$s</string>
+    <string name="undo">Отменить</string>
+    <string name="could_not_undo">Не удалось отменить</string>
+    <string name="hide_folder_art">Скрыть из Google Фото</string>
+    <string name="hide_folder_art_subtitle">Сохраняет видео Canvas и обложки в Music/Dial под скрытыми именами, чтобы галереи вроде Google Фото их пропускали. Музыка остаётся видимой; другие плееры не увидят эти обложки.</string>
+    <string name="hide_folder_art_needs_export">Только для экспортированных загрузок. Сначала включите «Экспорт совместимых загрузок».</string>
+    <string name="logging_notification_channel">Журнал</string>
+    <string name="logging_notification_title">Журналирование включено</string>
+    <string name="logging_notification_text">Нажмите «Остановить», чтобы завершить журналирование</string>
+    <string name="logging_stop">Остановить журналирование</string>
+    <string name="download_from">Скачать из</string>
+    <string name="choose_download_source">Выбрать источник загрузки</string>
+    <string name="downloading_from">Скачивание из %1$s</string>
+    <string name="download_source_not_keepable">%1$s · нельзя сохранить на этом устройстве</string>
+    <string name="more_destinations">Другие страницы</string>
+    <string name="audio_effects">Аудиоэффекты</string>
+    <string name="fx_lock_on">Сохранять для следующих</string>
+    <string name="fx_lock_off">Только эта песня</string>
+    <string name="fx_speed">Скорость</string>
+    <string name="fx_normal">Обычно</string>
+    <string name="fx_pitch_shifted">Со сдвигом тона</string>
+    <string name="fx_reverb">Реверб</string>
+    <string name="fx_muffle">Приглушение</string>
+    <string name="fx_circle">8D</string>
+    <string name="fx_reset">Сбросить</string>
+    <string name="fx_not_on_output">Бит-в-бит вывод играет без этих эффектов.</string>
+    <string name="artist_cannot_be_found">Исполнитель не найден</string>
+    <string name="album_cannot_be_found">Альбом не найден</string>
     <plurals name="add_to_playlists_count">
         <item quantity="one">Добавить в %1$d плейлист</item>
         <item quantity="few">Добавить в %1$d плейлиста</item>
@@ -1332,11 +1337,8 @@
     </plurals>
     <string name="party_queue_full">Очередь заполнена (максимум %d песен на вечеринке)</string>
 
-    <string name="paxsenix_api_key">PaxSenix API key</string>
 
-    <string name="paxsenix_api_key_configured">PaxSenix API key — configured</string>
 
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional, not configured</string>
 
 
 
@@ -1352,6 +1354,8 @@
     <string name="source_needs_lossless_bt_codec">Нужен выход без потерь · Bluetooth работает на %1$s; используйте устройство с поддержкой звука без потерь</string>
     <string name="source_needs_lossless_bt_unknown">Нужен выход без потерь · не удаётся определить используемый Bluetooth-кодек</string>
     <string name="source_downloads_off">Только стриминг</string>
+    <string name="source_downloads_on">Загрузка разрешена</string>
+    <string name="addon_quality_automatic">Автоматически</string>
     <string name="lossless_output_permission">Проверить Bluetooth-кодек</string>
     <string name="lossless_output_permission_detail">Разрешите доступ к устройствам поблизости, чтобы наушники LDAC или LHDC открыли аддоны без потерь</string>
     <string name="cached_songs">Кэшированные треки</string>
@@ -1432,8 +1436,8 @@
     <string name="remove_from_history_failed">Не удалось удалить из истории</string>
     <string name="korean">Корейский</string>
     <string name="direct_source_stream_in_party">Отключено во время вечеринки Listen Together</string>
-    <string name="direct_source_stream">Прямой поток из источника</string>
-    <string name="direct_source_stream_subtitle">Воспроизводить из дополнения с первой ноты, а не начинать на YouTube и переключаться на более высокое качество посреди трека</string>
+    <string name="direct_source_stream">Ждать источники дополнений</string>
+    <string name="direct_source_stream_subtitle">Воспроизведение начнётся только после того, как найден источник из дополнения. Если ни одно дополнение не нашло совпадения, используется YT Music.</string>
     <string name="show_listen_together_button">Показывать кнопку «Слушать вместе»</string>
     <string name="show_listen_together_button_subtitle">Кнопка вывода и совместного прослушивания под элементами управления плеером</string>
     <string name="sync_downloaded_playlists">Обновлять плейлисты</string>
@@ -1506,7 +1510,6 @@
     <string name="canvas_fix_resync_failed">Не удалось выровнять Canvas по этой песне</string>
     <string name="canvas_fix_reset_done">Исправления для этой песни отменены</string>
     <string name="speed_dials_setting">Быстрый набор</string>
-    <string name="speed_dials_setting_subtitle">Открывать главную на страницах быстрого набора. Если выключено, главная — это просто список разделов</string>
     <string name="glass_style">Стиль</string>
     <string name="glass_style_classic">Классический</string>
     <string name="glass_style_new">Новый</string>
@@ -1537,8 +1540,6 @@
     <string name="old_app_notice_body">Настройки, медиатека, история прослушивания и входы из старого приложения сами не перенесутся. В старом приложении откройте Настройки, затем Ваши данные, и нажмите Экспорт данных. Потом нажмите здесь Импорт данных и выберите этот файл. Войти в аккаунты нужно будет заново.</string>
     <string name="old_app_notice_take_me_there">Перейти туда</string>
     <string name="old_app_notice_got_it">Понятно</string>
-    <string name="upcoming_update_notice_title">На следующей неделе выйдет большое обновление</string>
-    <string name="upcoming_update_notice_body">В этом обновлении только исправления ошибок. На следующей неделе Dial получит большое обновление с новыми функциями. Спасибо, что пользуетесь Dial.</string>
     <string name="episode_info">Сведения</string>
     <string name="episode_play_video">Воспроизводить видео</string>
     <string name="search_podcasts_hint">Поиск подкастов</string>
@@ -1560,4 +1561,215 @@
     <string name="account_plan_premium">Premium</string>
     <string name="account_plan_free">Бесплатный</string>
     <string name="youtube_premium_audio_needs_premium">Только с YouTube Music Premium</string>
+    <string name="home_sections">Разделы главной</string>
+    <string name="home_sections_subtitle"></string>
+    <string name="home_section_categories">Чипы категорий</string>
+    <string name="home_section_recents">Недавние</string>
+    <string name="home_section_top_picks">Лучшее для вас</string>
+    <string name="home_section_moods">Найдите настроение</string>
+    <string name="home_section_feed">Рекомендации YouTube Music</string>
+    <string name="no_file_manager">На этом телефоне нет приложения, которое может открыть папку</string>
+    <string name="delete_download_question">Удалить скачанный файл?</string>
+    <string name="yes">Да</string>
+    <string name="no">Нет</string>
+    <string name="theme_vibrant">Яркая</string>
+    <string name="app_color_primary">Основной цвет</string>
+    <string name="app_color_secondary">Дополнительный цвет</string>
+    <string name="app_color_default">По умолчанию</string>
+    <string name="top_bar_blur">Размытие под верхней панелью</string>
+    <string name="canvas_cover_thumbnail">Обложка рядом с названием поверх Canvas</string>
+    <string name="canvas_cover_thumbnail_subtitle">Обложка альбома показывается в уменьшенном виде рядом с названием трека, пока воспроизводится Canvas.</string>
+    <string name="downloads_kept_private">Загрузки хранятся внутри Dial, и файловые менеджеры их не видят. Чтобы сохранять их в Music/Dial, включите «Экспорт совместимых загрузок» в Настройки &gt; Загрузки.</string>
+    <string name="addon_disclaimer">Dial не предоставляет, не одобряет и не поддерживает сторонние дополнения.</string>
+    <string name="ui_flip">Инверсия интерфейса</string>
+    <string name="ui_flip_subtitle">Текст и кнопки темнеют поверх светлой обложки</string>
+    <string name="toggle_visibility">Видимость</string>
+    <string name="vis_volume_bar">Полоса громкости</string>
+    <string name="vis_song_status">Статус трека</string>
+    <string name="vis_status_bar">Строка состояния</string>
+    <string name="vis_canvas_thumbnail">Миниатюра Canvas</string>
+    <string name="vis_queue_history">История очереди</string>
+    <string name="vis_listen_together">Кнопка «Слушать вместе»</string>
+    <string name="vis_nerd_stats">Технические данные</string>
+    <string name="vis_lyrics_line">Строка текста песни</string>
+    <string name="vis_canvas_controls">Управление на Canvas</string>
+
+    <!-- Monochrome sign-in and like sync -->
+    <string name="monochrome_signed_in">Вход выполнен</string>
+    <string name="monochrome_sign_in_title">Вход в Monochrome</string>
+    <string name="monochrome_sign_in_body">Используйте почту и пароль своего аккаунта Monochrome.</string>
+    <string name="monochrome_email">Почта</string>
+    <string name="monochrome_continue_with">Продолжить через %1$s</string>
+    <string name="monochrome_or">или</string>
+    <string name="monochrome_copy">Копировать мою медиатеку YouTube Music в Monochrome</string>
+    <string name="monochrome_copy_summary">Копирует понравившиеся треки и плейлисты. Повторная копия добавляет только недостающие треки.</string>
+    <string name="monochrome_copy_confirm_title">Копировать медиатеку?</string>
+    <string name="monochrome_copy_confirm_body">Dial находит в Monochrome каждый понравившийся трек и каждый трек из плейлистов и добавляет его в ваш аккаунт Monochrome. Dial ничего не удаляет. Это может занять несколько минут.</string>
+    <string name="monochrome_copy_start">Копировать</string>
+    <string name="monochrome_copy_loading">Чтение медиатеки YouTube Music…</string>
+    <string name="monochrome_copy_matching">Поиск треков: %1$d из %2$d</string>
+    <string name="monochrome_copy_saving">Сохранение в Monochrome…</string>
+    <string name="monochrome_copy_done">Добавлено треков: %1$d, плейлистов: %2$d.</string>
+    <string name="monochrome_copy_unmatched">В Monochrome нет совпадений для %1$d треков:</string>
+    <string name="monochrome_copy_failed">Копирование остановлено: %1$s</string>
+    <string name="monochrome_like_sync">Синхронизация лайков</string>
+    <string name="monochrome_like_sync_summary">Когда вы ставите лайк треку в Dial, Monochrome или Spotify, Dial ставит лайк везде.</string>
+    <string name="monochrome_sync_now">Синхронизировать</string>
+    <string name="monochrome_last_sync">Последняя синхронизация: %1$s</string>
+    <string name="monochrome_never_synced">Ещё не синхронизировано</string>
+    <string name="monochrome_last_error">Последняя ошибка: %1$s</string>
+    <string name="monochrome_syncing">Синхронизация…</string>
+    <string name="monochrome_social_failed">Не удалось войти: %1$s</string>
+    <string name="spotify_likes_in">Переносить лайки из Spotify в Dial</string>
+    <string name="spotify_likes_in_summary">Когда вы ставите лайк треку в Spotify, Dial ставит лайк и в YouTube Music.</string>
+    <string name="bluetooth_delay">Задержка Bluetooth</string>
+    <string name="bluetooth_delay_subtitle">Сколько видео и текст ждут звук в Bluetooth-наушниках. Увеличьте, если звук идёт после картинки.</string>
+    <string name="bluetooth_delay_auto">Авто</string>
+    <string name="playlist_belongs_to_you">Это ваш плейлист!</string>
+    <string name="block_artist">Заблокировать исполнителя</string>
+    <string name="unblock_artist">Разблокировать исполнителя</string>
+    <string name="artist_blocked">%1$s заблокирован: больше не будет в рекомендациях и автовоспроизведении</string>
+    <string name="artist_unblocked">%1$s разблокирован</string>
+    <string name="download_canvases_subtitle">Нужно дать Dial полный доступ к файлам, чтобы сохранять видео в папку «Музыка».</string>
+    <string name="app_icon_color_glass">Стекло</string>
+    <string name="app_font">Шрифт</string>
+    <string name="app_font_classic">Классический</string>
+    <string name="app_font_allo">Allo</string>
+    <string name="customize_font">Настроить шрифт</string>
+    <string name="font_weight">Насыщенность</string>
+    <string name="font_roundness">Скругление</string>
+    <string name="font_optical_size">Оптический размер</string>
+    <string name="font_defaults">По умолчанию</string>
+    <string name="font_revert">Отменить</string>
+    <string name="font_hide_sliders">Скрыть ползунки</string>
+    <string name="font_show_sliders">Показать ползунки</string>
+    <string name="font_sample_song">Название песни</string>
+    <string name="font_sample_artist">Исполнитель</string>
+    <string name="font_sample_album">Название альбома</string>
+    <string name="song_removed_from_playlist">Удалено из плейлиста</string>
+    <string name="delete_local_files_question">Вы уверены, что хотите удалить локальные файлы?</string>
+    <string name="widget_settings">Виджет</string>
+    <string name="widget_show_controls">Управление</string>
+    <string name="widget_show_song_name">Название песни</string>
+    <string name="widget_show_artist">Исполнитель</string>
+    <string name="widget_text_position">Положение песни и исполнителя</string>
+    <string name="widget_position_bottom">Снизу</string>
+    <string name="widget_position_top">Сверху</string>
+    <string name="widget_icon_when_closed">Показывать значок приложения, когда оно закрыто</string>
+    <string name="widget_icon_when_closed_subtitle">Вместо обложки, пока Dial закрыт</string>
+    <string name="widget_icon_when_paused">Показывать значок приложения на паузе</string>
+    <string name="widget_icon_when_paused_subtitle">Вместо обложки, пока песня на паузе</string>
+    <string name="widget_text_alignment">Выравнивание текста</string>
+    <string name="widget_align_left">Слева</string>
+    <string name="widget_align_center">По центру</string>
+    <string name="widget_align_right">Справа</string>
+    <string name="widget_controls_accent_gradient">Акцентный градиент за кнопками</string>
+    <string name="widget_controls_accent_gradient_subtitle">Окрашивать градиент за кнопками воспроизведения в акцентный цвет</string>
+    <string name="widget_show_logo_over_art">Показывать логотип поверх обложки</string>
+    <string name="widget_show_logo_over_art_subtitle">Размещать логотип Dial 3×4 в углу поверх акцентного градиента</string>
+    <string name="widget_logo_corner">Угол логотипа</string>
+    <string name="widget_corner_top_left">Сверху слева</string>
+    <string name="widget_corner_top_right">Сверху справа</string>
+    <string name="widget_corner_bottom_left">Снизу слева</string>
+    <string name="widget_corner_bottom_right">Снизу справа</string>
+    <string name="plex_empty">В медиатеке Plex не найдено треков. Проверьте сервер в Настройки › Аккаунты.</string>
+    <string name="plex_playlist_empty">Этот плейлист Plex пуст.</string>
+    <string name="plex_library_subtitle">Музыка на вашем сервере Plex</string>
+    <string name="plex_waiting">Войдите на странице Plex в браузере и вернитесь. Нажмите, чтобы отменить.</string>
+    <string name="plex_working">Подключение к Plex…</string>
+    <string name="plex_server">Сервер Plex</string>
+    <string name="plex_choose_server">Выберите сервер Plex</string>
+    <string name="plex_choose_library">Выберите медиатеку музыки</string>
+    <string name="plex_no_servers">В этом аккаунте не найден Plex Media Server.</string>
+    <string name="plex_no_music">На %1$s нет медиатеки музыки.</string>
+    <string name="plex_failed">Не удалось подключиться к Plex: %1$s</string>
+    <string name="plex_match">Сопоставить треки Plex с YT Music</string>
+    <string name="plex_match_subtitle">Связывает каждый трек Plex с его треком в YT Music — для текстов, лайков и радио</string>
+    <string name="plex_match_result">Сопоставлено: %1$d · без совпадений: %2$d</string>
+    <string name="plex_match_no_library">Не удалось прочитать медиатеку Plex. Проверьте сервер.</string>
+    <string name="plex_match_none">Больше нечего проверять. У каждого трека есть совпадение или он в списке ниже.</string>
+    <string name="plex_matched_count">Сопоставлено %1$d из %2$d треков · нажмите для сканирования</string>
+    <string name="plex_unmatched">Треки без совпадений</string>
+    <string name="plex_unmatched_about">Нажмите на трек, чтобы найти его в YT Music и выбрать совпадение.</string>
+    <string name="plex_unmatched_empty">У каждого трека есть совпадение.</string>
+    <string name="plex_pick_title">Выберите трек в YT Music</string>
+    <string name="plex_search_hint">Поиск в YT Music</string>
+    <string name="plex_search_none">YT Music ничего не нашёл. Попробуйте другие слова.</string>
+    <string name="plex_rescan">Повторить поиск</string>
+    <string name="plex_rescan_stop">Остановить</string>
+    <string name="quick_themes">Быстрые темы</string>
+    <string name="quick_themes_subtitle">Меняет вид приложения одним касанием</string>
+    <string name="lucky_die_style">Стиль кубика</string>
+    <string name="lucky_die_accent">Акцент</string>
+    <string name="player_theme_color">Цвет</string>
+    <string name="player_style_locked_material_you">Макет Material You всегда использует сплошной стиль</string>
+    <string name="material_you_colors">Цвета Material You</string>
+    <string name="ambient_follows_artwork">Динамический акцентный цвет</string>
+    <string name="mini_player_color">Цвет</string>
+    <string name="skip_this_update">Пропустить это обновление</string>
+    <string name="update_new_version_body">Доступна новая версия.</string>
+    <string name="update_changelog">Список изменений</string>
+    <string name="quick_theme_locked_ask">Этот параметр заблокирован, пока используется быстрая тема. Перейти на свою тему?</string>
+    <string name="app_icon_color_adaptive">Адаптивный</string>
+    <string name="multi_select">Выбрать несколько</string>
+    <string name="menu_artist">Исполнитель</string>
+    <string name="menu_album">Альбом</string>
+    <string name="tablet_layout">Макет для планшета</string>
+    <string name="tablet_layout_split">Разделённый</string>
+    <string name="tablet_layout_classic">Классический</string>
+    <string name="tablet_layout_subtitle">На большом экране плеер остаётся открытым рядом с приложением</string>
+    <string name="player_full_screen">Плеер на весь экран</string>
+    <string name="player_exit_full_screen">Выйти из полноэкранного режима</string>
+    <string name="player_nothing_playing">Ничего не играет</string>
+    <string name="player_nothing_playing_hint">Включите песню, и она появится здесь</string>
+    <string name="seasonal_decorations">Сезонные украшения</string>
+    <string name="seasonal_decorations_subtitle">Особые детали к праздникам, например снег в декабре</string>
+    <string name="jellyfin_empty">В медиатеке Jellyfin нет треков. Проверьте сервер в Настройки › Аккаунты.</string>
+    <string name="jellyfin_playlist_empty">Этот плейлист Jellyfin пуст.</string>
+    <string name="jellyfin_library_subtitle">Музыка на вашем сервере Jellyfin</string>
+    <string name="jellyfin_working">Подключение к Jellyfin…</string>
+    <string name="jellyfin_sign_in_title">Вход в Jellyfin</string>
+    <string name="jellyfin_server_address">Адрес сервера</string>
+    <string name="jellyfin_beta_note">Поддержка Jellyfin в бета-версии. Если что-то не работает, сообщите нам.</string>
+    <string name="jellyfin_report">Сообщить о проблеме</string>
+    <string name="jellyfin_quick_connect">Использовать Quick Connect</string>
+    <string name="jellyfin_quick_connect_code">На устройстве, где выполнен вход в Jellyfin, откройте профиль, затем Quick Connect, и введите этот код.</string>
+    <string name="jellyfin_quick_connect_off">Quick Connect на этом сервере выключен. Войдите с именем пользователя и паролем.</string>
+    <string name="jellyfin_plain_title">Этот адрес сервера не зашифрован</string>
+    <string name="jellyfin_plain_body">Пароль и музыка передаются по сети открытым текстом. Продолжайте только в сети, которой доверяете.</string>
+    <string name="jellyfin_continue">Продолжить</string>
+    <string name="jellyfin_bad_address">Введите адрес сервера, например 192.168.1.20:8096.</string>
+    <string name="jellyfin_no_server">По этому адресу не ответил ни один сервер Jellyfin.</string>
+    <string name="jellyfin_bad_login">Неверное имя пользователя или пароль.</string>
+    <string name="jellyfin_failed">Не удалось подключиться к Jellyfin: %1$s</string>
+    <string name="jellyfin_expired">Вы вышли. Войдите снова.</string>
+    <string name="jellyfin_signed_in">%1$s на %2$s</string>
+    <string name="jellyfin_libraries">Музыкальные медиатеки</string>
+    <string name="jellyfin_libraries_all">Все</string>
+    <string name="jellyfin_no_music">На этом сервере нет музыкальной медиатеки.</string>
+    <string name="jellyfin_match">Сопоставить треки Jellyfin с YouTube Music</string>
+    <string name="jellyfin_match_no_library">Не удалось прочитать медиатеку Jellyfin. Проверьте сервер.</string>
+    <string name="jellyfin_copy_log">Копировать журнал Jellyfin</string>
+    <string name="jellyfin_log_copied">Журнал Jellyfin скопирован</string>
+    <string name="jellyfin_match_subtitle">Связывает каждый трек Jellyfin с его треком в YT Music — для текстов, лайков и радио</string>
+    <string name="sponsorblock_subtitle">Пропускает части видео YouTube, которые не являются музыкой, например вступления и спонсорские сообщения. Данные сообщества SponsorBlock.</string>
+    <string name="sponsorblock_music_offtopic">Немузыкальный фрагмент</string>
+    <string name="sponsorblock_sponsor">Спонсор</string>
+    <string name="sponsorblock_selfpromo">Самореклама</string>
+    <string name="sponsorblock_interaction">Напоминание о взаимодействии</string>
+    <string name="sponsorblock_intro">Вступление</string>
+    <string name="sponsorblock_outro">Концовка / титры</string>
+    <string name="sponsorblock_preview">Анонс / повтор</string>
+    <string name="sponsorblock_filler">Заполнитель</string>
+    <string name="sponsorblock_part">Фрагмент</string>
+    <string name="sponsorblock_toast">Показывать сообщение при пропуске</string>
+    <string name="sponsorblock_podcasts">Использовать для подкастов</string>
+    <string name="sponsorblock_about">Использует API SponsorBlock. Отправляется только короткий хеш ID видео.</string>
+    <string name="sponsorblock_skipped">Пропущено: %1$s</string>
+    <string name="sponsorblock_attribution">Использует данные SponsorBlock с</string>
+    <string name="sponsorblock_license">Данные по лицензии</string>
+    <string name="fx_always_song">Всегда для этого трека</string>
+    <string name="fx_always_song_and_next">Всегда для этого трека и следующих</string>
+    <string name="fx_lock_desc">Всегда применять к этому треку</string>
+    <string name="fx_chain_desc">Сохранять между треками</string>
 </resources>

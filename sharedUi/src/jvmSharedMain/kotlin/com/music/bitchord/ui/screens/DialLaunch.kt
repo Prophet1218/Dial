@@ -1,5 +1,8 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
@@ -36,7 +39,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -329,7 +331,7 @@ fun DialLaunchPage(
                 val seen = from.intersect(origin.visible).translate(-pageAt.value)
                 // Gone with its tile: nothing is in flight.
                 val moved = (if (closing) follow.shift(p) else Offset.Zero) ?: return@window null
-                val shown = seen.launched(w, h, tile.center, p).translate(pageAt.value + moved)
+                val shown = seen.windowAt(w, h, tile.center, p, closing, tile.pageAt(w, h, p)).translate(pageAt.value + moved)
                 val tileScale = if (closing) 1f else origin.pressedScale
                 val corner = (with(density) { origin.corner.toPx() } * tileScale)
                     .coerceAtMost(minOf(tile.width, tile.height) / 2f)
@@ -415,7 +417,7 @@ fun DialLaunchPage(
                             // Where the page is drawn: from the tile to the whole
                             // page, or, below zero (the close's bounce), the tile
                             // itself a little smaller, about its own centre.
-                            val at = tile.launched(w, h, tile.center, p)
+                            val at = tile.pageAt(w, h, p)
                             val scale = at.width / w
                             transformOrigin = TransformOrigin(0f, 0f)
                             scaleX = scale
@@ -427,7 +429,7 @@ fun DialLaunchPage(
                             // Cut where the tile itself is cut off, so the page
                             // comes down onto the part of it in view at the
                             // tile's own proportions, not squeezed into that part.
-                            val shown = seen.launched(w, h, tile.center, p)
+                            val shown = seen.windowAt(w, h, tile.center, p, closing, at)
                             val window = Rect(
                                 (shown.left - at.left) / scale,
                                 (shown.top - at.top) / scale,
@@ -465,6 +467,7 @@ fun DialLaunchPage(
         CompositionLocalProvider(
             LocalCardLaunch provides cardLaunch,
             LocalLaunchClose provides closeProgress,
+            LocalPageLeaving provides closing,
         ) { content() }
         if (origin != null) {
             // The tile itself over the top of the page, fading into the
@@ -476,8 +479,17 @@ fun DialLaunchPage(
                     .wrapContentSize(Alignment.TopStart)
                     .fillMaxWidth()
                     .graphicsLayer { alpha = (1f - (progress - LAND_AT) / 0.4f).coerceIn(0f, 1f) }
-                    // As tall, against the page's width, as the tile is against its own.
-                    .aspectRatio(origin.bounds.width / origin.bounds.height.coerceAtLeast(1f)),
+                    // Where the tile lands on the page: its own proportions, at the
+                    // page's width or, on a page wider than tall, its height (see [landingOf]).
+                    .layout { measurable, constraints ->
+                        val pageWidth = constraints.maxWidth.toFloat()
+                        val pageHeight = if (constraints.hasBoundedHeight) constraints.maxHeight.toFloat() else Float.POSITIVE_INFINITY
+                        val land = landingOf(origin.bounds.height / origin.bounds.width.coerceAtLeast(1f), pageWidth, pageHeight)
+                        val placeable = measurable.measure(
+                            Constraints.fixed(land.width.roundToInt().coerceAtLeast(0), land.height.roundToInt().coerceAtLeast(0)),
+                        )
+                        layout(constraints.maxWidth, placeable.height) { placeable.place(land.left.roundToInt(), 0) }
+                    },
             ) {
                 val snapshot = origin.snapshot
                 if (snapshot != null) {
@@ -615,6 +627,33 @@ private fun Rect.scaled(factor: Float): Rect {
     return Rect(c.x - half.width, c.y - half.height, c.x + half.width, c.y + half.height)
 }
 
+/**
+ * Where a launched page [w] by [h] is drawn at launch [progress], this being
+ * its tile: at 0 the page is scaled down so its landing (see [landingOf]) is
+ * on the tile, at 1 it fills itself, edge by edge between (see [launchEdge]).
+ * On a page taller than wide the landing is the page's width, and this is
+ * the tile grown to the page; on one wider than tall (a tablet on its side)
+ * the landing is narrower than the page, and the page is drawn wider than the
+ * tile, its landing on it, rather than the tile's square stretched across it.
+ */
+private fun Rect.pageAt(w: Float, h: Float, progress: Float): Rect {
+    if (width <= 0f || w <= 0f) return launched(w, h, center, progress)
+    val land = landingOf(height / width, w, h)
+    val scale = width / land.width.coerceAtLeast(1f)
+    val from = Rect(
+        left - land.left * scale,
+        top - land.top * scale,
+        left - land.left * scale + w * scale,
+        top - land.top * scale + h * scale,
+    )
+    return Rect(
+        launchEdge(from.left, 0f, center.x, progress),
+        launchEdge(from.top, 0f, center.y, progress),
+        launchEdge(from.right, w, center.x, progress),
+        launchEdge(from.bottom, h, center.y, progress),
+    )
+}
+
 /** This tile's rect on its way to a page [w] by [h], at launch [progress]: see [launchEdge]. */
 private fun Rect.launched(w: Float, h: Float, centre: Offset, progress: Float) = Rect(
     launchEdge(left, 0f, centre.x, progress),
@@ -622,6 +661,28 @@ private fun Rect.launched(w: Float, h: Float, centre: Offset, progress: Float) =
     launchEdge(right, w, centre.x, progress),
     launchEdge(bottom, h, centre.y, progress),
 )
+
+/**
+ * What of a page [w] by [h] shows at launch [progress], this being the part
+ * of its tile in view: [launched], but on a close at the tile's proportions
+ * early on (see [closeWindowBottom]).
+ */
+private fun Rect.windowAt(w: Float, h: Float, centre: Offset, progress: Float, closing: Boolean, at: Rect): Rect {
+    val straight = launched(w, h, centre, progress)
+    if (!closing || progress <= 0f || progress >= 1f || width <= 0f || w <= 0f || h <= 0f) return straight
+    val tileAspect = height / width
+    if (h / w >= tileAspect) {
+        // A page taller than its tile: the window's foot comes up early.
+        val bottom = closeWindowBottom(straight.top, straight.width, tileAspect, h / w, progress, straight.bottom)
+        return Rect(straight.left, straight.top, straight.right, bottom)
+    }
+    // A page wider than its tile (a tablet on its side): its sides come in
+    // early instead, about where the tile lands on the page (see [landingOf]).
+    val land = landingOf(tileAspect, w, h)
+    val landCentre = at.left + land.center.x / w * at.width
+    val (left, right) = closeWindowSides(straight.left, straight.right, straight.height, tileAspect, h / w, progress, landCentre)
+    return Rect(left, straight.top, right, straight.bottom)
+}
 
 /** How much of a tile's side has to be out of view (in pixels) for it to count as cut off there. */
 private const val CUT_PX = 0.5f
@@ -685,6 +746,14 @@ fun rememberLaunchRowState(title: String): LazyListState {
     val from = DialLaunch.rowOf(title)
     return rememberLazyListState(from?.rowIndex ?: 0, from?.rowOffset ?: 0)
 }
+
+/**
+ * Whether the page this is in is on its way out (closing, or giving way to
+ * another): from the first frame of its leaving, not once it has gone. What
+ * the page has put on the rest of the app (the bars' colour) goes with it as
+ * it leaves.
+ */
+val LocalPageLeaving = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
  * A card's artwork as what its page grows out of: where it is, and every frame

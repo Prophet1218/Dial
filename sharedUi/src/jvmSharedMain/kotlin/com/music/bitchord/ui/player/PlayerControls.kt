@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -91,6 +92,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
@@ -120,6 +122,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.music.bitchord.ui.haptics.Haptic
 import androidx.compose.ui.composed
 import com.music.bitchord.ui.haptics.rememberHaptics
@@ -203,6 +207,15 @@ internal fun PlaybackOriginCaption(
 }
 
 /**
+ * What a long press on the line under the seek bar (the times and the quality
+ * badge between them) does. Set by the host that has somewhere to go from
+ * there; null leaves the line as it was.
+ */
+object QualityLongPress {
+    var handler by mutableStateOf<(() -> Unit)?>(null)
+}
+
+/**
  * The seek bar, with elapsed and remaining either side under it and
  * [centerLabel] — the quality badge — between them.
  */
@@ -210,9 +223,10 @@ internal fun PlaybackOriginCaption(
 internal fun PlayerScrubber(
     /**
      * Where the handle is, read in here so the playhead's tick recomposes the
-     * bar and its two times rather than the player the bar sits in.
+     * bar and its two times rather than the player the bar sits in. The bar's
+     * own drawing follows it between the ticks: see [rememberPlayheadGlide].
      */
-    shown: () -> Float,
+    shown: ScrubberPlayhead,
     durationMs: Long,
     /** A version switch's wait, drawn along the bar — see [ThinSlider.loading]. */
     loading: Boolean,
@@ -228,8 +242,14 @@ internal fun PlayerScrubber(
     waveArtwork: String? = null,
     /** Whether the music is moving, so the waves drift; paused, they settle into the line. */
     playing: Boolean = false,
+    /**
+     * How strong the unplayed part of the bar is, as plain ink, where the
+     * layout sets it (the YT Music layout's 20%). Null keeps the player's own.
+     */
+    unplayedAlpha: Float? = null,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
+    val playhead = shown
     val shown = shown()
     // Held as a State and read only inside the bar's draw: the blend republishes
     // every fade tick, and collecting it by value here would recompose the
@@ -240,9 +260,17 @@ internal fun PlayerScrubber(
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
     // Read here rather than in the player around the bar: the accent crossfades on every skip.
+    // The Squiggle style is read here, not passed down: every layout's bar is this one.
+    val squiggleOn by PlayerSettings.squiggleProgressBar.collectAsStateWithLifecycle()
+    val squiggle = squiggleOn && !glow
     val accented = waves || glow
     val accents = rememberWaveAccents(waveArtwork.takeIf { accented }).takeIf { accented }
+    val squiggleColors = if (squiggle) rememberSquiggleColors(waveArtwork) else null
     val glowLean = remember { GlowLean() }
+    // The bar is drawn where the song is now, not where the last reading left
+    // it: read in its draw, so the glide between two readings recomposes nothing.
+    val glide = rememberPlayheadGlide(playhead, enabled = !reduceAnimation)
+    val drawn = remember(playhead, glide) { { playhead.at(glide.longValue) } }
     Column(
         Modifier
             .fillMaxWidth()
@@ -251,6 +279,7 @@ internal fun PlayerScrubber(
     ) {
         ThinSlider(
             value = shown,
+            drawnValue = drawn,
             onValueChange = onScrub,
             onValueChangeFinished = onScrubFinished,
             loading = loading,
@@ -262,17 +291,33 @@ internal fun PlayerScrubber(
             animateWaves = !reduceAnimation,
             glow = accents.takeIf { glow },
             glowLean = glowLean.takeIf { glow && !reduceAnimation },
+            squiggle = squiggleColors,
             // The plain bar wears the player's own ink, like the times and controls around it.
             activeColor = playerInk(alpha = 0.92f),
-            inactiveColor = playerInk(alpha = 0.26f),
+            inactiveColor = unplayedAlpha?.let { PlayerInk.copy(alpha = it) } ?: playerInk(alpha = 0.26f),
             markerColor = playerInk(alpha = 0.5f),
         )
+        val onLongPress = QualityLongPress.handler
+        val haptics = rememberHaptics()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 // The slider's touch target extends well past the drawn bar,
                 // so pull the labels back up under it.
-                .offset(y = (-9).dp),
+                .offset(y = (-9).dp)
+                // Held on the times or the badge: where the sound comes from.
+                .then(
+                    if (onLongPress == null) {
+                        Modifier
+                    } else {
+                        Modifier.pointerInput(onLongPress) {
+                            detectTapGestures(onLongPress = {
+                                haptics.play(Haptic.Expand)
+                                onLongPress()
+                            })
+                        }
+                    },
+                ),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -302,7 +347,11 @@ internal fun PlayerScrubber(
             }
             val mixingShown by remember { derivedStateOf { mixPulse.cover > 0f } }
             if (mixingShown) {
-                MixingLabel(mixPulse, Modifier.align(Alignment.Center))
+                MixingLabel(
+                    mixPulse,
+                    // Its own height, as the quality badge's (see there).
+                    Modifier.align(Alignment.Center).wrapContentHeight(Alignment.CenterVertically, unbounded = true),
+                )
             }
         }
     }
@@ -574,9 +623,6 @@ internal fun TransportRow(
     }
 }
 
-/** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
-internal val VOLUME_ROW_HEIGHT = 32.dp
-
 /** The volume bar between its two speaker glyphs. */
 @Composable
 internal fun VolumeRow(
@@ -684,39 +730,18 @@ internal fun PlayerActionRow(
             // as the queue opens and closes; only the glyphs inside it trade
             // places, the old set fading out before the new one fades in.
             Pill(glass = LocalPlayerGlass.current) {
-                AnimatedContent(
-                    targetState = queueOpen,
-                    transitionSpec = {
-                        (fadeIn(tween(160, delayMillis = 100)) togetherWith fadeOut(tween(110)))
-                            // The capsule's own animateContentSize carries any
-                            // width change (the two-up output capsule), so the
-                            // swap itself takes its new size at once rather
-                            // than animating it a second time.
-                            .using(SizeTransform(clip = false) { _, _ -> snap() })
-                    },
-                    label = "playerBottomPillGlyphs",
-                ) { showQueueModes ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (showQueueModes) {
-                            QueueModeSegments(
-                                repeatMode = repeatMode,
-                                shuffleEnabled = shuffleEnabled,
-                                autoplayEnabled = autoplayEnabled,
-                                onCycleRepeat = onCycleRepeat,
-                                onToggleShuffle = onToggleShuffle,
-                                onToggleAutoplay = onToggleAutoplay,
-                            )
-                        } else {
-                            OutputPartySegments(
-                                onOutput = onOpenOutput,
-                                shuffleEnabled = shuffleEnabled,
-                                onToggleShuffle = onToggleShuffle,
-                                onParty = onListenTogether,
-                                onOpenMembers = onOpenListenTogetherMembers,
-                            )
-                        }
-                    }
-                }
+                BottomPillSegments(
+                    queueOpen = queueOpen,
+                    repeatMode = repeatMode,
+                    shuffleEnabled = shuffleEnabled,
+                    autoplayEnabled = autoplayEnabled,
+                    onCycleRepeat = onCycleRepeat,
+                    onToggleShuffle = onToggleShuffle,
+                    onToggleAutoplay = onToggleAutoplay,
+                    onOutput = onOpenOutput,
+                    onParty = onListenTogether,
+                    onOpenMembers = onOpenListenTogetherMembers,
+                )
             }
             BottomGlyph(
                 icon = BitChordIcons.Queue,
@@ -859,6 +884,33 @@ private fun TransportGlyph(
         label = "transportAlpha",
     )
     val interaction = remember { MutableInteractionSource() }
+    if (icon == null) {
+        // Play/pause, held: Audio Effects, growing out of the button (see [PlayFxButton]).
+        PlayFxButton(
+            enabled = enabled,
+            onTap = {
+                haptics.play(haptic)
+                onClick()
+            },
+            interactionSource = interaction,
+        ) { hold ->
+            Box(
+                modifier = Modifier
+                    .size(touchSize)
+                    .pressPulse(interaction, color = PlayerInk, radius = size * 0.9f)
+                    .then(hold),
+                contentAlignment = Alignment.Center,
+            ) {
+                PlayPauseGlyph(
+                    isPlaying = playing,
+                    tint = playerInk(alpha = alpha),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(size),
+                )
+            }
+        }
+        return
+    }
     Box(
         modifier = Modifier
             .size(touchSize)
@@ -991,146 +1043,118 @@ private fun PillDivider() {
 }
 
 /**
- * The queue's half of the bottom capsule: Repeat, Shuffle, Autoplay.
- *
- * Shuffle in the middle, where the output capsule has it, so it stays put as
- * the queue opens and closes. Always three-up, unlike the output/party set, so
- * it always takes the narrower spacing. See [PILL_SEGMENT_WIDTH_TRIPLE].
+ * The bottom capsule's three slots, in both of its states: the output, shuffle
+ * and Listen Together normally (AutoPlay in Listen Together's place where that
+ * button is turned off), and repeat, shuffle and AutoPlay while the queue is
+ * up. Shuffle is in both and stays where it is; each other slot crossfades
+ * into what replaces it, and the capsule keeps its width throughout.
  */
 @Composable
-private fun QueueModeSegments(
+private fun BottomPillSegments(
+    queueOpen: Boolean,
     repeatMode: Int,
     shuffleEnabled: Boolean,
     autoplayEnabled: Boolean,
     onCycleRepeat: () -> Unit,
     onToggleShuffle: () -> Unit,
     onToggleAutoplay: () -> Unit,
-) {
-    PillSegment(
-        icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
-        label = if (repeatMode == RepeatModes.ONE) "1" else null,
-        contentDescription = when (repeatMode) {
-            RepeatModes.ONE -> stringResource(Res.string.repeat_one)
-            RepeatModes.ALL -> stringResource(Res.string.repeat_all)
-            else -> stringResource(Res.string.repeat_off)
-        },
-        onClick = onCycleRepeat,
-        highlighted = repeatMode != RepeatModes.OFF,
-        // Three states, so the buzz tracks the edges of the
-        // cycle: leaving off rises, returning to off falls,
-        // and the step between the two repeat modes is just
-        // a selection.
-        haptic = when (repeatMode) {
-            RepeatModes.OFF -> Haptic.ToggleOn
-            RepeatModes.ONE -> Haptic.ToggleOff
-            else -> Haptic.Select
-        },
-        width = PILL_SEGMENT_WIDTH_TRIPLE,
-    )
-    PillDivider()
-    PillSegment(
-        icon = BitChordIcons.Shuffle,
-        contentDescription = stringResource(
-            if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-        ),
-        onClick = onToggleShuffle,
-        highlighted = shuffleEnabled,
-        haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-        tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-        width = PILL_SEGMENT_WIDTH_TRIPLE,
-    )
-    PillDivider()
-    PillSegment(
-        icon = BitChordIcons.Infinity,
-        contentDescription = stringResource(
-            if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-        ),
-        onClick = onToggleAutoplay,
-        highlighted = autoplayEnabled,
-        haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-        tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
-        width = PILL_SEGMENT_WIDTH_TRIPLE,
-    )
-}
-
-/**
- * The two ends of "where is this playing": the output capsule.
- *
- * Both halves answer the same question and so belong to one control rather than
- * two glyphs that happen to sit side by side — headphones for which speaker the
- * sound leaves by, the party for which *people* it reaches.
- *
- * Shuffle sits in the middle: Audio Output, Shuffle, Listen Together, at the
- * three-up spacing the queue-mode capsule uses.
- */
-@Composable
-private fun OutputPartySegments(
     onOutput: () -> Unit,
-    shuffleEnabled: Boolean,
-    onToggleShuffle: () -> Unit,
     onParty: () -> Unit,
-    /** Who's in it, before the settings page — see [ListenTogetherMembersSheet]. */
     onOpenMembers: () -> Unit,
 ) {
     val badge = rememberPartyBadge()
-    val shown by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
-    // Listen Together is hidden only outside a party: once in one, this is the
-    // way to who's in it. Output and shuffle stay either way, as a two-up
-    // capsule at the original spacing when the party half is gone.
-    val showParty = shown || badge.inParty
-    val segmentWidth = if (showParty) PILL_SEGMENT_WIDTH_TRIPLE else PILL_SEGMENT_WIDTH
-    // Long-pressed, a menu of icons to give whatever is playing now, kept
-    // for that device by its name (see [outputIconKey]).
+    val partyShown by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
+    // Listen Together's button is hidden only outside a party: once in one,
+    // it is the way to who's in it.
+    val showParty = partyShown || badge.inParty
     var iconMenuOpen by remember { mutableStateOf(false) }
-    Box {
-        PillSegment(
-            // Earbuds, headphones, a speaker or the phone: whatever the sound
-            // is actually leaving by, kept current as the route changes.
-            icon = rememberAudioOutputIcon(),
-            iconSize = PILL_HEADPHONES_SIZE,
-            contentDescription = stringResource(Res.string.audio_output),
-            onClick = onOutput,
-            width = segmentWidth,
-            onLongClick = { iconMenuOpen = true },
-        )
-        OutputIconMenu(expanded = iconMenuOpen, onDismiss = { iconMenuOpen = false })
-    }
-    PillDivider()
-    // Shuffle sits between the two "where" halves so it is a tap away
-    // without opening the queue; the queue capsule keeps its own copy.
-    PillSegment(
-        icon = BitChordIcons.Shuffle,
-        contentDescription = stringResource(
-            if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-        ),
-        onClick = onToggleShuffle,
-        highlighted = shuffleEnabled,
-        haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-        tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-        width = segmentWidth,
-    )
-    if (showParty) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Crossfade(targetState = queueOpen, animationSpec = tween(PILL_SWAP_MS), label = "pillFirst") { queue ->
+            if (queue) {
+                PillSegment(
+                    icon = if (repeatMode == RepeatModes.ONE) null else BitChordIcons.Repeat,
+                    label = if (repeatMode == RepeatModes.ONE) "1" else null,
+                    contentDescription = when (repeatMode) {
+                        RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                        RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                        else -> stringResource(Res.string.repeat_off)
+                    },
+                    onClick = onCycleRepeat,
+                    highlighted = repeatMode != RepeatModes.OFF,
+                    haptic = when (repeatMode) {
+                        RepeatModes.OFF -> Haptic.ToggleOn
+                        RepeatModes.ONE -> Haptic.ToggleOff
+                        else -> Haptic.Select
+                    },
+                    width = PILL_SEGMENT_WIDTH_TRIPLE,
+                )
+            } else {
+                Box {
+                    PillSegment(
+                        icon = rememberAudioOutputIcon(),
+                        iconSize = PILL_HEADPHONES_SIZE,
+                        contentDescription = stringResource(Res.string.audio_output),
+                        onClick = onOutput,
+                        width = PILL_SEGMENT_WIDTH_TRIPLE,
+                        onLongClick = { iconMenuOpen = true },
+                    )
+                    OutputIconMenu(expanded = iconMenuOpen, onDismiss = { iconMenuOpen = false })
+                }
+            }
+        }
         PillDivider()
         PillSegment(
-            // Person rather than Groups: the three-person glyph is drawn
-            // half the height of Headphones and wider than the segment.
-            icon = Icons.Rounded.Person,
-            iconSize = PILL_PARTY_SIZE,
-            // The count is spoken here; drawn, it trails the glyph.
-            contentDescription = if (badge.inParty) {
-                stringResource(Res.string.listen_together_open_count, badge.members)
-            } else {
-                stringResource(Res.string.listen_together_open)
-            },
-            // Already in a party, this opens who's in it rather than the
-            // settings page directly; [onParty] only ever fires beforehand.
-            onClick = if (badge.inParty) onOpenMembers else onParty,
-            highlighted = badge.inParty,
-            trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
-            width = segmentWidth,
+            icon = BitChordIcons.Shuffle,
+            contentDescription = stringResource(
+                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+            ),
+            onClick = onToggleShuffle,
+            highlighted = shuffleEnabled,
+            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            width = PILL_SEGMENT_WIDTH_TRIPLE,
         )
+        PillDivider()
+        // AutoPlay where Listen Together's button is turned off: the same
+        // button, in the same state, as the queue's, so opening the queue
+        // changes nothing in this slot.
+        val third = if (queueOpen || !showParty) PillThird.AUTOPLAY else PillThird.PARTY
+        Crossfade(targetState = third, animationSpec = tween(PILL_SWAP_MS), label = "pillThird") { slot ->
+            when (slot) {
+                PillThird.AUTOPLAY -> PillSegment(
+                    icon = BitChordIcons.Infinity,
+                    contentDescription = stringResource(
+                        if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                    ),
+                    onClick = onToggleAutoplay,
+                    highlighted = autoplayEnabled,
+                    haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                    tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+                    width = PILL_SEGMENT_WIDTH_TRIPLE,
+                )
+                PillThird.PARTY -> PillSegment(
+                    icon = Icons.Rounded.Person,
+                    iconSize = PILL_PARTY_SIZE,
+                    contentDescription = if (badge.inParty) {
+                        stringResource(Res.string.listen_together_open_count, badge.members)
+                    } else {
+                        stringResource(Res.string.listen_together_open)
+                    },
+                    onClick = if (badge.inParty) onOpenMembers else onParty,
+                    highlighted = badge.inParty,
+                    trailingLabel = badge.members.takeIf { badge.inParty }?.toString(),
+                    width = PILL_SEGMENT_WIDTH_TRIPLE,
+                )
+            }
+        }
     }
 }
+
+/** What the bottom capsule's third slot holds: see [BottomPillSegments]. */
+private enum class PillThird { AUTOPLAY, PARTY }
+
+/** How long a slot of the bottom capsule takes to fade into its replacement. */
+private const val PILL_SWAP_MS = 240
 
 /**
  * The icons the output that is playing can wear, from a long press on the output button.
@@ -1226,7 +1250,13 @@ private fun PillSegment(
         modifier = Modifier
             .width(width)
             .height(BOTTOM_ACTION_SIZE)
-            .background(if (highlighted) PlayerInk.copy(alpha = 0.14f) else Color.Transparent)
+            .background(
+                androidx.compose.animation.animateColorAsState(
+                    targetValue = if (highlighted) PlayerInk.copy(alpha = 0.14f) else PlayerInk.copy(alpha = 0f),
+                    animationSpec = tween(180),
+                    label = "pillSegmentHighlight",
+                ).value,
+            )
             // Inside the capsule's clip, so it glows within its own segment.
             .pressPulse(interaction, color = PlayerInk)
             .combinedClickable(
@@ -1663,10 +1693,17 @@ internal fun MarqueeText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
+    /** False holds the line where it is (lyrics or the queue up); true runs it on from there. */
     enabled: Boolean = true,
     startDelayMillis: Long = 0L,
     leading: (@Composable () -> Unit)? = null,
     onOverflowChange: (Boolean) -> Unit = {},
+    /** Read each frame: true holds the line where it is, as [enabled] false does, without a recomposition. */
+    paused: (() -> Boolean)? = null,
+    /** Where this line's crawl is, for another copy of it to show the same place: see [MarqueeShare]. */
+    share: MarqueeShare? = null,
+    /** Shows [share]'s place rather than crawling of its own: the header's copy of the player's line. */
+    follows: Boolean = false,
 ) {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
@@ -1674,17 +1711,6 @@ internal fun MarqueeText(
         if (leading != null) {
             leading()
             Spacer(Modifier.width(6.dp))
-        }
-        if (!enabled) {
-            Text(
-                text = text,
-                style = style,
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            return@Row
         }
         val marqueeFade = remember { MarqueeFadeState() }
         BoxWithConstraints(Modifier.weight(1f, fill = false).clipToBounds().marqueeEdgeFade(marqueeFade)) {
@@ -1703,23 +1729,16 @@ internal fun MarqueeText(
                 0
             }
 
-            val offsetX = remember { Animatable(0f) }
-            marqueeFade.offset = { offsetX.value }
+            // A new line (another song, another width) starts at its start.
+            val offsetX = remember(text, travelPx) { Animatable(0f) }
+            val offsetNow: () -> Float = marqueeOffset(offsetX, travelPx, share, follows)
+            marqueeFade.offset = offsetNow
             marqueeFade.travelPx = travelPx
             marqueeFade.fadePx = with(density) { MARQUEE_FADE.toPx() }
-            LaunchedEffect(text, travelPx, startDelayMillis) {
-                offsetX.snapTo(0f)
-                if (travelPx <= 0) return@LaunchedEffect
+            if (!follows) {
                 val pxPerMs = with(density) { MARQUEE_DP_PER_SEC.dp.toPx() } / 1000f
-                val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
-                delay(startDelayMillis)
-                while (true) {
-                    offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
-                    // Invisible: the trailing copy has arrived at the leading
-                    // one's starting mark, so the line is already back where
-                    // this puts it.
-                    offsetX.snapTo(0f)
-                    delay(MARQUEE_REST_MS)
+                LaunchedEffect(offsetX, travelPx, startDelayMillis, enabled) {
+                    runMarquee(offsetX, travelPx, pxPerMs, startDelayMillis) { !enabled || paused?.invoke() == true }
                 }
             }
 
@@ -1730,7 +1749,7 @@ internal fun MarqueeText(
                 // it sideways just moves an already-cut string.
                 modifier = Modifier
                     .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                    .offset { IntOffset(offsetX.value.roundToInt(), 0) },
+                    .offset { IntOffset(offsetNow().roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MarqueeLine(text = text, style = style, color = color)
@@ -1741,6 +1760,74 @@ internal fun MarqueeText(
             }
         }
     }
+}
+
+/**
+ * How far along its crawl a line is, 0 at its start and 1 a whole pass on,
+ * for another copy of it to stand at the same place: the header over the
+ * queue, and the words on their way up to it, show the player's line where it
+ * is rather than from its start. Written by the line that crawls ([MarqueeText]
+ * with this as its share), read by those that follow it.
+ */
+@androidx.compose.runtime.Stable
+internal class MarqueeShare {
+    var fraction: () -> Float = { 0f }
+}
+
+/**
+ * This copy's offset this frame: its own crawl's, told to [share] as a
+ * fraction of the way; or, for a copy that [follows], the share's fraction of
+ * its own (smaller or larger) travel.
+ */
+private fun marqueeOffset(own: Animatable<Float, *>, travelPx: Int, share: MarqueeShare?, follows: Boolean): () -> Float {
+    if (follows && share != null) return { -marqueeFractionOf(share.fraction()) * travelPx }
+    if (share != null) share.fraction = { if (travelPx > 0) (-own.value / travelPx).coerceIn(0f, 1f) else 0f }
+    return { own.value }
+}
+
+/** A fraction of the crawl, kept to one pass. Pure, for the tests. */
+internal fun marqueeFractionOf(fraction: Float): Float = fraction.coerceIn(0f, 1f)
+
+/**
+ * Runs a line's crawl from wherever it is: on from a place part of the way
+ * through, at the crawl's own pace, rather than back to its start; held where
+ * it is for as long as [hold] says so (lyrics or the queue up), and on again
+ * from there. A whole pass ends where the second copy stands in the first's
+ * place, rests, and starts again.
+ */
+private suspend fun runMarquee(
+    offsetX: Animatable<Float, *>,
+    travelPx: Int,
+    pxPerMs: Float,
+    startDelayMillis: Long,
+    hold: () -> Boolean,
+) = kotlinx.coroutines.coroutineScope {
+    if (travelPx <= 0) return@coroutineScope
+    val travel = -travelPx.toFloat()
+    if (offsetX.value == 0f && !hold()) delay(startDelayMillis)
+    while (true) {
+        androidx.compose.runtime.snapshotFlow { hold() }.first { !it }
+        val left = marqueeMillisLeft(offsetX.value, travelPx, pxPerMs)
+        val pass = launch { offsetX.animateTo(travel, tween(left, easing = LinearEasing)) }
+        val stop = launch {
+            androidx.compose.runtime.snapshotFlow { hold() }.first { it }
+            pass.cancel()
+        }
+        pass.join()
+        stop.cancel()
+        if (offsetX.value <= travel + 0.5f) {
+            // Invisible: the trailing copy has arrived at the leading one's
+            // starting mark, so the line is already back where this puts it.
+            offsetX.snapTo(0f)
+            delay(MARQUEE_REST_MS)
+        }
+    }
+}
+
+/** How long the rest of a pass takes from [offset] at the crawl's pace. Pure, for the tests. */
+internal fun marqueeMillisLeft(offset: Float, travelPx: Int, pxPerMs: Float): Int {
+    val left = (travelPx + offset).coerceAtLeast(0f)
+    return (left / pxPerMs).roundToInt().coerceAtLeast(if (offset == 0f) 400 else 16)
 }
 
 /** One copy of a marquee's line, laid out at its full width rather than clipped. */
@@ -1792,18 +1879,20 @@ internal fun ArtistCreditsMarquee(
     color: Color,
     onOpenArtist: (browseId: String?, name: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** See [MarqueeText]: false holds the line where it is. */
     enabled: Boolean = true,
     startDelayMillis: Long = 0L,
+    paused: (() -> Boolean)? = null,
+    share: MarqueeShare? = null,
+    follows: Boolean = false,
+    /** Drawn after the line, outside what scrolls, like the explicit tag after a title. */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val segments = remember(text, credits) { creditSegments(text, credits) }
 
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (!enabled) {
-            CreditLine(segments = segments, style = style, color = color, onOpenArtist = onOpenArtist)
-            return@Row
-        }
         val marqueeFade = remember { MarqueeFadeState() }
         BoxWithConstraints(Modifier.weight(1f, fill = false).clipToBounds().marqueeEdgeFade(marqueeFade)) {
             val maxWidthPx = constraints.maxWidth
@@ -1820,29 +1909,22 @@ internal fun ArtistCreditsMarquee(
                 0
             }
 
-            val offsetX = remember { Animatable(0f) }
-            marqueeFade.offset = { offsetX.value }
+            val offsetX = remember(text, travelPx) { Animatable(0f) }
+            val offsetNow: () -> Float = marqueeOffset(offsetX, travelPx, share, follows)
+            marqueeFade.offset = offsetNow
             marqueeFade.travelPx = travelPx
             marqueeFade.fadePx = with(density) { MARQUEE_FADE.toPx() }
-            LaunchedEffect(text, travelPx, startDelayMillis) {
-                offsetX.snapTo(0f)
-                if (travelPx <= 0) return@LaunchedEffect
+            if (!follows) {
                 val pxPerMs = with(density) { MARQUEE_DP_PER_SEC.dp.toPx() } / 1000f
-                val scrollMs = (travelPx / pxPerMs).roundToInt().coerceAtLeast(400)
-                delay(startDelayMillis)
-                while (true) {
-                    offsetX.animateTo(-travelPx.toFloat(), tween(scrollMs, easing = LinearEasing))
-                    // Invisible, for the reason the single-line version's is: the
-                    // trailing copy has arrived where the leading one started.
-                    offsetX.snapTo(0f)
-                    delay(MARQUEE_REST_MS)
+                LaunchedEffect(offsetX, travelPx, startDelayMillis, enabled) {
+                    runMarquee(offsetX, travelPx, pxPerMs, startDelayMillis) { !enabled || paused?.invoke() == true }
                 }
             }
 
             Row(
                 modifier = Modifier
                     .wrapContentWidth(align = Alignment.Start, unbounded = true)
-                    .offset { IntOffset(offsetX.value.roundToInt(), 0) },
+                    .offset { IntOffset(offsetNow().roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CreditLine(segments = segments, style = style, color = color, onOpenArtist = onOpenArtist)
@@ -1852,6 +1934,7 @@ internal fun ArtistCreditsMarquee(
                 }
             }
         }
+        trailing?.invoke()
     }
 }
 
@@ -2033,18 +2116,23 @@ private fun LosslessOrStats(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     AnimatedContent(
         targetState = shown,
-        modifier = modifier,
+        // Its own height, not the timestamps' row it is centred on: a size up
+        // from them, held to their height it lost the feet of g, q and y.
+        modifier = modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true),
         contentAlignment = Alignment.Center,
         transitionSpec = {
+            // The old label is gone before the new one shows: faded across
+            // each other, the two words were read on top of one another.
+            val half = BADGE_SWAP_MS / 2
             (if (reduceAnimation) {
-                fadeIn(tween(BADGE_SWAP_MS)) togetherWith fadeOut(tween(BADGE_SWAP_MS))
+                fadeIn(tween(half, delayMillis = half)) togetherWith fadeOut(tween(half))
             } else {
                 // The old label leaves to the left as the new one arrives from
-                // the right, both fading, so a change reads as the next step
-                // rather than a flicker. Half the label's own width, so the
-                // travel stays inside the gap between the timestamps.
-                (slideInHorizontally(tween(BADGE_SWAP_MS)) { it / 2 } + fadeIn(tween(BADGE_SWAP_MS))) togetherWith
-                    (slideOutHorizontally(tween(BADGE_SWAP_MS)) { -it / 2 } + fadeOut(tween(BADGE_SWAP_MS)))
+                // the right, so a change reads as the next step rather than a
+                // flicker. Half the label's own width, so the travel stays
+                // inside the gap between the timestamps.
+                (slideInHorizontally(tween(BADGE_SWAP_MS)) { it / 2 } + fadeIn(tween(half, delayMillis = half))) togetherWith
+                    (slideOutHorizontally(tween(BADGE_SWAP_MS)) { -it / 2 } + fadeOut(tween(half)))
             }) using SizeTransform(clip = false)
         },
         label = "qualityBadge",

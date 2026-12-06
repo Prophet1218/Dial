@@ -20,6 +20,7 @@ import com.metrolist.innertubex.extraction.generateClientPlaybackNonce
 import com.metrolist.innertubex.models.YouTubeLocale
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.lruMap
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -200,7 +201,7 @@ object InnerTubeXResolver {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** What each minted URL was, so its fetch can be dressed and its refusal attributed. */
-    private val minted = ConcurrentHashMap<String, Extracted>()
+    private val minted = lruMap<String, Extracted>(MAX_REMEMBERED)
 
     /** Clients refused a track mid-playback, by videoId, and until when. */
     private val excluded = ConcurrentHashMap<String, ConcurrentHashMap<String, Long>>()
@@ -240,12 +241,12 @@ object InnerTubeXResolver {
         innerTube.locale = YouTubeLocale(gl = Innertube.automaticRegion, hl = Innertube.currentLanguage)
         // Premium's rung is ~256kbps; a ceiling under that couldn't keep it.
         val premiumOpus = premium && !requireM4a && maxKbps >= PREMIUM_OPUS_KBPS
-        val stream = extractor.extract(
+        suspend fun ask(also: Set<String>) = extractor.extract(
             videoId = videoId,
             hints = ContentHints(isUploaded = true.takeIf { uploaded })
                 .withPremium(premiumOpus)
                 .withStreamCapabilities(allowHls = false, allowSabr = false, allowBoundedRange = true),
-            excludedClients = excludedFor(videoId) + skipClients,
+            excludedClients = excludedFor(videoId) + skipClients + also,
             audioQuality = when {
                 requireM4a -> AudioQuality.MP4
                 maxKbps <= LOW_KBPS -> AudioQuality.LOW
@@ -253,7 +254,17 @@ object InnerTubeXResolver {
                 else -> AudioQuality.AUTO
             },
             clientPlaybackNonce = generateClientPlaybackNonce(),
-        ) ?: return null
+        )
+        var stream = ask(emptySet()) ?: return null
+        // A client that does not say which track is the original lets the
+        // picker take a dub (a Malayalam dub of an English podcast has the
+        // higher bitrate). The URL says which it served: ask the next client.
+        val dubbedBy = HashSet<String>()
+        while (isDubbedTrackUrl(stream.audioUrl) && dubbedBy.size < MAX_DUB_RETRIES) {
+            TrackLog.w(TAG, "InnerTubeX: ${stream.profileId} served a dubbed track; asking another client", about = videoId)
+            dubbedBy += stream.profileId
+            stream = ask(dubbedBy) ?: break
+        }
         check(stream.sabrBootstrap == null) { "SABR is not supported by this playback engine" }
         val mime = stream.mimeType.orEmpty()
         val extracted = Extracted(
@@ -266,7 +277,8 @@ object InnerTubeXResolver {
             profileId = stream.profileId,
             headers = stream.headers,
         )
-        if (minted.size >= MAX_REMEMBERED) minted.clear()
+        // The oldest one makes room: emptying the whole map took the headers of
+        // the URL that is playing with it.
         minted[extracted.url] = extracted
         return extracted
     }
@@ -281,6 +293,8 @@ object InnerTubeXResolver {
         val headers: Map<String, String>,
         /** Every height this video is offered at, largest first — what a quality picker lists. */
         val heights: List<Int>,
+        /** The client that minted [url], to [exclude] when googlevideo refuses it. */
+        val profileId: String? = null,
     ) {
         val aspect: Float get() = if (height > 0) width.toFloat() / height else 0f
     }
@@ -328,6 +342,7 @@ object InnerTubeXResolver {
                 .filter { it > 0 }
                 .distinct()
                 .sortedDescending(),
+            profileId = stream.profileId,
         )
     }
 
@@ -366,6 +381,9 @@ object InnerTubeXResolver {
         return entries.keys.toSet()
     }
 
+    /** Clients asked again, one by one, for the original track when one serves a dub. */
+    private const val MAX_DUB_RETRIES = 3
+
     private const val PLAYER_CONFIG_URL =
         "https://raw.githubusercontent.com/ZemerTeam/zemer-cipher/master/library/src/main/assets/player_configs.json"
     private const val LOW_KBPS = 64
@@ -376,4 +394,16 @@ object InnerTubeXResolver {
     private const val KEPT_PLAYERS = 3
     /** Itag 774, Premium's Opus rung. */
     private const val PREMIUM_OPUS_KBPS = 256
+}
+
+/**
+ * Whether a googlevideo URL serves a dubbed audio track: its `xtags`
+ * parameter holds `acont=dubbed` or `acont=dubbed-auto` for one, and
+ * `acont=original` (or nothing) for the upload's own sound.
+ */
+internal fun isDubbedTrackUrl(url: String): Boolean {
+    val query = url.substringAfter('?', "")
+    val xtags = query.split('&').firstOrNull { it.startsWith("xtags=") }?.substringAfter('=') ?: return false
+    val decoded = runCatching { java.net.URLDecoder.decode(xtags, "UTF-8") }.getOrDefault(xtags)
+    return decoded.split(':', ';', ',').any { it.trim().startsWith("acont=dubbed") }
 }

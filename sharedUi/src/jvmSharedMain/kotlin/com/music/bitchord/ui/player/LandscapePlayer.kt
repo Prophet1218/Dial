@@ -1,6 +1,9 @@
 package com.music.bitchord.ui.player
 
+import com.music.bitchord.data.aimusic.AiMusicFilter
+import com.music.bitchord.ui.components.AiBadgeAfterName
 import com.music.bitchord.ui.components.menuAnchor
+import com.music.bitchord.ui.components.rememberAiFlags
 import com.music.bitchord.sharedui.resources.*
 
 import androidx.compose.animation.Crossfade
@@ -61,6 +64,7 @@ import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,6 +79,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
@@ -194,6 +199,12 @@ internal fun LandscapePlayerLayout(
      */
     videoLyricsBackdrop: (@Composable (Modifier) -> Unit)? = null,
     /**
+     * A tablet or an open foldable: [mainPane] goes under the sleeve in the
+     * left column, as in the portrait player, and the right column shows the
+     * queue, or the lyrics while they are open.
+     */
+    controlsBeside: Boolean = false,
+    /**
      * The room kept at the top for the status bar, whether or not it is
      * showing: the player keeps it while "Hide status bar" takes the bar away.
      */
@@ -269,11 +280,18 @@ internal fun LandscapePlayerLayout(
                         artwork(Modifier.size(minOf(maxWidth, maxHeight)))
                     }
                     Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
+                    if (controlsBeside) {
+                        // The song and its controls, under the cover.
+                        mainPane(false)
+                        Spacer(Modifier.height(20.dp))
+                    }
                     actions()
                 }
 
                 AnimatedContent(
-                    targetState = pane,
+                    // Beside the controls, the right column is the queue
+                    // unless the lyrics are open.
+                    targetState = if (controlsBeside && pane == PlayerPane.Main) PlayerPane.Queue else pane,
                     transitionSpec = {
                         fadeIn(
                             tween(
@@ -851,6 +869,15 @@ internal fun LandscapeCredits(
                     // together reads as clutter, so the artist waits a beat.
                     startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                     onOpenArtist = onOpenArtist,
+                    trailing = {
+                        // The AI badge, after the artist, when one is marked or listed.
+                        val aiFlags = rememberAiFlags()
+                        AiBadgeAfterName(
+                            show = remember(song, aiFlags) { AiMusicFilter.isFlagged(song) },
+                            color = playerInk(alpha = 1f),
+                            fontSize = 16.sp,
+                        )
+                    },
                 )
             }
         }
@@ -964,6 +991,99 @@ internal fun LandscapeLyricsPane(
             }
             Box(Modifier.size(34.dp)) { if (hasLyrics) translationToggle() }
         }
+        }
+    }
+}
+
+/** How long a tablet's player is left alone over its music video before it stands down. */
+internal const val VIDEO_CORNER_IDLE_MS = 5_000L
+
+/**
+ * What is left of the player while a tablet on its side shows the song's
+ * music video by itself: the cover, the song and the artist, small, at the
+ * bottom left. It comes in from the player's size as the rest fades out, and
+ * goes back out to it on a tap, which the caller takes.
+ */
+@Composable
+internal fun VideoCornerCard(
+    song: Song,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val corner = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(tween(320, delayMillis = 80)) +
+            androidx.compose.animation.scaleIn(
+                tween(420, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                initialScale = 1.7f,
+                transformOrigin = corner,
+            ),
+        exit = fadeOut(tween(180)) +
+            androidx.compose.animation.scaleOut(
+                tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                targetScale = 1.7f,
+                transformOrigin = corner,
+            ),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier
+                // A soft shade under the words, from the corner, for a bright
+                // picture: an ellipse well past the words, fading out to
+                // nothing before its own edge, so it has no edge to see.
+                .drawBehind {
+                    val rx = size.width * 1.35f
+                    val ry = size.height * 1.7f
+                    val corner = androidx.compose.ui.geometry.Offset(0f, size.height)
+                    scale(scaleX = rx / ry, scaleY = 1f, pivot = corner) {
+                        drawRect(
+                            Brush.radialGradient(
+                                0f to Color.Black.copy(alpha = 0.55f),
+                                0.45f to Color.Black.copy(alpha = 0.32f),
+                                0.75f to Color.Black.copy(alpha = 0.1f),
+                                1f to Color.Transparent,
+                                center = corner,
+                                radius = ry,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - ry),
+                            size = androidx.compose.ui.geometry.Size(ry, ry),
+                        )
+                    }
+                }
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom),
+                )
+                .padding(start = 28.dp, bottom = 28.dp, top = 40.dp, end = 72.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AsyncImage(
+                model = rememberRemoteArtworkUrl(song),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(72.dp)
+                    .shadow(8.dp, RoundedCornerShape(8.dp), clip = false)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.08f)),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.widthIn(max = 420.dp)) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = song.artist,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

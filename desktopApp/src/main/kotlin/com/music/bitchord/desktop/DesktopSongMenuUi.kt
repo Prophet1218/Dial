@@ -34,14 +34,13 @@ import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.ThumbDown
-import androidx.compose.material.icons.rounded.ThumbDownOffAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -63,6 +63,10 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.Song
+import com.music.bitchord.ui.components.ThumbDownIcon
+import com.music.bitchord.ui.components.ThumbUpIcon
+import com.music.bitchord.ui.components.rememberThumbDownAnimation
+import com.music.bitchord.ui.components.rememberThumbUpAnimation
 import com.music.bitchord.ui.icons.BitChordIcons
 
 /** The verbs the song menu needs that the player does not otherwise know about. */
@@ -192,6 +196,9 @@ internal fun DesktopSongMenu(
     var pickingSleepTimer by remember { mutableStateOf(false) }
     val liked = likeStatus == LikeStatus.LIKE
     val disliked = likeStatus == LikeStatus.DISLIKE
+    val reduceAnimation by DesktopAppearanceSettings.reduceAnimation.collectAsState()
+    val likeAnimation = rememberThumbUpAnimation()
+    val dislikeAnimation = rememberThumbDownAnimation()
     // A local file or a finished download has no YouTube identity behind it to rate, queue into a
     // playlist, fetch again, or share a link for.
     val isOffline = song.localUri != null
@@ -232,16 +239,40 @@ internal fun DesktopSongMenu(
 
         if (signedIn && !isOffline) {
             DesktopMenuRow(
-                icon = if (liked) BitChordIcons.HeartFilled else BitChordIcons.Heart,
+                icon = if (liked) BitChordIcons.ThumbUpFilled else BitChordIcons.ThumbUp,
                 label = if (liked) "Remove from liked" else "Like",
                 tint = if (liked) DesktopAccent else null,
-                onClick = onToggleLike,
+                iconContent = { thumbTint, thumbSize ->
+                    ThumbUpIcon(
+                        liked = liked,
+                        animation = likeAnimation,
+                        tint = thumbTint,
+                        size = thumbSize,
+                    )
+                },
+                onClick = {
+                    dislikeAnimation.cancel()
+                    likeAnimation.onToggle(wasActive = liked, reduceAnimation = reduceAnimation)
+                    onToggleLike()
+                },
             )
             DesktopMenuRow(
-                icon = if (disliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
+                icon = if (disliked) BitChordIcons.ThumbDownFilled else BitChordIcons.ThumbDown,
                 label = if (disliked) "Undo dislike" else "Dislike",
                 tint = if (disliked) DesktopAccent else null,
-                onClick = onToggleDislike,
+                iconContent = { thumbTint, thumbSize ->
+                    ThumbDownIcon(
+                        disliked = disliked,
+                        animation = dislikeAnimation,
+                        tint = thumbTint,
+                        size = thumbSize,
+                    )
+                },
+                onClick = {
+                    likeAnimation.cancel()
+                    dislikeAnimation.onToggle(wasActive = disliked, reduceAnimation = reduceAnimation)
+                    onToggleDislike()
+                },
             )
         }
         if (!isOffline) {
@@ -408,6 +439,7 @@ private fun DesktopMenuRow(
     selected: Boolean = false,
     enabled: Boolean = true,
     busy: Boolean = false,
+    iconContent: (@Composable (tint: Color, size: Dp) -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -424,13 +456,16 @@ private fun DesktopMenuRow(
             .padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val glyphTint = tint ?: if (enabled) Color.White.copy(alpha = 0.82f) else DesktopSecondary
         if (busy) {
             CircularProgressIndicator(Modifier.size(15.dp), color = DesktopAccent, strokeWidth = 2.dp)
+        } else if (iconContent != null) {
+            iconContent(glyphTint, 16.dp)
         } else {
             Icon(
                 icon,
                 null,
-                tint = tint ?: if (enabled) Color.White.copy(alpha = 0.82f) else DesktopSecondary,
+                tint = glyphTint,
                 modifier = Modifier.size(16.dp),
             )
         }

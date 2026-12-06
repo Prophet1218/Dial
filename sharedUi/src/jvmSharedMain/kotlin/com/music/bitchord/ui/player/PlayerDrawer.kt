@@ -16,6 +16,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +49,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -62,8 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.components.optimizedHazeEffect
-import com.music.bitchord.ui.components.predictiveBackShrink
-import com.music.bitchord.ui.components.predictiveBackShrinkContent
+import com.music.bitchord.ui.components.BACK_SLIDE
+import com.music.bitchord.ui.components.backShrinkFigures
+import com.music.bitchord.ui.components.backShrinkInsets
 import com.music.bitchord.ui.utils.containSheetGestures
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -71,7 +78,8 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-internal val DRAWER_SHAPE = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
+private val DRAWER_CORNER = 26.dp
+internal val DRAWER_SHAPE = RoundedCornerShape(topStart = DRAWER_CORNER, topEnd = DRAWER_CORNER)
 
 /**
  * The widest the drawer itself gets, however wide the window behind it is.
@@ -102,6 +110,27 @@ private const val DISMISS_DRAG_FRACTION = 0.25f
 /** The wash over the drawer's liquid glass: dark enough for its white rows on any artwork. */
 private val DRAWER_GLASS_TINT = Color(0xFF121212).copy(alpha = 0.6f)
 private val DRAWER_SURFACE = Color(0xFF121212)
+
+/** The drawer's own glass wash and fill, for a caller that passes its own only sometimes. */
+internal object PlayerDrawerDefaults {
+    val GlassTint: Color get() = DRAWER_GLASS_TINT
+    val Surface: Color get() = DRAWER_SURFACE
+}
+
+/** The frost's hairline, as the mini player wears it: see the app's surfaceEdgeColor. */
+private val DRAWER_EDGE_WIDTH = 0.5.dp
+private val DRAWER_EDGE_DARK_GROUND = Color.White.copy(alpha = 0.10f)
+private val DRAWER_EDGE_LIGHT_GROUND = Color.Black.copy(alpha = 0.10f)
+
+/** How far above the navigation bar the rows start to fade out, while there is more to scroll. */
+private val DRAWER_FOOT_FADE = 28.dp
+
+/** How far down from the drawer's top the rows fade in, once they are scrolled. */
+private val DRAWER_TOP_FADE = 28.dp
+
+/** The Frost style's fill and blur for a drawer: the mini player's. */
+private const val DRAWER_FROST_FILL = 0.65f
+private val DRAWER_FROST_BLUR = 24.dp
 
 private const val DRAWER_EXIT_MS = 200
 
@@ -161,10 +190,15 @@ fun PlayerDrawer(
     horizontalPadding: Dp = 16.dp,
     /** The dim laid over everything behind the drawer; transparent for none. */
     scrimColor: Color = SCRIM_COLOR,
+    /** Solid in [surfaceColor], whatever the blur setting: a menu in the Google theme's accent. */
+    solid: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceBlurSetting by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur = reduceBlurSetting || solid
     val glass = LocalPlayerGlass.current
+    val navBottomPx = WindowInsets.navigationBars
+        .getBottom(androidx.compose.ui.platform.LocalDensity.current).toFloat()
     val scope = rememberCoroutineScope()
     val currentOnDismiss by rememberUpdatedState(onDismiss)
 
@@ -185,7 +219,14 @@ fun PlayerDrawer(
     PlayerPredictiveBackHandler(
         enabled = handlesBack && !closing,
         onProgress = { progress -> scope.launch { backSwipe.snapTo(progress) } },
-        onCancel = { scope.launch { backSwipe.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow)) } },
+        onCancel = {
+            scope.launch {
+                backSwipe.animateTo(
+                    0f,
+                    spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = FRACTION_SETTLED),
+                )
+            }
+        },
         onBack = close,
     )
     val scrimFade by animateFloatAsState(
@@ -298,7 +339,22 @@ fun PlayerDrawer(
                 .offset {
                     IntOffset(0, (offset + duck * height).roundToInt())
                 }
-                .predictiveBackShrink({ backSwipe.value }),
+                // A back swipe narrows the drawer and lowers its top, and moves
+                // it down a little, as a Material sheet shrinks. Clipped to that
+                // shape rather than scaled: under a scale the frost behind the
+                // rows was drawn out of place, a dark band down the right side.
+                .graphicsLayer {
+                    val p = backSwipe.value.coerceIn(0f, 1f)
+                    if (p > 0f && size.width > 0f && size.height > 0f) {
+                        val (shrinkX, shrinkY) = backShrinkFigures()
+                        val (side, top) = backShrinkInsets(size.width, size.height, shrinkX, shrinkY, p)
+                        shape = InsetTopShape(side, top, DRAWER_CORNER.toPx())
+                        clip = true
+                        translationY = BACK_SLIDE.toPx() * p
+                    } else {
+                        clip = false
+                    }
+                },
         ) {
         // The app's menu glass over the player's backdrop, when the app has
         // glass on. Drawn behind the rows rather than
@@ -333,18 +389,50 @@ fun PlayerDrawer(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .predictiveBackShrinkContent({ backSwipe.value }, { width }, { height })
                 .clip(DRAWER_SHAPE)
                 .then(
                     when {
                         reduceDynamicBlur -> Modifier.background(surfaceColor)
                         glass != null -> Modifier
-                        else -> Modifier
-                            .optimizedHazeEffect(
+                        // The Frost style's own material, as the mini player
+                        // wears it: the player blurred under a see-through
+                        // fill. Before, a 90% fill over it left a solid grey.
+                        else -> {
+                            val fill = surfaceColor.copy(alpha = DRAWER_FROST_FILL)
+                            Modifier.optimizedHazeEffect(
                                 state = hazeState,
-                                style = HazeMaterials.regular(surfaceColor),
-                            )
-                            .background(surfaceColor.copy(alpha = 0.9f))
+                                style = dev.chrisbanes.haze.HazeStyle(
+                                    backgroundColor = surfaceColor,
+                                    tints = listOf(dev.chrisbanes.haze.HazeTint(fill)),
+                                    blurRadius = DRAWER_FROST_BLUR,
+                                    noiseFactor = 0f,
+                                    fallbackTint = dev.chrisbanes.haze.HazeTint(surfaceColor.copy(alpha = 0.92f)),
+                                ),
+                            ).drawWithContent {
+                                drawContent()
+                                // Along the top and down the sides, not across
+                                // the foot: the outline runs on past the bottom
+                                // edge, where nothing of it is drawn.
+                                val overhang = GLASS_OVERHANG.toPx()
+                                val p = backSwipe.value.coerceIn(0f, 1f)
+                                val (shrinkX, shrinkY) = backShrinkFigures()
+                                val (side, top) = if (p > 0f) {
+                                    backShrinkInsets(size.width, size.height, shrinkX, shrinkY, p)
+                                } else {
+                                    0f to 0f
+                                }
+                                val outline = InsetTopShape(side, top, DRAWER_CORNER.toPx()).createOutline(
+                                    size.copy(height = size.height + overhang),
+                                    layoutDirection,
+                                    this,
+                                )
+                                drawOutline(
+                                    outline = outline,
+                                    color = if (contentColor.luminance() > 0.5f) DRAWER_EDGE_DARK_GROUND else DRAWER_EDGE_LIGHT_GROUND,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(DRAWER_EDGE_WIDTH.toPx()),
+                                )
+                            }
+                        }
                     }
                 )
                 .clickable(
@@ -364,12 +452,55 @@ fun PlayerDrawer(
                         drag = (drag + delta).coerceAtLeast(0f)
                     }
                 }
-                .navigationBarsPadding()
                 // A menu's rename field comes up with the keyboard under it.
                 .imePadding()
                 .padding(horizontal = horizontalPadding)
-                .padding(top = 10.dp, bottom = 20.dp)
-                .verticalScroll(scrollState),
+                // The rows scroll on to the drawer's edges, under the
+                // navigation bar at the foot, and fade out at both; before,
+                // they were cut off in a hard line.
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    if (scrollState.canScrollBackward) {
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                1f to Color.Black,
+                                startY = 0f,
+                                endY = DRAWER_TOP_FADE.toPx(),
+                            ),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    }
+                    if (scrollState.canScrollForward) {
+                        val fade = DRAWER_FOOT_FADE.toPx() + navBottomPx
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to Color.Black,
+                                1f to Color.Transparent,
+                                startY = size.height - fade,
+                                endY = size.height - navBottomPx * 0.5f,
+                            ),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                        )
+                    }
+                }
+                .verticalScroll(scrollState)
+                .graphicsLayer {
+                    val p = backSwipe.value.coerceIn(0f, 1f)
+                    if (p > 0f && width > 0 && height > 0) {
+                        val (shrinkX, shrinkY) = backShrinkFigures()
+                        val (side, top) = backShrinkInsets(width.toFloat(), height.toFloat(), shrinkX, shrinkY, p)
+                        val scale = 1f - 2f * side / width
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                        translationY = top
+                    }
+                }
+                .padding(top = 10.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             // The grab handle every sheet here has, and the thing that says the
@@ -398,5 +529,35 @@ fun PlayerDrawer(
         }
         }
         }
+    }
+}
+
+/**
+ * The drawer's shape with its sides [side] in and its top [top] down, with
+ * [radius] round top corners: what a back swipe has shrunk it to.
+ */
+private class InsetTopShape(
+    private val side: Float,
+    private val top: Float,
+    private val radius: Float,
+) : androidx.compose.ui.graphics.Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
+        density: androidx.compose.ui.unit.Density,
+    ): androidx.compose.ui.graphics.Outline {
+        val r = androidx.compose.ui.geometry.CornerRadius(radius)
+        return androidx.compose.ui.graphics.Outline.Rounded(
+            androidx.compose.ui.geometry.RoundRect(
+                left = side,
+                top = top,
+                right = size.width - side,
+                bottom = size.height,
+                topLeftCornerRadius = r,
+                topRightCornerRadius = r,
+                bottomRightCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
+                bottomLeftCornerRadius = androidx.compose.ui.geometry.CornerRadius.Zero,
+            ),
+        )
     }
 }

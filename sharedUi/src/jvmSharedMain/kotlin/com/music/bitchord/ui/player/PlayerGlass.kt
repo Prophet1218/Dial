@@ -62,9 +62,18 @@ interface PlayerGlass {
 
 val LocalPlayerGlass = staticCompositionLocalOf<PlayerGlass?> { null }
 
-/** [PlayerGlass.menuSource] on this node, where the player has glass at all. */
+/**
+ * Records the whole player where it has no glass of its own but something
+ * drawn over it still needs its picture: in the Frost style, a sheet in a
+ * window of its own (Save to playlist) frosts this recording, since it
+ * cannot blur what is in another window. Null where nothing needs it.
+ */
+val LocalPlayerMenuSource = staticCompositionLocalOf<((Modifier) -> Modifier)?> { null }
+
+/** [PlayerGlass.menuSource] on this node, where the player has glass, or its recording for Frost. */
 @Composable
-internal fun Modifier.playerMenuSource(): Modifier = LocalPlayerGlass.current?.menuSource(this) ?: this
+internal fun Modifier.playerMenuSource(): Modifier =
+    LocalPlayerGlass.current?.menuSource(this) ?: LocalPlayerMenuSource.current?.invoke(this) ?: this
 
 /**
  * Where on screen (window coordinates) the thing that opened a popup over the
@@ -81,6 +90,9 @@ val LocalPlayerPopupOrigin = staticCompositionLocalOf<Offset?> { null }
 @Stable
 class PlayerSleeveTone {
     var bright by mutableStateOf(false)
+
+    /** The player's own blur source, for the menu's frost over it. Set by the player. */
+    var haze by mutableStateOf<dev.chrisbanes.haze.HazeState?>(null)
 }
 
 val LocalPlayerSleeveTone = staticCompositionLocalOf<PlayerSleeveTone?> { null }

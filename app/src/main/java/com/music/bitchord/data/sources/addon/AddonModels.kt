@@ -47,7 +47,8 @@ data class AddonManifest(
     /**
      * The settings schema the addon declares, when it declares one.
      *
-     * Read for its *defaults*, not to build a UI. The protocol has the host
+     * Read for its *defaults*; the one form Dial draws from it is the
+     * `quality` choice (see [qualityOptions]), in the addon's editor. The protocol has the host
      * render a form for these and send whatever the user picked back as query
      * parameters on every request; BitChord has no such form, so it sends the
      * declared defaults instead. That is explicitly enough — the spec says an
@@ -74,6 +75,22 @@ data class AddonManifest(
     @SerialName("checkValidLossless") val checkValidLossless: JsonElement? = null,
 ) {
     val downloadsAllowed: Boolean get() = allowDownloads.asFlag() ?: true
+
+    /**
+     * The renditions the listener can choose between, from a declared
+     * `quality` select. Empty when there is no choice to offer: no such
+     * setting, or fewer than two usable values.
+     */
+    val qualityOptions: List<AddonQualityOption>
+        get() = settings.firstOrNull { it.key == AddonClient.QUALITY_KEY }
+            ?.options.orEmpty()
+            .mapNotNull { option ->
+                val value = option.stringValue ?: return@mapNotNull null
+                AddonQualityOption(value, option.labelText ?: value)
+            }
+            .distinctBy { it.value }
+            .takeIf { it.size > 1 }
+            .orEmpty()
 
     val requiresLosslessOutput: Boolean get() = checkValidLossless.asFlag() ?: false
 
@@ -117,13 +134,23 @@ data class AddonSetting(
     val defaultValue: String? get() = default?.asQueryValue()
 }
 
-/** One choice in a select. Only the value travels; the label is the host's to draw. */
+/** One choice in a select: its value travels, its label is shown (for `quality`, in the addon's editor). */
 @Serializable
 data class AddonSettingOption(
     @SerialName("value") val value: JsonElement? = null,
+    /** Read as an element so an odd label costs the label, not the whole manifest. */
+    @SerialName("label") val label: JsonElement? = null,
 ) {
     val stringValue: String? get() = value?.asQueryValue()
+    val labelText: String? get() = label?.asQueryValue()
 }
+
+/** One rendition an addon offers in its `quality` select: what is sent, and what is shown. */
+@Serializable
+data class AddonQualityOption(
+    val value: String,
+    val label: String,
+)
 
 // ── Search ───────────────────────────────────────────────────────────────
 
