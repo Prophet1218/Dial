@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/banner.jpg" width="100%" alt="Dial" />
 
@@ -7,7 +7,7 @@
 [![Latest release](https://img.shields.io/github/v/release/shteeeb/Dial?style=for-the-badge&labelColor=0d1117&color=f1264b)](https://github.com/shteeeb/Dial/releases)
 [![License](https://img.shields.io/github/license/shteeeb/Dial?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
-[**Website**](https://shteeeb.github.io/Dial/) · [**Screenshots**](#screenshots) · [**Features**](#features) · [**Install**](#install-and-updates) · [**Credits**](#credits)
+[**Website**](https://shteeeb.github.io/Dial/) Â· [**Screenshots**](#screenshots) Â· [**Features**](#features) Â· [**Install**](#install-and-updates) Â· [**Credits**](#credits)
 
 </div>
 
@@ -23,28 +23,28 @@
 
 <div align="center">
 
-<img src="docs/screenshots/01-overview.jpg" width="100%" alt="Dial 2.0.0 overview: Main Dial, Playlist, Album, and Artist screens" />
+<img src="docs/screenshots/01-overview.jpg?v=2" width="100%" alt="Dial 2.0.0 overview: Main Dial, Playlist, Album, and Artist screens" />
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/02-quick-themes.jpg" width="100%" alt="Quick Themes: Default, Apple, and Google presets" /></td>
-    <td width="50%"><img src="docs/screenshots/03-light-dark-vibrant.jpg" width="100%" alt="Light, Dark, and Vibrant themes" /></td>
+    <td width="50%"><img src="docs/screenshots/02-quick-themes.jpg?v=2" width="100%" alt="Quick Themes: Default, Apple, and Google presets" /></td>
+    <td width="50%"><img src="docs/screenshots/03-light-dark-vibrant.jpg?v=2" width="100%" alt="Light, Dark, and Vibrant themes" /></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/04-glass-frost-solid.jpg" width="100%" alt="Surfaces: Liquid Glass, Frost, and Solid with Glass Settings" /></td>
-    <td width="50%"><img src="docs/screenshots/05-player-themes.jpg" width="100%" alt="Player themes: Apple Music, Material You, and YT Music" /></td>
+    <td width="50%"><img src="docs/screenshots/04-glass-frost-solid.jpg?v=2" width="100%" alt="Surfaces: Liquid Glass, Frost, and Solid with Glass Settings" /></td>
+    <td width="50%"><img src="docs/screenshots/05-player-themes.jpg?v=2" width="100%" alt="Player themes: Apple Music, Material You, and YT Music" /></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/06-audio-effects.jpg" width="100%" alt="Real-time Audio Effects: Speed, Pitch Shift, Reverb, Muffle, and 8D" /></td>
-    <td width="50%"><img src="docs/screenshots/07-podcasts-and-rss.jpg" width="100%" alt="Podcasts and RSS: dedicated Podcasts tab and Now Playing video" /></td>
+    <td width="50%"><img src="docs/screenshots/06-audio-effects.jpg?v=2" width="100%" alt="Real-time Audio Effects: Speed, Pitch Shift, Reverb, Muffle, and 8D" /></td>
+    <td width="50%"><img src="docs/screenshots/07-podcasts-and-rss.jpg?v=2" width="100%" alt="Podcasts and RSS: dedicated Podcasts tab and Now Playing video" /></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/08-home-screen-widget.jpg" width="100%" alt="Home screen widgets: 2x2 and 4x2 album art widgets with corner logo" /></td>
-    <td width="50%"><img src="docs/screenshots/09-tablet-foldable-layout.jpg" width="100%" alt="Tablet and foldable split view: Speed Dials and Artist pages beside the docked player" /></td>
+    <td width="50%"><img src="docs/screenshots/08-home-screen-widget.jpg?v=2" width="100%" alt="Home screen widgets: 2x2 and 4x2 album art widgets with corner logo" /></td>
+    <td width="50%"><img src="docs/screenshots/09-tablet-foldable-layout.jpg?v=2" width="100%" alt="Tablet and foldable split view: Speed Dials and Artist pages beside the docked player" /></td>
   </tr>
 </table>
 
-<img src="docs/screenshots/10-and-more.jpg" width="100%" alt="And more in Dial 2.0.0: YouTube comments, App Sync, Plex, Monochrome lossless, mood badges, per-word lyrics, local file matching, manual accents, and artist blocking" />
+<img src="docs/screenshots/10-and-more.jpg?v=2" width="100%" alt="And more in Dial 2.0.0: YouTube comments, App Sync, Plex, Monochrome lossless, mood badges, per-word lyrics, local file matching, manual accents, and artist blocking" />
 
 </div>
 
@@ -67,14 +67,14 @@
 
 ### Player & Audio
 - **Player themes.** Choose between **Apple Music**, **YT Music**, and **Material You** Now Playing layouts, with colours that follow the song.
-- **Real-time audio effects.** Hold Play anytime to adjust speed, pitch shift, reverb, muffle low-pass filter, and 8D spatial panning — saved per song or locked across your queue.
+- **Real-time audio effects.** Hold Play anytime to adjust speed, pitch shift, reverb, muffle low-pass filter, and 8D spatial panning â€” saved per song or locked across your queue.
 - **Per-word lyrics, Canvas & comments.** Synced word-by-word lyrics, Spotify Canvas artwork, and live YouTube comments directly inside the player.
 - **Tablet & foldable split view.** Dedicated landscape layout with Speed Dials and browse pages on the left and the docked player on the right.
 
 ### Customize & Widgets
 - **Quick Themes.** Switch between **Default**, **Apple**, and **Google** presets in one tap.
 - **Theme and surfaces.** Light, Dark, or Vibrant palettes in **Liquid Glass**, **Frost**, or **Solid**, with live transparency, blur, saturation, and tint controls plus manual accent colours.
-- **Home screen widgets.** Adaptive 2×2 and 4×2 full-bleed album art widgets with Dial's corner mark, customizable controls, icon-to-cover mode, and direct-to-player launch.
+- **Home screen widgets.** Adaptive 2Ã—2 and 4Ã—2 full-bleed album art widgets with Dial's corner mark, customizable controls, icon-to-cover mode, and direct-to-player launch.
 - **Dials, icons & navigation.** Customize grid size, tile styles, app icons, progress bar styles, navigation tabs, and block unwanted artists from mixes and autoplay.
 
 And more, on top of everything BitChord already does.
@@ -94,7 +94,7 @@ Before you install, you must permit "Install unknown apps" for the app that you 
 
 The app installs as **Dial**, a separate app from the official BitChord, so the two can sit side by side and neither touches the other's data. You'll need to sign in again the first time.
 
-Each release is signed with the same key, so a new version installs over the old one and keeps your sign-in and settings. The app also checks this repository for updates when it launches, and Settings › Miscellaneous › Check for updates asks on demand.
+Each release is signed with the same key, so a new version installs over the old one and keeps your sign-in and settings. The app also checks this repository for updates when it launches, and Settings â€º Miscellaneous â€º Check for updates asks on demand.
 
 To build it yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
