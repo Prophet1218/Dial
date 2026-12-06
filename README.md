@@ -1,16 +1,13 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/dial-logo-dark.png" />
-  <img src="docs/dial-logo-light.png" alt="Dial" width="320" />
-</picture>
+<img src="docs/banner.jpg" width="100%" alt="Dial" />
 
 ### Your music is calling
 
-[![Latest release](https://img.shields.io/github/v/release/shteeeb/Dial?style=for-the-badge&labelColor=0d1117)](https://github.com/shteeeb/Dial/releases)
+[![Latest release](https://img.shields.io/github/v/release/shteeeb/Dial?style=for-the-badge&labelColor=0d1117&color=f1264b)](https://github.com/shteeeb/Dial/releases)
 [![License](https://img.shields.io/github/license/shteeeb/Dial?style=for-the-badge&labelColor=0d1117)](LICENSE)
 
-[**Screenshots**](#screenshots) · [**Features**](#features) · [**Install**](#install-and-updates) · [**Credits**](#credits)
+[**Website**](https://shteeeb.github.io/Dial/) · [**Screenshots**](#screenshots) · [**Features**](#features) · [**Install**](#install-and-updates) · [**Credits**](#credits)
 
 </div>
 
@@ -26,15 +23,28 @@
 
 <div align="center">
 
-<img src="docs/screenshots/home-dials.jpg" width="100%" alt="Home: the speed dial in dark and light themes, the Mixes Dial and the artist dial" />
+<img src="docs/screenshots/01-overview.jpg" width="100%" alt="Dial 2.0.0 overview: Main Dial, Playlist, Album, and Artist screens" />
 
-<img src="docs/screenshots/library.jpg" width="100%" alt="Library: For You, the Library, the songs list and the song details compare page" />
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/02-quick-themes.jpg" width="100%" alt="Quick Themes: Default, Apple, and Google presets" /></td>
+    <td width="50%"><img src="docs/screenshots/03-light-dark-vibrant.jpg" width="100%" alt="Light, Dark, and Vibrant themes" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/04-glass-frost-solid.jpg" width="100%" alt="Surfaces: Liquid Glass, Frost, and Solid with Glass Settings" /></td>
+    <td width="50%"><img src="docs/screenshots/05-player-themes.jpg" width="100%" alt="Player themes: Apple Music, Material You, and YT Music" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/06-audio-effects.jpg" width="100%" alt="Real-time Audio Effects: Speed, Pitch Shift, Reverb, Muffle, and 8D" /></td>
+    <td width="50%"><img src="docs/screenshots/07-podcasts-and-rss.jpg" width="100%" alt="Podcasts and RSS: dedicated Podcasts tab and Now Playing video" /></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/08-home-screen-widget.jpg" width="100%" alt="Home screen widgets: 2x2 and 4x2 album art widgets with corner logo" /></td>
+    <td width="50%"><img src="docs/screenshots/09-tablet-foldable-layout.jpg" width="100%" alt="Tablet and foldable split view: Speed Dials and Artist pages beside the docked player" /></td>
+  </tr>
+</table>
 
-<img src="docs/screenshots/pages-wide.jpg" width="100%" alt="Pages: a playlist, an album and an artist" />
-
-<img src="docs/screenshots/player.jpg" width="100%" alt="Player: now playing, Canvas, the queue, and the sideways player with video and lyrics" />
-
-<img src="docs/screenshots/customize.jpg" width="100%" alt="Customize: speed dial options, Liquid Glass settings, app icons, progress bar styles, and the Glass, Frost and Solid app styles in dark and light" />
+<img src="docs/screenshots/10-and-more.jpg" width="100%" alt="And more in Dial 2.0.0: YouTube comments, App Sync, Plex, Monochrome lossless, mood badges, per-word lyrics, local file matching, manual accents, and artist blocking" />
 
 </div>
 
@@ -44,29 +54,28 @@
 
 ### Home
 - **Speed dial.** Your pinned songs, albums, playlists and artists in a grid, the first thing you see. Hold a tile to move it or open its menu.
-- **Mixes Dial.** A page of mixes from Spotify and YouTube Music, one swipe away.
-- **Artist dial.** The artists you pin and play most.
+- **Home mood badges.** One-tap Workout, Energize, Feel good, Relax and Autoplay mixes right above your dials.
+- **Mixes Dial & Artist dial.** Swipe to your mixes from Spotify and YouTube Music, or your most-played artists.
 - **I'm Feeling Lucky.** A die that starts a radio from something you've liked or played lately.
 - **For You.** New releases, recents and recommendations below the dials.
 
-### Library
-- **One library.** Your YouTube Music library, uploads, device files, downloads and Spotify together.
-- **Quick to browse.** An A–Z index, list or grid per tab, and a default library to open on.
-- **Fix a song's details.** Compare your file with its YouTube Music match and keep the title, artist, album and cover you prefer.
+### Library, Sources & Sync
+- **One library.** Stream from YouTube Music, **Monochrome lossless**, **Plex**, uploads, device files, downloads and Spotify together.
+- **Podcasts & RSS.** Follow YouTube shows or import any RSS feed in a dedicated Podcasts tab you can show or hide anytime.
+- **Local file matching & song details.** Match local files seamlessly alongside streams, or compare and fix title, artist, album and cover art.
+- **App Sync.** Sync your settings and history over Google Drive, WebDAV, or local network.
 
-### Player
-- **Colours follow the song**, and the player opens out of the mini player.
-- **Lyrics.** The current line on the player, or the full synced sheet.
-- **Canvas.** Spotify Canvas video behind compact controls.
-- **Queue.** What's next, with the controls still in reach.
-- **Sideways.** Video on the left, lyrics on the right.
+### Player & Audio
+- **Player themes.** Choose between **Apple Music**, **YT Music**, and **Material You** Now Playing layouts, with colours that follow the song.
+- **Real-time audio effects.** Hold Play anytime to adjust speed, pitch shift, reverb, muffle low-pass filter, and 8D spatial panning — saved per song or locked across your queue.
+- **Per-word lyrics, Canvas & comments.** Synced word-by-word lyrics, Spotify Canvas artwork, and live YouTube comments directly inside the player.
+- **Tablet & foldable split view.** Dedicated landscape layout with Speed Dials and browse pages on the left and the docked player on the right.
 
-### Customize
-- **Theme and style.** System, Light or Dark, in Glass, Frost or Solid, with adjustable transparency, blur and saturation.
-- **App icon.** Four colours, dark or bright.
-- **Progress bar.** Glow, Wave or Plain.
-- **Dials.** Choose the picks, grid size, tile names and tile style.
-- **Navigation bar.** Reorder the tabs and choose the start screen.
+### Customize & Widgets
+- **Quick Themes.** Switch between **Default**, **Apple**, and **Google** presets in one tap.
+- **Theme and surfaces.** Light, Dark, or Vibrant palettes in **Liquid Glass**, **Frost**, or **Solid**, with live transparency, blur, saturation, and tint controls plus manual accent colours.
+- **Home screen widgets.** Adaptive 2×2 and 4×2 full-bleed album art widgets with Dial's corner mark, customizable controls, icon-to-cover mode, and direct-to-player launch.
+- **Dials, icons & navigation.** Customize grid size, tile styles, app icons, progress bar styles, navigation tabs, and block unwanted artists from mixes and autoplay.
 
 And more, on top of everything BitChord already does.
 
