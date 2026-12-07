@@ -106,7 +106,7 @@
     <string name="youtube_premium_audio_subtitle">Standart 160 kbps yerine 256 kbps Opus sesi çal</string>
     <string name="account_scrobbling">Hesap ve scrobbling</string>
     <string name="rich_presence">Zengin varlık</string>
-    <string name="scrobbling">Scrobbling</string>
+    <string name="scrobbling">Skrobbling</string>
     <string name="now_playing">Şu an çalıyor</string>
     <string name="selected">Seçildi</string>
     <string name="select_all">Tümünü seç</string>
@@ -1119,7 +1119,7 @@
 
     <string name="eq_preset_treble_cut">Tiz kısma</string>
 
-    <string name="eq_preset_loudness">Loudness</string>
+    <string name="eq_preset_loudness">Gürlük</string>
 
     <string name="eq_preset_spoken_word">Konuşma</string>
 
@@ -1163,15 +1163,15 @@
 
 
     <string name="audio_pipeline">Ses Hattı</string>
-    <string name="cast_dialog_title">Cast</string>
-    <string name="cast_dialog_subtitle">Play on a Chromecast or Google Cast speaker</string>
-    <string name="cast_searching">Looking for devices…</string>
-    <string name="cast_searching_hint">Your phone and the receiver need to be on the same Wi-Fi network.</string>
-    <string name="cast_device_connecting">Connecting…</string>
-    <string name="cast_device_connected">Casting</string>
-    <string name="cast_stop">Stop casting</string>
-    <string name="cast_track_unsupported">This track can\'t be cast</string>
-    <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
+    <string name="cast_dialog_title">Yayınla</string>
+    <string name="cast_dialog_subtitle">Chromecast veya Google Cast hoparlöründe çal</string>
+    <string name="cast_searching">Cihazlar aranıyor…</string>
+    <string name="cast_searching_hint">Telefonun ve alıcı aynı Wi-Fi ağında olmalıdır.</string>
+    <string name="cast_device_connecting">Bağlanıyor…</string>
+    <string name="cast_device_connected">Yayınlanıyor</string>
+    <string name="cast_stop">Yayınlamayı durdur</string>
+    <string name="cast_track_unsupported">Bu parça yayınlanamıyor</string>
+    <string name="cast_connect_failed">Alıcıya bağlanılamadı</string>
     <string name="audio_pipeline_subtitle">Kod çözücüden çıkışa canlı sinyal yolu</string>
 
     <string name="pipeline_track_info">Parça Bilgisi</string>
@@ -1344,7 +1344,7 @@
     <string name="show_queue_history_subtitle">Sırada “Şimdi çalıyor” öğesinin üstünde daha önce çalınan en fazla 25 şarkıyı gösterir</string>
     <string name="search_source_addons">Eklentiler</string>
     <string name="search_addons_none">Etkin eklenti yok. Ayarlar → Kaynaklar bölümünden bir tane ekleyin.</string>
-    <string name="search_addons_hint">Search your addons</string>
+    <string name="search_addons_hint">Eklentilerinde ara</string>
     <string name="app_icon">Uygulama simgesi</string>
     <string name="song_info">Şarkı Bilgisi</string>
     <string name="song_info_album">Albüm</string>
@@ -1375,9 +1375,9 @@
     <string name="playlist_sync_ask_text">İndirmek için dokunun</string>
     <string name="playlist_sync_done_title">%1$s listesine eklendi: %2$d</string>
     <string name="playlist_updates_channel">Çalma listesi güncellemeleri</string>
-    <string name="no_audio_version">No audio version found for this video</string>
-    <string name="no_video_version">No video version found for this song</string>
-    <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
+    <string name="no_audio_version">Bu video için ses sürümü bulunamadı</string>
+    <string name="no_video_version">Bu şarkı için video sürümü bulunamadı</string>
+    <string name="version_switch_in_party">Birlikte Dinle oturumundaki herkes aynı sürümü duyar</string>
     <string name="bit_perfect_output">Bit-perfect çıkış</string>
     <string name="bit_perfect_bypassed_footer">Bit-perfect çıkış hazır, bu nedenle soluk ayarlar atlanır ve Dolby Atmos sürümleri istenmez. DAC çıkarıldığında veya mod kapatıldığında yeniden çalışırlar.</string>
     <string name="bit_perfect_sheet_warning">Parçayı DAC\'a değiştirmeden gönderir. Ekolayzır, ses yüksekliği normalleştirme, çapraz geçiş, Automix, çalma hızı ve Dial\'ın ses düzeyi atlanır.</string>

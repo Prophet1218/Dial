@@ -289,4 +289,24 @@
     <string name="play_all">모두 재생</string>
     <string name="episode_video">동영상</string>
     <string name="fx_audio_effects">오디오 효과</string>
+
+    <string name="output_icon_automatic">자동</string>
+    <string name="output_icon_phone">휴대전화</string>
+    <string name="output_icon_earbuds">이어버드</string>
+    <string name="output_icon_headphones">헤드폰</string>
+    <string name="output_icon_headset">헤드셋</string>
+    <string name="output_icon_hearing_aid">보청기</string>
+    <string name="output_icon_speaker">스피커</string>
+    <string name="output_icon_speaker_group">스피커 그룹</string>
+    <string name="output_icon_tv">TV</string>
+    <string name="output_icon_car">자동차</string>
+    <string name="output_icon_watch">워치</string>
+    <string name="output_icon_computer">컴퓨터</string>
+    <string name="output_icon_usb">USB</string>
+    <string name="output_icon_bluetooth">Bluetooth</string>
+    <string name="full_screen_video">전체 화면 동영상</string>
+    <string name="exit_full_screen_video">전체 화면 종료</string>
+    <string name="search_spotify_hint">Spotify 검색</string>
+    <string name="search_spotify_empty">Spotify 카탈로그를 검색합니다. 곡은 YouTube Music을 통해 재생됩니다.</string>
+    <string name="search_spotify_no_results">Spotify에 “%1$s”에 대한 결과가 없습니다.</string>
 </resources>

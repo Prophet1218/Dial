@@ -258,7 +258,7 @@
     <string name="download_quality_subtitle">%1$s par piste, quelle que soit la connexion</string>
     <string name="filter_non_music_audio">Filtrer l\'audio non musical</string>
     <string name="filter_non_music_audio_subtitle">Masque les extraits de moins de 30 secondes, les fichiers WAV, les notes vocales, les enregistrements et les sons système</string>
-    <string name="performance">Performance</string>
+    <string name="performance">Performances</string>
     <string name="video_quality">Qualité vidéo</string>
     <string name="video_quality_mobile">Données mobiles</string>
     <string name="video_quality_mobile_off_note">Avec les données mobiles, aucun Canvas ni aucune vidéo n\'est lu. Le lecteur affiche la pochette et la musique est lue normalement. Un Canvas enregistré avec un titre téléchargé est toujours lu.</string>
@@ -533,8 +533,8 @@
     <string name="couldnt_draw_picture">Impossible de créer l\'image</string>
     <string name="different_albums">Albums différents</string>
     <string name="genres_pending">Les genres apparaîtront à mesure que votre historique d\'écoute grandit</string>
-    <string name="hour_am">%1$d AM</string>
-    <string name="hour_pm">%1$d PM</string>
+    <string name="hour_am">%1$d h AM</string>
+    <string name="hour_pm">%1$d h PM</string>
     <string name="hours_minutes_short">%1$dh %2$dmin</string>
     <string name="listen_most_around">Vous écoutez surtout vers %1$s.</string>
     <string name="lyrics_share_title">Partager les paroles</string>
@@ -611,7 +611,7 @@
     <string name="smb_not_configured">Connectez un partage dans Sources</string>
     <string name="smb_empty">Aucun fichier audio trouvé sur le partage SMB. Vérifiez le serveur dans Sources.</string>
     <string name="smb_description">Reliez Dial à un dossier de musique partagé : un NAS ou un partage Windows via SMB.</string>
-    <string name="smb_server_hint">nas.local or 192.168.1.10:4445</string>
+    <string name="smb_server_hint">nas.local ou 192.168.1.10:4445</string>
     <string name="smb_share_hint">Nom du partage, ex. Music</string>
     <string name="smb_folder_hint">Dossier (facultatif)</string>
     <string name="smb_disconnect">Déconnecter</string>
@@ -800,7 +800,7 @@
 
     <string name="automix_mode_efficient_subtitle">1 thread · chauffe et batterie minimales · analyse plus longue</string>
 
-    <string name="automix_mode_performance">Performance</string>
+    <string name="automix_mode_performance">Performances</string>
 
     <string name="automix_mode_performance_subtitle">4 threads · analyse la plus rapide · chauffe et batterie accrues</string>
 
@@ -894,7 +894,7 @@
     <string name="glass_tint">Teinte</string>
     <string name="glass_tint_darkness">Assombrissement de la teinte</string>
     <string name="glass_tint_default">Par défaut</string>
-    <string name="glass_tint_accent">Accent</string>
+    <string name="glass_tint_accent">Accentuation</string>
     <string name="glass_tint_song">Morceau en cours</string>
     <string name="glass_tint_blue">Bleu</string>
     <string name="glass_tint_purple">Violet</string>
@@ -928,7 +928,7 @@
     <string name="pipeline_loudness">Intensité</string>
     <string name="pipeline_loudness_gain">Gain</string>
     <string name="pipeline_loudness_measured">Mesurée</string>
-    <string name="pipeline_bit_exact">Bit-exact</string>
+    <string name="pipeline_bit_exact">Bit-perfect</string>
     <string name="loudness_measuring">Mesure…</string>
     <string name="loudness_gain_db">%1$s dB</string>
     <string name="loudness_lufs">%1$s LUFS</string>
@@ -1386,9 +1386,9 @@
     <string name="unpin_artist_radio_from_speed_dial">Retirer la radio de l’artiste de la numérotation rapide</string>
     <string name="show_queue_history">Afficher l\'historique de la file</string>
     <string name="show_queue_history_subtitle">Affiche jusqu\'à 25 titres déjà écoutés au-dessus de « En cours de lecture » dans la file</string>
-    <string name="search_source_addons">Addons</string>
+    <string name="search_source_addons">Extensions</string>
     <string name="search_addons_none">Aucun addon n\'est activé. Ajoutez-en un dans Réglages → Sources.</string>
-    <string name="search_addons_hint">Search your addons</string>
+    <string name="search_addons_hint">Rechercher dans vos extensions</string>
     <string name="app_icon">Icône de l’app</string>
     <string name="song_info">Informations sur le titre</string>
     <string name="song_info_album">Album</string>
@@ -1419,9 +1419,9 @@
     <string name="playlist_sync_ask_text">Appuyez pour télécharger</string>
     <string name="playlist_sync_done_title">Ajoutés à %1$s : %2$d</string>
     <string name="playlist_updates_channel">Mises à jour des playlists</string>
-    <string name="no_audio_version">No audio version found for this video</string>
-    <string name="no_video_version">No video version found for this song</string>
-    <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
+    <string name="no_audio_version">Aucune version audio trouvée pour cette vidéo</string>
+    <string name="no_video_version">Aucune version vidéo trouvée pour ce titre</string>
+    <string name="version_switch_in_party">Tout le monde dans Écouter ensemble entend la même version</string>
     <string name="bit_perfect_output">Sortie bit-perfect</string>
     <string name="bit_perfect_bypassed_footer">La sortie bit-perfect est prête : les réglages grisés sont donc contournés et les versions Dolby Atmos ne sont pas demandées. Ils fonctionnent à nouveau quand le DAC est débranché ou que le mode est désactivé.</string>
     <string name="bit_perfect_sheet_warning">Envoie le morceau au DAC sans modification. L\'égaliseur, la normalisation du volume, le fondu enchaîné, Automix, la vitesse de lecture et le volume de Dial sont contournés.</string>
@@ -1465,7 +1465,7 @@
     <string name="lyrics_text_heading">Luminosité des commandes</string>
     <string name="lyrics_text_over_art">Sur la pochette</string>
     <string name="lyrics_text_over_canvas">Sur le Canvas</string>
-    <string name="lyrics_text_auto">Auto</string>
+    <string name="lyrics_text_auto">Automatique</string>
     <string name="lyrics_text_light">Clair</string>
     <string name="lyrics_text_dark">Sombre</string>
     <string name="canvas_fix_wrong_audio">L\'audio est une autre chanson</string>
@@ -1597,7 +1597,7 @@
     <string name="spotify_likes_in_summary">Quand vous aimez un titre sur Spotify, Dial l\'aime aussi sur YouTube Music.</string>
     <string name="bluetooth_delay">Délai Bluetooth</string>
     <string name="bluetooth_delay_subtitle">Durée pendant laquelle la vidéo et les paroles attendent le son avec un casque Bluetooth. Augmentez-la si le son arrive après l\'image.</string>
-    <string name="bluetooth_delay_auto">Auto</string>
+    <string name="bluetooth_delay_auto">Automatique</string>
     <string name="playlist_belongs_to_you">Cette playlist est à vous !</string>
     <string name="block_artist">Bloquer l\'artiste</string>
     <string name="unblock_artist">Débloquer l\'artiste</string>
@@ -1673,7 +1673,7 @@
     <string name="quick_themes">Thèmes rapides</string>
     <string name="quick_themes_subtitle">Change l’apparence de l’app en un geste</string>
     <string name="lucky_die_style">Style du dé</string>
-    <string name="lucky_die_accent">Accent</string>
+    <string name="lucky_die_accent">Accentuation</string>
     <string name="player_theme_color">Couleur</string>
     <string name="player_style_locked_material_you">La disposition Material You est toujours en Uni</string>
     <string name="material_you_colors">Couleurs Material You</string>
