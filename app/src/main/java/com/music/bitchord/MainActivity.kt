@@ -8255,6 +8255,18 @@ private fun BitChordApp(
                                 )
                             }
                         }
+                        // Audio Effects, drawn over the player on the player's
+                        // own glass or frost (not the main page behind it):
+                        // see [AudioEffects].
+                        CompositionLocalProvider(
+                            com.music.bitchord.ui.components.LocalAppBackdrop provides
+                                (playerMenuBackdrop.takeIf { playerGlassOn }
+                                    ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
+                        ) {
+                            com.music.bitchord.ui.components.AudioEffectsHost(
+                                hazeState = playerSleeveTone.haze ?: hazeState,
+                            )
+                        }
                     }
                 }
             }
@@ -9252,8 +9264,6 @@ private fun BitChordApp(
         ) { target ->
             browseMenuBody(target, SongActionsPresentation.Menu)
         }
-        // Audio Effects, over everything, the player included: see [AudioEffects].
-        com.music.bitchord.ui.components.AudioEffectsHost(hazeState)
         // Add RSS Feed and a feed's menu, from the podcast Subscriptions page.
         com.music.bitchord.ui.components.RssAlertsHost(hazeState)
         LaunchedEffect(browseActions == null) {
