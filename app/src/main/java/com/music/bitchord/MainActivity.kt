@@ -8232,13 +8232,15 @@ private fun BitChordApp(
                         ) { song ->
                             songMenuBody(song, SongActionsPresentation.Menu)
                         }
+                        val playerMenuBlurOn =
+                            playerGlassOn || playerStyleNow == com.music.bitchord.data.settings.AppStyle.FROST
                         // "Delete the downloaded file?", from the Downloaded
                         // chip: over the player, on the player's glass or frost.
                         confirmDeleteDownload?.let { target ->
                             androidx.activity.compose.BackHandler { confirmDeleteDownload = null }
                             CompositionLocalProvider(
                                 com.music.bitchord.ui.components.LocalAppBackdrop provides
-                                    (playerMenuBackdrop.takeIf { playerGlassOn }
+                                    (playerMenuBackdrop.takeIf { playerMenuBlurOn }
                                         ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
                             ) {
                                 com.music.bitchord.ui.components.ConfirmationAlert(
@@ -8257,10 +8259,12 @@ private fun BitChordApp(
                         }
                         // Audio Effects, drawn over the player on the player's
                         // own glass or frost (not the main page behind it):
-                        // see [AudioEffects].
+                        // see [AudioEffects]. In Frost on API 31+, popupSurface
+                        // blurs LocalAppBackdrop via liquidGlass, so provide
+                        // playerMenuBackdrop in both Glass and Frost.
                         CompositionLocalProvider(
                             com.music.bitchord.ui.components.LocalAppBackdrop provides
-                                (playerMenuBackdrop.takeIf { playerGlassOn }
+                                (playerMenuBackdrop.takeIf { playerMenuBlurOn }
                                     ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
                         ) {
                             com.music.bitchord.ui.components.AudioEffectsHost(
