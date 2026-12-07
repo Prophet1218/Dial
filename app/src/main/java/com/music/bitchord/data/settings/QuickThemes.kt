@@ -205,13 +205,13 @@ object QuickThemes {
 
     /**
      * The player blur style [theme] starts with, where it leaves the style
-     * free afterwards: Apple's Default (the artwork's own colours hung off its
-     * foot). Set once, when the theme is picked, like [dieStyleFor]: another
-     * blur style picked afterwards keeps the theme.
+     * free afterwards: Default (the artwork's own colours hung off its foot)
+     * for Default and Apple. Set once, when the theme is picked, like
+     * [dieStyleFor]: another blur style picked afterwards keeps the theme.
      */
     fun startingPlayerThemeFor(theme: QuickTheme): PlayerTheme? = when (theme) {
-        QuickTheme.APPLE -> PlayerTheme.DEFAULT
-        QuickTheme.DEFAULT, QuickTheme.GOOGLE -> null
+        QuickTheme.DEFAULT, QuickTheme.APPLE -> PlayerTheme.DEFAULT
+        QuickTheme.GOOGLE -> null
     }
 
     /**
