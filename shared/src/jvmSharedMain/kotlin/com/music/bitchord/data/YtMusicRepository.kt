@@ -1341,11 +1341,24 @@ object YtMusicRepository {
     /**
      * Every song in the account's YouTube Music library: the songs added to it
      * and the account's own uploads, as one list. Requires a signed-in session.
+     *
+     * Unlike [allSongs] and [library], this is deliberately unbounded (no
+     * [MAX_PAGES] cap) so large libraries are not silently truncated at ten
+     * pages; instead it guards against a repeated continuation token, the same
+     * way [syncLikedMusic] does.
      */
     suspend fun wholeLibrarySongs(): Result<List<Song>> = call("whole-library") {
         coroutineScope {
-            val added = async { runCatching { songsPaged(LIBRARY_SONGS) }.getOrDefault(emptyList()) }
-            val uploads = async { runCatching { songsPaged(LIBRARY_UPLOADS) }.getOrDefault(emptyList()) }
+            val added = async {
+                runCatching { songsPaged(LIBRARY_SONGS, maxPages = null) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrDefault(emptyList())
+            }
+            val uploads = async {
+                runCatching { songsPaged(LIBRARY_UPLOADS, maxPages = null) }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrDefault(emptyList())
+            }
             (added.await() + uploads.await())
                 .distinctBy { it.videoId }
                 .ifEmpty { error("No songs in your library yet") }
@@ -1360,16 +1373,20 @@ object YtMusicRepository {
      * Every track behind a browse id, following continuations.
      *
      * A playlist page returns its first ~100 rows and a token for the rest, so
-     * a long list otherwise arrives silently truncated. Capped at
-     * [MAX_PAGES] so a runaway feed can't hold the UI open forever, and a
-     * failed page keeps whatever was already collected.
+     * a long list otherwise arrives silently truncated. Capped at [maxPages]
+     * (defaulting to [MAX_PAGES]) so a runaway feed can't hold the UI open
+     * forever; pass `null` when the caller intentionally wants the whole feed
+     * (e.g. [wholeLibrarySongs]). Always guards against a repeated continuation
+     * token (like [syncLikedMusic]) so a looping feed cannot spin forever, and
+     * a failed page keeps whatever was already collected.
      *
      * Holds its caller until the last page lands, so it belongs behind things
      * nobody is watching — the library sync, an artist's back catalogue. For
      * anything a screen is waiting on, use [browseSongs] and [moreSongs].
      */
-    private suspend fun songsPaged(browseId: String): List<Song> {
+    private suspend fun songsPaged(browseId: String, maxPages: Int? = MAX_PAGES): List<Song> {
         val out = LinkedHashMap<String, Song>()
+        val seenTokens = HashSet<String>()
         val endlessMix = MixPaging.isEndlessMix(browseId)
         var response = Innertube.browse(browseId)
         if (browseId.startsWith("MPREb")) {
@@ -1386,10 +1403,13 @@ object YtMusicRepository {
             val shelf = InnertubeParser.parsePlaylistShelf(response)
             (shelf?.songs ?: InnertubeParser.collectSongsDeep(response, show)).forEach { out[it.videoId] = it }
             val token = shelf?.continuation ?: InnertubeParser.continuationToken(response)
-            if (token == null || page++ >= MAX_PAGES) break
+            if (token == null || !seenTokens.add(token)) break
+            if (maxPages != null && page++ >= maxPages) break
             // An endless mix has no last page to reach; see [MixPaging].
             if (endlessMix && out.size >= MixPaging.MAX_SONGS) break
-            response = runCatching { Innertube.browseContinuation(token) }.getOrNull() ?: break
+            response = runCatching { Innertube.browseContinuation(token) }
+                .onFailure { if (it is CancellationException) throw it }
+                .getOrNull() ?: break
         }
         return if (endlessMix) out.values.take(MixPaging.MAX_SONGS) else out.values.toList()
     }
