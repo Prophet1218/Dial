@@ -906,27 +906,36 @@ internal fun YtMusicPlayer(
             Column(
                 modifier = Modifier
                     .widthIn(max = YT_MAX_WIDTH)
-                    .fillMaxSize()
-                    .padding(top = statusBarTop),
+                    .fillMaxSize(),
             ) {
-                YtTopBar(
-                    modifier = Modifier.graphicsLayer {
-                        alpha = 1f - compact()
-                        // Faded without a layer of its own: a layer is cut to
-                        // the bar, and the buttons raised into the status bar's
-                        // room above it were cut off as the fade began.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                    },
-                    // Up into the status bar's room while the bar is hidden.
-                    buttonsLift = {
-                        (statusBarTop - YT_TOP_BUTTONS_EDGE).coerceAtLeast(0.dp).toPx() * barAway.value
-                    },
-                    caption = caption,
-                    showRevertCue = showRevertCue,
-                    onOpenCaption = onOpenCaption,
-                    onOpenOutput = onOpenOutput,
-                    onOpenMenu = onOpenMenu,
-                )
+                // Status-bar padding sits inside the top-chrome wrapper so
+                // buttons lifted into the status bar's room (when it is hidden)
+                // stay inside the layer recorded over a flying full-bleed cover.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .dockTopChrome(active = !lyricsOpen && !queueOpen)
+                        .padding(top = statusBarTop),
+                ) {
+                    YtTopBar(
+                        modifier = Modifier.graphicsLayer {
+                            alpha = 1f - compact()
+                            // Faded without a layer of its own: a layer is cut to
+                            // the bar, and the buttons raised into the status bar's
+                            // room above it were cut off as the fade began.
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
+                        // Up into the status bar's room while the bar is hidden.
+                        buttonsLift = {
+                            (statusBarTop - YT_TOP_BUTTONS_EDGE).coerceAtLeast(0.dp).toPx() * barAway.value
+                        },
+                        caption = caption,
+                        showRevertCue = showRevertCue,
+                        onOpenCaption = onOpenCaption,
+                        onOpenOutput = onOpenOutput,
+                        onOpenMenu = onOpenMenu,
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)

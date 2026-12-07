@@ -1043,6 +1043,7 @@ private class DockFrame {
                 textFlier = null
                 lineFliers.forEach { it.land() }
                 lineFliers = emptyList()
+                dock?.topChrome?.land()
                 sleeveFlies = false
                 tripOn = false
             }
@@ -1166,6 +1167,9 @@ private fun dockHostModifier(
                 if (!flown && dock.flyingTextDrift != null) dock.flyingTextDrift = null
                 if (!flown && dock.wordsFlying) dock.wordsFlying = false
             }
+            if (trip && dock != null && flier != null) {
+                drawTopChromeOverlay(dock, dockFrame, dockFade())
+            }
             if (trip && dockFrame.sleeveFlies) {
                 translate(dockFrame.portalLeft, dockFrame.portalTop) {
                     val portalScale = dockFrame.portalScale
@@ -1212,6 +1216,24 @@ private fun dockHostModifier(
         // bigger and higher than the bar's. One step of 255 is nothing to
         // look at and keeps the subtree drawing.
         .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
+}
+
+/**
+ * Draws the recorded top-bar chrome (e.g. YT Music / Material You's Cast and
+ * "…" buttons) over the flying cover at the player's fade alpha so the cover
+ * never covers them during expand/collapse.
+ */
+private fun DrawScope.drawTopChromeOverlay(dock: PlayerDock, frame: DockFrame, fade: Float) {
+    val overlay = dock.topChrome
+    if (!overlay.recorded) return
+    val layer = overlay.layer ?: return
+    val host = frame.host?.takeIf { it.isAttached } ?: return
+    val source = overlay.source?.takeIf { it.isAttached } ?: return
+    val alpha = fade.coerceIn(0f, 1f)
+    if (alpha <= 0f) return
+    val topLeft = host.localPositionOf(source, Offset.Zero)
+    layer.alpha = alpha
+    translate(topLeft.x, topLeft.y) { drawLayer(layer) }
 }
 
 /**

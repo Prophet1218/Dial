@@ -275,6 +275,13 @@ class PlayerDock {
     internal val artFlight = CoverFlight()
 
     /**
+     * Top-bar chrome drawn over a flying cover (e.g. YT Music / Material You's
+     * Cast and "…" buttons) so a full-bleed expanding cover never paints over
+     * them until the animation ends.
+     */
+    internal val topChrome = TopChromeOverlay()
+
+    /**
      * Reported by the mini player's cover whenever it is placed, and as its
      * shape changes: its corner, and its turning [cookie] when it is cut to
      * one (null when it is not). The cookie goes with the cover that reports
@@ -635,6 +642,63 @@ internal class CoverFlight {
         recorded = false
         scale = 1f
     }
+}
+
+/**
+ * Top-bar chrome recorded while the player's cover is in flight so `dockHost`
+ * can paint it over the flying cover at the player's own fade alpha.
+ */
+@Stable
+internal class TopChromeOverlay {
+    var layer: GraphicsLayer? = null
+    var source: LayoutCoordinates? = null
+    var recorded = false
+
+    fun land() {
+        recorded = false
+    }
+}
+
+/**
+ * Records this top-bar chrome while [PlayerDock.artFlight] is flying so
+ * `dockHost` draws it above the expanding/collapsing cover instead of behind
+ * it. At rest (or when [active] is false) draws inline with no extra layer.
+ */
+@Composable
+internal fun Modifier.dockTopChrome(active: Boolean): Modifier {
+    val dock = LocalPlayerDock.current ?: return this
+    val overlay = dock.topChrome
+    val layer = rememberGraphicsLayer()
+    DisposableEffect(overlay, layer) {
+        onDispose {
+            if (overlay.layer === layer) {
+                overlay.layer = null
+                overlay.source = null
+                overlay.recorded = false
+            }
+        }
+    }
+    return this
+        .onGloballyPositioned {
+            if (active) {
+                overlay.layer = layer
+                overlay.source = it
+            } else if (overlay.layer === layer) {
+                overlay.layer = null
+                overlay.source = null
+                overlay.recorded = false
+            }
+        }
+        .drawWithContent {
+            val open = dock.openFraction()
+            if (active && dock.artFlight.flying && overlay.layer === layer && open < 1f) {
+                layer.record { this@drawWithContent.drawContent() }
+                overlay.recorded = true
+            } else {
+                if (overlay.layer === layer) overlay.recorded = false
+                drawContent()
+            }
+        }
 }
 
 /**
