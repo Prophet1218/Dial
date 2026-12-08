@@ -4482,15 +4482,51 @@ private fun BitChordApp(
                                         shelf.title.equals(ARTIST_DIAL_SHELF_TITLE, ignoreCase = true)
                                 }
                             }
-                            libraryFeed = dealLibraryFeed(
-                                source = source,
-                                songs = songs.await(),
-                                ytShelves = ytShelves.await(),
-                                deviceItems = currentLibraryDeviceCards,
-                                homeShelves = homeShelves.await(),
-                                labels = libraryFeedLabels,
-                                random = kotlin.random.Random(System.nanoTime()),
-                            )
+                            if (source.hasYouTube) {
+                                // The 6 header cards only need listening stats,
+                                // ytShelves, device cards, and (for ALL) fast
+                                // local device files — never the full paged
+                                // YouTube Music song list. Deal the header and
+                                // home rows as soon as those are ready, then
+                                // attach "Recently added" once collectSongs
+                                // finishes in the background.
+                                val quickLocalSongs = if (source == LibrarySource.ALL) {
+                                    withTimeoutOrNull(LIBRARY_DEAL_WAIT_MS) {
+                                        suspendCancellableCoroutine<List<Song>> { continuation ->
+                                            viewModel.collectSongs(com.music.bitchord.ui.screens.LOCAL_LIBRARY_BROWSE_ID) { result ->
+                                                continuation.resumeWith(Result.success(result.getOrDefault(emptyList())))
+                                            }
+                                        }
+                                    }.orEmpty()
+                                } else {
+                                    emptyList()
+                                }
+                                val initial = dealLibraryFeed(
+                                    source = source,
+                                    songs = quickLocalSongs,
+                                    ytShelves = ytShelves.await(),
+                                    deviceItems = currentLibraryDeviceCards,
+                                    homeShelves = homeShelves.await(),
+                                    labels = libraryFeedLabels,
+                                    random = kotlin.random.Random(System.nanoTime()),
+                                )
+                                libraryFeed = initial
+                                libraryRedealing = false
+                                val allSongs = songs.await()
+                                if (allSongs.isNotEmpty()) {
+                                    libraryFeed = initial.withRecentlyAdded(allSongs, libraryFeedLabels.recentlyAdded)
+                                }
+                            } else {
+                                libraryFeed = dealLibraryFeed(
+                                    source = source,
+                                    songs = songs.await(),
+                                    ytShelves = ytShelves.await(),
+                                    deviceItems = currentLibraryDeviceCards,
+                                    homeShelves = homeShelves.await(),
+                                    labels = libraryFeedLabels,
+                                    random = kotlin.random.Random(System.nanoTime()),
+                                )
+                            }
                         }
                     } finally {
                         libraryRedealing = false
