@@ -156,4 +156,17 @@ class SongLibraryTest {
         assertFalse(notIn.inLibrary)
         assertEquals("first", notIn.addToLibraryToken)
     }
+
+    @Test
+    fun anUnlikeThatReadsNotSavedLooksOnceMore() {
+        // YouTube's own save after a like can show late: an unlike that reads
+        // "not saved" reads again before it leaves the song in the library.
+        assertTrue(SongLibrary.lookAgain(liked = false, menu = notSaved))
+        // Saved already: the removal goes at once.
+        assertFalse(SongLibrary.lookAgain(liked = false, menu = saved))
+        // A like acts on "not saved" (it adds the song): no wait.
+        assertFalse(SongLibrary.lookAgain(liked = true, menu = notSaved))
+        // No way to remove the song at all (an upload, a video): no wait.
+        assertFalse(SongLibrary.lookAgain(liked = false, menu = notSaved.copy(removeFromLibraryToken = null)))
+    }
 }

@@ -87,6 +87,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.async
@@ -1060,7 +1061,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setLike(videoId: String, status: LikeStatus, song: Song? = null) {
         if (!requireSignIn()) return
         val previous = likeStatusOf(videoId)
-        if (previous == status) return
+        if (previous == status) {
+            SongLibrary.log("rate $videoId: already $status; nothing sent")
+            return
+        }
         LikeState.set(videoId, status)
         viewModelScope.launch {
             YtMusicRepository.rate(videoId, status).fold(
@@ -1089,11 +1093,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     // "Add Likes to Library": a like also saves the song, and
                     // a removed like takes it out. With the setting off, the
                     // library is left alone.
+                    // Not cancelled with this screen: a rating that YouTube
+                    // took finishes its library step too.
                     if (status == LikeStatus.LIKE || previous == LikeStatus.LIKE) {
-                        libraryAfterRating(videoId, liked = status == LikeStatus.LIKE)
+                        withContext(NonCancellable) {
+                            libraryAfterRating(videoId, liked = status == LikeStatus.LIKE)
+                        }
                     }
                 },
                 onFailure = {
+                    SongLibrary.log("rate $videoId to $status refused: ${it.message}")
                     LikeState.set(videoId, previous)
                 },
             )

@@ -76,6 +76,17 @@ object SongLibrary {
     fun removeTokenAfterUnlike(settingOn: Boolean, menu: SongMenu?): String? =
         menu?.takeIf { settingOn && it.inLibrary }?.removeFromLibraryToken
 
+    /** How long an unlike waits before it reads a "not saved" song again. */
+    const val UNLIKE_SETTLE_MILLIS = 1_500L
+
+    /**
+     * Whether an unlike reads the song a second time: the first read says
+     * the song is not saved, but that can be YouTube's own save after the
+     * like not showing yet. A like never waits: "not saved" is what it acts on.
+     */
+    fun lookAgain(liked: Boolean, menu: SongMenu): Boolean =
+        !liked && !menu.inLibrary && menu.removeFromLibraryToken != null
+
     /** What a rating did to the library. */
     sealed interface AfterRating {
         /** Nothing to do: the setting is off, or the song is already as it should be. */
@@ -125,10 +136,26 @@ object SongLibrary {
      * takes it out. Called only for a like given or taken away; the rating
      * itself has already happened and stays whatever this returns.
      */
-    suspend fun afterRating(videoId: String, liked: Boolean, profile: String? = null): AfterRating {
-        if (!AppSettings.addLikesToLibrary.value) return AfterRating.NoChange
+    suspend fun afterRating(
+        videoId: String,
+        liked: Boolean,
+        profile: String? = null,
+        settleMillis: Long = UNLIKE_SETTLE_MILLIS,
+    ): AfterRating {
         val what = if (liked) "like" else "unlike"
-        val menu = YtMusicRepository.songMenu(videoId).getOrNull()
+        if (!AppSettings.addLikesToLibrary.value) {
+            log("$what $videoId: Add Likes to Library is off; library left alone")
+            return AfterRating.NoChange
+        }
+        var menu = YtMusicRepository.songMenu(videoId).getOrNull()
+        // YouTube saves a liked song by itself, a moment after the like. An
+        // unlike soon after a like can read the song before that save shows,
+        // and would then leave the song in the library: look once more.
+        if (menu != null && lookAgain(liked, menu)) {
+            log("$what $videoId: read inLibrary=false; reading again in ${settleMillis}ms")
+            kotlinx.coroutines.delay(settleMillis)
+            menu = YtMusicRepository.songMenu(videoId).getOrNull() ?: menu
+        }
         if (menu == null) {
             log("$what $videoId: lookup failed")
             return AfterRating.Failed
