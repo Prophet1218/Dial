@@ -7,7 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 
 /**
@@ -166,13 +165,13 @@ object ListeningRecorder {
      * which is most listening — would be exactly the listening that went
      * uncredited.
      *
-     * One request per track, kept for the life of the process, and the answer is
+     * One request per track, kept for the most recent tracks, and the answer is
      * cached a second time by the repository itself.
      */
-    private val extras = ConcurrentHashMap<String, Song>()
+    private val extras = com.music.bitchord.data.BoundedMap<String, Song>(512)
 
     /** Ids already sent for, so a track on repeat is asked about once. */
-    private val asked = ConcurrentHashMap.newKeySet<String>()
+    private val asked = com.music.bitchord.data.BoundedMap<String, Boolean>(1_024)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -197,7 +196,7 @@ object ListeningRecorder {
         // source-module track both carry ids this endpoint has never heard of,
         // and asking would be a failed request per play, forever.
         if (song.localUri != null || song.videoId.length != YOUTUBE_ID_LENGTH) return song
-        if (asked.add(song.videoId)) {
+        if (asked.putIfAbsent(song.videoId, true) == null) {
             scope.launch {
                 YtMusicRepository.trackLinks(song.videoId).getOrNull()?.let {
                     extras[song.videoId] = it

@@ -27,6 +27,12 @@ object ExploreArtCache {
         decode(file.readText())
     }.getOrDefault(emptyMap())
 
+    /** How long ago the pictures were last written, in ms; [Long.MAX_VALUE] when never. */
+    fun ageMs(context: Context): Long = runCatching {
+        val file = File(context.cacheDir, FILE)
+        if (!file.exists()) Long.MAX_VALUE else (System.currentTimeMillis() - file.lastModified()).coerceAtLeast(0L)
+    }.getOrDefault(Long.MAX_VALUE)
+
     fun write(context: Context, art: Map<String, String>) {
         runCatching {
             val target = File(context.cacheDir, FILE)

@@ -1,8 +1,15 @@
 package com.music.bitchord.data.playcount
 
 import com.music.bitchord.data.canvas.normalizeForMatch
+import com.music.bitchord.data.BoundedMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Where the play counts on song rows come from: none, YouTube Music's own
@@ -32,21 +39,48 @@ enum class PlayCountSource {
  * show the new counts.
  */
 object PlayCounts {
-    private val youtube = ConcurrentHashMap<String, String>()
-    private val spotify = ConcurrentHashMap<String, Long>()
+    // Bounded: every row parsed adds one, for the life of the process.
+    private val youtube = BoundedMap<String, String>(4_096)
+    private val spotify = BoundedMap<String, Long>(4_096)
 
     val version = MutableStateFlow(0)
+
+    /**
+     * How long new counts are gathered before [version] changes once for all
+     * of them. A page of a hundred rows used to change it a hundred times,
+     * and each change redrew the list. Zero changes it at once (tests).
+     */
+    @Volatile
+    internal var coalesceMs = 120L
+
+    private val bumpScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val bumpPending = AtomicBoolean(false)
+
+    /** A count was added or changed: [version] changes, once for a burst. */
+    internal fun changed() {
+        val window = coalesceMs
+        if (window <= 0L) {
+            version.update { it + 1 }
+            return
+        }
+        if (!bumpPending.compareAndSet(false, true)) return
+        bumpScope.launch {
+            delay(window)
+            bumpPending.set(false)
+            version.update { it + 1 }
+        }
+    }
 
     /** Keeps the count that a YouTube Music row shows for [videoId], in YouTube's own words ("4.8M plays"). */
     fun noteYouTube(videoId: String, text: String) {
         if (text.isBlank() || youtube.put(videoId, text) == text) return
-        version.value++
+        changed()
     }
 
     /** Keeps Spotify's play count of the track that is the same recording as [videoId]. */
     fun noteSpotify(videoId: String, count: Long) {
         if (count < 0 || spotify.put(videoId, count) == count) return
-        version.value++
+        changed()
     }
 
     fun youtubeText(videoId: String): String? = youtube[videoId]

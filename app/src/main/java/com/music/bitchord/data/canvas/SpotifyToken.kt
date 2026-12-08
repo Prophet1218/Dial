@@ -12,9 +12,11 @@ import com.music.bitchord.data.DebugLog as Log
 import com.music.bitchord.data.Http
 import com.music.bitchord.data.settings.AppSettings
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -47,7 +49,26 @@ internal object SpotifyToken {
     private const val DEFAULT_TOKEN_LIFETIME_MS = 3_600_000L
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    private val harvestMutex = Mutex()
+
+    /**
+     * The one harvest in flight. Every caller waits on it, so a burst of
+     * callers (canvas, lyrics, likes, plan, recommendations) loads the web
+     * player once, not once per caller. It runs in its own scope, so a
+     * caller that goes away does not cancel it for the others.
+     */
+    private val harvestScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val inFlightLock = Any()
+    private var inFlight: Deferred<String?>? = null
+
+    /**
+     * After a failed harvest no new harvest starts for a time: 2 minutes,
+     * then 10, then 30. A harvest loads a full web page for up to 20 s, and
+     * a cookie that does not work does not start to work a second later.
+     */
+    private val HARVEST_BACKOFF_MS = longArrayOf(2 * 60_000L, 10 * 60_000L, 30 * 60_000L)
+    @Volatile private var harvestFailures = 0
+    @Volatile private var harvestRetryAtMs = 0L
+    @Volatile private var harvestFailedCookie: String? = null
 
     @Volatile private var appContext: Context? = null
 
@@ -67,6 +88,10 @@ internal object SpotifyToken {
     }
 
     fun invalidate() {
+        // A new cookie (or none) gets a fresh harvest at once.
+        harvestFailures = 0
+        harvestRetryAtMs = 0L
+        harvestFailedCookie = null
         cachedAccessToken = null
         accessTokenExpiresAtMs = 0L
         cachedClientId = null
@@ -92,28 +117,44 @@ internal object SpotifyToken {
         val now = System.currentTimeMillis()
         cachedAccessToken?.let { if (now < accessTokenExpiresAtMs - 30_000) return it }
 
-        return harvestMutex.withLock {
-            val stillNow = System.currentTimeMillis()
-            cachedAccessToken?.let { if (stillNow < accessTokenExpiresAtMs - 30_000) return@withLock it }
+        // Waiting out a failed harvest for this same cookie.
+        if (cookie == harvestFailedCookie && now < harvestRetryAtMs) return null
 
-            val context = appContext
-            if (context == null) {
-                Log.w(TAG, "SpotifyToken.init was never called; no context for the harvest")
-                return@withLock null
-            }
-
-            val harvested = withContext(Dispatchers.Main) { harvestViaWebView(context, cookie) }
-            if (harvested == null) {
-                Log.w(TAG, "token harvest failed or timed out")
-                return@withLock null
-            }
-
-            cachedAccessToken = harvested.token
-            accessTokenExpiresAtMs = harvested.expiresAt
-            harvested.clientId?.let { cachedClientId = it }
-            Log.d(TAG, "harvested access token, good until ${java.util.Date(harvested.expiresAt)}")
-            harvested.token
+        val harvest = synchronized(inFlightLock) {
+            inFlight?.takeIf { it.isActive } ?: harvestScope.async { harvestOnce(cookie) }.also { inFlight = it }
         }
+        return harvest.await()
+    }
+
+    private suspend fun harvestOnce(cookie: String): String? {
+        val stillNow = System.currentTimeMillis()
+        cachedAccessToken?.let { if (stillNow < accessTokenExpiresAtMs - 30_000) return it }
+
+        val context = appContext
+        if (context == null) {
+            Log.w(TAG, "SpotifyToken.init was never called; no context for the harvest")
+            return null
+        }
+
+        val harvested = withContext(Dispatchers.Main) { harvestViaWebView(context, cookie) }
+        if (harvested == null) {
+            val failures = harvestFailures + 1
+            harvestFailures = failures
+            harvestFailedCookie = cookie
+            val wait = HARVEST_BACKOFF_MS[(failures - 1).coerceAtMost(HARVEST_BACKOFF_MS.lastIndex)]
+            harvestRetryAtMs = System.currentTimeMillis() + wait
+            Log.w(TAG, "token harvest failed or timed out; next try in ${wait / 60_000} min")
+            return null
+        }
+
+        harvestFailures = 0
+        harvestRetryAtMs = 0L
+        harvestFailedCookie = null
+        cachedAccessToken = harvested.token
+        accessTokenExpiresAtMs = harvested.expiresAt
+        harvested.clientId?.let { cachedClientId = it }
+        Log.d(TAG, "harvested access token, good until ${java.util.Date(harvested.expiresAt)}")
+        return harvested.token
     }
 
     /**

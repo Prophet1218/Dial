@@ -1974,6 +1974,10 @@ private fun BitChordApp(
     val lyricsSourceOrder by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
     val preferWordSyncedLyrics by AppSettings.prioritizeSyllableSync.collectAsStateWithLifecycle()
     val ignoreShortLyrics by AppSettings.ignoreShortLyrics.collectAsStateWithLifecycle()
+    // The lookup for a track nobody has opened waits a little: see
+    // [MainViewModel.setLyricsOnScreen].
+    val lyricsOnScreen = showNowPlaying || playerDocked
+    LaunchedEffect(lyricsOnScreen) { viewModel.setLyricsOnScreen(lyricsOnScreen) }
     LaunchedEffect(
         player.song?.videoId,
         player.durationMs,
@@ -4446,16 +4450,14 @@ private fun BitChordApp(
                     val source = librarySource
                     if (libraryFeed?.source != source) libraryFeed = null
                     // The deal reads the whole library: every page of the
-                    // account's songs and the device's files. At launch that
-                    // waits for Home to be in, so it does not share the first
-                    // seconds with the page on screen; opening the Library
-                    // meanwhile ends the wait at once.
+                    // account's songs and the device's files. It waits until
+                    // the Library is opened, so a session that never opens it
+                    // never pages through the whole account; and it never
+                    // shares the first seconds with Home.
                     if (libraryFeed == null) {
-                        viewModel.awaitHomeSettled(
-                            sooner = androidx.compose.runtime.snapshotFlow {
-                                selectedTab == TAB_LIBRARY || selectedTab == TAB_PLAYLISTS
-                            },
-                        )
+                        androidx.compose.runtime.snapshotFlow {
+                            selectedTab == TAB_LIBRARY || selectedTab == TAB_PLAYLISTS
+                        }.first { it }
                     }
                     try {
                         coroutineScope {

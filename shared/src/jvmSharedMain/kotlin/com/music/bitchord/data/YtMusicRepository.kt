@@ -48,22 +48,23 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 
 /** Suspend API over Innertube. Every call returns a Result so the UI can show a real error. */
 object YtMusicRepository {
 
     private const val TAG = "BitChord"
-    private val moodGenreShelfCache = ConcurrentHashMap<String, List<HomeShelf>>()
+    // Bounded, as are the caches below: each grew with every track or page
+    // seen, for the life of the process.
+    private val moodGenreShelfCache = BoundedMap<String, List<HomeShelf>>(64)
     // Includes unchanged video fallbacks as well as successful matches. The
     // queue prefetcher asks before a track becomes current; remembering its
     // answer makes the eventual player switch use the exact rendition whose
     // bytes were warmed, without repeating a 10–30 second catalogue search.
-    private val audioVersionCache = ConcurrentHashMap<String, Song>()
+    private val audioVersionCache = BoundedMap<String, Song>(512)
     // Cache for video version lookups from audio tracks. Only matches are kept:
     // a ConcurrentHashMap throws on a null value, and a miss can be a network
     // failure, which the next lookup should be free to try again.
-    private val videoVersionCache = ConcurrentHashMap<String, Song>()
+    private val videoVersionCache = BoundedMap<String, Song>(512)
 
     fun cachedAudioVersion(videoId: String): Song? =
         CanvasAudioFixes.songPick(videoId) ?: audioVersionCache[videoId]
@@ -85,7 +86,7 @@ object YtMusicRepository {
     fun cachedVideoVersion(videoId: String): Song? = videoVersionCache[videoId]
 
     // YouTube's own answer about a track: video or song, and its other half.
-    private val versionPairCache = ConcurrentHashMap<String, InnertubeParser.VersionPair>()
+    private val versionPairCache = BoundedMap<String, InnertubeParser.VersionPair>(512)
 
     /**
      * Whether YouTube files [videoId] as a video, and the other half of its
@@ -1275,7 +1276,7 @@ object YtMusicRepository {
      * fill-in, the playback service's own paging — and each of them only ever
      * calls [moreSongs] with it.
      */
-    private val showByToken = ConcurrentHashMap<String, String>()
+    private val showByToken = BoundedMap<String, String>(128)
 
     /**
      * Whether [browseId] is a playlist the account made — see

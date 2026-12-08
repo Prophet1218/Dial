@@ -85,6 +85,7 @@ import com.music.bitchord.download.Downloads
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -600,6 +601,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var lyricsFor: LyricsKey? = null
 
     /**
+     * Whether the lyrics can be seen now: the player is open or docked. A
+     * lookup for a track the listener has not opened waits for this, or for
+     * [LYRICS_OFFSCREEN_WAIT_MS] of the same track, whichever comes first.
+     */
+    private val lyricsOnScreen = MutableStateFlow(true)
+
+    fun setLyricsOnScreen(onScreen: Boolean) {
+        lyricsOnScreen.value = onScreen
+    }
+
+    /** When the last lookup was asked for, on the elapsed-time clock. */
+    private var lastLyricsAskAtMs = 0L
+
+    /**
      * Called as the playing track changes; cheap no-op when already loaded.
      *
      * [localUri] is the file this track plays from when it is on the device,
@@ -642,6 +657,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // pausing is when the duration is most likely to arrive a frame late.
         if (localUri == null && durationMs <= 0L) return
         lyricsFor = key
+        // A second ask soon after the one before is a skip through the queue:
+        // the lookup below waits for the listener to stay on a track.
+        val askedAt = android.os.SystemClock.elapsedRealtime()
+        val skipping = askedAt - lastLyricsAskAtMs < LYRICS_DEBOUNCE_MS
+        lastLyricsAskAtMs = askedAt
         lyricsGeneration += 1
         val generation = lyricsGeneration
         // A provider picked by hand holds for the song it was picked on and no
@@ -703,6 +723,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 lyricsFor = null
                 return@launch
             }
+            // Skipping: a newer ask cancels this job before the race starts.
+            if (skipping) delay(LYRICS_DEBOUNCE_MS)
+            // Not on screen: wait for the player to open, or for the track to
+            // play a while, so a track skipped from the mini player costs no
+            // requests at all.
+            withTimeoutOrNull(LYRICS_OFFSCREEN_WAIT_MS) { lyricsOnScreen.first { it } }
             val found = LyricsRepository.lyrics(
                 videoId, title, artist, durationMs, album, sources,
                 preferred?.let { listOf(it) + (AppSettings.lyricsSourceOrder.value - it) }
@@ -1247,8 +1273,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun artistStar(browseId: String): SubscriptionState? =
         artistCardPages[browseId]?.subscription
             ?: artistCardStars[browseId]
+            // Read on an earlier launch, a short time ago: see [ArtistStarCache].
+            ?: withContext(Dispatchers.IO) {
+                com.music.bitchord.data.ArtistStarCache.fresh(getApplication(), starKey(browseId))
+            }?.also { artistCardStars[browseId] = it }
             ?: YtMusicRepository.artistLanding(browseId).getOrNull()?.subscription
-                ?.also { artistCardStars[browseId] = it }
+                ?.also { star ->
+                    artistCardStars[browseId] = star
+                    saveStar(browseId, star)
+                }
+
+    /** A star is the account's own: kept by listener as well as by artist. */
+    private fun starKey(browseId: String): String = "${listenerKey().orEmpty()}|$browseId"
+
+    private fun saveStar(browseId: String, star: SubscriptionState) {
+        val key = starKey(browseId)
+        viewModelScope.launch(Dispatchers.IO) {
+            com.music.bitchord.data.ArtistStarCache.put(getApplication(), key, star)
+        }
+    }
 
     fun loadArtistSubscription(browseId: String, onResult: (SubscriptionState?) -> Unit) {
         val known = _detailStack.value.firstOrNull { it.browseId == browseId }?.subscription
@@ -1293,19 +1336,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private var luckyNext: kotlinx.coroutines.Deferred<LuckyRoll?>? = null
 
-    /** Makes the next roll ready, if one is not ready or on its way already. */
-    fun prepareLucky() {
+    /**
+     * Makes the next roll ready, if one is not ready or on its way already.
+     *
+     * [warm] also resolves the first song's stream. Not for the roll made at
+     * launch: the die may never be tapped, and a stream address goes stale
+     * in a few hours. That roll has its seeds and station ready, and the tap
+     * starts the stream; the roll after a tap is made in full.
+     */
+    fun prepareLucky(warm: Boolean = true) {
         if (luckyNext != null) return
-        luckyNext = viewModelScope.async { rollLucky() }
+        luckyNext = viewModelScope.async { rollLucky(warm) }
     }
 
     /** Picks a seed from the pool (never the last one twice running) and starts on its station and stream. */
-    private suspend fun rollLucky(): LuckyRoll? {
+    private suspend fun rollLucky(warm: Boolean = true): LuckyRoll? {
         val pool = luckyPool ?: gatherLuckySeeds().also { if (it.isNotEmpty()) luckyPool = it }
         val pick = pool.filter { it.videoId != lastLucky }.ifEmpty { pool }.randomOrNull() ?: return null
         lastLucky = pick.videoId
         val seed = pick.asRadioSeed()
-        viewModelScope.launch { runCatching { warmStream(seed) } }
+        if (warm) viewModelScope.launch { runCatching { warmStream(seed) } }
         val station = viewModelScope.async {
             runCatching {
                 loadAutoplayTracks(existing = listOf(seed), seedSong = seed, limit = INITIAL_RADIO_TRACKS)
@@ -1455,6 +1505,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             card.subscription?.let { artistCardPages[browseId] = card.copy(subscription = it.copy(subscribed = subscribed)) }
         }
         artistCardStars[browseId]?.let { artistCardStars[browseId] = it.copy(subscribed = subscribed) }
+        // The saved star follows, so the next launch does not show the old one.
+        (artistCardStars[browseId]
+            ?: artistCardPages[browseId]?.subscription
+            ?: _detailStack.value.firstOrNull { it.browseId == browseId }?.subscription)
+            ?.let { saveStar(browseId, it.copy(subscribed = subscribed)) }
         _detailStack.value = _detailStack.value.map { page ->
             val subscription = page.subscription
             if (page.browseId != browseId || subscription == null) {
@@ -1526,14 +1581,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _playlistsLoading = MutableStateFlow(false)
     val playlistsLoading: StateFlow<Boolean> = _playlistsLoading.asStateFlow()
 
-    /** Re-fetched rather than cached for the session: playlists are edited here. */
-    fun loadPlaylists() {
+    /** When [playlists] was last read, and for which listener; see [loadPlaylists]. */
+    private var playlistsReadAtMs = 0L
+    private var playlistsReadFor: String? = null
+
+    /**
+     * Re-fetched rather than cached for the session: playlists are edited here.
+     * An edit made here changes [playlists] at once, so a read less than
+     * [PLAYLISTS_FRESH_MS] old is used again, and the picker and the library
+     * tab do not each ask for the list on every open. [force] reads it anyway.
+     */
+    fun loadPlaylists(force: Boolean = false) {
         if (!_signedIn.value || _playlistsLoading.value) return
         val identity = listenerKey()
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!force && playlistsReadAtMs > 0L && identity == playlistsReadFor &&
+            now - playlistsReadAtMs < PLAYLISTS_FRESH_MS
+        ) {
+            return
+        }
         _playlistsLoading.value = true
         viewModelScope.launch {
             YtMusicRepository.userPlaylists()
-                .onSuccess { if (identity == listenerKey()) _playlists.value = it }
+                .onSuccess {
+                    if (identity == listenerKey()) {
+                        _playlists.value = it
+                        playlistsReadAtMs = android.os.SystemClock.elapsedRealtime()
+                        playlistsReadFor = identity
+                    }
+                }
                 .onSuccess { listed ->
                     // The picker's list in the session log, so a playlist missing
                     // from it (or listed under another account) can be seen.
@@ -1573,7 +1649,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 playlists.filter { it.playlistId != "LM" }.forEach { playlist ->
                     val key = "$videoId|${playlist.playlistId}"
                     if (key in membershipChecked) return@forEach
-                    YtMusicRepository.playlistEntries(playlist.browseId).onSuccess { entries ->
+                    playlistEntriesForMembership(playlist.browseId).onSuccess { entries ->
                         membershipChecked += key
                         val entry = entries.firstOrNull { it.videoId == videoId }?.setVideoId
                         if (entry != null) {
@@ -1592,6 +1668,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun forgetMembership(videoId: String) {
         membershipChecked.removeAll { it.startsWith("$videoId|") }
         _membership.value = _membership.value - videoId
+        // An edit changed some playlist: its entries are read again.
+        synchronized(membershipEntries) { membershipEntries.clear() }
+    }
+
+    /**
+     * Each playlist's entries as [checkMembership] last read them, by browse
+     * id, with when. The picker opened for a second song in a short time
+     * does not read every playlist again.
+     */
+    private val membershipEntries = HashMap<String, Pair<Long, List<Song>>>()
+
+    private suspend fun playlistEntriesForMembership(browseId: String): Result<List<Song>> {
+        val now = android.os.SystemClock.elapsedRealtime()
+        synchronized(membershipEntries) {
+            membershipEntries[browseId]?.let { (at, entries) ->
+                if (now - at < MEMBERSHIP_ENTRIES_FRESH_MS) return Result.success(entries)
+            }
+        }
+        return YtMusicRepository.playlistEntries(browseId).onSuccess { entries ->
+            synchronized(membershipEntries) {
+                membershipEntries[browseId] = android.os.SystemClock.elapsedRealtime() to entries
+            }
+        }
     }
 
     /**
@@ -1735,6 +1834,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .orEmpty()
         val fresh = songs.distinctBy { it.videoId }.filterNot { it.videoId in known }
         if (fresh.isEmpty()) return AddOutcome.ALREADY_THERE
+        synchronized(membershipEntries) { membershipEntries.clear() }
         return YtMusicRepository.addToPlaylist(
             playlist.playlistId,
             fresh.map { it.videoId },
@@ -1852,6 +1952,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     onSuccess = { playlistId ->
                         if (videoIds.size > 50) {
                             videoIds.drop(50).chunked(50).forEach { chunk ->
+                                synchronized(membershipEntries) { membershipEntries.clear() }
                                 YtMusicRepository.addToPlaylist(playlistId, chunk)
                             }
                         }
@@ -1917,6 +2018,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         viewModelScope.launch {
+            synchronized(membershipEntries) { membershipEntries.clear() }
             YtMusicRepository.removeFromPlaylist(
                 playlistId,
                 listOf(setVideoId to song.videoId),
@@ -1973,6 +2075,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         place { songs -> withEntryBack(songs, song, at) }
         viewModelScope.launch {
             val makers = playlistMakers(browseId)
+            synchronized(membershipEntries) { membershipEntries.clear() }
             YtMusicRepository.addToPlaylist(playlistId, listOf(song.videoId), makers).fold(
                 onSuccess = { added ->
                     libraryStale = true
@@ -2082,6 +2185,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (!requireSignIn()) return
         val playlistId = browseId.removePrefix("VL")
         viewModelScope.launch {
+            synchronized(membershipEntries) { membershipEntries.clear() }
             YtMusicRepository.addToPlaylist(playlistId, listOf(song.videoId), playlistMakers(browseId)).fold(
                 onSuccess = { added ->
                     libraryStale = true
@@ -2339,7 +2443,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             CustomizationSettings.feelingLucky.collectLatest { on ->
                 if (on) {
                     delay(LUCKY_WARM_DELAY_MS)
-                    prepareLucky()
+                    prepareLucky(warm = false)
                 }
             }
         }
@@ -2579,6 +2683,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     // A pull on the Library deals its rows again, Recently
                     // added among them, so the songs are read afresh too.
                     ytLibraryCache = null
+                    ytLibraryReadAtMs = 0L
                     fetchLibrary(identity)
                 }
             }
@@ -2670,12 +2775,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * the picture it has now is saved for the next launch.
      */
     private fun loadMoodGenreArtwork(sections: List<MoodGenreSection>) {
+        // Pictures saved less than [EXPLORE_ART_FRESH_MS] ago are kept as they
+        // are, also after Explore is opened: each one costs a whole page.
+        val savedFresh = ExploreArtCache.ageMs(getApplication()) < EXPLORE_ART_FRESH_MS
         val wanted = sections.flatMap(MoodGenreSection::items)
             .distinctBy { ExploreArtCache.keyOf(it) }
             .filter { item ->
                 val key = ExploreArtCache.keyOf(item)
                 key !in exploreInFlight &&
-                    if (exploreShown) key !in exploreWarmed else item.thumbnailUrl == null
+                    if (exploreShown && !(savedFresh && item.thumbnailUrl != null)) {
+                        key !in exploreWarmed
+                    } else {
+                        item.thumbnailUrl == null
+                    }
             }
         if (wanted.isEmpty()) return
         wanted.forEach { exploreInFlight += ExploreArtCache.keyOf(it) }
@@ -4995,7 +5107,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .ifEmpty { error(text(R.string.cached_songs_empty)) }
                 }
                 browseId == YT_MUSIC_LIBRARY_BROWSE_ID -> ytLibraryCache?.let { Result.success(it) }
-                    ?: YtMusicRepository.wholeLibrarySongs().onSuccess { ytLibraryCache = it }
+                    ?: readYtLibrary()
                 browseId == LOCAL_LIBRARY_BROWSE_ID || browseId == ALL_LIBRARY_BROWSE_ID -> runCatching {
                     when (val combined = combinedLibraryState(withYouTube = browseId == ALL_LIBRARY_BROWSE_ID)) {
                         is UiState.Success -> combined.data
@@ -5482,7 +5594,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun clearListenerState(restoreCached: Boolean = false) {
+        synchronized(membershipEntries) { membershipEntries.clear() }
         ytLibraryCache = null
+        ytLibraryReadAtMs = 0L
+        ytLibraryRead?.cancel()
+        ytLibraryRead = null
         _account.value = null
         likedSyncJob?.cancel()
         LikeState.clear()
@@ -5517,7 +5633,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             loadHome()
             loadLibrary()
             loadAccount()
-            loadPlaylists()
+            loadPlaylists(force = true)
         }
     }
 
@@ -5579,12 +5695,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile
     private var ytLibraryCache: List<Song>? = null
 
+    /** When [ytLibraryCache] was last read in full, on the elapsed-time clock. */
+    @Volatile
+    private var ytLibraryReadAtMs = 0L
+
+    /** The full read in flight, which every caller waits on. */
+    private var ytLibraryRead: Deferred<Result<List<Song>>>? = null
+
+    /**
+     * The whole YouTube Music library, read page by page. One read at a time:
+     * the library tab, the folder, the All library and the refresh behind a
+     * held copy all wait on the same one instead of paging the library each.
+     */
+    private suspend fun readYtLibrary(): Result<List<Song>> {
+        val read = synchronized(ytLibraryLock) {
+            ytLibraryRead?.takeIf { it.isActive } ?: viewModelScope.async {
+                YtMusicRepository.wholeLibrarySongs().onSuccess {
+                    ytLibraryCache = it
+                    ytLibraryReadAtMs = android.os.SystemClock.elapsedRealtime()
+                }
+            }.also { ytLibraryRead = it }
+        }
+        return read.await()
+    }
+
+    private val ytLibraryLock = Any()
+
     private suspend fun ytLibraryState(): UiState<List<Song>> {
         ytLibraryCache?.let { cached ->
-            viewModelScope.launch { refreshYtLibraryPage() }
+            // A held copy read a short time ago is the library: no new read.
+            val age = android.os.SystemClock.elapsedRealtime() - ytLibraryReadAtMs
+            if (ytLibraryReadAtMs == 0L || age >= YT_LIBRARY_FRESH_MS) {
+                viewModelScope.launch { refreshYtLibraryPage() }
+            }
             return UiState.Success(cached)
         }
-        return YtMusicRepository.wholeLibrarySongs().fold(
+        return readYtLibrary().fold(
             onSuccess = { songs ->
                 ytLibraryCache = songs
                 UiState.Success(songs)
@@ -5594,8 +5740,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun refreshYtLibraryPage() {
-        YtMusicRepository.wholeLibrarySongs().onSuccess { songs ->
-            ytLibraryCache = songs
+        readYtLibrary().onSuccess { songs ->
             _detailStack.value = _detailStack.value.map {
                 if (it.browseId == YT_MUSIC_LIBRARY_BROWSE_ID) it.copy(songs = UiState.Success(songs)) else it
             }
@@ -5616,8 +5761,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val context = getApplication<Application>()
         val youTube = if (withYouTube && _signedIn.value) {
             async {
-                ytLibraryCache ?: YtMusicRepository.wholeLibrarySongs()
-                    .onSuccess { ytLibraryCache = it }
+                ytLibraryCache ?: readYtLibrary()
                     .getOrNull()
                     .orEmpty()
             }
@@ -5799,6 +5943,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
 private const val HOME_CACHE_WRITE_DELAY_MS = 2_000L
 
+/** Asks for lyrics closer together than this are a skip; the lookup waits this long. */
+private const val LYRICS_DEBOUNCE_MS = 1_200L
+
+/** How long a playlist's entries are used again by the picker's ticks. */
+private const val MEMBERSHIP_ENTRIES_FRESH_MS = 10 * 60_000L
+
+/** How long a read of the account's playlists is used again; see [MainViewModel.loadPlaylists]. */
+private const val PLAYLISTS_FRESH_MS = 10 * 60_000L
+
+/** How long the YouTube Music library's songs are used without a new read. */
+private const val YT_LIBRARY_FRESH_MS = 12 * 60_000L
+
+/** How long a lookup waits for the player to open before it runs anyway. */
+private const val LYRICS_OFFSCREEN_WAIT_MS = 8_000L
+
 /**
  * The longest anything waits on Home's first load before going ahead without
  * it: see [MainViewModel.awaitHomeSettled].
@@ -5808,6 +5967,9 @@ private const val STARTUP_SETTLE_MS = 6_000L
 /** How many Explore category pages are read at a time, and how often their pictures are put on the grid. */
 private const val EXPLORE_ART_PARALLELISM = 4
 private const val EXPLORE_ART_PUBLISH_MS = 300L
+
+/** How long saved Explore pictures are kept without reading their pages again. */
+private const val EXPLORE_ART_FRESH_MS = 24 * 60 * 60_000L
 
 private const val DETAIL_CACHE_SIZE = 40
 

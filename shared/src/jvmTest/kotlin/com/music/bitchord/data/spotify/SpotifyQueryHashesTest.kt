@@ -200,4 +200,25 @@ class SpotifyQueryHashesTest {
             assertTrue(operation !in SpotifyQueryHashes.KNOWN, operation)
         }
     }
+
+    @Test
+    fun `a scan stops after a run of chunks with nothing it looks for`() {
+        val many = (1..40).joinToString(",") { "$it:\"${"%06x".format(it)}\"" }
+        val entry = """({$many})[e]+".js""""
+        var chunkReads = 0
+        val finder = SpotifyQueryHashes.Finder(
+            fetch = { url ->
+                when {
+                    url == SpotifyQueryHashes.PAGE_URL -> page("v1")
+                    url.endsWith("web-player.1a2b3c4d.js") -> entry + declare("canvas", hashA)
+                    url.contains("vendor") -> ""
+                    else -> { chunkReads++; "" }
+                }
+            },
+            wanted = setOf("canvas", "neverDeclared"),
+            maxBarrenChunks = 5,
+        )
+        assertEquals(hashA, finder.find("canvas"))
+        assertEquals(5, chunkReads)
+    }
 }

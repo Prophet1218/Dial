@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -41,6 +42,9 @@ object LyricsPlus {
 
     private val lastGood = AtomicReference<String?>(null)
 
+    /** How long the last good host has to answer alone before the others race. */
+    private const val LAST_GOOD_TIMEOUT_MS = 3_000L
+
     suspend fun lyrics(
         title: String,
         artist: String,
@@ -48,9 +52,21 @@ object LyricsPlus {
         album: String? = null,
         isrc: String? = null,
     ): List<LyricLine>? = coroutineScope {
-        val hosts = lastGood.get()
-            ?.let { listOf(it) + MIRRORS.filterNot { mirror -> mirror == it } }
-            ?: MIRRORS
+        // The host that answered last time is asked alone first. Most of the
+        // time it answers, and five other requests are not sent at all. Only
+        // when it does not answer in time, or has nothing, do the other
+        // mirrors race.
+        val known = lastGood.get()
+        if (known != null) {
+            val lines = withTimeoutOrNull(LAST_GOOD_TIMEOUT_MS) {
+                fetch(known, title, artist, durationMs, album, isrc)
+            }
+            if (!lines.isNullOrEmpty()) return@coroutineScope lines
+            // No answer in time: race the others without it, and do not
+            // send the next track to it first.
+            lastGood.compareAndSet(known, null)
+        }
+        val hosts = if (known != null) MIRRORS.filterNot { it == known } else MIRRORS
 
         val pending = hosts.map { host ->
             host to async(Dispatchers.IO) { fetch(host, title, artist, durationMs, album, isrc) }
