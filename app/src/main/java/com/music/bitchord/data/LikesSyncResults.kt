@@ -161,7 +161,10 @@ data class LikesSyncResults(
                 val (outcome, videoId) = tried[entry.id] ?: return@forEach
                 out = applied(out, entry, outcome, videoId)
             }
-            return out.copy(end = end, at = at)
+            // A Rescan covers the list only: when it completes, the sync's own end
+            // stays (a sync that stopped early still says so). A Rescan that
+            // stops early says that instead.
+            return out.copy(end = if (end == End.DONE) before.end ?: End.DONE else end, at = at)
         }
     }
 }

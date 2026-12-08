@@ -184,12 +184,15 @@ private fun SyncLikesResultsSheet(onPick: (LikesMissed) -> Unit) {
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             )
         }
-        Text(
-            text = stringResource(if (missed.isEmpty()) R.string.sync_likes_results_empty else R.string.sync_likes_results_about),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 8.dp, bottom = 12.dp),
-        )
+        // While a sync runs, an empty list says nothing yet: the sync is not done.
+        if (missed.isNotEmpty() || !state.running) {
+            Text(
+                text = stringResource(if (missed.isEmpty()) R.string.sync_likes_results_empty else R.string.sync_likes_results_about),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 8.dp, bottom = 12.dp),
+            )
+        }
         if (missed.isNotEmpty()) {
             val noMatch = stringResource(R.string.sync_likes_missed_no_match)
             val failed = stringResource(R.string.sync_likes_missed_failed)

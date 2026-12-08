@@ -233,6 +233,14 @@ class LikesSyncResultsTest {
     }
 
     @Test
+    fun `a completed rescan keeps a stopped sync's end, a stopped rescan says so`() {
+        val before = LikesSyncResults(end = End.TOO_MANY_ERRORS, missed = listOf(spotify("s1")))
+        assertEquals(End.TOO_MANY_ERRORS, LikesSyncResults.afterRescan(before, emptyMap(), End.DONE, 1).end)
+        assertEquals(End.CANCELLED, LikesSyncResults.afterRescan(before, emptyMap(), End.CANCELLED, 1).end)
+        assertEquals(End.DONE, LikesSyncResults.afterRescan(before.copy(end = End.DONE), emptyMap(), End.DONE, 1).end)
+    }
+
+    @Test
     fun `a YouTube song with no add token leaves the list on rescan`() = runTest {
         val entry = LikesMissed(LikeSource.YOUTUBE, "yt1", "Y", "Z", videoId = "yt1", failed = true)
         val before = LikesSyncResults(counts = mapOf(LikeSource.YOUTUBE to Count(failed = 1)), missed = listOf(entry))
