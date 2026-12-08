@@ -69,15 +69,53 @@ object SongLibrary {
         menu?.takeIf { settingOn && !it.inLibrary }?.addToLibraryToken
 
     /**
+     * Whether a fresh look at the song ([after]) confirms the change a tap
+     * asked for ([wanted]). Null [after] (the look failed) confirms nothing
+     * either way, so the change the reply accepted is kept.
+     */
+    fun confirmed(wanted: Boolean, after: SongMenu?): Boolean = after == null || after.inLibrary == wanted
+
+    /**
+     * Sends [menu]'s token for the other state, then reads the song again to
+     * confirm it. Returns the song's state as YouTube now states it, or a
+     * failure. YouTube answers 200 for a token it did not act on, so neither
+     * an OK nor `isProcessed` alone is taken as the change having happened.
+     */
+    suspend fun change(videoId: String, menu: SongMenu, profile: String?): Result<SongMenu> {
+        val wanted = !menu.inLibrary
+        val token = tokenToToggle(menu) ?: return Result.failure(IllegalStateException("no token"))
+        val direction = if (wanted) "add" else "remove"
+        val sent = YtMusicRepository.setLibraryStatus(token)
+        sent.exceptionOrNull()?.let {
+            log("$direction $videoId as ${profile ?: "default profile"}: failed: ${it.message}")
+            return Result.failure(it)
+        }
+        val after = YtMusicRepository.songMenu(videoId).getOrNull()
+        log("$direction $videoId as ${profile ?: "default profile"}: processed; read back inLibrary=${after?.inLibrary}")
+        return if (confirmed(wanted, after)) {
+            Result.success(after ?: toggled(menu))
+        } else {
+            Result.failure(IllegalStateException("YouTube still says inLibrary=${after?.inLibrary}"))
+        }
+    }
+
+    /**
      * After YouTube took a like of [videoId], saves the song to the library
      * too when "Add Likes to Library" is on. Returns the song's menu as it is
      * now (in the library), or null when nothing was sent or the add failed.
      */
-    suspend fun addAfterLike(videoId: String): SongMenu? {
+    suspend fun addAfterLike(videoId: String, profile: String? = null): SongMenu? {
         if (!AppSettings.addLikesToLibrary.value) return null
         val menu = YtMusicRepository.songMenu(videoId).getOrNull()
-        val token = addTokenAfterLike(true, menu) ?: return null
-        if (YtMusicRepository.setLibraryStatus(token).isFailure) return null
-        return menu?.let(::toggled)
+        if (addTokenAfterLike(true, menu) == null || menu == null) {
+            log("like $videoId: no add (inLibrary=${menu?.inLibrary}, add token=${menu?.addToLibraryToken != null})")
+            return null
+        }
+        return change(videoId, menu, profile).getOrNull()?.takeIf { it.inLibrary }
+    }
+
+    /** One line in logcat (tag DialLibrary) for each library change: song, direction, profile, answer. No tokens. */
+    fun log(message: String) {
+        runCatching { android.util.Log.i("DialLibrary", message) }
     }
 }

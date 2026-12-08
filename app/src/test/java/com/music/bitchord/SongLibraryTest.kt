@@ -123,7 +123,21 @@ class SongLibraryTest {
     fun aFeedbackReplyThatWasNotProcessedIsAFailure() {
         assertTrue(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{\"feedbackResponses\":[{\"isProcessed\":true}]}")))
         assertFalse(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{\"feedbackResponses\":[{\"isProcessed\":false}]}")))
-        assertTrue(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{}")))
+        // A 200 with no answer, or with one answer of two not processed, changed nothing for sure.
+        assertFalse(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{}")))
+        assertFalse(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{\"feedbackResponses\":[{\"isProcessed\":true},{\"isProcessed\":false}]}")))
+        assertFalse(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{\"feedbackResponses\":[{}]}")))
+        assertEquals(listOf("true", null), InnertubeParser.feedbackStatuses(Json.parseToJsonElement("{\"feedbackResponses\":[{\"isProcessed\":true},{}]}")))
+    }
+
+    @Test
+    fun aChangeIsKeptOnlyWhenAFreshLookConfirmsIt() {
+        assertTrue(SongLibrary.confirmed(wanted = true, after = saved))
+        assertFalse(SongLibrary.confirmed(wanted = true, after = notSaved))
+        assertTrue(SongLibrary.confirmed(wanted = false, after = notSaved))
+        assertFalse(SongLibrary.confirmed(wanted = false, after = saved))
+        // The look itself failed: the processed reply stands.
+        assertTrue(SongLibrary.confirmed(wanted = true, after = null))
     }
 
     @Test

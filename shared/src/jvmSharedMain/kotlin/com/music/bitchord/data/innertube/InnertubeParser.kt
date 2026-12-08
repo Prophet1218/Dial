@@ -1741,13 +1741,17 @@ object InnertubeParser {
         )
     }
 
+    /** Each `isProcessed` of a `feedback` reply, in order ("true", "false", or null where one is missing). */
+    fun feedbackStatuses(response: JsonElement): List<String?> =
+        response.a("feedbackResponses").orEmpty().map { it.s("isProcessed") }
+
     /**
-     * Whether a `feedback` reply says YouTube acted on the token: false when
-     * any answer says `isProcessed: false`. A reply with no answers at all is
-     * taken as done, as before this check.
+     * Whether a `feedback` reply says YouTube acted on the token: it must
+     * answer, and every answer must say `isProcessed: true`. A 200 with no
+     * answer, or with one that says false, changed nothing.
      */
     fun feedbackProcessed(response: JsonElement): Boolean =
-        response.a("feedbackResponses").orEmpty().none { it.s("isProcessed") == "false" }
+        feedbackStatuses(response).let { it.isNotEmpty() && it.all { status -> status == "true" } }
 
     private fun JsonElement?.feedbackToken(endpoint: String): String? =
         this.o(endpoint).o("feedbackEndpoint").s("feedbackToken")

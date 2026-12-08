@@ -1090,7 +1090,9 @@ object Innertube {
             putJsonArray("feedbackTokens") { add(token) }
         }
         // YouTube answers 200 for a token it did not act on, and says so here.
-        check(InnertubeParser.feedbackProcessed(response)) { "feedback not processed" }
+        check(InnertubeParser.feedbackProcessed(response)) {
+            "feedback not processed: ${InnertubeParser.feedbackStatuses(response)}"
+        }
     }
 
     /**

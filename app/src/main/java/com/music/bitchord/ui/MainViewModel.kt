@@ -1100,7 +1100,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** See [SongLibrary.addAfterLike]. Keeps an open menu's library row in step. */
     private suspend fun addLikedToLibrary(videoId: String) {
-        val saved = SongLibrary.addAfterLike(videoId) ?: return
+        val saved = SongLibrary.addAfterLike(videoId, _selectedChannelName.value) ?: return
         libraryStale = true
         val load = _songMenuLoad.value
         if (load?.videoId == videoId && load.done) _songMenuLoad.value = load.copy(menu = saved)
@@ -1116,16 +1116,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (!requireSignIn()) return
         val load = _songMenuLoad.value?.takeIf { it.videoId == videoId && it.done } ?: return
         val menu = load.menu ?: return
-        val token = SongLibrary.tokenToToggle(menu) ?: return
+        if (SongLibrary.tokenToToggle(menu) == null) return
         val after = SongLibrary.toggled(menu)
         _songMenuLoad.value = load.copy(menu = after)
         viewModelScope.launch {
-            YtMusicRepository.setLibraryStatus(token).fold(
-                onSuccess = {
+            // Kept only once YouTube confirms it — see [SongLibrary.change].
+            SongLibrary.change(videoId, menu, _selectedChannelName.value).fold(
+                onSuccess = { now ->
                     libraryStale = true
+                    val current = _songMenuLoad.value
+                    if (current?.videoId == videoId) _songMenuLoad.value = current.copy(menu = now)
                     com.music.bitchord.ui.components.DialToasts.show(
-                        text(if (after.inLibrary) R.string.song_added_to_library else R.string.song_removed_from_library),
-                        glyph = if (after.inLibrary) {
+                        text(if (now.inLibrary) R.string.song_added_to_library else R.string.song_removed_from_library),
+                        glyph = if (now.inLibrary) {
                             com.music.bitchord.ui.components.ToastGlyph.ADDED
                         } else {
                             com.music.bitchord.ui.components.ToastGlyph.REMOVED
@@ -1595,6 +1598,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         songMenuJob = viewModelScope.launch {
             val menu = YtMusicRepository.songMenu(videoId).getOrNull()
             _songMenuLoad.value = SongLibrary.MenuLoad(videoId, menu, done = true)
+            SongLibrary.log(
+                "menu $videoId as ${_selectedChannelName.value ?: "default profile"}: " +
+                    (menu?.let { "inLibrary=${it.inLibrary} add=${it.addToLibraryToken != null} remove=${it.removeFromLibraryToken != null}" } ?: "lookup failed"),
+            )
             if (menu != null) LikeState.rememberStated(videoId, menu.likeStatus)
         }
     }
