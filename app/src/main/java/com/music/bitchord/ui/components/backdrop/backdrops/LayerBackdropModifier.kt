@@ -83,6 +83,14 @@ private class LayerBackdropNode(
             drawContent()
             return
         }
+        // Vendored addition: no surface reads this backdrop now, so do not
+        // record it. onDraw is what the layer would hold, so the screen gets
+        // the same pixels. The read of hasReaders makes this draw run again
+        // when the first reader comes, which then records the layer.
+        if (!backdrop.hasReaders) {
+            backdrop.onDraw(this)
+            return
+        }
         recordLayer(this@LayerBackdropNode, backdrop.graphicsLayer) { backdrop.onDraw(this@draw) }
         drawLayer(backdrop.graphicsLayer)
     }

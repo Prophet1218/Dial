@@ -389,7 +389,11 @@ internal object QuickJsExecutor {
                     val url = resolveUrl(rawUrl, fetchBase)
 
                     TrackLog.d(TAG, "  → fetch $method ${redactModuleUrl(url)}")
-                    val (statusCode, responseBody) = fetchUrlSync(url, method, headersJson, body)
+                    // A blocking call: on the IO pool, not on one of the few
+                    // Default threads the scripts run on.
+                    val (statusCode, responseBody) = withContext(Dispatchers.IO) {
+                        fetchUrlSync(url, method, headersJson, body)
+                    }
                     TrackLog.d(TAG, "    HTTP $statusCode (${responseBody.length} bytes)")
 
                     val respObj = JSONObject().apply {

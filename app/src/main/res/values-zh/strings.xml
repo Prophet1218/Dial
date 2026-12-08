@@ -217,7 +217,7 @@
     <string name="hide_user_info_subtitle">用占位内容替换你的名字、邮箱和头像，方便截图</string>
     <string name="theme">主题</string>
     <string name="reduce_animation">减少动画</string>
-    <string name="reduce_animation_subtitle">让主播放器的渐变保持静止，而不是流动</string>
+    <string name="reduce_animation_subtitle">停止整个应用中的动态背景、循环封面和光泽效果</string>
     <string name="reduce_dynamic_blur">减少动态模糊</string>
     <string name="reduce_dynamic_blur_subtitle">在整个应用中用纯色填充替代磨砂玻璃效果</string>
     <string name="full_screen_cover_art">全屏封面</string>
@@ -269,7 +269,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">从搜索、首页、合辑和电台中移除已知 AI 艺人的歌曲。此过滤器并非 100% 有效。</string>
     <string name="hide_ai_music_sources">列表：Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist。Dial 每天更新一次列表。</string>
     <string name="static_background">静态背景颜色</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">保留环境背景的颜色，但停止其流动</string>
     <string name="enable">启用</string>
     <string name="activity">活动</string>
     <string name="activity_competing">竞赛</string>

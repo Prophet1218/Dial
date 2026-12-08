@@ -504,12 +504,15 @@ internal class WaveMotion {
 @Composable
 internal fun rememberWaveMotion(playing: Boolean, animate: Boolean): WaveMotion {
     val motion = remember { WaveMotion() }
-    LaunchedEffect(playing, animate) {
+    // No frame clock while the app is off the screen: the waves stand still
+    // there, at full height, and move on from where they were when it comes back.
+    val foreground = com.music.bitchord.ui.rememberIsForeground()
+    LaunchedEffect(playing, animate, foreground) {
         if (!playing) {
             motion.swell.animateTo(0f, tween(durationMillis = SWELL_MS, easing = FastOutSlowInEasing))
             return@LaunchedEffect
         }
-        if (!animate) {
+        if (!animate || !foreground) {
             // Reduced motion: the waves stand still, at full height.
             motion.swell.snapTo(1f)
             return@LaunchedEffect

@@ -100,7 +100,7 @@ object SpotifyPlayCounts {
         } ?: return
         val chosen = pickArtist(candidates, rows) ?: return
         chosen.monthlyListeners?.let { monthly ->
-            if (artistMonthly.put(name, monthly) != monthly) PlayCounts.version.value++
+            if (artistMonthly.put(name, monthly) != monthly) PlayCounts.changed()
         }
         note(rows, chosen.tracks)
     }

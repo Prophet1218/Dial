@@ -16,6 +16,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -134,8 +135,9 @@ internal fun GlowTrack(
     val ink = PlayerInk
     // A slow swell of the light while the song moves; paused, it settles full and the clock stops.
     val breath = remember { Animatable(1f) }
-    LaunchedEffect(playing, animate) {
-        if (playing && animate) {
+    val foreground = com.music.bitchord.ui.rememberIsForeground()
+    LaunchedEffect(playing, animate, foreground) {
+        if (playing && animate && foreground) {
             breath.animateTo(
                 GLOW_BREATH_LOW,
                 infiniteRepeatable(tween(GLOW_BREATH_MS, easing = FastOutSlowInEasing), RepeatMode.Reverse),
@@ -144,10 +146,15 @@ internal fun GlowTrack(
             breath.animateTo(1f, tween(400))
         }
     }
+    // The light at its full reach, drawn once into a picture for each colour
+    // and size and then put down at the playhead (see [CometSprite]).
+    val comet = remember { CometSprite() }
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(GLOW_CANVAS_HEIGHT),
+            .height(GLOW_CANVAS_HEIGHT)
+            // A layer of its own: the breathing light redraws the bar alone.
+            .graphicsLayer(),
     ) {
         val line = lineHeight.toPx()
         val cy = size.height / 2f
@@ -231,6 +238,13 @@ internal fun GlowTrack(
             val reach = (played / (step * GLOW_LAYERS)).coerceIn(0f, 1f)
             val glowColor = colors.light
             val base = GLOW_SPREAD_BASE.toPx()
+            if (reach >= 1f) {
+                // The usual case, past the first few seconds: the light's shape
+                // no longer changes, so the picture of it is drawn, not the 14
+                // clipped gradients it is made of.
+                comet.draw(this, played, cy, glowColor, step, base, strength)
+                return@Canvas
+            }
             for (i in 0 until GLOW_LAYERS) {
                 val back = step * (i + 1) * reach
                 teardrop(
@@ -321,6 +335,65 @@ private fun DrawScope.teardrop(center: Offset, front: Float, back: Float, ry: Fl
                 drawCircle(brush = brush, radius = ry, center = center)
             }
         }
+    }
+}
+
+/**
+ * The glow's light at full reach (see [GlowTrack]), drawn into a picture
+ * once for each colour and size. The light's shape does not change once the
+ * fill is longer than its reach, and only its strength moves (the breath),
+ * so each frame draws this picture at that strength, not 14 gradients.
+ */
+private class CometSprite {
+    private var color = Color.Unspecified
+    private var step = -1f
+    private var base = -1f
+    private var image: androidx.compose.ui.graphics.ImageBitmap? = null
+    private var extent = 0f
+    private var halfHeight = 0f
+
+    fun draw(scope: DrawScope, played: Float, cy: Float, glowColor: Color, step: Float, base: Float, strength: Float) {
+        val picture = pictureFor(scope, glowColor, step, base) ?: return
+        scope.drawImage(
+            image = picture,
+            topLeft = Offset(played - extent, cy - halfHeight),
+            alpha = strength.coerceIn(0f, 1f),
+        )
+    }
+
+    private fun pictureFor(scope: DrawScope, glowColor: Color, step: Float, base: Float): androidx.compose.ui.graphics.ImageBitmap? {
+        val kept = image
+        if (kept != null && glowColor == color && step == this.step && base == this.base) return kept
+        // Furthest back: the last teardrop's centre, and half as far again behind it.
+        val farBack = step * GLOW_LAYERS
+        extent = farBack * 1.5f + 2f
+        halfHeight = base + farBack * GLOW_SPREAD_SLOPE + 1f
+        val width = kotlin.math.ceil(extent).toInt().coerceAtLeast(1)
+        val height = kotlin.math.ceil(halfHeight * 2f).toInt().coerceAtLeast(1)
+        val bitmap = androidx.compose.ui.graphics.ImageBitmap(width, height)
+        androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(
+            density = scope,
+            layoutDirection = scope.layoutDirection,
+            canvas = androidx.compose.ui.graphics.Canvas(bitmap),
+            size = Size(width.toFloat(), height.toFloat()),
+        ) {
+            for (i in 0 until GLOW_LAYERS) {
+                val back = step * (i + 1)
+                teardrop(
+                    center = Offset(extent - back, halfHeight),
+                    front = back,
+                    back = back * 0.5f,
+                    ry = base + back * GLOW_SPREAD_SLOPE,
+                    color = glowColor,
+                    alpha = GLOW_LAYER_ALPHA * (1f - 0.65f * i / (GLOW_LAYERS - 1)),
+                )
+            }
+        }
+        color = glowColor
+        this.step = step
+        this.base = base
+        image = bitmap
+        return bitmap
     }
 }
 

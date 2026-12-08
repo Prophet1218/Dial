@@ -135,6 +135,7 @@
     <string name="card_views_format">%1$s wyświetleń</string>
     <string name="clear_search">Wyczyść wyszukiwanie</string>
     <string name="downloaded">Pobrane</string>
+    <string name="song_liked">Polubione</string>
     <string name="explore">Odkrywaj</string>
     <string name="library">Biblioteka</string>
     <string name="library_sign_in_description">Zaloguj się na swoje konto Google, aby zobaczyć polubione piosenki, playlisty i historię YouTube Music.</string>

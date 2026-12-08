@@ -952,7 +952,8 @@ internal fun AndroidMusicVideo(
 
     // A video being watched keeps the screen awake, as any video player does —
     // only while it plays, and only on the surface its frames are reaching.
-    val awake = rendered && playing
+    // Not a priority 0 surface (a small preview): nobody watches that.
+    val awake = rendered && playing && priority > 0
     LaunchedEffect(view, awake) { view?.keepScreenOn = awake }
 
     val report by rememberUpdatedState(onRenderedChanged)

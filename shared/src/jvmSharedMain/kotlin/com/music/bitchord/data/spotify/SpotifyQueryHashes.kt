@@ -239,7 +239,17 @@ object SpotifyQueryHashes {
         private val wanted: Set<String>,
         private val now: () -> Long = System::currentTimeMillis,
         private val store: Store? = null,
-        private val maxChunks: Int = 400,
+        /**
+         * The most chunk scripts one scan reads. The web player has hundreds;
+         * the operations Dial uses are in the route chunks read first.
+         */
+        private val maxChunks: Int = 60,
+        /**
+         * A scan stops after this many chunks in a row with no operation it
+         * still looks for: the chunks are read likeliest first, so the rest
+         * are very unlikely to have one.
+         */
+        private val maxBarrenChunks: Int = 25,
         /** See [chunkScripts]. */
         private val firstChunks: List<String> = emptyList(),
         private val log: (String) -> Unit = {},
@@ -310,17 +320,20 @@ object SpotifyQueryHashes {
                 chunks += chunkScripts(body, url, firstChunks)
             }
             var chunksRead = 0
+            var barren = 0
             val queue = chunks.distinct()
             for (url in queue) {
                 if (target.all { it in found }) break
-                if (chunksRead >= maxChunks) break
+                if (chunksRead >= maxChunks || barren >= maxBarrenChunks) break
                 chunksRead++
                 val body = fetch(url)
                 if (body == null) {
                     allRead = false
                     continue
                 }
+                val before = target.count { it in found }
                 operations(body).forEach { (name, hash) -> found.putIfAbsent(name, hash) }
+                barren = if (target.count { it in found } > before) 0 else barren + 1
             }
             if (found.isEmpty()) {
                 log("no operations in the web player scripts; keeping ${hashes.size} hashes")

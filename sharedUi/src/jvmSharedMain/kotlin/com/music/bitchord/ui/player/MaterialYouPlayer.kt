@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -777,6 +778,8 @@ private fun MorphingPlayButton(
     val spin = remember { Animatable(0f) }
     val dock = LocalPlayerDock.current
     val playingNow by rememberUpdatedState(shownPlaying)
+    // Read in the spin's snapshotFlow: no spin while the app is off the screen.
+    val foreground = rememberUpdatedState(com.music.bitchord.ui.rememberIsForeground())
     LaunchedEffect(shownPlaying, reduceAnimation) {
         val target = if (shownPlaying) 1f else 0f
         if (reduceAnimation) {
@@ -797,7 +800,7 @@ private fun MorphingPlayButton(
         coroutineScope {
             launch { morph.animateTo(1f, tween(MORPH_MS, easing = FastOutSlowInEasing)) }
             // Only while the player is open: a closed player costs no frames.
-            snapshotFlow { (dock?.openFraction() ?: 1f) > 0.01f }.collectLatest { open ->
+            snapshotFlow { (dock?.openFraction() ?: 1f) > 0.01f && foreground.value }.collectLatest { open ->
                 if (!open || !playingNow) return@collectLatest
                 var last = System.nanoTime()
                 while (true) {
@@ -814,7 +817,6 @@ private fun MorphingPlayButton(
     }
     val fill = primary.copy(alpha = 1f)
     val glyph = onColor(fill)
-    val path = remember { Path() }
     // Held: Audio Effects, growing out of the button (see [PlayFxButton]).
     PlayFxButton(
         enabled = !isLoading,
@@ -834,26 +836,36 @@ private fun MorphingPlayButton(
                 val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(side, PLAY_PLAYING_SIZE.roundToPx()))
                 layout(side, placeable.height) { placeable.place(0, 0) }
             }
-            .then(hold)
-            .drawBehind {
-                val shown = 1f - compact()
-                if (shown <= 0f) return@drawBehind
-                val r = size.minDimension / 2f
-                val cx = size.width / 2f
-                val cy = size.height / 2f
-                path.reset()
-                for (i in 0..OUTLINE_POINTS) {
-                    val theta = (i.toFloat() / OUTLINE_POINTS) * 2f * PI.toFloat()
-                    val radius = r * playShapeRadius(theta, morph.value)
-                    val x = cx + radius * cos(theta)
-                    val y = cy + radius * sin(theta)
-                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                }
-                path.close()
-                rotate(spin.value) { drawPath(path, fill.copy(alpha = shown)) }
-            },
+            .then(hold),
         contentAlignment = Alignment.Center,
     ) {
+        // The shape, in a layer of its own that turns: the outline is made
+        // again only when the morph or the size changes (it settles at 0 or 1),
+        // not on every frame of the spin; the turn is the layer's rotation.
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer { rotationZ = spin.value }
+                .drawWithCache {
+                    val r = size.minDimension / 2f
+                    val cx = size.width / 2f
+                    val cy = size.height / 2f
+                    val shape = morph.value
+                    val path = Path()
+                    for (i in 0..OUTLINE_POINTS) {
+                        val theta = (i.toFloat() / OUTLINE_POINTS) * 2f * PI.toFloat()
+                        val radius = r * playShapeRadius(theta, shape)
+                        val x = cx + radius * cos(theta)
+                        val y = cy + radius * sin(theta)
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    onDrawBehind {
+                        val shown = 1f - compact()
+                        if (shown > 0f) drawPath(path, fill.copy(alpha = shown))
+                    }
+                },
+        )
         if (slowLoading) {
             CircularProgressIndicator(color = glyph, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
         } else {

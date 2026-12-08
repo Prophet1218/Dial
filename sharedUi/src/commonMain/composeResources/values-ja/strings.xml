@@ -135,6 +135,7 @@
     <string name="card_views_format">%1$s 回視聴</string>
     <string name="clear_search">検索をクリア</string>
     <string name="downloaded">ダウンロード済み</string>
+    <string name="song_liked">高評価済み</string>
     <string name="explore">見つける</string>
     <string name="library">ライブラリ</string>
     <string name="library_sign_in_description">Googleアカウントにログインすると、高評価した曲、プレイリスト、YouTube Musicの履歴が表示されます。</string>

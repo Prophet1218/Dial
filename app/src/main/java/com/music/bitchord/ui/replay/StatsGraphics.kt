@@ -918,9 +918,11 @@ internal fun VinylPeekCover(
     modifier: Modifier = Modifier,
 ) {
     val peek = size * 0.24f
-    val rotation = if (spinning && !reduceAnimation) {
+    // The angle is read in the layer, so a frame of the spin is a redraw of
+    // the disc alone, not a recomposition of the card.
+    val rotation: () -> Float = if (spinning && !reduceAnimation) {
         val infinite = rememberInfiniteTransition(label = "vinylSpin")
-        infinite.animateFloat(
+        val angle = infinite.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
@@ -928,9 +930,10 @@ internal fun VinylPeekCover(
                 repeatMode = RepeatMode.Restart,
             ),
             label = "vinylAngle",
-        ).value
+        )
+        remember(angle) { { angle.value } }
     } else {
-        0f
+        StillAngle
     }
 
     Box(
@@ -944,7 +947,7 @@ internal fun VinylPeekCover(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .size(size * 0.90f)
-                .graphicsLayer { rotationZ = rotation },
+                .graphicsLayer { rotationZ = rotation() },
         ) {
             val r = this.size.minDimension * 0.5f
             val center = Offset(this.size.width * 0.5f, this.size.height * 0.5f)
@@ -1003,6 +1006,13 @@ internal fun VinylPeekCover(
 
 // ── Floating Art Mosaic (Hero Spotlight) ────────────────────────────────────
 
+/** No motion: the value an animation holds when it does not run. */
+private val StillAngle: () -> Float = { 0f }
+
+/** An offset of [x], and of [yDp] dp down, read at placement time. */
+private fun Modifier.bobOffset(x: Dp, yDp: () -> Float): Modifier =
+    offset { IntOffset(x.roundToPx(), yDp().dp.roundToPx()) }
+
 /**
  * Compact, tilted collage of top album sleeves (squares) and top artist faces
  * (circles) floating in the corner of the Hero Spotlight banner.
@@ -1018,9 +1028,11 @@ internal fun StatsArtworkMosaic(
     val faces = remember(artistUrls, covers) { artistUrls.distinct().filterNot { it in covers }.take(2) }
     if (covers.isEmpty() && faces.isEmpty()) return
 
-    val floatAnim = if (!reduceAnimation) {
+    // The bob is read in the placement, so a frame of it moves the pictures
+    // without a recomposition of the banner.
+    val floatAnim: () -> Float = if (!reduceAnimation) {
         val inf = rememberInfiniteTransition(label = "mosaicFloat")
-        inf.animateFloat(
+        val bob = inf.animateFloat(
             initialValue = -3f,
             targetValue = 3f,
             animationSpec = infiniteRepeatable(
@@ -1028,9 +1040,10 @@ internal fun StatsArtworkMosaic(
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "mosaicBob",
-        ).value
+        )
+        remember(bob) { { bob.value } }
     } else {
-        0f
+        StillAngle
     }
 
     BoxWithConstraints(modifier = modifier.size(134.dp, 126.dp)) {
@@ -1042,7 +1055,7 @@ internal fun StatsArtworkMosaic(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = (-2).dp, y = (2f - floatAnim * 0.6f).dp)
+                    .bobOffset(x = (-2).dp) { 2f - floatAnim() * 0.6f }
                     .size(58.dp)
                     .rotate(9f)
                     .shadow(8.dp, RoundedCornerShape(10.dp))
@@ -1059,7 +1072,7 @@ internal fun StatsArtworkMosaic(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = (-4).dp, y = (-4f + floatAnim * 0.5f).dp)
+                    .bobOffset(x = (-4).dp) { -4f + floatAnim() * 0.5f }
                     .size(44.dp)
                     .shadow(6.dp, CircleShape)
                     .clip(CircleShape)
@@ -1075,7 +1088,7 @@ internal fun StatsArtworkMosaic(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = 6.dp, y = (floatAnim * 0.8f).dp)
+                    .bobOffset(x = 6.dp) { floatAnim() * 0.8f }
                     .size(82.dp)
                     .rotate(-5f)
                     .shadow(14.dp, RoundedCornerShape(14.dp))
@@ -1092,7 +1105,7 @@ internal fun StatsArtworkMosaic(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .offset(x = 54.dp, y = (-2f - floatAnim * 0.7f).dp)
+                    .bobOffset(x = 54.dp) { -2f - floatAnim() * 0.7f }
                     .size(50.dp)
                     .shadow(10.dp, CircleShape)
                     .clip(CircleShape)

@@ -2,11 +2,13 @@ package com.music.bitchord
 
 import com.music.bitchord.ui.screens.Launched
 import com.music.bitchord.ui.screens.cardLaunchKey
+import com.music.bitchord.ui.screens.coversParent
 import com.music.bitchord.ui.screens.launchBetween
 import com.music.bitchord.ui.screens.stackSettledOn
 import com.music.bitchord.ui.screens.stackWith
 import com.music.bitchord.ui.screens.stackWithout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -85,5 +87,33 @@ class DialLaunchStackTest {
         assertNull(cardLaunchKey("local:downloads", null))
         assertNull(cardLaunchKey("local:all", null))
         assertNull(cardLaunchKey("local:library", null))
+    }
+
+    @Test
+    fun aFoldersTabsAreCoveredOnlyWhileItsCardsPageLaunchesOrCloses() {
+        val folder = "local:all"
+        val album = Page("album", parent = folder)
+        // Tapped: the page is not aimed at yet, and the tile is still there.
+        assertTrue(coversParent(album, "album", launched = false, inFlight = false, current = folder, target = folder))
+        // Growing out of its tile.
+        assertTrue(coversParent(album, "album", launched = false, inFlight = false, current = folder, target = "album"))
+        assertTrue(coversParent(album, "album", launched = true, inFlight = true, current = folder, target = "album"))
+        // Up and still: nothing to cover.
+        assertFalse(coversParent(album, "album", launched = true, inFlight = false, current = "album", target = "album"))
+        // A back swipe or a close runs its window again.
+        assertTrue(coversParent(album, "album", launched = true, inFlight = true, current = "album", target = folder))
+    }
+
+    @Test
+    fun aFoldersTabsAreNeverOnAPageThatCameUpWithNoLaunch() {
+        val folder = "local:all"
+        val album = Page("album", parent = folder)
+        // The page came up, but no launch ran: the tile never gave way to it.
+        assertFalse(coversParent(album, "album", launched = false, inFlight = false, current = "album", target = "album"))
+        // An ordinary page change to it, from somewhere else.
+        assertFalse(coversParent(album, "album", launched = false, inFlight = false, current = "artist", target = "album"))
+        // Another page is up: the launch is not its own.
+        assertFalse(coversParent(album, "artist", launched = true, inFlight = false, current = "album", target = "artist"))
+        assertFalse(coversParent(null, "album", launched = false, inFlight = false, current = folder, target = "album"))
     }
 }

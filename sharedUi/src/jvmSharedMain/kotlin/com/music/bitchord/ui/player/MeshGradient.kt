@@ -115,6 +115,10 @@ fun MeshGradientBackground(
     animated: Boolean = true,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // The blur of a full-screen layer is the cost here. With Reduce dynamic
+    // blur the soft radial falloff of the blobs is all there is, as it is
+    // below Android 12.
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     val tuned = (palette.colors.ifEmpty { FallbackColors } + FallbackColors)
         .take(4)
@@ -174,7 +178,7 @@ fun MeshGradientBackground(
                 scaleY = 1.3f
             }
             .background(baseColor)
-            .blur(blurRadius),
+            .then(if (reduceDynamicBlur) Modifier else Modifier.blur(blurRadius)),
     ) {
         val anchors = listOf(
             Offset(0.20f, 0.25f),

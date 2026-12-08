@@ -148,6 +148,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -623,6 +624,12 @@ internal fun CurrentLyricStrip(
     lyricsUnavailable: Boolean,
     loadingText: String,
     onClick: () -> Unit,
+    /**
+     * False while the strip is on screen but hidden behind the player's own
+     * fade (the canvas hides the controls). The line then follows the
+     * player's readings only, with no clock on every frame.
+     */
+    visible: Boolean = true,
 ) {
     val haptics = rememberHaptics()
     Box(
@@ -675,7 +682,7 @@ internal fun CurrentLyricStrip(
                     lines = strip.lines,
                     trackKey = strip.trackKey,
                     playhead = playhead,
-                    isPlaying = isPlaying,
+                    isPlaying = isPlaying && visible,
                     durationMs = durationMs,
                     onClick = {
                         haptics.play(Haptic.Tap)
@@ -770,7 +777,14 @@ private fun rememberLyricClock(
     trackKey: Any,
     playhead: LyricPlayhead,
     isPlaying: Boolean,
+    /**
+     * The song position of the next change the lyrics show, for a position,
+     * or [LYRIC_FRAMES_NEEDED] while something moves with the clock. Null:
+     * the clock runs on every frame. See [lyricIdlePauseMs].
+     */
+    nextChangeMs: ((Long) -> Long)? = null,
 ): MutableLongState {
+    val nextChange by rememberUpdatedState(nextChangeMs)
     val clock = remember(trackKey) {
         mutableLongStateOf(Snapshot.withoutReadObservation { playhead.positionMs })
     }
@@ -819,6 +833,17 @@ private fun rememberLyricClock(
                     sampledAtMs = if (sampledAt > 0L) nanosToMs(sampledAt) else Double.NaN,
                     discontinuity = playhead.discontinuity,
                 )
+            }
+            // Between changes that the lyrics show, nothing on screen moves
+            // with the clock: rest until near the next change, not on every
+            // frame. The engine takes the long frame that follows as one
+            // step. A seek or an offset change ends the rest at once.
+            val pause = nextChange?.let { lyricIdlePauseMs(clock.longValue, it(clock.longValue)) } ?: 0L
+            if (pause > 0L) {
+                val jumpedFrom = playhead.discontinuity
+                withTimeoutOrNull(pause) {
+                    snapshotFlow { playhead.discontinuity }.first { it != jumpedFrom }
+                }
             }
         }
     }
@@ -885,6 +910,8 @@ private fun SweptLyricLine(
     // translation has no words of its own to time, and keeps the sweep.
     val popStyle by PlayerSettings.lyricWordPop.collectAsStateWithLifecycle()
     val pop = popStyle && line.words.isNotEmpty() && line.timingSource == null
+    // The Pop glow is a blurred copy of the line: none with Reduce dynamic blur.
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     // Filled in and read back a letter at a time inside the draw lambdas, and
     // shared by all three copies of the line — they draw one after another on
@@ -1032,7 +1059,7 @@ private fun SweptLyricLine(
             modifier = riseAgainst(room),
         )
         // The Pop style's own glow: a faint one, on the word being sung only.
-        if (pop) {
+        if (pop && !reduceDynamicBlur) {
             Text(
                 text = line.text,
                 style = style,
@@ -2048,7 +2075,17 @@ internal fun LyricsPanel(
     modifier: Modifier = Modifier,
 ) {
     val panelPlaying = isPlaying && active
-    val clock = rememberLyricClock(trackKey, playhead, panelPlaying)
+    // Lyrics with no times never read the clock, and a song timed by the
+    // line only, with nothing that moves within a line, lets the clock rest
+    // between the changes. See [panelNextChangeMs].
+    val panelPace: ((Long) -> Long)? = remember(lines) {
+        when {
+            lines.none { it.timeMs > 0L } -> { _: Long -> Long.MAX_VALUE }
+            !lyricsAnimateWithinLines(lines) -> { at: Long -> panelNextChangeMs(lines, at, SCROLL_LEAD_MAX_MS) }
+            else -> null
+        }
+    }
+    val clock = rememberLyricClock(trackKey, playhead, panelPlaying, nextChangeMs = panelPace)
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
 
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
@@ -3046,7 +3083,18 @@ private fun CurrentLyricLine(
         return
     }
 
-    val clock = rememberLyricClock(trackKey, playhead, isPlaying)
+    // The plain lines that are too wide for the strip, by their text: those
+    // scroll with the clock. Written at layout and read by the clock, on the
+    // same thread.
+    val overflowing = remember(lines) { HashSet<String>() }
+    val clock = rememberLyricClock(
+        trackKey,
+        playhead,
+        isPlaying,
+        nextChangeMs = remember(lines, overflowing) {
+            { at: Long -> stripNextChangeMs(lines, at) { it.text in overflowing } }
+        },
+    )
 
     val index by remember(lines) {
         derivedStateOf { lines.indexOfLast { it.timeMs <= clock.longValue } }
@@ -3308,7 +3356,9 @@ private fun CurrentLyricLine(
                     onTextLayout = {
                         plainRtl = it.lineCount > 0 && it.getParagraphDirection(0) == ResolvedTextDirection.Rtl
                     },
-                    modifier = Modifier.lyricMarquee { viewport, width ->
+                    modifier = Modifier.lyricMarquee(
+                        onOverflow = { over -> if (over) overflowing.add(lineText) else overflowing.remove(lineText) },
+                    ) { viewport, width ->
                         val across = lineMarqueeOffset(from, until, clock.longValue, viewport, width)
                         if (plainRtl) (width - viewport) - across else across
                     },

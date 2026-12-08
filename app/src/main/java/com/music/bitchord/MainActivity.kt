@@ -1480,9 +1480,11 @@ private fun BitChordApp(
         }
     }
     // The Top Picks artwork loops forever; nobody sees it with the app in the
-    // background or Now Playing pulled up over Home.
+    // background or Now Playing pulled up over Home. Still with Reduce
+    // animation on.
     val appForeground = com.music.bitchord.ui.rememberIsForeground()
-    val artworkMotion = appForeground && !showNowPlaying
+    val reduceAnimationHome by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val artworkMotion = appForeground && !showNowPlaying && !reduceAnimationHome
     // Top Picks turns over each hour; coming back to the app after a
     // turn-over is an open too.
     LaunchedEffect(appForeground) {
@@ -1698,16 +1700,6 @@ private fun BitChordApp(
             overlayReturn.noPageCame()
         }
     }
-    // Local Music has no artwork to wash the top inset in, so it renders with
-    // the ordinary bounded status bar rather than the artwork gradient used by
-    // album/artist/playlist pages. Downloads is the same page, and the tab row
-    // it now carries sits directly under the bar, so it needs that same plain
-    // treatment rather than a release-style colour wash over its tabs.
-    //
-    // A downloaded playlist's page is under `local:` too and is none of that: it
-    // has a cover and a track list, so it takes the bar every other release page
-    // takes. Hence the folder question rather than the prefix.
-    val isLocalDetail = detail?.browseId.isDeviceFolder()
     // Not keyed on the browse id and not remembered here: each page's choice
     // lives in AppSettings keyed by that page — Spotify-style, one playlist's
     // order never imposes itself on another, and every page keeps its own
@@ -1974,6 +1966,10 @@ private fun BitChordApp(
     val lyricsSourceOrder by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
     val preferWordSyncedLyrics by AppSettings.prioritizeSyllableSync.collectAsStateWithLifecycle()
     val ignoreShortLyrics by AppSettings.ignoreShortLyrics.collectAsStateWithLifecycle()
+    // The lookup for a track nobody has opened waits a little: see
+    // [MainViewModel.setLyricsOnScreen].
+    val lyricsOnScreen = showNowPlaying || playerDocked
+    LaunchedEffect(lyricsOnScreen) { viewModel.setLyricsOnScreen(lyricsOnScreen) }
     LaunchedEffect(
         player.song?.videoId,
         player.durationMs,
@@ -3545,12 +3541,16 @@ private fun BitChordApp(
     }
 
     // The next track's Canvas, looked up in the last seconds of this one
-    // whether or not the full player is open, so it is waiting on its turn.
-    com.music.bitchord.ui.player.NextCanvasLookahead(
-        position = player.position,
-        durationMs = player.durationMs,
-        next = player.queue.getOrNull(player.queueIndex + 1),
-    )
+    // while the full player is open, so it is waiting on its turn. Not while
+    // the player is closed: then nobody sees the clip, and the lookup (and
+    // the clip it starts to load) costs network and decoder time for nothing.
+    if (playerShowing) {
+        com.music.bitchord.ui.player.NextCanvasLookahead(
+            position = player.position,
+            durationMs = player.durationMs,
+            next = player.queue.getOrNull(player.queueIndex + 1),
+        )
+    }
     // The song versions of music videos beside this track, found ahead of a skip.
     com.music.bitchord.ui.player.SongVersionLookahead(
         next = player.queue.getOrNull(player.queueIndex + 1),
@@ -4442,16 +4442,14 @@ private fun BitChordApp(
                     val source = librarySource
                     if (libraryFeed?.source != source) libraryFeed = null
                     // The deal reads the whole library: every page of the
-                    // account's songs and the device's files. At launch that
-                    // waits for Home to be in, so it does not share the first
-                    // seconds with the page on screen; opening the Library
-                    // meanwhile ends the wait at once.
+                    // account's songs and the device's files. It waits until
+                    // the Library is opened, so a session that never opens it
+                    // never pages through the whole account; and it never
+                    // shares the first seconds with Home.
                     if (libraryFeed == null) {
-                        viewModel.awaitHomeSettled(
-                            sooner = androidx.compose.runtime.snapshotFlow {
-                                selectedTab == TAB_LIBRARY || selectedTab == TAB_PLAYLISTS
-                            },
-                        )
+                        androidx.compose.runtime.snapshotFlow {
+                            selectedTab == TAB_LIBRARY || selectedTab == TAB_PLAYLISTS
+                        }.first { it }
                     }
                     try {
                         coroutineScope {
@@ -4484,15 +4482,51 @@ private fun BitChordApp(
                                         shelf.title.equals(ARTIST_DIAL_SHELF_TITLE, ignoreCase = true)
                                 }
                             }
-                            libraryFeed = dealLibraryFeed(
-                                source = source,
-                                songs = songs.await(),
-                                ytShelves = ytShelves.await(),
-                                deviceItems = currentLibraryDeviceCards,
-                                homeShelves = homeShelves.await(),
-                                labels = libraryFeedLabels,
-                                random = kotlin.random.Random(System.nanoTime()),
-                            )
+                            if (source.hasYouTube) {
+                                // The 6 header cards only need listening stats,
+                                // ytShelves, device cards, and (for ALL) fast
+                                // local device files — never the full paged
+                                // YouTube Music song list. Deal the header and
+                                // home rows as soon as those are ready, then
+                                // attach "Recently added" once collectSongs
+                                // finishes in the background.
+                                val quickLocalSongs = if (source == LibrarySource.ALL) {
+                                    withTimeoutOrNull(LIBRARY_DEAL_WAIT_MS) {
+                                        suspendCancellableCoroutine<List<Song>> { continuation ->
+                                            viewModel.collectSongs(com.music.bitchord.ui.screens.LOCAL_LIBRARY_BROWSE_ID) { result ->
+                                                continuation.resumeWith(Result.success(result.getOrDefault(emptyList())))
+                                            }
+                                        }
+                                    }.orEmpty()
+                                } else {
+                                    emptyList()
+                                }
+                                val initial = dealLibraryFeed(
+                                    source = source,
+                                    songs = quickLocalSongs,
+                                    ytShelves = ytShelves.await(),
+                                    deviceItems = currentLibraryDeviceCards,
+                                    homeShelves = homeShelves.await(),
+                                    labels = libraryFeedLabels,
+                                    random = kotlin.random.Random(System.nanoTime()),
+                                )
+                                libraryFeed = initial
+                                libraryRedealing = false
+                                val allSongs = songs.await()
+                                if (allSongs.isNotEmpty()) {
+                                    libraryFeed = initial.withRecentlyAdded(allSongs, libraryFeedLabels.recentlyAdded)
+                                }
+                            } else {
+                                libraryFeed = dealLibraryFeed(
+                                    source = source,
+                                    songs = songs.await(),
+                                    ytShelves = ytShelves.await(),
+                                    deviceItems = currentLibraryDeviceCards,
+                                    homeShelves = homeShelves.await(),
+                                    labels = libraryFeedLabels,
+                                    random = kotlin.random.Random(System.nanoTime()),
+                                )
+                            }
                         }
                     } finally {
                         libraryRedealing = false
@@ -5700,7 +5734,12 @@ private fun BitChordApp(
                         }
                         // The page wears its artwork's colours, so its glass
                         // keeps the stock look, not the user's Liquid Glass options.
-                        CompositionLocalProvider(LocalGlassFollowsOptions provides false) {
+                        CompositionLocalProvider(
+                            LocalGlassFollowsOptions provides false,
+                            // The header's clip stops while Now Playing covers
+                            // the page or the app is in the background.
+                            com.music.bitchord.ui.screens.LocalArtworkMotion provides artworkMotion,
+                        ) {
                         val pagePull = rememberPullToRefreshState()
                         if (key == detail?.browseId) androidx.compose.runtime.SideEffect { detailPull = pagePull }
                         com.music.bitchord.ui.components.PullToRefresh(
@@ -6343,6 +6382,21 @@ private fun BitChordApp(
                 }
                 }
 
+                // Local Music has no artwork to wash the top inset in, so it renders with
+                // the ordinary bounded status bar rather than the artwork gradient used by
+                // album/artist/playlist pages. Downloads is the same page, and the tab row
+                // it now carries sits directly under the bar, so it needs that same plain
+                // treatment rather than a release-style colour wash over its tabs.
+                //
+                // A downloaded playlist's page is under `local:` too and is none of that: it
+                // has a cover and a track list, so it takes the bar every other release page
+                // takes. Hence the folder question rather than the prefix.
+                //
+                // Computed here beside its only uses (after AnimatedContent's large
+                // capture) so R8's register allocator does not carry this boolean across
+                // a 140+-arg invoke-direct/range and clobber its low register.
+                val isLocalDetail = detail?.browseId.isDeviceFolder()
+
                 // The top-bar footprint is transparent on every page so the
                 // shared app-level gradient is continuous; its controls float
                 // as separate circles in both the glass and blur materials.
@@ -6536,9 +6590,12 @@ private fun BitChordApp(
                     }
                 }
                 // The folder under a page opened out of one of its cards: its
-                // tabs stay drawn where they were, behind that page.
+                // tabs stay drawn where they were, behind that page. Only while
+                // the page launches or closes: once it is up and still, or if
+                // it came up with no launch, the tabs are not there at all.
                 val coveredFolderId = launchBack?.first?.takeIf {
-                    it.isDeviceFolder() && detail != null && pageKey == detail.browseId
+                    it.isDeviceFolder() && detail != null && pageKey == detail.browseId &&
+                        DialLaunch.covers(pageKey, pageTransitionState.currentState, pageTransitionState.targetState)
                 }
                 // The detected duplicates page is searched from the bar too.
                 val duplicatesSearch: (@Composable () -> Unit)? =
@@ -8145,6 +8202,7 @@ private fun BitChordApp(
         // opens over it (Save to playlist): the pages' glass cannot see the
         // player, so those sheets were a solid colour.
         var playerSheetBackdrop by remember { mutableStateOf<LayerBackdrop?>(null) }
+        var playerSheetHaze by remember { mutableStateOf<HazeState?>(null) }
 
         // ---- Now Playing ----
         if (playerRaised && shownPlayerSong != null) {
@@ -8172,6 +8230,11 @@ private fun BitChordApp(
                     com.music.bitchord.ui.player.AppPlayerGlass(playerBackdrop, playerMenuBackdrop)
                 }
                 val playerSleeveTone = remember { com.music.bitchord.ui.player.PlayerSleeveTone() }
+                val currentPlayerHaze = playerSleeveTone.haze
+                DisposableEffect(currentPlayerHaze) {
+                    playerSheetHaze = currentPlayerHaze
+                    onDispose { if (playerSheetHaze === currentPlayerHaze) playerSheetHaze = null }
+                }
                 Box {
                     CompositionLocalProvider(
                         // Docked, it neither grows out of a pill nor goes back into one.
@@ -8232,13 +8295,15 @@ private fun BitChordApp(
                         ) { song ->
                             songMenuBody(song, SongActionsPresentation.Menu)
                         }
+                        val playerMenuBlurOn =
+                            playerGlassOn || playerStyleNow == com.music.bitchord.data.settings.AppStyle.FROST
                         // "Delete the downloaded file?", from the Downloaded
                         // chip: over the player, on the player's glass or frost.
                         confirmDeleteDownload?.let { target ->
                             androidx.activity.compose.BackHandler { confirmDeleteDownload = null }
                             CompositionLocalProvider(
                                 com.music.bitchord.ui.components.LocalAppBackdrop provides
-                                    (playerMenuBackdrop.takeIf { playerGlassOn }
+                                    (playerMenuBackdrop.takeIf { playerMenuBlurOn }
                                         ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
                             ) {
                                 com.music.bitchord.ui.components.ConfirmationAlert(
@@ -8254,6 +8319,20 @@ private fun BitChordApp(
                                     onDismiss = { confirmDeleteDownload = null },
                                 )
                             }
+                        }
+                        // Audio Effects, drawn over the player on the player's
+                        // own glass or frost (not the main page behind it):
+                        // see [AudioEffects]. In Frost on API 31+, popupSurface
+                        // blurs LocalAppBackdrop via liquidGlass, so provide
+                        // playerMenuBackdrop in both Glass and Frost.
+                        CompositionLocalProvider(
+                            com.music.bitchord.ui.components.LocalAppBackdrop provides
+                                (playerMenuBackdrop.takeIf { playerMenuBlurOn }
+                                    ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
+                        ) {
+                            com.music.bitchord.ui.components.AudioEffectsHost(
+                                hazeState = playerSleeveTone.haze ?: hazeState,
+                            )
                         }
                     }
                 }
@@ -8592,18 +8671,32 @@ private fun BitChordApp(
         // With a song's menu up too (its scrim and panel cover the foot's
         // host): drawn here, after the menus, so it shows over them.
         val toastsAtTop = (showNowPlaying && !pagesSplit.docked) || songActions != null
+        val toastOverPlayer = showNowPlaying && !pagesSplit.docked
+        val toastPlayerStyle = com.music.bitchord.ui.components.playerStyle()
+        val toastPlayerBlur = toastOverPlayer &&
+            (toastPlayerStyle == com.music.bitchord.data.settings.AppStyle.GLASS ||
+                toastPlayerStyle == com.music.bitchord.data.settings.AppStyle.FROST)
         androidx.compose.runtime.SideEffect { com.music.bitchord.ui.components.DialToasts.showAtTop = toastsAtTop }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            com.music.bitchord.ui.components.DialToastHost(
-                modifier = Modifier
-                    .windowInsetsPadding(
-                        androidx.compose.foundation.layout.WindowInsets.safeDrawing
-                            .only(androidx.compose.foundation.layout.WindowInsetsSides.Top),
-                    )
-                    .padding(top = 12.dp),
-                atTop = true,
-                hazeState = hazeState,
-            )
+            CompositionLocalProvider(
+                com.music.bitchord.ui.components.LocalStyleOverride provides
+                    (toastPlayerStyle.takeIf { toastOverPlayer }
+                        ?: com.music.bitchord.ui.components.LocalStyleOverride.current),
+                com.music.bitchord.ui.components.LocalAppBackdrop provides
+                    (playerSheetBackdrop.takeIf { toastPlayerBlur }
+                        ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
+            ) {
+                com.music.bitchord.ui.components.DialToastHost(
+                    modifier = Modifier
+                        .windowInsetsPadding(
+                            androidx.compose.foundation.layout.WindowInsets.safeDrawing
+                                .only(androidx.compose.foundation.layout.WindowInsetsSides.Top),
+                        )
+                        .padding(top = 12.dp),
+                    atTop = true,
+                    hazeState = playerSheetHaze.takeIf { toastOverPlayer } ?: hazeState,
+                )
+            }
         }
 
         // ---- Add to playlist / new playlist ----
@@ -9252,8 +9345,6 @@ private fun BitChordApp(
         ) { target ->
             browseMenuBody(target, SongActionsPresentation.Menu)
         }
-        // Audio Effects, over everything, the player included: see [AudioEffects].
-        com.music.bitchord.ui.components.AudioEffectsHost(hazeState)
         // Add RSS Feed and a feed's menu, from the podcast Subscriptions page.
         com.music.bitchord.ui.components.RssAlertsHost(hazeState)
         LaunchedEffect(browseActions == null) {

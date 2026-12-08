@@ -107,6 +107,8 @@ internal fun Modifier.lyricMarquee(
      * line's ends (a glow). The line itself is still cut at its own width.
      */
     horizontal: Dp = 0.dp,
+    /** Told at each layout whether the text is wider than its space. */
+    onOverflow: ((Boolean) -> Unit)? = null,
     offset: (viewport: Float, width: Float) -> Float,
 ): Modifier {
     // The space's width and the text's, from the last layout, for the fade.
@@ -177,6 +179,7 @@ internal fun Modifier.lyricMarquee(
             }
             sizes[0] = width.toFloat()
             sizes[1] = placeable.width.toFloat()
+            onOverflow?.invoke(placeable.width > width)
             val room = vertical.roundToPx()
             layout(width + sideRoom * 2, placeable.height + room * 2) {
                 if (placeable.width <= width) {

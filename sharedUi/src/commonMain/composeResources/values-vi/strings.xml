@@ -135,6 +135,7 @@
     <string name="card_views_format">%1$s lượt xem</string>
     <string name="clear_search">Xóa tìm kiếm</string>
     <string name="downloaded">Đã tải</string>
+    <string name="song_liked">Đã thích</string>
     <string name="explore">Khám phá</string>
     <string name="library">Thư viện</string>
     <string name="library_sign_in_description">Đăng nhập vào tài khoản Google của bạn để xem các bài hát đã thích, danh sách phát và lịch sử YouTube Music.</string>

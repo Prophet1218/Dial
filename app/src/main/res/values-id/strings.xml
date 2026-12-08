@@ -217,7 +217,7 @@
     <string name="hide_user_info_subtitle">Menampilkan placeholder untuk nama, email, dan foto profil kamu, untuk tangkapan layar</string>
     <string name="theme">Tema</string>
     <string name="reduce_animation">Kurangi animasi</string>
-    <string name="reduce_animation_subtitle">Membekukan gradien pemutar utama alih-alih bergerak</string>
+    <string name="reduce_animation_subtitle">Menghentikan latar bergerak, artwork berulang, dan efek kilau di seluruh aplikasi</string>
     <string name="reduce_dynamic_blur">Kurangi blur dinamis</string>
     <string name="reduce_dynamic_blur_subtitle">Mengganti kaca buram dengan warna solid di seluruh aplikasi</string>
     <string name="full_screen_cover_art">Sampul layar penuh</string>
@@ -269,7 +269,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Menghapus lagu dari artis AI yang dikenal dari pencarian, Beranda, mix, dan radio. Filter ini tidak 100% efektif.</string>
     <string name="hide_ai_music_sources">Daftar: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial memperbarui daftar sekali sehari.</string>
     <string name="static_background">Warna latar belakang statis</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">Mempertahankan warna latar ambien, tetapi menghentikan gerakannya</string>
     <string name="enable">Aktifkan</string>
     <string name="activity">Aktivitas</string>
     <string name="activity_competing">Berkompetisi</string>

@@ -222,7 +222,7 @@
     <string name="hide_user_info_subtitle">स्क्रीनशॉट के लिए आपके नाम, ईमेल और प्रोफ़ाइल फ़ोटो की जगह प्लेसहोल्डर दिखाता है</string>
     <string name="theme">थीम</string>
     <string name="reduce_animation">एनिमेशन कम करें</string>
-    <string name="reduce_animation_subtitle">मुख्य प्लेयर के ग्रेडिएंट को बहने के बजाय स्थिर रखता है</string>
+    <string name="reduce_animation_subtitle">पूरे ऐप में चलती पृष्ठभूमि, लूप होने वाले आर्टवर्क और चमक प्रभाव रोकता है</string>
     <string name="reduce_dynamic_blur">डायनामिक ब्लर कम करें</string>
     <string name="reduce_dynamic_blur_subtitle">पूरे ऐप में फ्रॉस्टेड ग्लास की जगह ठोस रंग लगाता है</string>
     <string name="full_screen_cover_art">फ़ुल-स्क्रीन कवर आर्ट</string>
@@ -274,7 +274,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">जाने-माने AI कलाकारों के गाने खोज, होम, मिक्स और रेडियो से हटाता है। यह फ़िल्टर 100% प्रभावी नहीं है।</string>
     <string name="hide_ai_music_sources">सूचियाँ: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial दिन में एक बार सूचियाँ अपडेट करता है।</string>
     <string name="static_background">स्थिर बैकग्राउंड रंग</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">एम्बिएंट पृष्ठभूमि के रंग रखता है, पर उनकी गति रोकता है</string>
     <string name="enable">चालू करें</string>
     <string name="activity">एक्टिविटी</string>
     <string name="activity_competing">प्रतिस्पर्धा</string>

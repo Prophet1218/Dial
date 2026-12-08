@@ -6,6 +6,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -142,12 +144,25 @@ object LyricsRepository {
 
         // Genius is a plain text web scraper. To preserve bandwidth and avoid rate-limiting,
         // it starts lazily and is only contacted if all higher-priority synced sources miss.
-        val racing: List<Pair<LyricsSource, Deferred<Result?>>> = sequence.map { source ->
-            val startMode = if (source == LyricsSource.GENIUS) kotlinx.coroutines.CoroutineStart.LAZY else kotlinx.coroutines.CoroutineStart.DEFAULT
+        //
+        // The rest start in tiers: the first [TIER_SIZE] at once, and each
+        // later tier [TIER_STAGGER_MS] after the one before, or as soon as the
+        // loop below comes to it because everything ahead has missed. The top
+        // sources answer most tracks, and then the lower tiers are never sent.
+        val racing: List<Pair<LyricsSource, Deferred<Result?>>> = sequence.mapIndexed { index, source ->
+            val startMode = if (source == LyricsSource.GENIUS || index >= TIER_SIZE) {
+                kotlinx.coroutines.CoroutineStart.LAZY
+            } else {
+                kotlinx.coroutines.CoroutineStart.DEFAULT
+            }
             source to async(Dispatchers.IO, start = startMode) {
                 onSourceStarted?.invoke(source)
                 try {
-                    val found = fetch(
+                    // What this source said about this track a short time ago
+                    // is what it says now: see [LyricsResultCache].
+                    val key = LyricsResultCache.keyOf(source, videoId, searchTitle, searchArtist, durationMs, album)
+                    val cached = answers.get(key)
+                    val lines = if (cached != null) cached.lines else fetch(
                         source,
                         videoId,
                         searchTitle,
@@ -157,7 +172,8 @@ object LyricsRepository {
                         recording,
                         hit,
                         documents::get,
-                    )?.takeIf { fitsTrack(it, durationMs) }?.let { result(source, it, title, artist) }
+                    ).also { answers.put(key, it) }
+                    val found = lines?.takeIf { fitsTrack(it, durationMs) }?.let { result(source, it, title, artist) }
                     onSourceResult?.invoke(source, found)
                     found
                 } catch (cancelled: CancellationException) {
@@ -167,6 +183,16 @@ object LyricsRepository {
                     onSourceResult?.invoke(source, null)
                     null
                 }
+            }
+        }
+
+        val stagger = launch {
+            val later = racing.withIndex()
+                .filter { (index, pair) -> index >= TIER_SIZE && pair.first != LyricsSource.GENIUS }
+                .map { it.value.second }
+            for (tier in later.chunked(TIER_SIZE)) {
+                delay(TIER_STAGGER_MS)
+                tier.forEach { it.start() }
             }
         }
 
@@ -193,6 +219,7 @@ object LyricsRepository {
         } finally {
             // Whoever lost the race is no longer worth waiting on, and
             // coroutineScope will not return while they are still running.
+            stagger.cancel()
             racing.forEach { it.second.cancel() }
             documents.cancel()
         }
@@ -276,6 +303,15 @@ object LyricsRepository {
 
     /** See [Result.isShort]. */
     private const val SHORT_LINES = 2
+
+    /** How many sources start together; see the tiers in [lyrics]. */
+    private const val TIER_SIZE = 3
+
+    /** How long a tier has before the next one starts as well. */
+    private const val TIER_STAGGER_MS = 1_200L
+
+    /** Each source's recent answers, by track. */
+    private val answers = LyricsResultCache()
 
     /**
      * The one request made before the race: which recording is this?

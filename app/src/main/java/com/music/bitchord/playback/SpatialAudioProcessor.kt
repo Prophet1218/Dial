@@ -76,6 +76,9 @@ class SpatialAudioProcessor : BaseAudioProcessor() {
      * Processes interleaved Float32 audio samples in [block] in-place.
      * Preserves dynamic headroom without clamping to [-1.0f, +1.0f].
      */
+    /** True when [process] would leave every block as it is. */
+    val isIdle: Boolean get() = !enabled
+
     fun process(block: AudioBlock) {
         if (!enabled || block.frameCount == 0) return
         if (block.channelCount != 2) return // Spatial widening only applies to stereo

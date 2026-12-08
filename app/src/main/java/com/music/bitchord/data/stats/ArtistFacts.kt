@@ -90,6 +90,9 @@ object ArtistFacts {
 
     private var dirty = false
 
+    /** Asks for one save, [SAVE_INTERVAL_MS] from now; many asks in that time make one save. */
+    private val saveRequests = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+
     /**
      * Bumped whenever a lookup lands.
      *
@@ -111,8 +114,12 @@ object ArtistFacts {
         // every artist ever played, so rewriting it after each lookup meant a
         // few hundred kilobytes per artist during a backfill — for a file that
         // is only read once, at launch.
+        //
+        // The timer runs only when there is something to write: it used to
+        // wake the process every 5 s for as long as it lived, mostly to find
+        // nothing new.
         scope.launch {
-            while (true) {
+            for (request in saveRequests) {
                 delay(SAVE_INTERVAL_MS)
                 save()
             }
@@ -226,6 +233,7 @@ object ArtistFacts {
             cardAt = System.currentTimeMillis(),
         )
         dirty = true
+        saveRequests.trySend(Unit)
     }
 
     private fun fetchGenres(name: String) {
@@ -254,6 +262,7 @@ object ArtistFacts {
         val entry = known[key(name)] ?: StoredArtist(key = key(name))
         known[key(name)] = entry.copy(genres = genres, genresAt = System.currentTimeMillis())
         dirty = true
+        saveRequests.trySend(Unit)
     }
 
     /**

@@ -248,7 +248,7 @@
     <string name="hide_user_info_subtitle">Hiển thị nội dung thay thế cho tên, email và ảnh hồ sơ của bạn, để chụp màn hình</string>
     <string name="theme">Giao diện</string>
     <string name="reduce_animation">Giảm hiệu ứng chuyển động</string>
-    <string name="reduce_animation_subtitle">Cố định dải màu của trình phát thay vì chuyển động</string>
+    <string name="reduce_animation_subtitle">Dừng nền chuyển động, ảnh bìa lặp lại và hiệu ứng ánh sáng trong toàn ứng dụng</string>
     <string name="reduce_dynamic_blur">Giảm độ mờ động</string>
     <string name="reduce_dynamic_blur_subtitle">Dùng màu nền đặc thay cho hiệu ứng kính mờ trong toàn bộ ứng dụng</string>
     <string name="liquid_glass">Kính lỏng (Liquid Glass)</string>
@@ -347,7 +347,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Xóa bài hát của các nghệ sĩ AI đã biết khỏi tìm kiếm, Trang chủ, mix và radio. Bộ lọc này không hiệu quả 100%.</string>
     <string name="hide_ai_music_sources">Danh sách: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial cập nhật danh sách mỗi ngày một lần.</string>
     <string name="static_background">Màu nền tĩnh</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">Giữ màu nền môi trường nhưng dừng chuyển động của chúng</string>
     <string name="enable">Bật</string>
     <string name="activity">Hoạt động</string>
     <string name="activity_competing">Đang thi đấu</string>

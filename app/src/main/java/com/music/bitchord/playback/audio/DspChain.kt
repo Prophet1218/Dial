@@ -60,6 +60,15 @@ class DspChain(
         loudness.onStreamBoundary()
     }
 
+    /**
+     * True when [process] would leave every block byte-identical: every stage
+     * is parked and has no state left to settle. The sink then hands the
+     * decoder's buffer on as it is, without the decode and encode.
+     */
+    val isIdle: Boolean
+        get() = spatial.isIdle && equalizer.isIdle && reverb.isIdle &&
+            fxFilter.isIdle && transition.isIdle && loudness.isIdle
+
     override fun process(block: AudioBlock) {
         if (block.frameCount == 0) return
 

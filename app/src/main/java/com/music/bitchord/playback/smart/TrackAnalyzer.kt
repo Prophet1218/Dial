@@ -70,12 +70,19 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
             java.io.File(context.filesDir, BeatTracker.RETIRED_MODEL_ASSET).delete()
             unpackedAsset(BeatTracker.MODEL_ASSET)
         },
-        inferenceThreads = { AppSettings.automixPerformanceMode.value.inferenceThreads },
+        inferenceThreads = { inferenceThreads() },
     )
     private val vocals = VocalTracker(
         modelPath = { unpackedAsset(VocalTracker.MODEL_ASSET) },
-        inferenceThreads = { AppSettings.automixPerformanceMode.value.inferenceThreads },
+        inferenceThreads = { inferenceThreads() },
     )
+
+    /**
+     * The threads a model runs on: the Automix setting's count, or one while
+     * the phone is warm. A tracker opens a new session when this changes.
+     */
+    private fun inferenceThreads(): Int =
+        if (warm) 1 else AppSettings.automixPerformanceMode.value.inferenceThreads
 
     init {
         // The shared trackers report model failures and their timings through
@@ -149,15 +156,39 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
      * while it has: a pass is tens of seconds of decoding and inference, and
      * started on a phone already throttled to half its clocks it is the load
      * that keeps it there — measured, a session of back-to-back analyses held
-     * a phone at SEVERE with every frame of the UI missing its vsync. A track
+     * a phone at SEVERE with every frame of the UI missing its vsync. So no
+     * new pass starts from MODERATE up, before the phone gets there. A track
      * left unmeasured gets a plain crossfade, and is measured on a later tick
      * once the phone has cooled. A pass already running finishes.
      */
     private val overheated: Boolean
         get() {
             thermalWatch
-            return thermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
+            return thermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
         }
+
+    /**
+     * Whether the phone is warm (LIGHT or more). A pass still runs, but on
+     * one thread and at background priority, so it does not add the heat
+     * that takes the phone to MODERATE.
+     */
+    private val warm: Boolean
+        get() {
+            thermalWatch
+            return thermalStatus >= PowerManager.THERMAL_STATUS_LIGHT
+        }
+
+    /**
+     * Counts the times the analyzer went idle. A release of the models waits
+     * [MODEL_KEEPALIVE_MS], and is cancelled when a new pass starts first:
+     * the next track's pass often starts a minute later, and to parse the
+     * graphs again costs about a second of CPU each time.
+     */
+    private val idleGeneration = java.util.concurrent.atomic.AtomicLong()
+
+    private val keepAliveTimer = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "bitchord-smart-keepalive").apply { isDaemon = true }
+    }
 
     /**
      * Resolved on first use, not at construction, for the reason [AnalysisStore]
@@ -424,10 +455,13 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
 
         executor.execute {
             try {
-                // Efficient mode yields to decoding and playback rather than
-                // competing for a core. Thread count remains the speed knob.
+                idleGeneration.incrementAndGet()
+                // Analysis is never in a hurry the way decoding, playback and
+                // the UI are. Efficient and Balanced, and any mode on a warm
+                // phone, run it at background priority; only Performance at
+                // normal. Thread count remains the speed knob.
                 Process.setThreadPriority(
-                    if (AppSettings.automixPerformanceMode.value == AutomixPerformanceMode.EFFICIENT) {
+                    if (warm || AppSettings.automixPerformanceMode.value != AutomixPerformanceMode.PERFORMANCE) {
                         Process.THREAD_PRIORITY_BACKGROUND
                     } else {
                         Process.THREAD_PRIORITY_DEFAULT
@@ -512,12 +546,9 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                 running.remove(trackId)
                 // The session holds the model's arena and a parsed ONNX graph in native heap for
                 // as long as it is open, which a backgrounded music player cannot justify between
-                // transitions. Released the moment nothing is in flight; reloading costs under a
-                // second against an analysis that already takes several.
-                if (running.isEmpty()) {
-                    tracker.release()
-                    vocals.release()
-                }
+                // transitions. Released [MODEL_KEEPALIVE_MS] after the last pass, unless another
+                // starts first: back-to-back tracks then parse each graph once, not once a track.
+                if (running.isEmpty()) releaseModelsLater()
             }
         }
     }
@@ -1562,7 +1593,32 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         return bands
     }
 
+    /**
+     * Releases the models [MODEL_KEEPALIVE_MS] from now, on the analysis
+     * thread, when no pass has started in that time.
+     */
+    private fun releaseModelsLater() {
+        val generation = idleGeneration.get()
+        runCatching {
+            keepAliveTimer.schedule(
+                {
+                    runCatching {
+                        executor.execute {
+                            if (running.isEmpty() && idleGeneration.get() == generation) {
+                                tracker.release()
+                                vocals.release()
+                            }
+                        }
+                    }
+                },
+                MODEL_KEEPALIVE_MS,
+                java.util.concurrent.TimeUnit.MILLISECONDS,
+            )
+        }
+    }
+
     fun release() {
+        keepAliveTimer.shutdownNow()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             (thermalListener as? PowerManager.OnThermalStatusChangedListener)?.let { listener ->
                 runCatching {
@@ -1631,6 +1687,9 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
 
         /** Refusals before a track is written off as truncated rather than still filling in. */
         const val MAX_SHORT_DECODE_ATTEMPTS = 3
+
+        /** How long the models stay loaded after the last pass. */
+        const val MODEL_KEEPALIVE_MS = 45_000L
 
         /**
          * Clean-slate retries per rendition. One: a discard is worth doing when

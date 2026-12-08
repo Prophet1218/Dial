@@ -389,8 +389,12 @@ object InnerTubeXResolver {
     private const val LOW_KBPS = 64
     private const val EXCLUDE_MS = 10 * 60 * 1000L
     private const val MAX_REMEMBERED = 64
-    /** Off the cold-start path; the first tap on a track is rarely sooner. */
-    private const val WARM_DELAY_MS = 2_000L
+    /**
+     * Off the cold-start path. The warm-up starts a WebView and a JS engine,
+     * and at 2 s it ran on top of Home's first requests and first frames.
+     * A track played sooner pays these costs itself, as it did before.
+     */
+    private const val WARM_DELAY_MS = 8_000L
     private const val KEPT_PLAYERS = 3
     /** Itag 774, Premium's Opus rung. */
     private const val PREMIUM_OPUS_KBPS = 256

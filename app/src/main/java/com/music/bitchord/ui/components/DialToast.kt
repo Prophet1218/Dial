@@ -563,14 +563,13 @@ private fun GlassToast(
 ) {
     val shape = CircleShape
     val withAction = toast.actionLabel != null && toast.onAction != null
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    // Where nothing is blurred under it (Solid, or blur off), a firmer fill
+    val style = appStyle()
+    // Where nothing is blurred under it (Solid, or no haze), a firmer fill
     // keeps the words at 4.5:1 over whatever the page shows.
-    val blurred = !reduceDynamicBlur && hazeState != null
-    val fill = glassToastFill(dark, blurred)
+    val blurred = style != com.music.bitchord.data.settings.AppStyle.SOLID && hazeState != null
+    val fill = glassToastFill(dark, blurred = false)
     val rimFrom = if (dark) Color.White.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.95f)
     val rimTo = if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.35f)
-    val sheen = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.55f)
     val shadowColor = if (dark) Color.Black.copy(alpha = 0.55f) else Color(0xFF0F172A).copy(alpha = 0.16f)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -578,29 +577,30 @@ private fun GlassToast(
             .widthIn(max = 336.dp)
             .then(modifier)
             .androidxShadow(shape, shadowColor)
-            .then(if (blurred) Modifier.popupSurface(shape, hazeState!!) else Modifier.clip(shape))
-            .background(fill, shape)
-            .drawWithContent {
-                // The sheen at the top left, under the words; the specular rim over the edge.
-                drawRect(
-                    androidx.compose.ui.graphics.Brush.radialGradient(
-                        listOf(sheen, Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(size.height * 0.6f, 0f),
-                        radius = size.width * 0.45f,
-                    ),
-                )
-                drawContent()
-                val stroke = 1.dp.toPx()
-                drawOutline(
-                    shape.createOutline(size, layoutDirection, this),
-                    androidx.compose.ui.graphics.Brush.linearGradient(
-                        listOf(rimFrom, rimTo),
-                        start = androidx.compose.ui.geometry.Offset.Zero,
-                        end = androidx.compose.ui.geometry.Offset(size.width, size.height),
-                    ),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
-                )
-            }
+            .then(
+                if (blurred) {
+                    // popupSurface already renders the active Glass or Frost
+                    // material (blur/refraction, fill, highlight, and hairline).
+                    Modifier.popupSurface(shape, hazeState!!)
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .background(fill, shape)
+                        .drawWithContent {
+                            drawContent()
+                            val stroke = 1.dp.toPx()
+                            drawOutline(
+                                shape.createOutline(size, layoutDirection, this),
+                                androidx.compose.ui.graphics.Brush.linearGradient(
+                                    listOf(rimFrom, rimTo),
+                                    start = androidx.compose.ui.geometry.Offset.Zero,
+                                    end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+                                ),
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke),
+                            )
+                        }
+                },
+            )
             .padding(
                 start = if (withAction) 15.dp else 18.dp,
                 end = if (withAction) 9.dp else 18.dp,

@@ -42,6 +42,20 @@ class SyncPolicyTest {
     }
 
     @Test
+    fun performanceModeHoldsItsKeysOnThisDevice() {
+        val keys = SyncPolicy.PERFORMANCE_MODE_KEYS
+        assertTrue("Unknown keys: ${keys - SyncPolicy.SYNCED}", keys.all { it in SyncPolicy.SYNCED })
+        try {
+            keys.forEach { assertTrue(it, SyncPolicy.isSynced(SyncPolicy.SETTINGS_FILE, it)) }
+            SyncPolicy.heldKeys = keys
+            keys.forEach { assertFalse(it, SyncPolicy.isSynced(SyncPolicy.SETTINGS_FILE, it)) }
+            assertTrue(SyncPolicy.isSynced(SyncPolicy.SETTINGS_FILE, "player_theme"))
+        } finally {
+            SyncPolicy.heldKeys = emptySet()
+        }
+    }
+
+    @Test
     fun pinsSyncAndTheGridDoesNot() {
         SyncPolicy.DIAL_PINS.forEach { assertTrue(it, SyncPolicy.isSynced(SyncPolicy.SETTINGS_FILE, it)) }
         assertFalse(SyncPolicy.isSynced(SyncPolicy.SETTINGS_FILE, "custom_speed_dial_rows"))

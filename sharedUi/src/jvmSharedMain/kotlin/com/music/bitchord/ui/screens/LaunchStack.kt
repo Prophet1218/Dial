@@ -33,6 +33,31 @@ fun <T : Launched> launchBetween(stack: List<T>, from: String, to: String): T? =
     stack.lastOrNull { (from == it.parent && to == it.key) || (from == it.key && to == it.parent) }
 
 /**
+ * Whether what belongs to the page under [top] (that page's controls in the
+ * top bar) is to be drawn for [top]'s page to cover, with the page [pageKey]
+ * up and the pages going from [current] to [target]:
+ * - only for [top]'s own page;
+ * - while its window is in flight ([inFlight]), growing or shrinking;
+ * - before the page is aimed at, while its tile has yet to give way to it ([launched] false);
+ * - while the page grows out of its tile.
+ * Not once the page is up and still, nor for a page that came up some other
+ * way (no launch ran, so [launched] stayed false): drawn then, it sat on the page.
+ */
+fun coversParent(
+    top: Launched?,
+    pageKey: String,
+    launched: Boolean,
+    inFlight: Boolean,
+    current: String,
+    target: String,
+): Boolean {
+    if (top == null || top.key != pageKey) return false
+    if (inFlight) return true
+    if (target != pageKey) return !launched
+    return current != pageKey && launchBetween(listOf(top), current, target) != null
+}
+
+/**
  * The page a card opens, by key, when its page can grow out of its artwork:
  * its browse id, unless the card plays ([videoId]) or is one of the device's
  * folders (Downloads, Local Music...), which have no artwork to grow out of.

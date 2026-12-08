@@ -9,7 +9,11 @@ import kotlin.test.assertTrue
 
 class PlayCountsTest {
     @BeforeTest
-    fun reset() = PlayCounts.clear()
+    fun reset() {
+        PlayCounts.clear()
+        // The version changes at once here; in the app it changes once a burst.
+        PlayCounts.coalesceMs = 0L
+    }
 
     @Test
     fun `a search row has its plays in the subtitle`() {

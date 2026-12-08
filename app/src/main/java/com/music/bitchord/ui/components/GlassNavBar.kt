@@ -424,17 +424,6 @@ private fun GlassNowPlaying(
                 scale(factor) { this@drawWithContent.drawContent() }
             }
             .then(modifier)
-            // The playhead as light in the glass, in the cover's colour; it may
-            // spill a little past the bottom edge.
-            .miniPlayerProgress(
-                position = position,
-                durationMs = durationMs,
-                color = progressColor,
-                glow = true,
-                shape = shape,
-                corner = { size -> if (circular) size.height / 2f else with(density) { 16.dp.toPx() } },
-                roundEnd = googleTheme(),
-            )
             .clickable(
                 interactionSource = pressSource,
                 indication = null,
@@ -577,6 +566,20 @@ private fun GlassNowPlaying(
                 }
             }
         }
+        // The playhead as light in the glass, in the cover's colour; it may
+        // spill a little past the bottom edge. A layer of its own over the
+        // row, so its ticks do not draw the glass again; nothing while the
+        // player's panel stands in for the pill.
+        MiniPlayerProgressLayer(
+            position = position,
+            durationMs = durationMs,
+            color = progressColor,
+            glow = true,
+            shape = shape,
+            corner = { size -> if (circular) size.height / 2f else with(density) { 16.dp.toPx() } },
+            roundEnd = googleTheme(),
+            hidden = { dock?.panelShown == true },
+        )
     }
 }
 

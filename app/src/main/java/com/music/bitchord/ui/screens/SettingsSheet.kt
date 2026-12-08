@@ -98,7 +98,6 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.MotionPhotosOff
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Person
@@ -339,13 +338,11 @@ fun SettingsScreen(
     val hideUserInfo by AppSettings.hideUserInfo.collectAsStateWithLifecycle()
     val developerOptions by com.music.bitchord.data.settings.DeveloperOptions.enabled.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
-    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
     val lyricWordPop by AppSettings.lyricWordPop.collectAsStateWithLifecycle()
-    val animatedCanvas by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
     val signatureApiEnabled by AppSettings.signatureApiEnabled.collectAsStateWithLifecycle()
     val signatureApiUrl by AppSettings.signatureApiUrl.collectAsStateWithLifecycle()
     val canvasOverCellular by AppSettings.canvasOverCellular.collectAsStateWithLifecycle()
@@ -1297,21 +1294,6 @@ fun SettingsScreen(
                     }
                 }
             }
-            val reduceAnimationTitle = stringResource(R.string.reduce_animation)
-            row(reduceAnimationTitle, "motion") {
-                SettingsRow(
-                    icon = Icons.Rounded.MotionPhotosOff,
-                    title = reduceAnimationTitle,
-                    subtitle = stringResource(R.string.reduce_animation_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = reduceAnimation,
-                            onCheckedChange = AppSettings::setReduceAnimation,
-                        )
-                    },
-                    onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
-                )
-            }
             // For a headset whose delay the phone reports short: the video
             // and the lyrics then come before the sound. All the way left is
             // Auto, Dial's own measure.
@@ -2038,6 +2020,12 @@ fun SettingsScreen(
             val performanceModeTitle = stringResource(R.string.performance_mode)
             row(performanceModeTitle, "stutter", "lag", "slow", "smooth", "effects", "blur", "glass", "animation", "battery") {
                 PerformanceModeRow(performanceModeTitle)
+            }
+            // Here, next to the mode that sets it: it stops motion in the whole
+            // app now, not only the player's background.
+            val reduceAnimationTitle = stringResource(R.string.reduce_animation)
+            row(reduceAnimationTitle, "motion", "animation", "still", "battery", "smooth") {
+                ReduceAnimationRow(reduceAnimationTitle)
             }
             val keepHomeTitle = stringResource(R.string.keep_home)
             row(keepHomeTitle, "home", "memory", "ram", "stutter", "load", "smooth") {

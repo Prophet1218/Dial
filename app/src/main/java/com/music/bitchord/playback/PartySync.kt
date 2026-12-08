@@ -9,6 +9,7 @@ import com.music.bitchord.data.listentogether.partyQueueIndexOf
 import com.music.bitchord.data.model.QueueTier
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.sources.TrackMatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -221,6 +222,11 @@ class PartySync(
         }
         jobs += scope.launch {
             while (true) {
+                // Out of a party there is nothing to reconcile: wait for one
+                // here, not with a tick every 700 ms for the life of the app.
+                if (!ListenTogether.state.value.inParty) {
+                    ListenTogether.state.first { it.inParty }
+                }
                 delay(TICK_MS)
                 // The screen is the only thing that opens this socket otherwise,
                 // and a party outlives the screen. A process restarted by the

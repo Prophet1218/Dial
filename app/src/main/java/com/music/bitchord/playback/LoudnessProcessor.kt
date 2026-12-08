@@ -133,6 +133,14 @@ class LoudnessProcessor {
         snap = true
     }
 
+    /**
+     * True when [process] would leave every block as it is: no gain, no trim,
+     * the limiter let go, and no snap waiting. Audio thread.
+     */
+    val isIdle: Boolean
+        get() = !holdLimiter && !snap && currentGain == 1f && currentTrim == 1f &&
+            reduction == 1f && trimTarget >= 1f && targetGain() == 1f
+
     fun process(block: AudioBlock) {
         val frames = block.frameCount
         val channels = channelCount

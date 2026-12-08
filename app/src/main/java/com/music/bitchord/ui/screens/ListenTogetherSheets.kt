@@ -33,6 +33,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.State
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.ui.components.HIDDEN_USER_NAME
@@ -41,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -86,6 +89,10 @@ internal sealed interface PartySheet {
     data object Invite : PartySheet
 }
 
+/** The glow's spread and strength when it does not breathe: the middle of each range. */
+private val GLOW_SPREAD_AT_REST: State<Float> = mutableStateOf(1.03f)
+private val GLOW_INTENSITY_AT_REST: State<Float> = mutableStateOf(0.48f)
+
 /**
  * This device's own face, lit from behind.
  *
@@ -105,28 +112,42 @@ internal fun GlowingAvatar(
     size: Dp = 104.dp,
     glow: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val breathe = rememberInfiniteTransition(label = "partyGlow")
-    val spread by breathe.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.14f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2_600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowSpread",
-    )
-    val intensity by breathe.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(
-            // Deliberately not the spread's period: equal periods make the
-            // brightest frame always the widest one, which reads as one object
-            // throbbing instead of light moving.
-            animation = tween(3_400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowIntensity",
-    )
+    // The glow breathes only while the app is in front and "Reduce
+    // animation" is off; otherwise it holds at the middle of its range.
+    // The values are read in the layer and the draw, so a frame of the
+    // breath is a redraw of the glow alone, not a recomposition.
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val breathing = !reduceAnimation && com.music.bitchord.ui.rememberIsForeground()
+    val spread: State<Float>
+    val intensity: State<Float>
+    if (breathing) {
+        val breathe = rememberInfiniteTransition(label = "partyGlow")
+        spread = breathe.animateFloat(
+            initialValue = 0.92f,
+            targetValue = 1.14f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2_600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "partyGlowSpread",
+        )
+        intensity = breathe.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.6f,
+            animationSpec = infiniteRepeatable(
+                // Deliberately not the spread's period: equal periods make the
+                // brightest frame always the widest one, which reads as one object
+                // throbbing instead of light moving.
+                animation = tween(3_400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "partyGlowIntensity",
+        )
+    } else {
+        spread = GLOW_SPREAD_AT_REST
+        intensity = GLOW_INTENSITY_AT_REST
+    }
 
     Box(
         modifier = modifier.size(size * 2.1f),
@@ -135,7 +156,10 @@ internal fun GlowingAvatar(
         Box(
             modifier = Modifier
                 .size(size * 1.75f)
-                .scale(spread)
+                .graphicsLayer {
+                    scaleX = spread.value
+                    scaleY = spread.value
+                }
                 // Blurred as well as faded to transparent: a radial gradient
                 // alone bands visibly on the dark background at this size.
                 //
@@ -144,17 +168,21 @@ internal fun GlowingAvatar(
                 // that grows past its own box gets a straight edge sliced
                 // across it — a round light inside a visible square, breathing
                 // in and out of its own corners.
-                .blur(28.dp, BlurredEdgeTreatment.Unbounded)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            glow.copy(alpha = intensity),
-                            glow.copy(alpha = intensity * 0.35f),
-                            Color.Transparent,
+                //
+                // Not under "Reduce dynamic blur": the plain gradient stays.
+                .then(if (reduceDynamicBlur) Modifier else Modifier.blur(28.dp, BlurredEdgeTreatment.Unbounded))
+                .drawBehind {
+                    val alpha = intensity.value
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                glow.copy(alpha = alpha),
+                                glow.copy(alpha = alpha * 0.35f),
+                                Color.Transparent,
+                            ),
                         ),
-                    ),
-                    shape = CircleShape,
-                ),
+                    )
+                },
         )
         if (url != null) {
             AsyncImage(

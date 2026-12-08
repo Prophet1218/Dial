@@ -169,6 +169,15 @@ class PrecisionAudioSink(
 
     private val loopScratch = FloatArray(AudioBlock.DEFAULT_CAPACITY_FRAMES * 2)
 
+    /**
+     * The decoder buffer last handed to the delegate as it is (see
+     * [passThrough]) and not yet all taken. The delegate keeps a partly taken
+     * buffer and accepts only that buffer until it is empty, so this buffer
+     * goes on the pass-through path until it is empty, whatever changes.
+     */
+    private var passThroughBuffer: ByteBuffer? = null
+    private var passThroughTimeUs: Long = C.TIME_UNSET
+
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
         val format = audioSinkConfig.format
         activeFormat = format
@@ -302,6 +311,10 @@ class PrecisionAudioSink(
         presentationTimeUs: Long,
         encodedAccessUnitCount: Int,
     ): Boolean {
+        passThroughBuffer?.let { pending ->
+            if (pending === inputBuffer) return finishPassThrough(inputBuffer)
+            passThroughBuffer = null
+        }
         dropRequestedFrames(inputBuffer)
         if (!inputBuffer.hasRemaining() && !outputByteBuffer.hasRemaining()) return true
         if (!isPrecisionActive) {
@@ -352,6 +365,13 @@ class PrecisionAudioSink(
         if (presentationTimeUs != timestampedInputTimeUs) {
             timestampedInputTimeUs = presentationTimeUs
             framesEmittedForInput = 0L
+        }
+        if (inEncoding == outEncoding && outArm == null && inArm == null &&
+            inputBuffer.remaining() >= bytesPerFrame &&
+            inputBuffer.remaining() % bytesPerFrame == 0 && dspChain.isIdle &&
+            dspChain.transition.splice.isPassive
+        ) {
+            return passThrough(inputBuffer, presentationTimeUs, encodedAccessUnitCount, bytesPerFrame)
         }
         while (inputBuffer.remaining() >= bytesPerFrame) {
             if (inArm != null) {
@@ -476,6 +496,50 @@ class PrecisionAudioSink(
         }
 
         return !inputBuffer.hasRemaining() && !outputByteBuffer.hasRemaining()
+    }
+
+    /**
+     * The fast path: with every DSP stage parked, nothing waiting to splice or
+     * loop, and the decoder already in the output encoding, the decode to
+     * float and the encode back would give the same bytes. So the decoder's
+     * buffer goes to the delegate as it is, with the time the slow path would
+     * have given it. Only the 16-bit to 16-bit and float to float routes get
+     * here; the output is the same, bit for bit.
+     */
+    private fun passThrough(
+        inputBuffer: ByteBuffer,
+        presentationTimeUs: Long,
+        encodedAccessUnitCount: Int,
+        bytesPerFrame: Int,
+    ): Boolean {
+        val frames = inputBuffer.remaining() / bytesPerFrame
+        val blockTimeUs = advanceTimestamp(presentationTimeUs, framesEmittedForInput)
+        if (blockTimeUs != C.TIME_UNSET) {
+            dspChain.transition.splice.noteBlock(
+                frames,
+                audioBlock.channelCount,
+                blockTimeUs - outputStreamOffsetUs,
+                configuredSampleRate,
+            )
+            if (configuredSampleRate > 0) {
+                processedEndUs = blockTimeUs + Util.sampleCountToDurationUs(frames.toLong(), configuredSampleRate)
+            }
+        }
+        val accessUnits = if (framesEmittedForInput == 0L) encodedAccessUnitCount else 0
+        framesEmittedForInput += frames
+        passThroughTimeUs = if (blockTimeUs != C.TIME_UNSET) blockTimeUs + delegateOffsetUs else blockTimeUs
+        passThroughBuffer = inputBuffer
+        val taken = delegate.handleBuffer(inputBuffer, passThroughTimeUs, accessUnits)
+        return settlePassThrough(taken)
+    }
+
+    /** Gives the delegate more of the buffer it took only in part. */
+    private fun finishPassThrough(inputBuffer: ByteBuffer): Boolean =
+        settlePassThrough(delegate.handleBuffer(inputBuffer, passThroughTimeUs, 0))
+
+    private fun settlePassThrough(taken: Boolean): Boolean {
+        if (taken) passThroughBuffer = null
+        return taken
     }
 
     /**
@@ -713,6 +777,7 @@ class PrecisionAudioSink(
         dspChain.transition.leadUs = 0L
         loopInterrupted()
         streaming = false
+        passThroughBuffer = null
         outputByteBuffer.clear()
         outputByteBuffer.flip()
         audioBlock.clear()
@@ -734,6 +799,7 @@ class PrecisionAudioSink(
         dspChain.transition.leadUs = 0L
         loopInterrupted()
         streaming = false
+        passThroughBuffer = null
         processCounter = 0L
         outputByteBuffer.clear()
         outputByteBuffer.flip()

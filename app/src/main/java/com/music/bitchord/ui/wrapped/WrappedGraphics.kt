@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
@@ -147,14 +149,29 @@ internal fun WrappedRollingCounter(
 
 // ── Kinetic Concentric Soundwave Rings ──────────────────────────────────────
 
+/** Values an animation holds when it does not run. */
+private val HeldAt0: () -> Float = { 0f }
+private val HeldAt035: () -> Float = { 0.35f }
+private val HeldAt05: () -> Float = { 0.5f }
+
+/** A reader of this state, for the draw, layer or placement phase. */
+@Composable
+private fun State<Float>.reader(): () -> Float = remember(this) { { value } }
+
+/** An offset of ([x], [y]), plus [extraYDp] dp down, read at placement time. */
+private fun Modifier.bobOffset(x: Dp, y: Dp, extraYDp: () -> Float): Modifier =
+    offset { IntOffset(x.roundToPx(), (y + extraYDp().dp).roundToPx()) }
+
 @Composable
 internal fun WrappedKineticRings(
     accent: Color,
     reduceAnimation: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val phase = if (reduceAnimation) {
-        0.35f
+    // Each animated value here is read in the draw, the layer or the
+    // placement, so a frame of it is a redraw, not a recomposition.
+    val phase: () -> Float = if (reduceAnimation) {
+        HeldAt035
     } else {
         val infinite = rememberInfiniteTransition(label = "wrappedRings")
         infinite.animateFloat(
@@ -165,14 +182,14 @@ internal fun WrappedKineticRings(
                 repeatMode = RepeatMode.Restart,
             ),
             label = "ringPhase",
-        ).value
+        ).reader()
     }
 
     Canvas(modifier.fillMaxSize()) {
         val center = Offset(size.width * 0.5f, size.height * 0.44f)
         val maxR = size.minDimension * 0.72f
         for (i in 0 until 4) {
-            val t = (phase + i * 0.25f) % 1f
+            val t = (phase() + i * 0.25f) % 1f
             val r = maxR * (0.18f + 0.82f * t)
             val a = (1f - t) * 0.22f
             drawCircle(
@@ -246,8 +263,8 @@ internal fun WrappedArtworkOrbit(
     val covers = remember(albumUrls) { albumUrls.distinct().take(3) }
     val faces = remember(artistUrls, covers) { artistUrls.distinct().filterNot { it in covers }.take(3) }
 
-    val bob = if (reduceAnimation) {
-        0f
+    val bob: () -> Float = if (reduceAnimation) {
+        HeldAt0
     } else {
         val inf = rememberInfiniteTransition(label = "orbitBob")
         inf.animateFloat(
@@ -258,7 +275,7 @@ internal fun WrappedArtworkOrbit(
                 repeatMode = RepeatMode.Reverse,
             ),
             label = "orbitOffset",
-        ).value
+        ).reader()
     }
 
     BoxWithConstraints(modifier.fillMaxWidth().height(230.dp)) {
@@ -273,7 +290,7 @@ internal fun WrappedArtworkOrbit(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .offset(y = (bob * 0.7f).dp)
+                    .bobOffset(0.dp, 0.dp) { bob() * 0.7f }
                     .size(134.dp)
                     .rotate(-4f)
                     .shadow(18.dp, RoundedCornerShape(18.dp))
@@ -288,7 +305,7 @@ internal fun WrappedArtworkOrbit(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .offset(x = w * 0.06f, y = h * 0.06f - (bob * 0.6f).dp)
+                    .bobOffset(w * 0.06f, h * 0.06f) { -bob() * 0.6f }
                     .size(72.dp)
                     .rotate(-12f)
                     .shadow(10.dp, RoundedCornerShape(12.dp))
@@ -303,7 +320,7 @@ internal fun WrappedArtworkOrbit(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .offset(x = w * 0.72f, y = h * 0.54f + (bob * 0.8f).dp)
+                    .bobOffset(w * 0.72f, h * 0.54f) { bob() * 0.8f }
                     .size(70.dp)
                     .rotate(10f)
                     .shadow(10.dp, RoundedCornerShape(12.dp))
@@ -318,7 +335,7 @@ internal fun WrappedArtworkOrbit(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .offset(x = w * 0.70f, y = h * 0.04f + (bob * 0.65f).dp)
+                    .bobOffset(w * 0.70f, h * 0.04f) { bob() * 0.65f }
                     .size(66.dp)
                     .shadow(12.dp, CircleShape)
                     .clip(CircleShape)
@@ -332,7 +349,7 @@ internal fun WrappedArtworkOrbit(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .offset(x = w * 0.08f, y = h * 0.58f - (bob * 0.75f).dp)
+                    .bobOffset(w * 0.08f, h * 0.58f) { -bob() * 0.75f }
                     .size(60.dp)
                     .shadow(10.dp, CircleShape)
                     .clip(CircleShape)
@@ -352,8 +369,8 @@ internal fun WrappedSoundWaveBars(
     modifier: Modifier = Modifier,
     barCount: Int = 5,
 ) {
-    val phase = if (!playing || reduceAnimation) {
-        0.5f
+    val phase: () -> Float = if (!playing || reduceAnimation) {
+        HeldAt05
     } else {
         val inf = rememberInfiniteTransition(label = "eqWave")
         inf.animateFloat(
@@ -364,14 +381,14 @@ internal fun WrappedSoundWaveBars(
                 repeatMode = RepeatMode.Restart,
             ),
             label = "eqPhase",
-        ).value
+        ).reader()
     }
 
     Canvas(modifier.size(width = (barCount * 5 + (barCount - 1) * 3).dp, height = 18.dp)) {
         val gap = 3.dp.toPx()
         val barW = ((size.width - gap * (barCount - 1)) / barCount).coerceAtLeast(2f)
         for (i in 0 until barCount) {
-            val hFrac = if (!playing) 0.25f else (0.30f + 0.70f * ((sin(phase + i * 1.15f) + 1f) * 0.5f))
+            val hFrac = if (!playing) 0.25f else (0.30f + 0.70f * ((sin(phase() + i * 1.15f) + 1f) * 0.5f))
             val barH = size.height * hFrac
             val left = i * (barW + gap)
             drawRoundRect(
@@ -397,7 +414,7 @@ internal fun WrappedVinylSpotlight(
     modifier: Modifier = Modifier,
 ) {
     val peek = size * 0.28f
-    val angle = if (spinning && !reduceAnimation) {
+    val angle: () -> Float = if (spinning && !reduceAnimation) {
         val inf = rememberInfiniteTransition(label = "wrappedVinyl")
         inf.animateFloat(
             initialValue = 0f,
@@ -407,9 +424,9 @@ internal fun WrappedVinylSpotlight(
                 repeatMode = RepeatMode.Restart,
             ),
             label = "wrappedVinylAngle",
-        ).value
+        ).reader()
     } else {
-        0f
+        HeldAt0
     }
 
     Box(
@@ -422,7 +439,7 @@ internal fun WrappedVinylSpotlight(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .size(size * 0.90f)
-                .graphicsLayer { rotationZ = angle },
+                .graphicsLayer { rotationZ = angle() },
         ) {
             val r = this.size.minDimension * 0.5f
             val center = Offset(this.size.width * 0.5f, this.size.height * 0.5f)

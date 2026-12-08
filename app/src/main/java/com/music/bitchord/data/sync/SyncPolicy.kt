@@ -47,7 +47,7 @@ object SyncPolicy {
     val FILES: List<String> = listOf(SETTINGS_FILE) + SONG_DATA_FILES
 
     fun isSynced(file: String, key: String): Boolean = when (file) {
-        SETTINGS_FILE -> key !in DEVICE_ONLY && DEVICE_ONLY_PREFIXES.none { key.startsWith(it) }
+        SETTINGS_FILE -> key !in DEVICE_ONLY && key !in heldKeys && DEVICE_ONLY_PREFIXES.none { key.startsWith(it) }
         in SONG_DATA_FILES -> true
         else -> false
     }
@@ -85,6 +85,25 @@ object SyncPolicy {
         // What was searched on this device: history, like the play history files.
         "search_history", "addon_search_history",
     )
+
+    /**
+     * The synced settings that Performance mode sets on this device (see
+     * EffectSettings). While the mode is on they are [heldKeys]: the mode is
+     * device-only, so its values must not go to the other devices, and a
+     * value from another device must not undo the mode here.
+     */
+    val PERFORMANCE_MODE_KEYS: Set<String> = setOf(
+        "liquid_glass", "reduce_dynamic_blur", "custom_ambient_background", "custom_dial_tile_style",
+        "lyrics_blur", "animated_canvas", "disable_haptics", "top_bar_blur", "player_style",
+        "automix_performance_mode", "animated_art_enabled",
+    )
+
+    /**
+     * Synced keys that are device-only for now. [PERFORMANCE_MODE_KEYS] while
+     * Performance mode is on, otherwise none. Set by AppSettings.
+     */
+    @Volatile
+    var heldKeys: Set<String> = emptySet()
 
     /** Families of device-only keys written under computed names. */
     val DEVICE_ONLY_PREFIXES = listOf("debug_", "developer_", "dial_sync_")

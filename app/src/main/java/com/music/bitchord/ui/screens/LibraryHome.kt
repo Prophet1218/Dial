@@ -98,6 +98,7 @@ import com.music.bitchord.ui.components.MessageState
 import com.music.bitchord.ui.components.PAGE_GUTTER
 import com.music.bitchord.ui.components.PopupLayer
 import com.music.bitchord.ui.components.PullToRefresh
+import com.music.bitchord.ui.components.ShimmerBox
 import com.music.bitchord.ui.components.SQUARE_LOGO_ASPECT
 import com.music.bitchord.ui.components.LogoPullHaptics
 import com.music.bitchord.ui.components.SquareLogo
@@ -443,15 +444,36 @@ private fun RadioBadge(modifier: Modifier = Modifier) {
 
 @Composable
 private fun CardPlaceholder(width: Dp) {
-    Column(Modifier.width(width)) {
-        Box(
-            Modifier
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(width),
+    ) {
+        ShimmerBox(
+            modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .6f)),
+                .aspectRatio(1f),
+            shape = RoundedCornerShape(10.dp),
         )
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(6.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            // Invisible single-line Text guarantees the exact same pixel height
+            // as SuggestionCard's title across all fonts and font scales.
+            Text(
+                text = " ",
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                color = Color.Transparent,
+            )
+            ShimmerBox(
+                modifier = Modifier
+                    .fillMaxWidth(0.68f)
+                    .height(14.dp),
+                shape = RoundedCornerShape(4.dp),
+            )
+        }
     }
 }
 
@@ -533,7 +555,19 @@ class LibraryFeed(
     val source: LibrarySource,
     val suggestions: List<LibrarySuggestion>,
     val rows: List<LibraryFeedRow>,
-)
+) {
+    /**
+     * Returns a copy of this feed with the "Recently added" row built from
+     * [songs] (replacing any existing one at the head of [rows]) without
+     * disturbing the header [suggestions] already on screen.
+     */
+    fun withRecentlyAdded(songs: List<Song>, recentlyAddedLabel: String): LibraryFeed {
+        val recent = recentlyAddedSongs(source, songs)
+        if (recent.isEmpty()) return this
+        val rest = rows.filterNot { it.title == recentlyAddedLabel }
+        return LibraryFeed(source, suggestions, listOf(LibraryFeedRow(recentlyAddedLabel, songs = recent)) + rest)
+    }
+}
 
 private val FEED_CARD_WIDTH = 140.dp
 
@@ -1157,25 +1191,7 @@ suspend fun dealLibraryFeed(
 
     // ── Rows ──
     val rows = mutableListOf<LibraryFeedRow>()
-    val recentlyAdded = when (source) {
-        LibrarySource.YOUTUBE_MUSIC -> songs.take(ROW_LENGTH)
-        LibrarySource.LOCAL, LibrarySource.PLEX, LibrarySource.JELLYFIN ->
-            local.sortedByDescending { it.localDateAddedSeconds ?: Long.MIN_VALUE }.take(ROW_LENGTH)
-        LibrarySource.ALL -> {
-            // Nothing dates both sides alike, so the newest of each take turns.
-            val newestLocal = songs.filter { it.onDevice() }
-                .sortedByDescending { it.localDateAddedSeconds ?: Long.MIN_VALUE }
-            val newestStreamed = songs.filterNot { it.onDevice() }
-            buildList<Song> {
-                var i = 0
-                while (size < ROW_LENGTH && (i < newestLocal.size || i < newestStreamed.size)) {
-                    newestStreamed.getOrNull(i)?.let { add(it) }
-                    newestLocal.getOrNull(i)?.let { add(it) }
-                    i++
-                }
-            }.take(ROW_LENGTH)
-        }
-    }
+    val recentlyAdded = recentlyAddedSongs(source, songs)
     if (recentlyAdded.isNotEmpty()) rows += LibraryFeedRow(labels.recentlyAdded, songs = recentlyAdded)
 
     if (youTube) {
@@ -1213,6 +1229,28 @@ suspend fun dealLibraryFeed(
         rows += localRows.take(MAX_ROWS)
     }
     LibraryFeed(source, suggestions, rows)
+}
+
+private fun recentlyAddedSongs(source: LibrarySource, songs: List<Song>): List<Song> = when (source) {
+    LibrarySource.YOUTUBE_MUSIC -> songs.take(ROW_LENGTH)
+    LibrarySource.LOCAL, LibrarySource.PLEX, LibrarySource.JELLYFIN ->
+        songs.filter { it.onDevice() }
+            .sortedByDescending { it.localDateAddedSeconds ?: Long.MIN_VALUE }
+            .take(ROW_LENGTH)
+    LibrarySource.ALL -> {
+        // Nothing dates both sides alike, so the newest of each take turns.
+        val newestLocal = songs.filter { it.onDevice() }
+            .sortedByDescending { it.localDateAddedSeconds ?: Long.MIN_VALUE }
+        val newestStreamed = songs.filterNot { it.onDevice() }
+        buildList<Song> {
+            var i = 0
+            while (size < ROW_LENGTH && (i < newestLocal.size || i < newestStreamed.size)) {
+                newestStreamed.getOrNull(i)?.let { add(it) }
+                newestLocal.getOrNull(i)?.let { add(it) }
+                i++
+            }
+        }.take(ROW_LENGTH)
+    }
 }
 
 /** The Library's and the Playlists page's heading row, as tall as the top bar's content and the gap under it. */

@@ -14,7 +14,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.ui.rememberIsForeground
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -55,22 +60,34 @@ private val GoldInk = Color(0xFF2E2200)
 private const val SHINE_PERIOD_MS = 4_500
 private const val SHINE_MS = 900
 
+/** The band off the pill's left edge, where it waits between crossings. */
+private val SHINE_AT_REST: State<Float> = mutableStateOf(-0.5f)
+
 @Composable
 private fun PremiumBadge(modifier: Modifier) {
-    val shine by rememberInfiniteTransition(label = "premiumShine").animateFloat(
-        initialValue = -0.5f,
-        targetValue = -0.5f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = SHINE_PERIOD_MS
-                -0.5f at 0 using LinearEasing
-                -0.5f at SHINE_PERIOD_MS - SHINE_MS using FastOutSlowInEasing
-                1.5f at SHINE_PERIOD_MS
-            },
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "premiumShineX",
-    )
+    // The shine crosses only while the app is in front and "Reduce
+    // animation" is off. Otherwise the band stays off the pill. It is read
+    // in the draw, so a frame of the shine is a redraw of the pill alone.
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val shining = !reduceAnimation && rememberIsForeground()
+    val shine: State<Float> = if (shining) {
+        rememberInfiniteTransition(label = "premiumShine").animateFloat(
+            initialValue = -0.5f,
+            targetValue = -0.5f,
+            animationSpec = infiniteRepeatable(
+                animation = keyframes {
+                    durationMillis = SHINE_PERIOD_MS
+                    -0.5f at 0 using LinearEasing
+                    -0.5f at SHINE_PERIOD_MS - SHINE_MS using FastOutSlowInEasing
+                    1.5f at SHINE_PERIOD_MS
+                },
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "premiumShineX",
+        )
+    } else {
+        SHINE_AT_REST
+    }
     Pill(
         text = stringResource(R.string.account_plan_premium),
         ink = GoldInk,
@@ -81,7 +98,7 @@ private fun PremiumBadge(modifier: Modifier) {
                 drawContent()
                 // A slanted band of light, from left to right across the pill.
                 val band = size.width * 0.35f
-                val x = shine * size.width
+                val x = shine.value * size.width
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.6f), Color.Transparent),

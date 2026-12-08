@@ -151,8 +151,11 @@ class QuickThemesTest {
         assertEquals(com.music.bitchord.data.settings.LuckyDieStyle.CLASSIC, QuickThemes.dieStyleFor(QuickTheme.DEFAULT))
         assertEquals(com.music.bitchord.data.settings.LuckyDieStyle.CLASSIC, QuickThemes.dieStyleFor(QuickTheme.APPLE))
         assertEquals(null, QuickThemes.dieStyleFor(QuickTheme.GOOGLE))
-        // Apple starts the player on the Default blur style, and leaves it free.
+        // Default and Apple start the player on the Default blur style, and leave it free.
+        assertEquals(com.music.bitchord.data.settings.PlayerTheme.DEFAULT, QuickThemes.startingPlayerThemeFor(QuickTheme.DEFAULT))
         assertEquals(com.music.bitchord.data.settings.PlayerTheme.DEFAULT, QuickThemes.startingPlayerThemeFor(QuickTheme.APPLE))
+        assertEquals(null, QuickThemes.startingPlayerThemeFor(QuickTheme.GOOGLE))
+        assertEquals(null, QuickThemes.values(QuickTheme.DEFAULT).playerTheme)
         assertEquals(null, QuickThemes.values(QuickTheme.APPLE).playerTheme)
         // Not one of the settings a theme holds: another die does not make it Custom.
         assertEquals(

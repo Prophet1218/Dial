@@ -379,7 +379,7 @@
     <string name="hide_user_info_subtitle">Replaces your name, email, and profile photos with placeholders for screenshots</string>
     <string name="theme">Theme</string>
     <string name="reduce_animation">Reduce Animation</string>
-    <string name="reduce_animation_subtitle">Stops background gradient motion on the player screen</string>
+    <string name="reduce_animation_subtitle">Stops moving backgrounds, looping artwork and shine effects across the app</string>
     <string name="reduce_dynamic_blur">Reduce dynamic blur</string>
     <string name="reduce_dynamic_blur_subtitle">Swaps frosted glass for solid fills across the app</string>
     <string name="liquid_glass">Glass Settings</string>
@@ -487,7 +487,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Tries to hide songs by known AI artists in search, Home, mixes, and radio</string>
     <string name="hide_ai_music_sources">Lists: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial gets new lists one time each day.</string>
     <string name="static_background">Static Background Colors</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">Keeps the ambient background colors but stops their motion</string>
     <string name="enable">Enable</string>
     <string name="activity">Activity</string>
     <string name="activity_competing">Competing</string>

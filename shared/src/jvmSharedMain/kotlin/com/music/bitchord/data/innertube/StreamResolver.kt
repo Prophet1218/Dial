@@ -253,7 +253,13 @@ object StreamResolver {
             .build()
     }
 
-    private const val PING_INTERVAL_SECONDS = 5L
+    /**
+     * Every open connection pings at this interval, an idle one in the pool
+     * too, and each ping wakes the radio. At 5 s a connection held for its
+     * 30 s keepalive woke it six times for nothing. 15 s still finds a dead
+     * peer well inside a request's own time limit.
+     */
+    private const val PING_INTERVAL_SECONDS = 15L
 
     /**
      * Sized so that giving up and trying again is cheaper than waiting.
@@ -302,8 +308,8 @@ object StreamResolver {
         return stream.url
     }
 
-    /** Per-track loudness, read once and kept for as long as the process runs. */
-    private val loudness = ConcurrentHashMap<String, Double>()
+    /** Per-track loudness, read once and kept for the most recent tracks. */
+    private val loudness = com.music.bitchord.data.BoundedMap<String, Double>(1_024)
 
     /**
      * YouTube's own normalization figure for [videoId], or null when it has

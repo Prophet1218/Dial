@@ -223,7 +223,7 @@
     <string name="hide_user_info_subtitle">מציג ממלאי מקום במקום השם, האימייל ותמונות הפרופיל שלך, לצילומי מסך</string>
     <string name="theme">ערכת נושא</string>
     <string name="reduce_animation">הפחתת אנימציה</string>
-    <string name="reduce_animation_subtitle">מקפיא את הגרדיאנט של הנגן הראשי במקום לתת לו לנוע</string>
+    <string name="reduce_animation_subtitle">עוצר רקעים נעים, עטיפות בלולאה ואפקטי ברק בכל האפליקציה</string>
     <string name="reduce_dynamic_blur">הפחתת טשטוש דינמי</string>
     <string name="reduce_dynamic_blur_subtitle">מחליף אפקט זכוכית מטושטשת במילוי אחיד בכל האפליקציה</string>
     <string name="full_screen_cover_art">עטיפת אלבום במסך מלא</string>
@@ -275,7 +275,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">מסיר שירים של אמני AI ידועים מהחיפוש, מדף הבית, מהמיקסים ומהרדיו. המסנן הזה לא יעיל ב-100%.</string>
     <string name="hide_ai_music_sources">רשימות: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial מעדכן את הרשימות פעם ביום.</string>
     <string name="static_background">צבעי רקע סטטיים</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">שומר על צבעי רקע האווירה, אך עוצר את התנועה שלהם</string>
     <string name="enable">הפעל</string>
     <string name="activity">פעילות</string>
     <string name="activity_competing">מתחרה</string>
