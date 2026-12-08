@@ -1086,10 +1086,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     detailLoadedAt.remove(YtMusicRepository.LIKED_MUSIC)
                     detailLoadedAt.remove("LM")
                     if (status != LikeStatus.LIKE) dropFromLikedLists(videoId)
-                    // "Add Likes to Library": a like also saves the song.
-                    // Removing a like never removes it from the library: the
-                    // two stay apart, and the menu's library row does that.
-                    if (status == LikeStatus.LIKE) addLikedToLibrary(videoId)
+                    // "Add Likes to Library": a like also saves the song, and
+                    // a removed like takes it out. With the setting off, the
+                    // library is left alone.
+                    if (status == LikeStatus.LIKE || previous == LikeStatus.LIKE) {
+                        libraryAfterRating(videoId, liked = status == LikeStatus.LIKE)
+                    }
                 },
                 onFailure = {
                     LikeState.set(videoId, previous)
@@ -1098,12 +1100,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** See [SongLibrary.addAfterLike]. Keeps an open menu's library row in step. */
-    private suspend fun addLikedToLibrary(videoId: String) {
-        val saved = SongLibrary.addAfterLike(videoId, _selectedChannelName.value) ?: return
-        libraryStale = true
-        val load = _songMenuLoad.value
-        if (load?.videoId == videoId && load.done) _songMenuLoad.value = load.copy(menu = saved)
+    /**
+     * See [SongLibrary.afterRating]. Keeps an open menu's library row in step;
+     * a change YouTube did not confirm leaves the rating and shows the error toast.
+     */
+    private suspend fun libraryAfterRating(videoId: String, liked: Boolean) {
+        when (val result = SongLibrary.afterRating(videoId, liked, _selectedChannelName.value)) {
+            SongLibrary.AfterRating.NoChange -> Unit
+            SongLibrary.AfterRating.Failed -> com.music.bitchord.ui.components.DialToasts.show(
+                text(R.string.song_library_change_failed),
+                error = true,
+            )
+            is SongLibrary.AfterRating.Changed -> {
+                libraryStale = true
+                val load = _songMenuLoad.value
+                if (load?.videoId == videoId && load.done) _songMenuLoad.value = load.copy(menu = result.menu)
+            }
+        }
     }
 
     /**

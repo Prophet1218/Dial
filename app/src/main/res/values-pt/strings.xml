@@ -1750,7 +1750,7 @@
     <string name="fx_lock_desc">Aplicar sempre a esta música</string>
     <string name="fx_chain_desc">Manter entre músicas</string>
     <string name="add_likes_to_library">Adicionar curtidas à biblioteca</string>
-    <string name="add_likes_to_library_subtitle">Quando você curte uma música, o Dial também a adiciona à sua biblioteca do YouTube Music</string>
+    <string name="add_likes_to_library_subtitle">Quando você curte uma música, o Dial também a adiciona à sua biblioteca do YouTube Music. Se você remover a curtida, o Dial a remove.</string>
     <string name="song_added_to_library">Adicionada à biblioteca</string>
     <string name="song_removed_from_library">Removida da biblioteca</string>
     <string name="song_library_change_failed">Não foi possível alterar sua biblioteca. Tente novamente.</string>

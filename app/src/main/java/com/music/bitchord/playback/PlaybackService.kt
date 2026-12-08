@@ -3762,8 +3762,17 @@ class PlaybackService : MediaLibraryService() {
                         artist = metadata?.artist?.toString(),
                         liked = target == LikeStatus.LIKE,
                     )
-                    // "Add Likes to Library", as a like in the app does.
-                    if (target == LikeStatus.LIKE) com.music.bitchord.data.SongLibrary.addAfterLike(videoId)
+                    // "Add Likes to Library", as a like or unlike in the app does.
+                    val libraryResult = com.music.bitchord.data.SongLibrary.afterRating(
+                        videoId,
+                        liked = target == LikeStatus.LIKE,
+                    )
+                    if (libraryResult == com.music.bitchord.data.SongLibrary.AfterRating.Failed) {
+                        com.music.bitchord.ui.components.DialToasts.show(
+                            getString(com.music.bitchord.R.string.song_library_change_failed),
+                            error = true,
+                        )
+                    }
                 }
                 .onFailure {
                     LikeState.set(videoId, previous)

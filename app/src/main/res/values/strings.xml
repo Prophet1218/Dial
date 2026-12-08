@@ -1598,7 +1598,7 @@
     <string name="fx_lock_desc">Always apply to this song</string>
     <string name="fx_chain_desc">Keep between songs</string>
     <string name="add_likes_to_library">Add Likes to Library</string>
-    <string name="add_likes_to_library_subtitle">When you like a song, Dial also adds it to your YouTube Music library</string>
+    <string name="add_likes_to_library_subtitle">When you like a song, Dial also adds it to your YouTube Music library. When you remove the like, Dial removes it.</string>
     <string name="song_added_to_library">Added to library</string>
     <string name="song_removed_from_library">Removed from library</string>
     <string name="song_library_change_failed">Couldn’t change your library. Try again.</string>

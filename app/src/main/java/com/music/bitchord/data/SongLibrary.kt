@@ -14,7 +14,7 @@ import com.music.bitchord.data.settings.AppSettings
  * [YtMusicRepository.songMenu]). The menu asks as it opens; this file says
  * what the row shows and which token a tap sends.
  *
- * The rules are pure so the tests can hold them. Only [addAfterLike] goes to
+ * The rules are pure so the tests can hold them. Only [change] and [afterRating] go to
  * the network.
  */
 object SongLibrary {
@@ -62,11 +62,31 @@ object SongLibrary {
     /**
      * The token "Add Likes to Library" sends after a like, or null for no
      * request: the setting is off, the song is in the library already, or
-     * YouTube gave no add token. Only a like comes here. Removing a like never
-     * removes a song from the library.
+     * YouTube gave no add token.
      */
     fun addTokenAfterLike(settingOn: Boolean, menu: SongMenu?): String? =
         menu?.takeIf { settingOn && !it.inLibrary }?.addToLibraryToken
+
+    /**
+     * The token "Add Likes to Library" sends after a like is removed, or null
+     * for no request: the setting is off, the song is not in the library, or
+     * YouTube gave no removal token. With the setting off, removing a like
+     * never touches the library.
+     */
+    fun removeTokenAfterUnlike(settingOn: Boolean, menu: SongMenu?): String? =
+        menu?.takeIf { settingOn && it.inLibrary }?.removeFromLibraryToken
+
+    /** What a rating did to the library. */
+    sealed interface AfterRating {
+        /** Nothing to do: the setting is off, or the song is already as it should be. */
+        data object NoChange : AfterRating
+
+        /** YouTube confirmed the change; [menu] is the song as YouTube now states it. */
+        data class Changed(val menu: SongMenu) : AfterRating
+
+        /** The change was asked for and not confirmed: the rating stays, and the error toast shows. */
+        data object Failed : AfterRating
+    }
 
     /**
      * Whether a fresh look at the song ([after]) confirms the change a tap
@@ -100,18 +120,28 @@ object SongLibrary {
     }
 
     /**
-     * After YouTube took a like of [videoId], saves the song to the library
-     * too when "Add Likes to Library" is on. Returns the song's menu as it is
-     * now (in the library), or null when nothing was sent or the add failed.
+     * After YouTube took a rating of [videoId], with "Add Likes to Library"
+     * on: a like ([liked]) saves the song to the library, and a removed like
+     * takes it out. Called only for a like given or taken away; the rating
+     * itself has already happened and stays whatever this returns.
      */
-    suspend fun addAfterLike(videoId: String, profile: String? = null): SongMenu? {
-        if (!AppSettings.addLikesToLibrary.value) return null
+    suspend fun afterRating(videoId: String, liked: Boolean, profile: String? = null): AfterRating {
+        if (!AppSettings.addLikesToLibrary.value) return AfterRating.NoChange
+        val what = if (liked) "like" else "unlike"
         val menu = YtMusicRepository.songMenu(videoId).getOrNull()
-        if (addTokenAfterLike(true, menu) == null || menu == null) {
-            log("like $videoId: no add (inLibrary=${menu?.inLibrary}, add token=${menu?.addToLibraryToken != null})")
-            return null
+        if (menu == null) {
+            log("$what $videoId: lookup failed")
+            return AfterRating.Failed
         }
-        return change(videoId, menu, profile).getOrNull()?.takeIf { it.inLibrary }
+        val token = if (liked) addTokenAfterLike(true, menu) else removeTokenAfterUnlike(true, menu)
+        if (token == null) {
+            log("$what $videoId: no library change (inLibrary=${menu.inLibrary})")
+            return AfterRating.NoChange
+        }
+        return change(videoId, menu, profile).fold(
+            onSuccess = { AfterRating.Changed(it) },
+            onFailure = { AfterRating.Failed },
+        )
     }
 
     /** One line in logcat (tag DialLibrary) for each library change: song, direction, profile, answer. No tokens. */

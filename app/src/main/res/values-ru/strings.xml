@@ -1773,7 +1773,7 @@
     <string name="fx_lock_desc">Всегда применять к этому треку</string>
     <string name="fx_chain_desc">Сохранять между треками</string>
     <string name="add_likes_to_library">Добавлять лайки в библиотеку</string>
-    <string name="add_likes_to_library_subtitle">Когда вам нравится трек, Dial также добавляет его в вашу библиотеку YouTube Music</string>
+    <string name="add_likes_to_library_subtitle">Когда вам нравится трек, Dial также добавляет его в вашу библиотеку YouTube Music. Если убрать лайк, Dial уберёт трек из библиотеки.</string>
     <string name="song_added_to_library">Добавлено в библиотеку</string>
     <string name="song_removed_from_library">Убрано из библиотеки</string>
     <string name="song_library_change_failed">Не удалось изменить библиотеку. Попробуйте ещё раз.</string>

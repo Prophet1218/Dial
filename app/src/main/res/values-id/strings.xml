@@ -1725,7 +1725,7 @@
     <string name="fx_lock_desc">Selalu terapkan ke lagu ini</string>
     <string name="fx_chain_desc">Pertahankan antarlagu</string>
     <string name="add_likes_to_library">Tambahkan Suka ke Perpustakaan</string>
-    <string name="add_likes_to_library_subtitle">Saat Anda menyukai lagu, Dial juga menambahkannya ke perpustakaan YouTube Music Anda</string>
+    <string name="add_likes_to_library_subtitle">Saat Anda menyukai lagu, Dial juga menambahkannya ke perpustakaan YouTube Music Anda. Jika Anda menghapus suka, Dial menghapusnya.</string>
     <string name="song_added_to_library">Ditambahkan ke perpustakaan</string>
     <string name="song_removed_from_library">Dihapus dari perpustakaan</string>
     <string name="song_library_change_failed">Tidak dapat mengubah perpustakaan Anda. Coba lagi.</string>

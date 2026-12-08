@@ -519,8 +519,9 @@ object AppSettings {
 
     /**
      * "Add Likes to Library": a song liked in Dial is also saved to the YouTube
-     * Music library. Off by default. Removing a like never removes the song from
-     * the library. See [com.music.bitchord.data.SongLibrary.addAfterLike].
+     * Music library, and removing the like takes it out again. Off by default;
+     * while off, likes never touch the library, and turning it off changes
+     * nothing already saved. See [com.music.bitchord.data.SongLibrary.afterRating].
      */
     val addLikesToLibrary = MutableStateFlow(false)
 

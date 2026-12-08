@@ -67,6 +67,16 @@ class SongLibraryTest {
     }
 
     @Test
+    fun unlikeRemovesOnlyWhenTheSettingIsOnAndTheSongIsSaved() {
+        assertEquals("remove", SongLibrary.removeTokenAfterUnlike(settingOn = true, menu = saved))
+        // Setting off: the library is never touched.
+        assertNull(SongLibrary.removeTokenAfterUnlike(settingOn = false, menu = saved))
+        // Not in the library: nothing to do, and no error.
+        assertNull(SongLibrary.removeTokenAfterUnlike(settingOn = true, menu = notSaved))
+        assertNull(SongLibrary.removeTokenAfterUnlike(settingOn = true, menu = null))
+    }
+
+    @Test
     fun offeredOnlyForYouTubeMusicSongsWithAnAccount() {
         assertTrue(SongLibrary.offeredFor(song(), signedIn = true))
         assertFalse(SongLibrary.offeredFor(song(), signedIn = false))

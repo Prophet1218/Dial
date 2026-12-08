@@ -1725,7 +1725,7 @@
     <string name="fx_lock_desc">一律套用到這首歌</string>
     <string name="fx_chain_desc">在歌曲之間保留</string>
     <string name="add_likes_to_library">將喜歡的歌曲新增到資料庫</string>
-    <string name="add_likes_to_library_subtitle">當你喜歡一首歌時，Dial 也會將其新增到你的 YouTube Music 資料庫</string>
+    <string name="add_likes_to_library_subtitle">當你喜歡一首歌時，Dial 也會將其新增到你的 YouTube Music 資料庫。取消喜歡時，Dial 會將其移除。</string>
     <string name="song_added_to_library">已新增到資料庫</string>
     <string name="song_removed_from_library">已從資料庫中移除</string>
     <string name="song_library_change_failed">無法變更你的資料庫，請再試一次。</string>
