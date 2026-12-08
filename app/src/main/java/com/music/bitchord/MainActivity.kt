@@ -8145,6 +8145,7 @@ private fun BitChordApp(
         // opens over it (Save to playlist): the pages' glass cannot see the
         // player, so those sheets were a solid colour.
         var playerSheetBackdrop by remember { mutableStateOf<LayerBackdrop?>(null) }
+        var playerSheetHaze by remember { mutableStateOf<HazeState?>(null) }
 
         // ---- Now Playing ----
         if (playerRaised && shownPlayerSong != null) {
@@ -8172,6 +8173,11 @@ private fun BitChordApp(
                     com.music.bitchord.ui.player.AppPlayerGlass(playerBackdrop, playerMenuBackdrop)
                 }
                 val playerSleeveTone = remember { com.music.bitchord.ui.player.PlayerSleeveTone() }
+                val currentPlayerHaze = playerSleeveTone.haze
+                DisposableEffect(currentPlayerHaze) {
+                    playerSheetHaze = currentPlayerHaze
+                    onDispose { if (playerSheetHaze === currentPlayerHaze) playerSheetHaze = null }
+                }
                 Box {
                     CompositionLocalProvider(
                         // Docked, it neither grows out of a pill nor goes back into one.
@@ -8608,18 +8614,32 @@ private fun BitChordApp(
         // With a song's menu up too (its scrim and panel cover the foot's
         // host): drawn here, after the menus, so it shows over them.
         val toastsAtTop = (showNowPlaying && !pagesSplit.docked) || songActions != null
+        val toastOverPlayer = showNowPlaying && !pagesSplit.docked
+        val toastPlayerStyle = com.music.bitchord.ui.components.playerStyle()
+        val toastPlayerBlur = toastOverPlayer &&
+            (toastPlayerStyle == com.music.bitchord.data.settings.AppStyle.GLASS ||
+                toastPlayerStyle == com.music.bitchord.data.settings.AppStyle.FROST)
         androidx.compose.runtime.SideEffect { com.music.bitchord.ui.components.DialToasts.showAtTop = toastsAtTop }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            com.music.bitchord.ui.components.DialToastHost(
-                modifier = Modifier
-                    .windowInsetsPadding(
-                        androidx.compose.foundation.layout.WindowInsets.safeDrawing
-                            .only(androidx.compose.foundation.layout.WindowInsetsSides.Top),
-                    )
-                    .padding(top = 12.dp),
-                atTop = true,
-                hazeState = hazeState,
-            )
+            CompositionLocalProvider(
+                com.music.bitchord.ui.components.LocalStyleOverride provides
+                    (toastPlayerStyle.takeIf { toastOverPlayer }
+                        ?: com.music.bitchord.ui.components.LocalStyleOverride.current),
+                com.music.bitchord.ui.components.LocalAppBackdrop provides
+                    (playerSheetBackdrop.takeIf { toastPlayerBlur }
+                        ?: com.music.bitchord.ui.components.LocalAppBackdrop.current),
+            ) {
+                com.music.bitchord.ui.components.DialToastHost(
+                    modifier = Modifier
+                        .windowInsetsPadding(
+                            androidx.compose.foundation.layout.WindowInsets.safeDrawing
+                                .only(androidx.compose.foundation.layout.WindowInsetsSides.Top),
+                        )
+                        .padding(top = 12.dp),
+                    atTop = true,
+                    hazeState = playerSheetHaze.takeIf { toastOverPlayer } ?: hazeState,
+                )
+            }
         }
 
         // ---- Add to playlist / new playlist ----
