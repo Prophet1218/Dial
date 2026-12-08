@@ -1700,16 +1700,6 @@ private fun BitChordApp(
             overlayReturn.noPageCame()
         }
     }
-    // Local Music has no artwork to wash the top inset in, so it renders with
-    // the ordinary bounded status bar rather than the artwork gradient used by
-    // album/artist/playlist pages. Downloads is the same page, and the tab row
-    // it now carries sits directly under the bar, so it needs that same plain
-    // treatment rather than a release-style colour wash over its tabs.
-    //
-    // A downloaded playlist's page is under `local:` too and is none of that: it
-    // has a cover and a track list, so it takes the bar every other release page
-    // takes. Hence the folder question rather than the prefix.
-    val isLocalDetail = detail?.browseId.isDeviceFolder()
     // Not keyed on the browse id and not remembered here: each page's choice
     // lives in AppSettings keyed by that page — Spotify-style, one playlist's
     // order never imposes itself on another, and every page keeps its own
@@ -6355,6 +6345,21 @@ private fun BitChordApp(
                     }
                 }
                 }
+
+                // Local Music has no artwork to wash the top inset in, so it renders with
+                // the ordinary bounded status bar rather than the artwork gradient used by
+                // album/artist/playlist pages. Downloads is the same page, and the tab row
+                // it now carries sits directly under the bar, so it needs that same plain
+                // treatment rather than a release-style colour wash over its tabs.
+                //
+                // A downloaded playlist's page is under `local:` too and is none of that: it
+                // has a cover and a track list, so it takes the bar every other release page
+                // takes. Hence the folder question rather than the prefix.
+                //
+                // Computed here beside its only uses (after AnimatedContent's large
+                // capture) so R8's register allocator does not carry this boolean across
+                // a 140+-arg invoke-direct/range and clobber its low register.
+                val isLocalDetail = detail?.browseId.isDeviceFolder()
 
                 // The top-bar footprint is transparent on every page so the
                 // shared app-level gradient is continuous; its controls float
