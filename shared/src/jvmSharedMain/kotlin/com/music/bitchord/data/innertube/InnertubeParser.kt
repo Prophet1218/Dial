@@ -1724,20 +1724,30 @@ object InnertubeParser {
         // claimed to already be in the library.
         val toggle = collectRenderers(row, "toggleMenuServiceItemRenderer")
             .firstOrNull { it.feedbackToken("defaultServiceEndpoint") != null && it.isLibraryToggle }
-        // A toggle states the action available *now* as its default and the
-        // way back as its toggled half, so which icon leads also says whether
-        // the track is in the library already.
-        val defaultAdds = toggle.o("defaultIcon").s("iconType") == "LIBRARY_ADD"
+        // Which half adds: the one wearing the add icon. The older menus put
+        // the action available *now* first, so a saved track led with the
+        // removal. Today's always lead with "Save to library" and say a track
+        // is saved with `isToggled` instead. Both readings agree on this.
+        val defaultAdds = toggle.o("defaultIcon").s("iconType") in LIBRARY_ADD_ICONS
+        val toggled = toggle.s("isToggled") == "true"
         val defaultToken = toggle.feedbackToken("defaultServiceEndpoint")
         val toggledToken = toggle.feedbackToken("toggledServiceEndpoint")
 
         return SongMenu(
             likeStatus = likeStatus,
-            inLibrary = toggle != null && !defaultAdds,
+            inLibrary = toggle != null && defaultAdds == toggled,
             addToLibraryToken = if (defaultAdds) defaultToken else toggledToken,
             removeFromLibraryToken = if (defaultAdds) toggledToken else defaultToken,
         )
     }
+
+    /**
+     * Whether a `feedback` reply says YouTube acted on the token: false when
+     * any answer says `isProcessed: false`. A reply with no answers at all is
+     * taken as done, as before this check.
+     */
+    fun feedbackProcessed(response: JsonElement): Boolean =
+        response.a("feedbackResponses").orEmpty().none { it.s("isProcessed") == "false" }
 
     private fun JsonElement?.feedbackToken(endpoint: String): String? =
         this.o(endpoint).o("feedbackEndpoint").s("feedbackToken")
@@ -1751,7 +1761,11 @@ object InnertubeParser {
             o("defaultIcon").s("iconType") == it || o("toggledIcon").s("iconType") == it
         }
 
-    private val LIBRARY_ICONS = setOf("LIBRARY_ADD", "LIBRARY_REMOVE", "LIBRARY_SAVED")
+    // YouTube now draws a track's library toggle with bookmarks (BOOKMARK_BORDER
+    // to save, BOOKMARK when saved), as it does a release's. The older LIBRARY_*
+    // icons are kept for responses that still use them.
+    private val LIBRARY_ADD_ICONS = setOf("LIBRARY_ADD", "BOOKMARK_BORDER")
+    private val LIBRARY_ICONS = LIBRARY_ADD_ICONS + setOf("LIBRARY_REMOVE", "LIBRARY_SAVED", "BOOKMARK")
 
     /**
      * Whether the album or playlist a browse response describes is in the

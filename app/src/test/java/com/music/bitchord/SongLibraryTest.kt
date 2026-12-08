@@ -6,6 +6,8 @@ import com.music.bitchord.data.SongLibrary.Row
 import com.music.bitchord.data.model.LikeStatus
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.model.SongMenu
+import com.music.bitchord.data.innertube.InnertubeParser
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -73,5 +75,61 @@ class SongLibraryTest {
         // Tracks from other sources (Spotify, Plex, Jellyfin, addons) are keyed, not video ids.
         assertFalse(SongLibrary.offeredFor(song(videoId = "src:plex-1::12345"), signedIn = true))
         assertFalse(SongLibrary.offeredFor(song(videoId = "spotify:track:abc"), signedIn = true))
+    }
+
+    private fun queueRow(defaultIcon: String, toggledIcon: String, isToggled: Boolean? = null) = Json.parseToJsonElement(
+        """
+        {"contents":[{"playlistPanelVideoRenderer":{"videoId":"$id","menu":{"menuRenderer":{"items":[
+          {"toggleMenuServiceItemRenderer":{
+            "defaultIcon":{"iconType":"KEEP"},"toggledIcon":{"iconType":"KEEP_OFF"},
+            "defaultServiceEndpoint":{"feedbackEndpoint":{"feedbackToken":"pin"}},
+            "toggledServiceEndpoint":{"feedbackEndpoint":{"feedbackToken":"unpin"}}}},
+          {"toggleMenuServiceItemRenderer":{
+            "defaultIcon":{"iconType":"$defaultIcon"},"toggledIcon":{"iconType":"$toggledIcon"},${isToggled?.let { "\"isToggled\":$it," } ?: ""}
+            "defaultServiceEndpoint":{"feedbackEndpoint":{"feedbackToken":"first"}},
+            "toggledServiceEndpoint":{"feedbackEndpoint":{"feedbackToken":"second"}}}}
+        ]}}}}]}
+        """.trimIndent(),
+    )
+
+    @Test
+    fun bookmarkIconsAreTheLibraryToggle() {
+        // Not saved yet: "Save to library" (BOOKMARK_BORDER) leads.
+        val notIn = InnertubeParser.parseSongMenu(queueRow("BOOKMARK_BORDER", "BOOKMARK"), id)!!
+        assertFalse(notIn.inLibrary)
+        assertEquals("first", notIn.addToLibraryToken)
+        assertEquals("second", notIn.removeFromLibraryToken)
+        // Saved: "Remove from library" (BOOKMARK) leads.
+        val saved = InnertubeParser.parseSongMenu(queueRow("BOOKMARK", "BOOKMARK_BORDER"), id)!!
+        assertTrue(saved.inLibrary)
+        assertEquals("second", saved.addToLibraryToken)
+        assertEquals("first", saved.removeFromLibraryToken)
+    }
+
+    @Test
+    fun todaysMenusSayASavedSongWithIsToggled() {
+        // As YouTube sends it now: "Save to library" always leads.
+        val saved = InnertubeParser.parseSongMenu(queueRow("BOOKMARK_BORDER", "BOOKMARK", isToggled = true), id)!!
+        assertTrue(saved.inLibrary)
+        assertEquals("first", saved.addToLibraryToken)
+        assertEquals("second", saved.removeFromLibraryToken)
+        assertEquals("second", SongLibrary.tokenToToggle(saved))
+        val notIn = InnertubeParser.parseSongMenu(queueRow("BOOKMARK_BORDER", "BOOKMARK", isToggled = false), id)!!
+        assertFalse(notIn.inLibrary)
+        assertEquals("first", SongLibrary.tokenToToggle(notIn))
+    }
+
+    @Test
+    fun aFeedbackReplyThatWasNotProcessedIsAFailure() {
+        assertTrue(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{\"feedbackResponses\":[{\"isProcessed\":true}]}")))
+        assertFalse(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{\"feedbackResponses\":[{\"isProcessed\":false}]}")))
+        assertTrue(InnertubeParser.feedbackProcessed(Json.parseToJsonElement("{}")))
+    }
+
+    @Test
+    fun olderLibraryIconsStillWork() {
+        val notIn = InnertubeParser.parseSongMenu(queueRow("LIBRARY_ADD", "LIBRARY_SAVED"), id)!!
+        assertFalse(notIn.inLibrary)
+        assertEquals("first", notIn.addToLibraryToken)
     }
 }

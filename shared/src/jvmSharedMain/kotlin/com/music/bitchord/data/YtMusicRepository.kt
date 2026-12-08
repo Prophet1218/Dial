@@ -1539,7 +1539,11 @@ object YtMusicRepository {
      * is the only moment the answer is looked at.
      */
     suspend fun songMenu(videoId: String): Result<SongMenu> = call("menu:$videoId") {
+        // The radio queue normally starts on the track itself. When it does
+        // not list it at all (an upload of the account's own, for one), the
+        // watch page of the track alone still carries its row.
         InnertubeParser.parseSongMenu(Innertube.next(videoId), videoId)
+            ?: InnertubeParser.parseSongMenu(Innertube.nextSingle(videoId), videoId)
             ?: error("no menu for $videoId")
     }
 

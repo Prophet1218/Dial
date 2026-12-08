@@ -638,6 +638,17 @@ object Innertube {
     }
 
     /**
+     * The watch page of [videoId] alone, with no radio playlist named. Used
+     * where the track's own queue row is needed and the `RDAMVM` radio does
+     * not list the track: for an upload of the account's own, it comes back
+     * as a queue that starts on another song.
+     */
+    suspend fun nextSingle(videoId: String): JsonObject = postMusic("next") {
+        put("videoId", videoId)
+        put("isAudioOnly", true)
+    }
+
+    /**
      * A watch queue started from a playlist rather than a track: a mix such as
      * My Supermix, a playlist radio (`RDAMPL…`), or an artist's Mix / Shuffle
      * button, which also carry their own seed [videoId] and [params].
@@ -1075,9 +1086,11 @@ object Innertube {
      */
     suspend fun sendFeedback(token: String) {
         requireSession()
-        postMusic("feedback") {
+        val response = postMusic("feedback") {
             putJsonArray("feedbackTokens") { add(token) }
         }
+        // YouTube answers 200 for a token it did not act on, and says so here.
+        check(InnertubeParser.feedbackProcessed(response)) { "feedback not processed" }
     }
 
     /**
