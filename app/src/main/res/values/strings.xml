@@ -474,7 +474,7 @@
     <string name="video_quality_mobile_off_note">Canvas and videos do not play on mobile data. The player shows cover art and music plays normally. Canvases saved with downloaded songs still play.</string>
     <string name="video_quality_480" translatable="false">480p</string>
     <string name="video_quality_1080" translatable="false">1080p</string>
-    <string name="video_quality_max">Maximum quality</string>
+    <string name="video_quality_max">Max</string>
     <string name="high_performance_mode">High Refresh Rate</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz requested. Android can lower it when necessary.</string>

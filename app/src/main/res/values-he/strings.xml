@@ -262,7 +262,7 @@
     <string name="video_quality">איכות וידאו</string>
     <string name="video_quality_mobile">נתונים סלולריים</string>
     <string name="video_quality_mobile_off_note">בנתונים סלולריים לא מתנגן Canvas או וידאו. הנגן מציג את תמונת העטיפה והמוזיקה מתנגנת כרגיל. Canvas שנשמר עם שיר שהורד עדיין מתנגן.</string>
-    <string name="video_quality_max">איכות מרבית</string>
+    <string name="video_quality_max">מקסימום</string>
     <string name="high_performance_mode">מצב ביצועים גבוהים</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d הרץ התבקש. מערכת אנדרואיד עשויה להפחית זאת במידת הצורך.</string>

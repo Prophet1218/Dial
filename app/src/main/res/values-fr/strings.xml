@@ -262,7 +262,7 @@
     <string name="video_quality">Qualité vidéo</string>
     <string name="video_quality_mobile">Données mobiles</string>
     <string name="video_quality_mobile_off_note">Avec les données mobiles, aucun Canvas ni aucune vidéo n\'est lu. Le lecteur affiche la pochette et la musique est lue normalement. Un Canvas enregistré avec un titre téléchargé est toujours lu.</string>
-    <string name="video_quality_max">Qualité max</string>
+    <string name="video_quality_max">Max</string>
     <string name="high_performance_mode">Mode haute performance</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz demandés. Android peut le réduire si nécessaire.</string>

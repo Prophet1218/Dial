@@ -271,7 +271,7 @@
     <string name="video_quality">Качество видео</string>
     <string name="video_quality_mobile">Мобильный интернет</string>
     <string name="video_quality_mobile_off_note">В мобильной сети Canvas и видео не воспроизводятся. Плеер показывает обложку, музыка играет как обычно. Canvas, сохранённый вместе со скачанной песней, по-прежнему воспроизводится.</string>
-    <string name="video_quality_max">Максимальное качество</string>
+    <string name="video_quality_max">Макс.</string>
     <string name="high_performance_mode">Режим высокой производительности</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Запрошена частота %1$d Гц. Android может снизить её при необходимости.</string>

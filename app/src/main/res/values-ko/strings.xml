@@ -405,7 +405,7 @@
     <string name="video_quality">동영상 화질</string>
     <string name="video_quality_mobile">모바일 데이터</string>
     <string name="video_quality_mobile_off_note">모바일 데이터에서는 Canvas나 동영상을 재생하지 않습니다. 플레이어에 커버 아트가 표시되고 음악은 평소처럼 재생됩니다. 다운로드한 곡과 함께 저장된 Canvas는 계속 재생됩니다.</string>
-    <string name="video_quality_max">최고 화질</string>
+    <string name="video_quality_max">최고</string>
     <string name="high_performance_mode">고성능 모드</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz 요청됨. 필요한 경우 Android에서 더 낮게 둘 수 있습니다.</string>

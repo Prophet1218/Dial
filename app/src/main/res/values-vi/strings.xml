@@ -334,7 +334,7 @@
     <string name="video_quality">Chất lượng video</string>
     <string name="video_quality_mobile">Dữ liệu di động</string>
     <string name="video_quality_mobile_off_note">Khi dùng dữ liệu di động, không phát Canvas hay video. Trình phát hiển thị ảnh bìa và nhạc vẫn phát như bình thường. Canvas được lưu cùng bài hát đã tải xuống vẫn phát.</string>
-    <string name="video_quality_max">Chất lượng tối đa</string>
+    <string name="video_quality_max">Tối đa</string>
     <string name="high_performance_mode">Chế độ hiệu năng cao</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Đã yêu cầu %1$d Hz. Android có thể giảm tần số khi cần.</string>

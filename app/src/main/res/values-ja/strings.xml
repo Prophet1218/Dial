@@ -256,7 +256,7 @@
     <string name="video_quality">動画の画質</string>
     <string name="video_quality_mobile">モバイルデータ</string>
     <string name="video_quality_mobile_off_note">モバイルデータでは Canvas と動画を再生しません。プレーヤーにはカバーアートが表示され、音楽は通常どおり再生されます。ダウンロードした曲と一緒に保存した Canvas は再生されます。</string>
-    <string name="video_quality_max">最高画質</string>
+    <string name="video_quality_max">最高</string>
     <string name="high_performance_mode">高パフォーマンスモード</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hzをリクエスト中です。必要に応じてAndroidが下げることがあります。</string>

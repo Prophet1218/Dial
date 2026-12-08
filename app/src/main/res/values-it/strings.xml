@@ -318,7 +318,7 @@
     <string name="video_quality">Qualità video</string>
     <string name="video_quality_mobile">Dati mobili</string>
     <string name="video_quality_mobile_off_note">Con i dati mobili non viene riprodotto nessun Canvas o video. Il lettore mostra la copertina e la musica suona come sempre. Un Canvas salvato con un brano scaricato viene ancora riprodotto.</string>
-    <string name="video_quality_max">Qualità massima</string>
+    <string name="video_quality_max">Max</string>
     <string name="high_performance_mode">Modalità alte prestazioni</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz richiesti. Android potrebbe ridurli quando necessario.</string>

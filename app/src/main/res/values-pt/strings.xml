@@ -263,7 +263,7 @@
     <string name="video_quality">Qualidade de vídeo</string>
     <string name="video_quality_mobile">Dados móveis</string>
     <string name="video_quality_mobile_off_note">Com dados móveis, nenhum Canvas ou vídeo é reproduzido. O player mostra a capa e a música toca normalmente. Um Canvas salvo com uma música baixada ainda é reproduzido.</string>
-    <string name="video_quality_max">Qualidade máxima</string>
+    <string name="video_quality_max">Máx.</string>
     <string name="high_performance_mode">Modo de alto desempenho</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz solicitados. O Android pode diminuir quando necessário.</string>

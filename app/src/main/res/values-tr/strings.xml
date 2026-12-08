@@ -300,7 +300,7 @@
     <string name="video_quality">Video kalitesi</string>
     <string name="video_quality_mobile">Mobil veri</string>
     <string name="video_quality_mobile_off_note">Mobil veride Canvas veya video oynatılmaz. Oynatıcı kapak görselini gösterir ve müzik her zamanki gibi çalar. İndirilen bir şarkıyla kaydedilen Canvas yine de oynatılır.</string>
-    <string name="video_quality_max">En yüksek kalite</string>
+    <string name="video_quality_max">Maks.</string>
     <string name="high_performance_mode">Yüksek performans modu</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz istendi. Android gerektiğinde bunu düşürebilir.</string>

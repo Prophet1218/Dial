@@ -294,7 +294,7 @@
     <string name="video_quality">คุณภาพวิดีโอ</string>
     <string name="video_quality_mobile">ข้อมูลมือถือ</string>
     <string name="video_quality_mobile_off_note">เมื่อใช้ข้อมูลมือถือ จะไม่เล่น Canvas หรือวิดีโอ เครื่องเล่นจะแสดงภาพปกและเล่นเพลงตามปกติ Canvas ที่บันทึกไว้กับเพลงที่ดาวน์โหลดยังคงเล่นได้</string>
-    <string name="video_quality_max">คุณภาพสูงสุด</string>
+    <string name="video_quality_max">สูงสุด</string>
     <string name="high_performance_mode">โหมดประสิทธิภาพสูง</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">ขออัตรารีเฟรช %1$d Hz ระบบ Android อาจลดลงเมื่อจำเป็น</string>

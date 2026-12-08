@@ -259,7 +259,7 @@
     <string name="video_quality">Jakość wideo</string>
     <string name="video_quality_mobile">Dane komórkowe</string>
     <string name="video_quality_mobile_off_note">Na danych komórkowych nie jest odtwarzany żaden Canvas ani film. Odtwarzacz pokazuje okładkę, a muzyka gra jak zwykle. Canvas zapisany z pobranym utworem nadal jest odtwarzany.</string>
-    <string name="video_quality_max">Maksymalna jakość</string>
+    <string name="video_quality_max">Maks.</string>
     <string name="high_performance_mode">Tryb wysokiej wydajności</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">Zażądano %1$d Hz. Android może ją obniżyć, jeśli to konieczne.</string>
