@@ -135,6 +135,7 @@
     <string name="card_views_format">조회 %1$s회</string>
     <string name="clear_search">검색 지우기</string>
     <string name="downloaded">다운로드</string>
+    <string name="song_liked">좋아요 표시함</string>
     <string name="explore">탐색</string>
     <string name="library">라이브러리</string>
     <string name="library_sign_in_description">Google 계정에 로그인하여 좋아요 표시한 음악, 재생목록, YouTube Music 기록을

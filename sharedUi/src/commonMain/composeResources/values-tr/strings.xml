@@ -135,6 +135,7 @@
     <string name="card_views_format">%1$s görüntüleme</string>
     <string name="clear_search">Aramayı temizle</string>
     <string name="downloaded">İndirildi</string>
+    <string name="song_liked">Beğenildi</string>
     <string name="explore">Keşfet</string>
     <string name="library">Kitaplık</string>
     <string name="library_sign_in_description">Beğendiğin şarkıları, çalma listelerini ve YouTube Music geçmişini görmek için Google hesabınla giriş yap.</string>

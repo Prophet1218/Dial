@@ -16,8 +16,20 @@ object LikeState {
     private val _overrides = MutableStateFlow<Map<String, LikeStatus>>(emptyMap())
     val overrides: StateFlow<Map<String, LikeStatus>> = _overrides.asStateFlow()
 
+    /** The songs known to be liked, by where they were read: see [setKnownLiked]. */
+    private val known = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+    private val _liked = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * The video ids of the songs known to be liked: those read from the
+     * account (the Library's Liked Music, the Liked Music page), with this
+     * session's ratings over them. For the mark on a liked song's row.
+     */
+    val liked: StateFlow<Set<String>> = _liked.asStateFlow()
+
     fun set(videoId: String, status: LikeStatus) {
         _overrides.value += (videoId to status)
+        relist()
     }
 
     /**
@@ -38,10 +50,42 @@ object LikeState {
         if (videoIds.isEmpty()) return
         val next = _overrides.value.toMutableMap()
         videoIds.forEach { next.putIfAbsent(it, LikeStatus.LIKE) }
-        if (next != _overrides.value) _overrides.value = next
+        if (next != _overrides.value) {
+            _overrides.value = next
+            relist()
+        }
+    }
+
+    /**
+     * The songs [source] (a name of the caller's own) has read as liked,
+     * in place of what it said before. Each source is kept apart, so one
+     * that reads only part of the list does not take songs off another's.
+     */
+    fun setKnownLiked(source: String, videoIds: Set<String>) {
+        if (known.value[source] == videoIds) return
+        known.value = known.value + (source to videoIds)
+        relist()
     }
 
     fun clear() {
         _overrides.value = emptyMap()
+        known.value = emptyMap()
+        relist()
     }
+
+    private fun relist() {
+        val next = likedSet(known.value.values, _overrides.value)
+        if (next != _liked.value) _liked.value = next
+    }
+}
+
+/**
+ * The songs liked: every one that [known] lists, and every one rated LIKE
+ * in [overrides], less those [overrides] rates anything else.
+ */
+fun likedSet(known: Collection<Set<String>>, overrides: Map<String, LikeStatus>): Set<String> {
+    val out = HashSet<String>()
+    known.forEach { ids -> ids.forEach { if (overrides[it].let { s -> s == null || s == LikeStatus.LIKE }) out.add(it) } }
+    overrides.forEach { (id, status) -> if (status == LikeStatus.LIKE) out.add(id) }
+    return out
 }

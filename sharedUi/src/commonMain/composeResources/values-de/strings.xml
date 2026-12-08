@@ -135,6 +135,7 @@
     <string name="card_views_format">%1$s Aufrufe</string>
     <string name="clear_search">Suche löschen</string>
     <string name="downloaded">Heruntergeladen</string>
+    <string name="song_liked">Mag ich</string>
     <string name="explore">Entdecken</string>
     <string name="library">Bibliothek</string>
     <string name="library_sign_in_description">Melde dich mit deinem Google-Konto an, um deine gelikten Songs, Playlists und den YouTube-Music-Verlauf zu sehen.</string>

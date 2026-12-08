@@ -135,6 +135,7 @@
     <string name="card_views_format">%1$s 次觀看</string>
     <string name="clear_search">清除搜尋</string>
     <string name="downloaded">已下載</string>
+    <string name="song_liked">已喜歡</string>
     <string name="explore">探索</string>
     <string name="library">資料庫</string>
     <string name="library_sign_in_description">登入 Google 賬號即可檢視你喜歡的歌曲、播放列表和 YouTube Music 歷史記錄。</string>

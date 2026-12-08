@@ -367,6 +367,11 @@ fun SongRow(
      * kind of thing that reads as pasted on.
      */
     downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    /**
+     * Whether a liked song's row shows the thumbs-up mark. False for the
+     * Liked Music page, where every row is liked and the mark says nothing.
+     */
+    showLiked: Boolean = true,
     /** Whether this row is the current item in the player's queue. */
     isCurrent: Boolean = false,
     /** Distinguishes active playback from the same current item while paused. */
@@ -416,6 +421,7 @@ fun SongRow(
             trackNumber = trackNumber,
             subtitleColor = subtitleColor,
             downloadedTint = downloadedTint,
+            showLiked = showLiked,
             isCurrent = isCurrent,
             isPlaying = isPlaying,
             activeTint = activeTint,
@@ -615,6 +621,7 @@ private fun SongRowContent(
     trackNumber: Int? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     downloadedTint: Color? = MaterialTheme.colorScheme.primary,
+    showLiked: Boolean = true,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
@@ -763,6 +770,10 @@ private fun SongRowContent(
         }
         if (downloadedTint != null) {
             DownloadedBadge(song.videoId, downloadedTint)
+        }
+        // Right of the download mark, when there is one.
+        if (showLiked) {
+            LikedBadge(song.videoId, downloadedTint ?: activeTint)
         }
         if (selected && !selectionMode) {
             Spacer(Modifier.width(8.dp))
@@ -1010,6 +1021,25 @@ fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier)
     Icon(
         Icons.Rounded.DownloadDone,
         contentDescription = stringResource(Res.string.downloaded),
+        tint = tint,
+        modifier = modifier.size(16.dp),
+    )
+}
+
+/**
+ * The mark on a row whose song is liked: the same size and tint as
+ * [DownloadedBadge], and for the same reason a status, not a button. Reads
+ * [LikeState.liked], the songs read from the account as liked with this
+ * session's ratings over them.
+ */
+@Composable
+fun LikedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier) {
+    val liked by com.music.bitchord.data.LikeState.liked.collectAsStateWithLifecycle()
+    if (videoId !in liked) return
+    Spacer(Modifier.width(8.dp))
+    Icon(
+        com.music.bitchord.ui.icons.BitChordIcons.ThumbUpFilled,
+        contentDescription = stringResource(Res.string.song_liked),
         tint = tint,
         modifier = modifier.size(16.dp),
     )

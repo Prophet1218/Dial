@@ -135,6 +135,7 @@
     <string name="card_views_format">%1$s צפיות</string>
     <string name="clear_search">ניקוי חיפוש</string>
     <string name="downloaded">הורד</string>
+    <string name="song_liked">אהבתי</string>
     <string name="explore">גלה</string>
     <string name="library">ספרייה</string>
     <string name="library_sign_in_description">היכנס לחשבון הגוגל שלך כדי לראות את השירים שאהבת, רשימות ההשמעה והיסטוריית ה-YouTube Music.</string>

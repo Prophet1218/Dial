@@ -1758,6 +1758,8 @@ fun DetailScreen(
                             trackNumber = originalTrackNumbers[song.videoId].takeIf { numbered },
                             subtitleColor = palette.onBackgroundVariant,
                             downloadedTint = downloadedTint,
+                            // Liked Music: every row is liked.
+                            showLiked = page.browseId != YtMusicRepository.LIKED_MUSIC && page.browseId != "LM",
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             activeTint = palette.accent,

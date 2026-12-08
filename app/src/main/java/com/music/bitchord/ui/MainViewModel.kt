@@ -5917,6 +5917,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** The open pages showing a stand-in for their listing: see [detailStandIn]. Not put by in [detailPageCache]. */
     private val standInPages: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    // The songs the account has liked, for the mark on their rows: the
+    // Library's first page of Liked Music, and all of the Liked Music page
+    // once it is open and read (a stand-in copy is not the account's word).
+    init {
+        viewModelScope.launch {
+            _library.collect { library ->
+                val liked = (library as? UiState.Success)?.data?.likedSongs ?: return@collect
+                LikeState.setKnownLiked("library", liked.mapTo(HashSet()) { it.videoId })
+            }
+        }
+        viewModelScope.launch {
+            _detailStack.collect { pages ->
+                val page = pages.lastOrNull {
+                    it.browseId == YtMusicRepository.LIKED_MUSIC || it.browseId == "LM"
+                } ?: return@collect
+                if (page.browseId in standInPages) return@collect
+                val songs = (page.songs as? UiState.Success)?.data ?: return@collect
+                LikeState.setKnownLiked("page", songs.mapTo(HashSet()) { it.videoId })
+            }
+        }
+    }
+
     // The libraries' tabbed pages (Songs / Artists / Albums), as last listed.
     // Not in [detailPageCache]: those pages are read fresh every time, since
     // files come and go behind the app's back. What is kept here is only shown
