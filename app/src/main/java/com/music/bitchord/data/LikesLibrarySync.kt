@@ -45,13 +45,21 @@ object LikesLibrarySync {
         _state.value = LikesToLibrary.State(running = true, step = LikesToLibrary.Step.READING)
         job = scope.launch {
             SongLibrary.log("sync likes: start")
-            val end = LikesToLibrary.run(sources(), library, signedIn = Innertube.cookie != null) { _state.value = it }
-            SongLibrary.log(
-                "sync likes: ${end.end}; " +
-                    end.counts.entries.joinToString { (source, c) ->
-                        "$source added=${c.added} already=${c.already} notFound=${c.notFound} failed=${c.failed} readFailed=${c.readFailed}"
-                    },
-            )
+            var end = _state.value
+            try {
+                end = LikesToLibrary.run(sources(), library, signedIn = Innertube.cookie != null) {
+                    _state.value = it
+                    end = it
+                }
+            } finally {
+                // A cancel ends here too: its line says CANCELLED.
+                SongLibrary.log(
+                    "sync likes: ${end.end}; " +
+                        end.counts.entries.joinToString { (source, c) ->
+                            "$source added=${c.added} already=${c.already} notFound=${c.notFound} failed=${c.failed} readFailed=${c.readFailed}"
+                        },
+                )
+            }
             val totals = end.totals
             val message = when (end.end) {
                 LikesToLibrary.End.DONE -> app.getString(R.string.sync_likes_toast_done, totals.added)
