@@ -1799,4 +1799,15 @@
     <string name="sync_likes_too_many_errors">Synchronizacja zatrzymana z powodu zbyt wielu błędów. Spróbuj później.</string>
     <string name="sync_likes_sign_in">Najpierw zaloguj się do YouTube Music.</string>
     <string name="sync_likes_toast_done">Synchronizacja polubionych zakończona. Dodane: %1$d.</string>
+    <string name="sync_likes_results_title">Wyniki synchronizacji</string>
+    <string name="sync_likes_results_about">Dial nie mógł dodać tych utworów. Dotknij utworu, aby wyszukać w YouTube Music i wybrać dopasowanie. Skanuj ponownie sprawdza tylko te utwory.</string>
+    <string name="sync_likes_results_empty">Brak utworów do pokazania. Dial dodał wszystkie znalezione utwory.</string>
+    <string name="sync_likes_sync_again">Synchronizuj ponownie wszystkie polubione</string>
+    <string name="sync_likes_missed_no_match">Brak dopasowania</string>
+    <string name="sync_likes_missed_failed">Błąd</string>
+    <string name="sync_likes_rescan_done">Ponowne skanowanie zakończone. Dodane: %1$d.</string>
+    <string name="sync_likes_pick_added">Utwór połączony i dodany do biblioteki.</string>
+    <string name="sync_likes_pick_already">Utwór połączony. Jest już w bibliotece.</string>
+    <string name="sync_likes_pick_cannot_add">Utwór połączony. YouTube Music nie może dodać tego elementu do biblioteki.</string>
+    <string name="sync_likes_pick_failed">Utwór połączony. Dial nie mógł dodać go do biblioteki. Użyj Skanuj ponownie, aby spróbować jeszcze raz.</string>
 </resources>

@@ -1745,4 +1745,15 @@
     <string name="sync_likes_too_many_errors">Sinkronisasi berhenti karena terlalu banyak kesalahan. Coba lagi nanti.</string>
     <string name="sync_likes_sign_in">Masuk ke YouTube Music terlebih dahulu.</string>
     <string name="sync_likes_toast_done">Sinkronisasi suka selesai. Ditambahkan: %1$d.</string>
+    <string name="sync_likes_results_title">Hasil sinkronisasi</string>
+    <string name="sync_likes_results_about">Dial tidak dapat menambahkan lagu ini. Ketuk lagu untuk mencari di YouTube Music dan memilih kecocokannya. Pindai ulang hanya memeriksa lagu ini lagi.</string>
+    <string name="sync_likes_results_empty">Tidak ada lagu untuk ditampilkan. Dial menambahkan semua lagu yang ditemukan.</string>
+    <string name="sync_likes_sync_again">Sinkronkan semua suka lagi</string>
+    <string name="sync_likes_missed_no_match">Tidak ada kecocokan</string>
+    <string name="sync_likes_missed_failed">Gagal</string>
+    <string name="sync_likes_rescan_done">Pindai ulang selesai. Ditambahkan: %1$d.</string>
+    <string name="sync_likes_pick_added">Lagu ditautkan dan ditambahkan ke perpustakaan Anda.</string>
+    <string name="sync_likes_pick_already">Lagu ditautkan. Lagu sudah ada di perpustakaan Anda.</string>
+    <string name="sync_likes_pick_cannot_add">Lagu ditautkan. YouTube Music tidak dapat menambahkan item ini ke perpustakaan.</string>
+    <string name="sync_likes_pick_failed">Lagu ditautkan. Dial tidak dapat menambahkannya ke perpustakaan. Gunakan Pindai ulang untuk mencoba lagi.</string>
 </resources>

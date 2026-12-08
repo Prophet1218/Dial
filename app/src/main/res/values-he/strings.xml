@@ -1770,4 +1770,15 @@
     <string name="sync_likes_too_many_errors">הסנכרון נעצר בגלל יותר מדי שגיאות. אפשר לנסות שוב מאוחר יותר.</string>
     <string name="sync_likes_sign_in">קודם צריך להתחבר ל-YouTube Music.</string>
     <string name="sync_likes_toast_done">סנכרון הלייקים הסתיים. נוספו: %1$d.</string>
+    <string name="sync_likes_results_title">תוצאות הסנכרון</string>
+    <string name="sync_likes_results_about">Dial לא הצליח להוסיף את השירים האלה. אפשר להקיש על שיר כדי לחפש ב-YouTube Music ולבחור את ההתאמה שלו. סריקה חוזרת בודקת רק את השירים האלה.</string>
+    <string name="sync_likes_results_empty">אין שירים להצגה. Dial הוסיף את כל השירים שמצא.</string>
+    <string name="sync_likes_sync_again">סנכרון של כל הלייקים שוב</string>
+    <string name="sync_likes_missed_no_match">אין התאמה</string>
+    <string name="sync_likes_missed_failed">נכשל</string>
+    <string name="sync_likes_rescan_done">הסריקה החוזרת הסתיימה. נוספו: %1$d.</string>
+    <string name="sync_likes_pick_added">השיר קושר ונוסף לספרייה שלך.</string>
+    <string name="sync_likes_pick_already">השיר קושר. הוא כבר בספרייה שלך.</string>
+    <string name="sync_likes_pick_cannot_add">השיר קושר. ל-YouTube Music אין אפשרות להוסיף את הפריט הזה לספרייה.</string>
+    <string name="sync_likes_pick_failed">השיר קושר. Dial לא הצליח להוסיף אותו לספרייה. אפשר לנסות שוב עם סריקה חוזרת.</string>
 </resources>

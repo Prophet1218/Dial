@@ -47,6 +47,11 @@ object LikesToLibrary {
         val artist: String = "",
         val album: String? = null,
         val durationSec: Int? = null,
+        /** For the list of songs with no match: the row's length and cover. */
+        val durationText: String? = null,
+        val thumb: String? = null,
+        /** The source's own song id (a Plex or Jellyfin row's), to link the song by hand. */
+        val songId: String? = null,
     )
 
     class Source(
@@ -72,6 +77,7 @@ object LikesToLibrary {
     }
 
     /** What the sync did with one source's songs. */
+    @kotlinx.serialization.Serializable
     data class Count(
         val added: Int = 0,
         val already: Int = 0,
@@ -156,6 +162,28 @@ object LikesToLibrary {
     /** The songs of one source read, without the same song twice. */
     fun distinct(items: List<Liked>): List<Liked> = items.distinctBy { it.key }
 
+    /**
+     * Adds [videoId] to the library: reads its menu, sends the add token,
+     * keeps it only when YouTube confirms it. Already there: nothing sent.
+     * No add token (a video, an episode): [Outcome.NOT_FOUND].
+     */
+    suspend fun addOne(
+        videoId: String,
+        library: Library,
+        pace: Pace = Pace(),
+        retry: suspend (suspend () -> Result<SongMenu>) -> Result<SongMenu> = { it() },
+    ): Outcome {
+        val lookup = retry { library.lookup(videoId) }
+        delay(pace.lookupGapMs)
+        val menu = lookup.getOrNull() ?: return Outcome.FAILED
+        if (menu.inLibrary) return Outcome.ALREADY
+        if (menu.addToLibraryToken == null) return Outcome.NOT_FOUND
+        val added = retry { library.add(videoId, menu) }
+        delay(pace.addGapMs)
+        val now = added.getOrNull() ?: return Outcome.FAILED
+        return if (now.inLibrary) Outcome.ADDED else Outcome.FAILED
+    }
+
     private class TooManyErrors : Exception()
 
     /**
@@ -168,16 +196,19 @@ object LikesToLibrary {
         library: Library,
         signedIn: Boolean,
         pace: Pace = Pace(),
+        /** Each song's outcome, with its YouTube Music song where it was found. */
+        onOutcome: (LikeSource, Liked, String?, Outcome) -> Unit = { _, _, _, _ -> },
         onState: (State) -> Unit,
     ): State {
         if (!signedIn) return State(end = End.NOT_SIGNED_IN).also(onState)
-        return Run(library, pace, onState).go(sources)
+        return Run(library, pace, onState, onOutcome).go(sources)
     }
 
     private class Run(
         private val library: Library,
         private val pace: Pace,
         private val onState: (State) -> Unit,
+        private val onOutcome: (LikeSource, Liked, String?, Outcome) -> Unit,
     ) {
         var state = State(running = true, step = Step.READING)
         var failuresInRow = 0
@@ -229,7 +260,8 @@ object LikesToLibrary {
             emit(state.copy(step = Step.CHECKING, total = items.size))
             for ((index, item) in items.withIndex()) {
                 coroutineContext.ensureActive()
-                val outcome = one(source, item)
+                val (outcome, videoId) = one(source, item)
+                onOutcome(source.id, item, videoId, outcome)
                 val count = counted(state.counts[source.id] ?: Count(), outcome)
                 emit(state.copy(done = index + 1, counts = state.counts + (source.id to count)))
                 if (outcome == Outcome.FAILED) {
@@ -268,30 +300,23 @@ object LikesToLibrary {
             }
         }
 
-        private suspend fun one(source: Source, item: Liked): Outcome {
+        /** What became of [item], and its YouTube Music song where one was found. */
+        private suspend fun one(source: Source, item: Liked): Pair<Outcome, String?> {
             val videoId = item.videoId ?: run {
                 val match = withRetry { source.match(item) }
                 delay(pace.lookupGapMs)
-                if (match.isFailure) return Outcome.FAILED
-                match.getOrNull() ?: return Outcome.NOT_FOUND
+                if (match.isFailure) return Outcome.FAILED to null
+                match.getOrNull() ?: return Outcome.NOT_FOUND to null
             }
+            return check(videoId) to videoId
+        }
+
+        private suspend fun check(videoId: String): Outcome {
             if (!seen.add(videoId)) return Outcome.DUPLICATE
             if (videoId in saved) return Outcome.ALREADY
-            val lookup = withRetry { library.lookup(videoId) }
-            delay(pace.lookupGapMs)
-            val menu = lookup.getOrNull() ?: return Outcome.FAILED
-            if (menu.inLibrary) {
-                saved += videoId
-                return Outcome.ALREADY
-            }
-            // A video or an episode has no library toggle: it cannot be added.
-            if (menu.addToLibraryToken == null) return Outcome.NOT_FOUND
-            val added = withRetry { library.add(videoId, menu) }
-            delay(pace.addGapMs)
-            val now = added.getOrNull() ?: return Outcome.FAILED
-            if (!now.inLibrary) return Outcome.FAILED
-            saved += videoId
-            return Outcome.ADDED
+            val outcome = addOne(videoId, library, pace) { withRetry(it) }
+            if (outcome == Outcome.ADDED || outcome == Outcome.ALREADY) saved += videoId
+            return outcome
         }
     }
 }

@@ -1737,4 +1737,15 @@
     <string name="sync_likes_too_many_errors">La sincronización se detuvo por demasiados errores. Inténtalo más tarde.</string>
     <string name="sync_likes_sign_in">Primero inicia sesión en YouTube Music.</string>
     <string name="sync_likes_toast_done">Sincronización de Me gusta terminada. Añadidas: %1$d.</string>
+    <string name="sync_likes_results_title">Resultados de la sincronización</string>
+    <string name="sync_likes_results_about">Dial no pudo añadir estas canciones. Toca una canción para buscar en YouTube Music y elegir su coincidencia. Volver a buscar prueba solo estas canciones.</string>
+    <string name="sync_likes_results_empty">No hay canciones que mostrar. Dial añadió todas las canciones que encontró.</string>
+    <string name="sync_likes_sync_again">Sincronizar todos los Me gusta otra vez</string>
+    <string name="sync_likes_missed_no_match">Sin coincidencia</string>
+    <string name="sync_likes_missed_failed">Con error</string>
+    <string name="sync_likes_rescan_done">Búsqueda terminada. Añadidas: %1$d.</string>
+    <string name="sync_likes_pick_added">Canción vinculada y añadida a tu biblioteca.</string>
+    <string name="sync_likes_pick_already">Canción vinculada. Ya está en tu biblioteca.</string>
+    <string name="sync_likes_pick_cannot_add">Canción vinculada. YouTube Music no puede añadir este elemento a la biblioteca.</string>
+    <string name="sync_likes_pick_failed">Canción vinculada. Dial no pudo añadirla a tu biblioteca. Usa Volver a buscar para intentarlo de nuevo.</string>
 </resources>

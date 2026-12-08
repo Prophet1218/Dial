@@ -1766,4 +1766,15 @@
     <string name="sync_likes_too_many_errors">La synchronisation s’est arrêtée à cause de trop d’erreurs. Réessayez plus tard.</string>
     <string name="sync_likes_sign_in">Connectez-vous d’abord à YouTube Music.</string>
     <string name="sync_likes_toast_done">Synchronisation des J’aime terminée. Ajoutés : %1$d.</string>
+    <string name="sync_likes_results_title">Résultats de la synchronisation</string>
+    <string name="sync_likes_results_about">Dial n’a pas pu ajouter ces titres. Appuyez sur un titre pour chercher sur YouTube Music et choisir sa correspondance. Réanalyser vérifie seulement ces titres.</string>
+    <string name="sync_likes_results_empty">Aucun titre à afficher. Dial a ajouté tous les titres trouvés.</string>
+    <string name="sync_likes_sync_again">Synchroniser à nouveau tous les J’aime</string>
+    <string name="sync_likes_missed_no_match">Aucune correspondance</string>
+    <string name="sync_likes_missed_failed">Échec</string>
+    <string name="sync_likes_rescan_done">Réanalyse terminée. Ajoutés : %1$d.</string>
+    <string name="sync_likes_pick_added">Titre associé et ajouté à votre bibliothèque.</string>
+    <string name="sync_likes_pick_already">Titre associé. Il est déjà dans votre bibliothèque.</string>
+    <string name="sync_likes_pick_cannot_add">Titre associé. YouTube Music ne peut pas ajouter cet élément à la bibliothèque.</string>
+    <string name="sync_likes_pick_failed">Titre associé. Dial n’a pas pu l’ajouter à votre bibliothèque. Utilisez Réanalyser pour réessayer.</string>
 </resources>

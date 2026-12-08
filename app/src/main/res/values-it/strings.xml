@@ -1704,4 +1704,15 @@
     <string name="sync_likes_too_many_errors">Sincronizzazione interrotta per troppi errori. Riprova più tardi.</string>
     <string name="sync_likes_sign_in">Prima accedi a YouTube Music.</string>
     <string name="sync_likes_toast_done">Sincronizzazione dei Mi piace completata. Aggiunti: %1$d.</string>
+    <string name="sync_likes_results_title">Risultati della sincronizzazione</string>
+    <string name="sync_likes_results_about">Dial non è riuscito ad aggiungere questi brani. Tocca un brano per cercare su YouTube Music e scegliere la corrispondenza. Rianalizza controlla solo questi brani.</string>
+    <string name="sync_likes_results_empty">Nessun brano da mostrare. Dial ha aggiunto tutti i brani trovati.</string>
+    <string name="sync_likes_sync_again">Sincronizza di nuovo tutti i Mi piace</string>
+    <string name="sync_likes_missed_no_match">Nessuna corrispondenza</string>
+    <string name="sync_likes_missed_failed">Non riuscito</string>
+    <string name="sync_likes_rescan_done">Nuova analisi completata. Aggiunti: %1$d.</string>
+    <string name="sync_likes_pick_added">Brano collegato e aggiunto alla tua libreria.</string>
+    <string name="sync_likes_pick_already">Brano collegato. È già nella tua libreria.</string>
+    <string name="sync_likes_pick_cannot_add">Brano collegato. YouTube Music non può aggiungere questo elemento alla libreria.</string>
+    <string name="sync_likes_pick_failed">Brano collegato. Dial non è riuscito ad aggiungerlo alla libreria. Usa Rianalizza per riprovare.</string>
 </resources>

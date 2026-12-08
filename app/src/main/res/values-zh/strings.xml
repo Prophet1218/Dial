@@ -1745,4 +1745,15 @@
     <string name="sync_likes_too_many_errors">错误过多，同步已停止。请稍后再试。</string>
     <string name="sync_likes_sign_in">请先登录 YouTube Music。</string>
     <string name="sync_likes_toast_done">喜欢的歌曲同步已完成。已添加：%1$d</string>
+    <string name="sync_likes_results_title">同步结果</string>
+    <string name="sync_likes_results_about">Dial 无法添加这些歌曲。点按歌曲即可在 YouTube Music 中搜索并选择匹配项。重新扫描只会再次检查这些歌曲。</string>
+    <string name="sync_likes_results_empty">没有可显示的歌曲。Dial 已添加找到的所有歌曲。</string>
+    <string name="sync_likes_sync_again">再次同步所有喜欢的歌曲</string>
+    <string name="sync_likes_missed_no_match">无匹配</string>
+    <string name="sync_likes_missed_failed">失败</string>
+    <string name="sync_likes_rescan_done">重新扫描已完成。已添加：%1$d</string>
+    <string name="sync_likes_pick_added">歌曲已关联并添加到你的资料库。</string>
+    <string name="sync_likes_pick_already">歌曲已关联。它已在你的资料库中。</string>
+    <string name="sync_likes_pick_cannot_add">歌曲已关联。YouTube Music 无法将此项目添加到资料库。</string>
+    <string name="sync_likes_pick_failed">歌曲已关联。Dial 无法将它添加到资料库。请使用重新扫描再试一次。</string>
 </resources>

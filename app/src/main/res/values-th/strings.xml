@@ -1751,4 +1751,15 @@
     <string name="sync_likes_too_many_errors">การซิงค์หยุดเพราะเกิดข้อผิดพลาดมากเกินไป ลองอีกครั้งภายหลัง</string>
     <string name="sync_likes_sign_in">ลงชื่อเข้าใช้ YouTube Music ก่อน</string>
     <string name="sync_likes_toast_done">ซิงค์เพลงที่ชอบเสร็จแล้ว เพิ่มแล้ว: %1$d</string>
+    <string name="sync_likes_results_title">ผลการซิงค์</string>
+    <string name="sync_likes_results_about">Dial เพิ่มเพลงเหล่านี้ไม่ได้ แตะเพลงเพื่อค้นหาใน YouTube Music และเลือกคู่ของเพลงนั้น สแกนใหม่จะตรวจเฉพาะเพลงเหล่านี้อีกครั้ง</string>
+    <string name="sync_likes_results_empty">ไม่มีเพลงที่จะแสดง Dial เพิ่มเพลงทั้งหมดที่พบแล้ว</string>
+    <string name="sync_likes_sync_again">ซิงค์เพลงที่ชอบทั้งหมดอีกครั้ง</string>
+    <string name="sync_likes_missed_no_match">ไม่มีคู่</string>
+    <string name="sync_likes_missed_failed">ล้มเหลว</string>
+    <string name="sync_likes_rescan_done">สแกนใหม่เสร็จแล้ว เพิ่มแล้ว: %1$d</string>
+    <string name="sync_likes_pick_added">ลิงก์เพลงและเพิ่มลงคลังเพลงของคุณแล้ว</string>
+    <string name="sync_likes_pick_already">ลิงก์เพลงแล้ว เพลงนี้อยู่ในคลังเพลงของคุณแล้ว</string>
+    <string name="sync_likes_pick_cannot_add">ลิงก์เพลงแล้ว YouTube Music เพิ่มรายการนี้ลงคลังเพลงไม่ได้</string>
+    <string name="sync_likes_pick_failed">ลิงก์เพลงแล้ว Dial เพิ่มลงคลังเพลงไม่ได้ ใช้สแกนใหม่เพื่อลองอีกครั้ง</string>
 </resources>

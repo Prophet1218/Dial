@@ -156,11 +156,20 @@ object SpotifyImporter {
         }
 
     /**
+     * The YouTube Music song the listener picked by hand for a Spotify
+     * track, or null. Installed by the app (the phone keeps the picks with
+     * its device links); a pick wins over [matchTrack]'s search.
+     */
+    @Volatile
+    var pinned: ((SpotifyTrack) -> Song?)? = null
+
+    /**
      * The YouTube Music song that is [track], or null if there is none: the
      * best candidate by title, artist, length and album, and failing that the
      * search's first hit.
      */
     suspend fun matchTrack(track: SpotifyTrack): Song? {
+        pinned?.invoke(track)?.let { return it }
         val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
         val candidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
             ?.filterIsInstance<SearchResult.Track>()

@@ -1765,4 +1765,15 @@
     <string name="sync_likes_too_many_errors">Die Synchronisierung wurde wegen zu vieler Fehler gestoppt. Versuche es später erneut.</string>
     <string name="sync_likes_sign_in">Melde dich zuerst bei YouTube Music an.</string>
     <string name="sync_likes_toast_done">Likes-Synchronisierung fertig. Hinzugefügt: %1$d.</string>
+    <string name="sync_likes_results_title">Ergebnisse der Synchronisierung</string>
+    <string name="sync_likes_results_about">Dial konnte diese Songs nicht hinzufügen. Tippe auf einen Song, um YouTube Music zu durchsuchen und den passenden auszuwählen. Erneut prüfen prüft nur diese Songs.</string>
+    <string name="sync_likes_results_empty">Keine Songs. Dial hat alle gefundenen Songs hinzugefügt.</string>
+    <string name="sync_likes_sync_again">Alle Likes erneut synchronisieren</string>
+    <string name="sync_likes_missed_no_match">Kein Treffer</string>
+    <string name="sync_likes_missed_failed">Fehlgeschlagen</string>
+    <string name="sync_likes_rescan_done">Prüfung fertig. Hinzugefügt: %1$d.</string>
+    <string name="sync_likes_pick_added">Song verknüpft und zu deiner Bibliothek hinzugefügt.</string>
+    <string name="sync_likes_pick_already">Song verknüpft. Er ist schon in deiner Bibliothek.</string>
+    <string name="sync_likes_pick_cannot_add">Song verknüpft. YouTube Music kann dieses Element nicht zur Bibliothek hinzufügen.</string>
+    <string name="sync_likes_pick_failed">Song verknüpft. Dial konnte ihn nicht zur Bibliothek hinzufügen. Nutze Erneut prüfen für einen neuen Versuch.</string>
 </resources>

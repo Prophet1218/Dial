@@ -1793,4 +1793,15 @@
     <string name="sync_likes_too_many_errors">Синхронизация остановлена из-за слишком большого числа ошибок. Попробуйте позже.</string>
     <string name="sync_likes_sign_in">Сначала войдите в YouTube Music.</string>
     <string name="sync_likes_toast_done">Синхронизация лайков завершена. Добавлено: %1$d.</string>
+    <string name="sync_likes_results_title">Результаты синхронизации</string>
+    <string name="sync_likes_results_about">Dial не смог добавить эти треки. Нажмите на трек, чтобы найти его в YouTube Music и выбрать совпадение. Повторить поиск проверяет только эти треки.</string>
+    <string name="sync_likes_results_empty">Нет треков для показа. Dial добавил все найденные треки.</string>
+    <string name="sync_likes_sync_again">Снова синхронизировать все лайки</string>
+    <string name="sync_likes_missed_no_match">Нет совпадения</string>
+    <string name="sync_likes_missed_failed">Ошибка</string>
+    <string name="sync_likes_rescan_done">Повторный поиск завершён. Добавлено: %1$d.</string>
+    <string name="sync_likes_pick_added">Трек связан и добавлен в вашу библиотеку.</string>
+    <string name="sync_likes_pick_already">Трек связан. Он уже есть в вашей библиотеке.</string>
+    <string name="sync_likes_pick_cannot_add">Трек связан. YouTube Music не может добавить этот элемент в библиотеку.</string>
+    <string name="sync_likes_pick_failed">Трек связан. Dial не смог добавить его в библиотеку. Нажмите «Повторить поиск», чтобы попробовать снова.</string>
 </resources>

@@ -1745,4 +1745,15 @@
     <string name="sync_likes_too_many_errors">錯誤過多，同步已停止。請稍後再試。</string>
     <string name="sync_likes_sign_in">請先登入 YouTube Music。</string>
     <string name="sync_likes_toast_done">喜歡的歌曲同步已完成。已新增：%1$d</string>
+    <string name="sync_likes_results_title">同步結果</string>
+    <string name="sync_likes_results_about">Dial 無法新增這些歌曲。點按歌曲即可在 YouTube Music 中搜尋並選擇配對。重新掃描只會再次檢查這些歌曲。</string>
+    <string name="sync_likes_results_empty">沒有可顯示的歌曲。Dial 已新增找到的所有歌曲。</string>
+    <string name="sync_likes_sync_again">再次同步所有喜歡的歌曲</string>
+    <string name="sync_likes_missed_no_match">無配對</string>
+    <string name="sync_likes_missed_failed">失敗</string>
+    <string name="sync_likes_rescan_done">重新掃描已完成。已新增：%1$d</string>
+    <string name="sync_likes_pick_added">歌曲已連結並新增到你的資料庫。</string>
+    <string name="sync_likes_pick_already">歌曲已連結。它已在你的資料庫中。</string>
+    <string name="sync_likes_pick_cannot_add">歌曲已連結。YouTube Music 無法將這個項目新增到資料庫。</string>
+    <string name="sync_likes_pick_failed">歌曲已連結。Dial 無法將它新增到資料庫。請使用重新掃描再試一次。</string>
 </resources>

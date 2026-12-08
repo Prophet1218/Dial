@@ -1722,4 +1722,15 @@
     <string name="sync_likes_too_many_errors">Çok fazla hata olduğu için eşitleme durdu. Daha sonra tekrar deneyin.</string>
     <string name="sync_likes_sign_in">Önce YouTube Music’te oturum açın.</string>
     <string name="sync_likes_toast_done">Beğeni eşitlemesi tamamlandı. Eklenen: %1$d.</string>
+    <string name="sync_likes_results_title">Eşitleme sonuçları</string>
+    <string name="sync_likes_results_about">Dial bu şarkıları ekleyemedi. YouTube Music’te aramak ve eşini seçmek için bir şarkıya dokunun. Yeniden tara yalnızca bu şarkıları tekrar dener.</string>
+    <string name="sync_likes_results_empty">Gösterilecek şarkı yok. Dial bulduğu tüm şarkıları ekledi.</string>
+    <string name="sync_likes_sync_again">Tüm beğenileri yeniden eşitle</string>
+    <string name="sync_likes_missed_no_match">Eşleşme yok</string>
+    <string name="sync_likes_missed_failed">Başarısız</string>
+    <string name="sync_likes_rescan_done">Yeniden tarama tamamlandı. Eklenen: %1$d.</string>
+    <string name="sync_likes_pick_added">Şarkı bağlandı ve kitaplığınıza eklendi.</string>
+    <string name="sync_likes_pick_already">Şarkı bağlandı. Zaten kitaplığınızda.</string>
+    <string name="sync_likes_pick_cannot_add">Şarkı bağlandı. YouTube Music bu öğeyi kitaplığa ekleyemiyor.</string>
+    <string name="sync_likes_pick_failed">Şarkı bağlandı. Dial onu kitaplığınıza ekleyemedi. Tekrar denemek için Yeniden tara’yı kullanın.</string>
 </resources>

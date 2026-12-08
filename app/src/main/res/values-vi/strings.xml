@@ -1682,4 +1682,15 @@
     <string name="sync_likes_too_many_errors">Đồng bộ đã dừng vì có quá nhiều lỗi. Hãy thử lại sau.</string>
     <string name="sync_likes_sign_in">Hãy đăng nhập YouTube Music trước.</string>
     <string name="sync_likes_toast_done">Đồng bộ bài đã thích đã xong. Đã thêm: %1$d.</string>
+    <string name="sync_likes_results_title">Kết quả đồng bộ</string>
+    <string name="sync_likes_results_about">Dial không thể thêm các bài này. Nhấn vào một bài để tìm trên YouTube Music và chọn bài khớp. Quét lại chỉ kiểm tra lại các bài này.</string>
+    <string name="sync_likes_results_empty">Không có bài nào để hiển thị. Dial đã thêm tất cả các bài tìm thấy.</string>
+    <string name="sync_likes_sync_again">Đồng bộ lại tất cả bài đã thích</string>
+    <string name="sync_likes_missed_no_match">Không khớp</string>
+    <string name="sync_likes_missed_failed">Thất bại</string>
+    <string name="sync_likes_rescan_done">Quét lại đã xong. Đã thêm: %1$d.</string>
+    <string name="sync_likes_pick_added">Đã liên kết bài và thêm vào thư viện của bạn.</string>
+    <string name="sync_likes_pick_already">Đã liên kết bài. Bài đã có trong thư viện của bạn.</string>
+    <string name="sync_likes_pick_cannot_add">Đã liên kết bài. YouTube Music không thể thêm mục này vào thư viện.</string>
+    <string name="sync_likes_pick_failed">Đã liên kết bài. Dial không thể thêm bài vào thư viện. Hãy dùng Quét lại để thử lại.</string>
 </resources>

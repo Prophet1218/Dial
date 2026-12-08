@@ -1765,4 +1765,15 @@
     <string name="sync_likes_too_many_errors">बहुत ज़्यादा त्रुटियों के कारण सिंक रुक गया। बाद में फिर से कोशिश करें।</string>
     <string name="sync_likes_sign_in">पहले YouTube Music में साइन इन करें।</string>
     <string name="sync_likes_toast_done">पसंद किए गए गानों का सिंक पूरा हुआ। जोड़े गए: %1$d।</string>
+    <string name="sync_likes_results_title">सिंक के परिणाम</string>
+    <string name="sync_likes_results_about">Dial ये गाने नहीं जोड़ सका। YouTube Music में खोजने और मेल चुनने के लिए किसी गाने पर टैप करें। फिर से स्कैन करें केवल इन गानों को दोबारा जाँचता है।</string>
+    <string name="sync_likes_results_empty">दिखाने के लिए कोई गाना नहीं है। Dial ने मिले सभी गाने जोड़ दिए।</string>
+    <string name="sync_likes_sync_again">सभी पसंद किए गए गाने फिर से सिंक करें</string>
+    <string name="sync_likes_missed_no_match">कोई मेल नहीं</string>
+    <string name="sync_likes_missed_failed">विफल</string>
+    <string name="sync_likes_rescan_done">फिर से स्कैन पूरा हुआ। जोड़े गए: %1$d।</string>
+    <string name="sync_likes_pick_added">गाना लिंक हुआ और आपकी लाइब्रेरी में जोड़ा गया।</string>
+    <string name="sync_likes_pick_already">गाना लिंक हुआ। यह पहले से आपकी लाइब्रेरी में है।</string>
+    <string name="sync_likes_pick_cannot_add">गाना लिंक हुआ। YouTube Music इसे लाइब्रेरी में नहीं जोड़ सकता।</string>
+    <string name="sync_likes_pick_failed">गाना लिंक हुआ। Dial इसे आपकी लाइब्रेरी में नहीं जोड़ सका। फिर से कोशिश करने के लिए फिर से स्कैन करें का उपयोग करें।</string>
 </resources>

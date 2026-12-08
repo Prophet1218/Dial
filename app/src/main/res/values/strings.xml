@@ -1618,4 +1618,15 @@
     <string name="sync_likes_too_many_errors">The sync stopped because of too many errors. Try again later.</string>
     <string name="sync_likes_sign_in">Sign in to YouTube Music first.</string>
     <string name="sync_likes_toast_done">Sync likes to library is complete. Added: %1$d.</string>
+    <string name="sync_likes_results_title">Sync results</string>
+    <string name="sync_likes_results_about">Dial could not add these songs. Tap a song to search YouTube Music and pick its match. Rescan tries only these songs again.</string>
+    <string name="sync_likes_results_empty">There are no songs to show. Dial added all the songs that it found.</string>
+    <string name="sync_likes_sync_again">Sync all likes again</string>
+    <string name="sync_likes_missed_no_match">No match</string>
+    <string name="sync_likes_missed_failed">Failed</string>
+    <string name="sync_likes_rescan_done">Rescan is complete. Added: %1$d.</string>
+    <string name="sync_likes_pick_added">Song linked and added to your library.</string>
+    <string name="sync_likes_pick_already">Song linked. It is already in your library.</string>
+    <string name="sync_likes_pick_cannot_add">Song linked. YouTube Music cannot add this item to the library.</string>
+    <string name="sync_likes_pick_failed">Song linked. Dial could not add it to your library. Use Rescan to try again.</string>
 </resources>
