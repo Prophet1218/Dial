@@ -122,6 +122,49 @@ object YtMusicRepository {
         }
 
     /**
+     * Songs for [query], for the Song fixes searches: the Songs search, with
+     * the song rows of the search box's suggestions added where they help.
+     *
+     * YouTube Music's Songs search shows one release of a song that is out on
+     * more than one. Coldplay's "In My Place" comes back as the 2002 single
+     * only; the same song on "A Rush of Blood to the Head" is named by the
+     * suggestions and nowhere in the search. See [SongFixSearch.merge].
+     *
+     * A failed or empty suggestions answer leaves the search as it is. When
+     * the Songs search and the suggestions both find nothing, the whole
+     * search's songs are tried.
+     */
+    suspend fun searchSongsForFix(query: String): Result<List<Song>> = coroutineScope {
+        val suggested = async {
+            runCatching {
+                SongFixSearch.songsOf(
+                    AiMusicFilter.searchRows(
+                        InnertubeParser.parseSearchPage(Innertube.searchSuggestions(query), includeVideos = false).rows,
+                    ),
+                )
+            }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
+        }
+        val songs = searchSongs(query)
+        val merged = songs.map { SongFixSearch.merge(query, it, suggested.await()) }
+        if (merged.getOrNull()?.isEmpty() != true) return@coroutineScope merged
+        search(query, SearchFilter.ALL).map(SongFixSearch::songsOf).takeIf { it.isSuccess } ?: merged
+    }
+
+    /** Albums, singles and EPs for [query], for finding a song by its release in the Song fixes searches. */
+    suspend fun searchAlbums(query: String): Result<List<com.music.bitchord.data.model.BrowseItem>> =
+        search(query, SearchFilter.ALBUMS).map(SongFixSearch::albumsOf)
+
+    /**
+     * [album]'s tracks, from the same page the album opens on, each made
+     * ready to be picked as a song fix (see [SongFixSearch.albumTrack]). The
+     * first page only: an album has well under a page of tracks.
+     */
+    suspend fun albumTracksForFix(album: com.music.bitchord.data.model.BrowseItem): Result<List<Song>> =
+        browseSongs(album.browseId).map { page ->
+            page.songs.map { SongFixSearch.albumTrack(it, album, page.header?.thumbnailUrl) }
+        }
+
+    /**
      * The core personalised feed. It stays deliberately independent from the
      * optional shelves below: callers can paint this response immediately,
      * rather than making the Play page wait for every supplementary endpoint.

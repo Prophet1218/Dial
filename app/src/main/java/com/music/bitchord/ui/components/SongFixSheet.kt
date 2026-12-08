@@ -1,10 +1,17 @@
 package com.music.bitchord.ui.components
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Image
@@ -40,6 +48,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -49,12 +58,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.session.MediaController
@@ -63,10 +75,12 @@ import com.music.bitchord.data.CanvasAudioFixes
 import com.music.bitchord.data.LocalLinks
 import com.music.bitchord.data.LocalMatchScan
 import com.music.bitchord.data.SongDetailChoices
+import com.music.bitchord.data.SongFixSearch
 import com.music.bitchord.data.SongMetadataFixes
 import com.music.bitchord.data.VideoCanvases
 import com.music.bitchord.data.YtMusicRepository
 import com.music.bitchord.data.canvas.CanvasRepository
+import com.music.bitchord.data.model.BrowseItem
 import com.music.bitchord.data.model.Song
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.sources.MusicSource
@@ -84,6 +98,7 @@ import com.music.bitchord.playback.swapToVersion
 import com.music.bitchord.playback.toSong
 import com.music.bitchord.playback.retagCurrent
 import com.music.bitchord.playback.useSource
+import com.music.bitchord.ui.screens.BrowseRow
 import com.music.bitchord.ui.theme.LocalNowPlayingTint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -327,7 +342,8 @@ fun SongFixHost(
                 about = stringResource(R.string.song_fix_find_song_about),
                 song = open.song,
                 current = open.song.videoId,
-                search = YtMusicRepository::searchSongs,
+                search = YtMusicRepository::searchSongsForFix,
+                albums = true,
             ) { picked ->
                 dismiss()
                 if (picked.videoId == open.song.videoId) return@SearchPicker
@@ -351,6 +367,8 @@ fun SongFixHost(
                 // The song picked from the search, while its details are
                 // compared with the file's own.
                 var comparing by remember(open) { mutableStateOf<Song?>(null) }
+                // Kept while the compare page is up, so Back returns to the same list or album.
+                val picker = remember(open) { SongFixPickerState(open.song) }
                 val found = comparing
                 if (found == null) {
                     SearchPicker(
@@ -358,7 +376,9 @@ fun SongFixHost(
                         about = stringResource(R.string.song_fix_find_details_about),
                         song = open.song,
                         current = SongMetadataFixes.fixOf(open.song)?.details?.matchedVideoId,
-                        search = YtMusicRepository::searchSongs,
+                        search = YtMusicRepository::searchSongsForFix,
+                        albums = true,
+                        state = picker,
                     ) { picked -> comparing = picked }
                 } else {
                     val base = playing(open.song)?.currentMediaItem?.toSong() ?: open.song
@@ -456,6 +476,37 @@ private fun Song.withQueueOf(from: Song): Song = copy(
 /** A swap this close to the start plays the pick from its own beginning. */
 private const val FRESH_START_MS = 3_000L
 
+/**
+ * Where a [SearchPicker] is: its two searches, their answers, and the album
+ * open from the Albums search. Held outside the picker by "Find this song's
+ * details", so that going back from the compare page lands where the pick
+ * was made, with nothing searched again.
+ */
+@Stable
+internal class SongFixPickerState(song: Song) {
+    /** The Albums search is shown, not the Songs search. */
+    var showAlbums by mutableStateOf(false)
+    var songQuery by mutableStateOf(SongFixSearch.songQuery(song))
+    var songAsked by mutableStateOf(songQuery)
+    /** Null while the search runs. */
+    var songsFound by mutableStateOf<Result<List<Song>>?>(null)
+    /** The query [songsFound] answers. */
+    var songsFor: String? = null
+    var albumQuery by mutableStateOf(SongFixSearch.albumQuery(song))
+    var albumAsked by mutableStateOf(albumQuery)
+    var albumsFound by mutableStateOf<Result<List<BrowseItem>>?>(null)
+    var albumsFor: String? = null
+    /** The album whose tracks are shown, from the Albums search. */
+    var album by mutableStateOf<BrowseItem?>(null)
+    var tracks by mutableStateOf<Result<List<Song>>?>(null)
+    /** The album [tracks] are of. */
+    var tracksFor: String? = null
+}
+
+/** [block]'s answer, with a cancel let through rather than kept as a failure. */
+private suspend fun <T> answer(block: suspend () -> Result<T>): Result<T> =
+    runCatching { block().getOrThrow() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+
 @Composable
 private fun SearchPicker(
     title: String,
@@ -463,45 +514,164 @@ private fun SearchPicker(
     song: Song,
     current: String?,
     search: suspend (String) -> Result<List<Song>>,
+    /**
+     * Offer an Albums search next to the Songs search, to find a song by its
+     * album and pick it from the album's tracks. For a song that YouTube
+     * Music's Songs search shows on another release only.
+     */
+    albums: Boolean = false,
+    state: SongFixPickerState = remember(song.videoId) { SongFixPickerState(song) },
     onPick: (Song) -> Unit,
 ) {
     val accent = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
-    var query by remember(song.videoId) { mutableStateOf("${song.title} ${song.artist}".trim()) }
-    var asked by remember(song.videoId) { mutableStateOf(query) }
-    // Null while the search runs.
-    var found by remember(song.videoId) { mutableStateOf<Result<List<Song>>?>(null) }
-    LaunchedEffect(asked) {
-        found = null
-        found = runCatching { search(asked).getOrThrow() }
+    LaunchedEffect(state.songAsked) {
+        val asked = state.songAsked
+        if (state.songsFor == asked && state.songsFound != null) return@LaunchedEffect
+        state.songsFound = null
+        state.songsFound = answer { search(asked) }
+        state.songsFor = asked
+    }
+    val showAlbums = albums && state.showAlbums
+    LaunchedEffect(state.albumAsked, showAlbums) {
+        val asked = state.albumAsked
+        if (!showAlbums || (state.albumsFor == asked && state.albumsFound != null)) return@LaunchedEffect
+        state.albumsFound = null
+        state.albumsFound = answer { YtMusicRepository.searchAlbums(asked) }
+        state.albumsFor = asked
+    }
+    val album = state.album.takeIf { showAlbums }
+    LaunchedEffect(album?.browseId) {
+        val opened = album ?: return@LaunchedEffect
+        if (state.tracksFor == opened.browseId && state.tracks != null) return@LaunchedEffect
+        state.tracks = null
+        state.tracks = answer { YtMusicRepository.albumTracksForFix(opened) }
+        state.tracksFor = opened.browseId
+    }
+    // Back from an album's tracks goes to the albums, not out of the sheet.
+    BackHandler(enabled = album != null) { state.album = null }
+    @Composable
+    fun songRows(rows: List<Song>) = rows.forEach { row ->
+        SongRow(
+            song = row,
+            onClick = { onPick(row) },
+            isCurrent = row.videoId == current,
+            activeTint = accent,
+            showMore = false,
+            rowBackground = Color.Transparent,
+        )
     }
     Column(Modifier.fillMaxSize().padding(bottom = 24.dp)) {
         Header(title, about)
+        if (album != null) {
+            AlbumBar(album) { state.album = null }
+            Found(state.tracks, accent) { songRows(it) }
+            return@Column
+        }
         PillTextField(
-            value = query,
-            onValueChange = { query = it },
+            value = if (showAlbums) state.albumQuery else state.songQuery,
+            onValueChange = { if (showAlbums) state.albumQuery = it else state.songQuery = it },
             placeholder = stringResource(R.string.song_fix_search_hint),
             modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER).padding(bottom = 8.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { if (query.isNotBlank()) asked = query.trim() }),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    if (showAlbums) {
+                        if (state.albumQuery.isNotBlank()) state.albumAsked = state.albumQuery.trim()
+                    } else if (state.songQuery.isNotBlank()) {
+                        state.songAsked = state.songQuery.trim()
+                    }
+                },
+            ),
         )
-        val result = found
-        when {
-            result == null -> Loading(accent)
-            result.isFailure || result.getOrNull().isNullOrEmpty() -> Message(
-                stringResource(if (result.isFailure) R.string.song_fix_search_failed else R.string.song_fix_search_none),
-            )
-            else -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                result.getOrThrow().forEach { row ->
-                    SongRow(
-                        song = row,
-                        onClick = { onPick(row) },
-                        isCurrent = row.videoId == current,
-                        activeTint = accent,
-                        showMore = false,
-                        rowBackground = Color.Transparent,
-                    )
-                }
+        if (albums) SearchKinds(showAlbums) { state.showAlbums = it }
+        if (showAlbums) {
+            Found(state.albumsFound, accent) { found ->
+                found.forEach { item -> BrowseRow(item = item, onClick = { state.album = item }) }
             }
+        } else {
+            Found(state.songsFound, accent) { songRows(it) }
+        }
+    }
+}
+
+/** A search's answer: a spinner while it runs, a line when it failed or found nothing, else its [rows], scrolling. */
+@Composable
+private fun <T> ColumnScope.Found(result: Result<List<T>>?, accent: Color, rows: @Composable (List<T>) -> Unit) {
+    when {
+        result == null -> Loading(accent)
+        result.isFailure || result.getOrNull().isNullOrEmpty() -> Message(
+            stringResource(if (result.isFailure) R.string.song_fix_search_failed else R.string.song_fix_search_none),
+        )
+        else -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            rows(result.getOrThrow())
+        }
+    }
+}
+
+/** Songs or Albums: which search the picker shows. The same pills as Search's filters. */
+@Composable
+private fun SearchKinds(showAlbums: Boolean, onPick: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER).padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf(false to R.string.songs, true to R.string.albums).forEach { (albums, label) ->
+            val selected = albums == showAlbums
+            Box(
+                Modifier
+                    .clip(SEARCH_KIND_SHAPE)
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.onBackground
+                        else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f),
+                    )
+                    .selectable(selected = selected, role = Role.Tab) { onPick(albums) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+private val SEARCH_KIND_SHAPE = RoundedCornerShape(12.dp)
+
+/** Over an album's tracks: back to the albums, and which album this is. */
+@Composable
+private fun AlbumBar(album: BrowseItem, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 4.dp, end = PAGE_GUTTER, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = stringResource(R.string.back),
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = album.title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (album.subtitle.isNotBlank()) Text(
+                text = album.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

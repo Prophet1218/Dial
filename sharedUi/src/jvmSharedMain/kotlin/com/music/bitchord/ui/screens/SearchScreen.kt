@@ -1287,9 +1287,13 @@ private fun RecentSearchEntityRow(
     }
 }
 
+/**
+ * A search row for an album, artist or playlist. Public so the Song fixes
+ * search shows its albums the same way as Search does.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() -> Unit)? = null) {
+fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
