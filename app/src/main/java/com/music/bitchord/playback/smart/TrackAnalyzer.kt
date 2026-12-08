@@ -156,25 +156,26 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
      * while it has: a pass is tens of seconds of decoding and inference, and
      * started on a phone already throttled to half its clocks it is the load
      * that keeps it there — measured, a session of back-to-back analyses held
-     * a phone at SEVERE with every frame of the UI missing its vsync. A track
+     * a phone at SEVERE with every frame of the UI missing its vsync. So no
+     * new pass starts from MODERATE up, before the phone gets there. A track
      * left unmeasured gets a plain crossfade, and is measured on a later tick
      * once the phone has cooled. A pass already running finishes.
      */
     private val overheated: Boolean
         get() {
             thermalWatch
-            return thermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
+            return thermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
         }
 
     /**
-     * Whether the phone is warm (MODERATE or more) but not yet [overheated].
-     * A pass still runs, but on one thread and at background priority, so it
-     * does not add the heat that takes the phone to SEVERE.
+     * Whether the phone is warm (LIGHT or more). A pass still runs, but on
+     * one thread and at background priority, so it does not add the heat
+     * that takes the phone to MODERATE.
      */
     private val warm: Boolean
         get() {
             thermalWatch
-            return thermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
+            return thermalStatus >= PowerManager.THERMAL_STATUS_LIGHT
         }
 
     /**
@@ -456,17 +457,14 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
             try {
                 idleGeneration.incrementAndGet()
                 // Analysis is never in a hurry the way decoding, playback and
-                // the UI are. Efficient mode, and any mode on a warm phone,
-                // runs it at background priority; Balanced a little below
-                // normal; only Performance at normal. Thread count remains
-                // the speed knob.
+                // the UI are. Efficient and Balanced, and any mode on a warm
+                // phone, run it at background priority; only Performance at
+                // normal. Thread count remains the speed knob.
                 Process.setThreadPriority(
-                    when {
-                        warm || AppSettings.automixPerformanceMode.value == AutomixPerformanceMode.EFFICIENT ->
-                            Process.THREAD_PRIORITY_BACKGROUND
-                        AppSettings.automixPerformanceMode.value == AutomixPerformanceMode.BALANCED ->
-                            Process.THREAD_PRIORITY_DEFAULT + BALANCED_NICE
-                        else -> Process.THREAD_PRIORITY_DEFAULT
+                    if (warm || AppSettings.automixPerformanceMode.value != AutomixPerformanceMode.PERFORMANCE) {
+                        Process.THREAD_PRIORITY_BACKGROUND
+                    } else {
+                        Process.THREAD_PRIORITY_DEFAULT
                     },
                 )
                 // [restoreOnce] queues onto this same single-threaded executor,
@@ -1692,9 +1690,6 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
 
         /** How long the models stay loaded after the last pass. */
         const val MODEL_KEEPALIVE_MS = 45_000L
-
-        /** Balanced mode's analysis priority, this far below normal (nice +5). */
-        const val BALANCED_NICE = 5
 
         /**
          * Clean-slate retries per rendition. One: a discard is worth doing when
