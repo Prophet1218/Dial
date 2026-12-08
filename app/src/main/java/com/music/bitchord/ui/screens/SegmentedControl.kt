@@ -445,12 +445,24 @@ private fun SelectorLens(
 private fun rimOf(presence: Float): Float = ((presence - 0.45f) / 0.55f).coerceIn(0f, 1f)
 
 /** [content] drawn scaled up about the centre of what draws it, by [magnify]. */
-private class MagnifiedBackdrop(
+internal class MagnifiedBackdrop(
     private val content: Backdrop,
     private val magnify: () -> Float,
 ) : Backdrop {
 
     override val isCoordinatesDependent: Boolean = true
+
+    // The labels' LayerBackdrop records its layer only while something reads
+    // it. Without these, the lens was no reader of it: the layer stayed empty,
+    // and the labels under the lifted thumb (cut out of the row) went missing
+    // until the thumb landed.
+    override fun onReaderAttached() {
+        content.onReaderAttached()
+    }
+
+    override fun onReaderDetached() {
+        content.onReaderDetached()
+    }
 
     override fun DrawScope.drawBackdrop(
         density: Density,
