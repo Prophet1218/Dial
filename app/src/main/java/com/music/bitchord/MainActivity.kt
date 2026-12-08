@@ -6549,9 +6549,12 @@ private fun BitChordApp(
                     }
                 }
                 // The folder under a page opened out of one of its cards: its
-                // tabs stay drawn where they were, behind that page.
+                // tabs stay drawn where they were, behind that page. Only while
+                // the page launches or closes: once it is up and still, or if
+                // it came up with no launch, the tabs are not there at all.
                 val coveredFolderId = launchBack?.first?.takeIf {
-                    it.isDeviceFolder() && detail != null && pageKey == detail.browseId
+                    it.isDeviceFolder() && detail != null && pageKey == detail.browseId &&
+                        DialLaunch.covers(pageKey, pageTransitionState.currentState, pageTransitionState.targetState)
                 }
                 // The detected duplicates page is searched from the bar too.
                 val duplicatesSearch: (@Composable () -> Unit)? =

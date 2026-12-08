@@ -1080,8 +1080,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             videoId, song, song?.title, song?.artist, liked = status == LikeStatus.LIKE,
                         )
                     }
-                    // Liked Music is now out of date either way.
+                    // Liked Music is now out of date either way: the copy
+                    // kept for a quick reopen too.
                     libraryStale = true
+                    detailLoadedAt.remove(YtMusicRepository.LIKED_MUSIC)
+                    detailLoadedAt.remove("LM")
                     if (status != LikeStatus.LIKE) dropFromLikedLists(videoId)
                     // Clearing the heart means forgetting the song, not
                     // demoting it — see [forgetFromLibrary].
@@ -4363,7 +4366,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // Opened recently: shown straight from memory, without asking again.
         if (cachedDetailFresh(browseId)) {
-            synchronized(detailPageCache) { detailPageCache[browseId] }?.let { cached ->
+            synchronized(detailPageCache) { detailPageCache[browseId] }?.takeUnless { cached ->
+                // Liked Music behind the Library's copy of it is read again.
+                (browseId == YtMusicRepository.LIKED_MUSIC || browseId == "LM") && likedCopyBehind(
+                    cached = (cached.songs as? UiState.Success)?.data.orEmpty().map { it.videoId },
+                    library = libraryLikedPage()?.songs?.map { it.videoId },
+                )
+            }?.let { cached ->
                 // A mix's cover is the one its tile shows, which may have been
                 // refreshed since this page was put by.
                 _detailStack.value += if (thumbnailUrl != null && CustomizationSettings.isDynamicMix(browseId)) {
@@ -4510,6 +4519,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         } else {
             emptyList()
         }
+        // Liked Music goes up as the account has it now, not as it was
+        // downloaded: see [detailStandIn].
+        val liked = browseId == YtMusicRepository.LIKED_MUSIC || browseId == "LM"
+        val standIn = detailStandIn(
+            liked = liked,
+            refresh = refresh,
+            libraryLiked = if (liked) libraryLikedPage()?.songs else null,
+            downloaded = onDevice,
+            offline = liked && onDevice.isNotEmpty() && AudioCache.isOffline(),
+        )
+        /** Whether the stand-in is on the page: the listing then replaces it. */
+        var standInShown = false
+        fun showStandIn(songs: List<Song>) {
+            if (_detailStack.value.none { it.browseId == browseId && it.songs is UiState.Loading }) return
+            // Marked first: the page cache looks as soon as the page changes.
+            standInPages.add(browseId)
+            standInShown = true
+            _detailStack.value = _detailStack.value.map {
+                if (it.browseId == browseId && it.songs is UiState.Loading) it.copy(songs = UiState.Success(songs)) else it
+            }
+        }
         // Saved or not, as the page said last time: the save button is there
         // from the first frame. The listing states it afresh.
         if (!refresh && !browseId.startsWith("local:")) {
@@ -4519,10 +4549,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
-        if (onDevice.isNotEmpty() && !refresh) {
-            _detailStack.value = _detailStack.value.map {
-                if (it.browseId == browseId && it.songs is UiState.Loading) it.copy(songs = UiState.Success(onDevice)) else it
+        val standInLater = when (standIn) {
+            is DetailStandIn.Now -> {
+                showStandIn(standIn.songs)
+                null
             }
+            is DetailStandIn.Later -> viewModelScope.launch {
+                delay(LIKED_DOWNLOADED_GRACE_MS)
+                showStandIn(standIn.songs)
+            }
+            DetailStandIn.None -> null
         }
         // Named by the store rather than by whatever opened it, which
         // may be a "Playing from" label from before a rename.
@@ -4650,18 +4686,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
         }
+        standInLater?.cancel()
+        // Liked Music's downloaded copy, held back for a listing that did not
+        // come: it goes up now, in place of the error.
+        val listed = if (state !is UiState.Success && standIn is DetailStandIn.Later && !standInShown) {
+            UiState.Success(standIn.songs)
+        } else {
+            state
+        }
+        // Kept for a quick reopen only as the listing: a stand-in left on the
+        // page (the listing failed, or the page was closed first) is read again
+        // next time.
+        var listingLanded = false
+        if (state is UiState.Success) standInPages.remove(browseId) else if (listed !== state) standInPages.add(browseId)
         // Update by id — the user may have pushed another page meanwhile.
-        // A page showing its downloaded copy takes only a real listing: a
-        // failed or empty fetch leaves the downloaded tracks up.
+        // A page showing a stand-in takes only a real listing: a failed or
+        // empty fetch leaves the stand-in up.
         _detailStack.value = _detailStack.value.map {
             if (it.browseId == browseId &&
-                (it.songs is UiState.Loading || (onDevice.isNotEmpty() && state is UiState.Success) ||
+                (it.songs is UiState.Loading || (standInShown && state is UiState.Success) ||
                     // A pull swaps in only a listing that came back: a
                     // failed or empty one leaves what was showing up.
                     (refresh && state is UiState.Success))
             ) {
+                if (state is UiState.Success) listingLanded = true
                 it.copy(
-                    songs = state,
+                    songs = listed,
                     sections = sections,
                     thumbnailUrl = artwork ?: savedCover ?: it.thumbnailUrl,
                     title = name ?: it.title,
@@ -4678,6 +4728,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 it
             }
         }
+        if (standIn !is DetailStandIn.None && !listingLanded) detailLoadedAt.remove(browseId)
         // Only once the first page is on screen: [fillIn] appends to it,
         // and has nothing to append to before this.
         more?.let { fillIn(browseId, it, thumbnailUrl ?: artwork) }
@@ -5863,6 +5914,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
     private val detailLoadedAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
+    /** The open pages showing a stand-in for their listing: see [detailStandIn]. Not put by in [detailPageCache]. */
+    private val standInPages: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     // The libraries' tabbed pages (Songs / Artists / Albums), as last listed.
     // Not in [detailPageCache]: those pages are read fresh every time, since
     // files come and go behind the app's back. What is kept here is only shown
@@ -5910,7 +5964,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _detailStack.collect { pages ->
                 pages.forEach { page ->
-                    if (page.songs is UiState.Success && isCacheableDetail(page.browseId)) {
+                    // Not a stand-in: kept, it reopened in place of the listing.
+                    if (page.songs is UiState.Success && isCacheableDetail(page.browseId) &&
+                        page.browseId !in standInPages
+                    ) {
                         synchronized(detailPageCache) { detailPageCache[page.browseId] = page }
                     }
                     val songs = page.songs
@@ -5999,6 +6056,12 @@ private const val LIBRARY_RELIST_DELAY_MS = 450L
 private const val LIKED_RETRIES = 5
 private const val LIKED_RETRY_FIRST_MS = 1_000L
 private const val LIKED_RETRY_STEP_MS = 1_000L
+
+/**
+ * How long Liked Music waits on its listing before its downloaded copy goes
+ * up in its place: see [detailStandIn]. A listing usually comes well before.
+ */
+private const val LIKED_DOWNLOADED_GRACE_MS = 1_200L
 
 /** How many seeds "I'm Feeling Lucky" keeps per session. */
 private const val LUCKY_POOL_SIZE = 20

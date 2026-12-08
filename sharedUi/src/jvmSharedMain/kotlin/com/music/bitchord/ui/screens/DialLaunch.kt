@@ -221,6 +221,24 @@ object DialLaunch {
     /** The launch that going from page [from] to page [to] opens or closes, if it is one. */
     fun between(from: String, to: String): DialOrigin? = launchBetween(stack, from, to)
 
+    /**
+     * Whether the page [pageKey], launched last, is to cover the controls of
+     * the page under it, with the pages going from [current] to [target]: see
+     * [coversParent]. Read in composition, so it is asked again as the launch
+     * starts and ends.
+     */
+    fun covers(pageKey: String, current: String, target: String): Boolean {
+        val top = origin
+        return coversParent(
+            top = top,
+            pageKey = pageKey,
+            launched = top?.launched == true,
+            inFlight = windows[pageKey] != null,
+            current = current,
+            target = target,
+        )
+    }
+
     /** Whether going from page [from] to page [to] opens or closes a launched tile's page. */
     fun zooms(from: String, to: String): Boolean = between(from, to) != null
 
@@ -573,7 +591,9 @@ fun Modifier.behindLaunchOnto(pageKey: String): Modifier =
 
 @Composable
 private fun Modifier.behindLaunch(origin: DialOrigin?, closing: Boolean): Modifier {
-    if (origin == null) return this
+    // No launch: behind a page, it stays hidden. Shown, it sat on the page.
+    // Onto a page with no launch closing onto it, it is simply there.
+    if (origin == null) return if (closing) this else drawWithContent { }
     val at = remember { mutableStateOf(Offset.Zero) }
     val path = remember { Path() }
     return this
