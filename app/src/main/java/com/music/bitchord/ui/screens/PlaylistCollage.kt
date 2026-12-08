@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -434,6 +435,9 @@ internal fun PlaylistCollageArt(
                 val v = c.isAttached && c.boundsInWindow().let { !it.isEmpty && it.bottom > 0f }
                 if (v != state.visible) state.visible = v
             }
+            // A layer of its own: each frame of the clock redraws the
+            // collage alone, not the page around it.
+            .graphicsLayer()
             .drawBehind {
                 val back = if (ownFront) launchClose.placed else 1f
                 drawCollage(state, geometry, enter.value * back, tilesEnter.value, borderPx, fromBanner = ownFront)
@@ -459,9 +463,13 @@ private suspend fun loadSoftwareBitmap(context: Context, url: String, px: Int): 
 private fun CollageClock(state: CollageState) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val motionAllowed = remember(context) {
+    val systemMotion = remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
     }
+    // Also still with the app's own Reduce animation on, and while Now
+    // Playing covers the page (see [LocalArtworkMotion]).
+    val reduceAnimation by com.music.bitchord.data.settings.AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val motionAllowed = systemMotion && !reduceAnimation && LocalArtworkMotion.current
     LaunchedEffect(lifecycle, state, motionAllowed) {
         if (!motionAllowed) return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

@@ -781,6 +781,9 @@ internal fun YtMusicPlayer(
                     // place does; not from under the lyrics or the queue.
                     flies = !lyricsOpen && !queueOpen,
                     statusBarShown = { statusBarShade.value },
+                    // The lyrics, or the queue drawn to the top, over the whole
+                    // banner: its clip holds its frame there.
+                    covered = { sheet.value >= YT_SHEET_FULL - 0.001f },
                 )
             }
             val clips = clipLayer ?: backdropClip
@@ -1879,6 +1882,9 @@ private fun YtSideCover(
     lastCoverHidden: () -> Boolean,
     offset: () -> Float,
 ) {
+    // Held on its frame while the player travels to or from the mini player.
+    val dock = LocalPlayerDock.current
+    val clipHeld by remember(dock) { derivedStateOf { dock?.fullyOpenOrNull() == false } }
     Box(
         Modifier
             .fillMaxSize()
@@ -1917,6 +1923,7 @@ private fun YtSideCover(
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = isPlaying,
+                    pausedForTransition = clipHeld,
                     onRenderedChanged = onCanvasRenderedChange,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -3729,6 +3736,8 @@ private fun YtBanner(
     flies: Boolean = false,
     /** How much the status bar is there, 0 to 1, eased as "Hide status bar" takes it away and back: the top shade goes with it. */
     statusBarShown: () -> Float = { 1f },
+    /** Whether a sheet (the lyrics, or the queue at the top) is over the whole banner now. */
+    covered: () -> Boolean = { false },
 ) {
     // How much of the still cover the clip hides, 0 to 1 (see
     // CanvasArtworkPlayer's onCoverChanged): the still goes as the clip comes.
@@ -3736,6 +3745,12 @@ private fun YtBanner(
     // title under the clip's own) and through the clip as it faded in.
     val clipCover = remember { mutableFloatStateOf(0f) }
     val dock = LocalPlayerDock.current
+    // The clip holds its frame under a sheet that covers it, and while the
+    // player travels to or from the mini player, as the other players' do.
+    val currentCovered by rememberUpdatedState(covered)
+    val clipHeld by remember(dock) {
+        derivedStateOf { currentCovered() || dock?.fullyOpenOrNull() == false }
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -3834,6 +3849,7 @@ private fun YtBanner(
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = isPlaying,
+                    pausedForTransition = clipHeld,
                     onRenderedChanged = { if (!leavingNow) onCanvasRenderedChange(it) },
                     onCoverChanged = { if (!leavingNow) clipCover.floatValue = it },
                     presentationAlpha = { if (leavingNow) leavingFade.value else 1f },

@@ -3383,6 +3383,7 @@ fun NowPlayingScreen(
                     onOpenOutput = openAudioOutput,
                     onOpenMembers = openListenTogetherMembers,
                     onOpenPipeline = openAudioPipeline,
+                    playing = isPlaying,
                 )
             }
         }
@@ -3632,6 +3633,7 @@ fun NowPlayingScreen(
                         PlaybackQualityLabel(
                             song = song,
                             isLoading = isLoading,
+                            playing = isPlaying,
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .padding(horizontal = 8.dp),
@@ -4065,6 +4067,7 @@ fun NowPlayingScreen(
                                 PlaybackQualityLabel(
                                     song = song,
                                     isLoading = isLoading,
+                                    playing = isPlaying,
                                     modifier = Modifier
                                         .align(Alignment.Center)
                                         .padding(horizontal = 8.dp),
@@ -4569,6 +4572,7 @@ fun NowPlayingScreen(
                             PlaybackQualityLabel(
                                 song = song,
                                 isLoading = isLoading,
+                                playing = isPlaying,
                                 modifier = Modifier
                                     .align(Alignment.Center)
                                     .padding(horizontal = 8.dp),
@@ -4813,7 +4817,10 @@ fun NowPlayingScreen(
                     // Not a Canvas that stays up behind the panels, which
                     // plays on: nothing travels over it then. One still to
                     // come up waits out the movement and loads at rest.
-                    pausedForTransition = dockMoving || (
+                    // The next song's clip loads paused: it decodes its first
+                    // frame and holds it unseen, and starts to play when its
+                    // song starts and it becomes [ClipRole.CURRENT].
+                    pausedForTransition = next || dockMoving || (
                         (lyricsOpen || queueOpen || queueDragging || collapseStarted) &&
                             !(current && clipFullscreen && (currentCanvasUnderPanels.value || collapseDone))
                         ),
@@ -4922,7 +4929,9 @@ fun NowPlayingScreen(
             // controls sit on the cover's own colours dissolving rather
             // than on a flat dark gradient.
             val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-            if (!reduceDynamicBlur && renderEffectBlurSupported) {
+            // Its alpha is 0 from the half of the collapse on, so it is taken
+            // away there: a haze at alpha 0 still runs its blur each frame.
+            if (!reduceDynamicBlur && renderEffectBlurSupported && !collapsePastHalf) {
                 Box(
                     Modifier
                         .align(Alignment.BottomCenter)
@@ -6933,6 +6942,8 @@ fun NowPlayingScreen(
                     // the queue behind it the same way the "Up next" glyph
                     // closes lyrics behind the queue.
                     onClick = openLyrics,
+                    // The canvas hides the controls, and this line with them.
+                    visible = !spotifyCanvasPresentation || spotifyCanvasControlsOpen || mixing || canvasCompactMode,
                 )
             }
             if (!lyricsOpen && !lyricStripShown) {
@@ -6988,6 +6999,7 @@ fun NowPlayingScreen(
                 PlaybackQualityLabel(
                     song = song,
                     isLoading = isLoading,
+                    playing = isPlaying,
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = 8.dp),

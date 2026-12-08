@@ -50,6 +50,31 @@ class LayerBackdrop internal constructor(
 
     internal var layerCoordinates: LayoutCoordinates? by mutableStateOf(null)
 
+    // Vendored addition: how many drawBackdrop surfaces read this layer now.
+    // With none, the source draws its content straight to the screen and
+    // records nothing, so an idle backdrop (a closed menu, a hidden bar)
+    // costs no second pass over the page on every frame.
+    private var readers = 0
+
+    /** How many surfaces that draw this backdrop are attached now. */
+    val activeReaderCount: Int get() = readers
+
+    /**
+     * True while [activeReaderCount] is above 0. It is snapshot state, so the
+     * source's draw, which reads it, runs again on each change from 0 to 1 or
+     * from 1 to 0 and records (or stops recording) the layer.
+     */
+    internal var hasReaders: Boolean by mutableStateOf(false)
+        private set
+
+    override fun onReaderAttached() {
+        if (readers++ == 0) hasReaders = true
+    }
+
+    override fun onReaderDetached() {
+        if (readers > 0 && --readers == 0) hasReaders = false
+    }
+
     private var inverseLayerScope: InverseLayerScope? = null
 
     override fun DrawScope.drawBackdrop(

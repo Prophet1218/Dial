@@ -613,6 +613,20 @@ private class SelectionPillBackdrop(
 
     override val isCoordinatesDependent: Boolean = true
 
+    // Each layer this pill draws must know it has a reader, or it stops
+    // recording while the pill is on the screen.
+    override fun onReaderAttached() {
+        page.onReaderAttached()
+        bar.onReaderAttached()
+        tabs.onReaderAttached()
+    }
+
+    override fun onReaderDetached() {
+        page.onReaderDetached()
+        bar.onReaderDetached()
+        tabs.onReaderDetached()
+    }
+
     override fun DrawScope.drawBackdrop(
         density: Density,
         coordinates: LayoutCoordinates?,

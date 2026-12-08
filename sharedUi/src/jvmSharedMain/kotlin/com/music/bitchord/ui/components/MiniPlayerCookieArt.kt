@@ -79,6 +79,25 @@ class CookieArtShape(private val depth: Float, private val angle: Float = 0f) : 
 class CookieArtState {
     var depth by mutableFloatStateOf(0f)
     var angle by mutableFloatStateOf(0f)
+
+    private var cachedShape: CookieArtShape? = null
+    private var cachedDepth = Float.NaN
+
+    /**
+     * The cover's shape at rest (angle 0), for the current [depth]. The same
+     * object for as long as the depth does not change, so the layer that is
+     * cut to it makes its 181-point outline once, not on every frame of the
+     * turn. [cookieArt] turns the layer instead.
+     */
+    fun restingShape(): CookieArtShape {
+        val d = depth
+        val cached = cachedShape
+        if (cached != null && cachedDepth == d) return cached
+        return CookieArtShape(d, 0f).also {
+            cachedShape = it
+            cachedDepth = d
+        }
+    }
 }
 
 /**
@@ -89,17 +108,20 @@ class CookieArtState {
  * scallops are simply there while playing and gone while paused.
  */
 @Composable
-fun rememberCookieArt(playing: Boolean, animate: Boolean): CookieArtState {
+fun rememberCookieArt(playing: Boolean, animate: Boolean, active: Boolean = true): CookieArtState {
     // One cover state for the mini player, so the pill's stand-in on the
     // opening player and the flying cover wear the very same turn.
     val state = MiniCookieArt.state
     val depth = remember { Animatable(if (playing) COOKIE_ART_DEPTH else 0f) }
     val speed = remember { Animatable(0f) }
-    LaunchedEffect(playing, animate) {
+    LaunchedEffect(playing, animate, active) {
         val target = if (playing) COOKIE_ART_DEPTH else 0f
-        if (!animate) {
+        // Not on screen (the app is in the background, or the player is over
+        // the pill): no frame clock. The cover takes its end state at once and
+        // turns again from the angle it had when it comes back.
+        if (!animate || !active) {
             depth.snapTo(target)
-            speed.snapTo(0f)
+            speed.snapTo(if (animate && playing) 360f / COOKIE_ART_TURN_S else 0f)
             state.depth = target
             return@LaunchedEffect
         }
@@ -124,11 +146,20 @@ object MiniCookieArt {
     val state = CookieArtState()
 }
 
-/** The cover cut to its cookie, the cookie turned and the picture upright; read in the draw phase only. */
-fun Modifier.cookieArt(state: CookieArtState): Modifier = graphicsLayer {
-    shape = CookieArtShape(state.depth, state.angle)
-    clip = true
-}
+/**
+ * The cover cut to its cookie, the cookie turned and the picture upright; read
+ * in the draw phase only. The outer layer is cut to the resting cookie and
+ * turned; the inner layer turns the picture back by the same angle. This is
+ * the same as a cookie turned by [CookieArtState.angle] over an upright
+ * picture, but the outline is made only when the depth changes.
+ */
+fun Modifier.cookieArt(state: CookieArtState): Modifier = this
+    .graphicsLayer {
+        shape = state.restingShape()
+        clip = true
+        rotationZ = state.angle
+    }
+    .graphicsLayer { rotationZ = -state.angle }
 
 /**
  * The edge of a rounded rectangle [halfW] by [halfH] (from its middle) with

@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberUpdatedState
@@ -923,29 +924,44 @@ val PlayingAccent: Color
 
 @Composable
 fun SearchPlayingBars(modifier: Modifier = Modifier) {
+    // Moving only while someone can see it: not in the background, not under
+    // Now Playing, not with Reduce animation on. Still, the bars stand at
+    // the middle of their travel.
+    val reduceAnimation by com.music.bitchord.ui.player.PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val moving = com.music.bitchord.ui.rememberIsForeground() &&
+        com.music.bitchord.ui.screens.LocalArtworkMotion.current && !reduceAnimation
+    val restHeights = listOf(0.38f, 0.78f, 0.52f).mapIndexed { index, minimum -> (minimum + 1f - index * 0.12f) / 2f }
     // One transition for the three, and each height read where it is drawn:
     // read here, every frame of the animation recomposed and measured the bars.
-    val transition = rememberInfiniteTransition(label = "search playing bars")
-    val heights = listOf(0.38f, 0.78f, 0.52f).mapIndexed { index, minimum ->
-        transition.animateFloat(
-            initialValue = minimum,
-            targetValue = 1f - (index * 0.12f),
-            animationSpec = infiniteRepeatable(
-                animation = keyframes {
-                    durationMillis = 520 + index * 130
-                    minimum at 0
-                    1f at (260 + index * 50)
-                    minimum at durationMillis
-                },
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "search bar height $index",
-        )
+    val heights: List<() -> Float> = if (moving) {
+        val transition = rememberInfiniteTransition(label = "search playing bars")
+        listOf(0.38f, 0.78f, 0.52f).mapIndexed { index, minimum ->
+            val height = transition.animateFloat(
+                initialValue = minimum,
+                targetValue = 1f - (index * 0.12f),
+                animationSpec = infiniteRepeatable(
+                    animation = keyframes {
+                        durationMillis = 520 + index * 130
+                        minimum at 0
+                        1f at (260 + index * 50)
+                        minimum at durationMillis
+                    },
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "search bar height $index",
+            )
+            val read: () -> Float = { height.value }
+            read
+        }
+    } else {
+        restHeights.map { rest -> { rest } }
     }
     // The plate is a fixed square so only the bars move, never the box around them.
+    // A layer of its own, so a frame of the bars redraws them alone, not the row.
     Box(
         modifier = modifier
             .size(24.dp)
+            .graphicsLayer()
             .clip(RoundedCornerShape(6.dp))
             .background(Color.Black.copy(alpha = 0.52f))
             // The bars where a centred row of three boxes put them: 3dp wide,
@@ -958,7 +974,7 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
                 val left = ((size.width - (barWidth * 3 + gap * 2)) / 2f).roundToInt()
                 val top = ((size.height - rowHeight) / 2f).roundToInt()
                 heights.forEachIndexed { index, height ->
-                    val barHeight = (14.dp * height.value).roundToPx().coerceIn(0, rowHeight)
+                    val barHeight = (14.dp * height()).roundToPx().coerceIn(0, rowHeight)
                     val radius = minOf(2.dp.toPx(), minOf(barWidth, barHeight) / 2f)
                     drawRoundRect(
                         color = Color.White,

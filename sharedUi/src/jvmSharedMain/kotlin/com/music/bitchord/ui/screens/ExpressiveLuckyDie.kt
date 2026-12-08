@@ -1,5 +1,7 @@
 package com.music.bitchord.ui.screens
 
+import androidx.compose.ui.graphics.graphicsLayer
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
@@ -327,8 +329,11 @@ internal fun ExpressiveDieTile(fill: Color, rolling: Boolean, animate: Boolean, 
     var angle by remember { mutableFloatStateOf(0f) }
     var speed by remember { mutableFloatStateOf(tileSpinSpeed(false)) }
     val currentRolling by rememberUpdatedState(rolling)
-    LaunchedEffect(animate) {
-        if (!animate) return@LaunchedEffect
+    // Turning only while someone can see it: not with the app in the
+    // background or Now Playing over Home. It keeps its angle meanwhile.
+    val running = animate && com.music.bitchord.ui.rememberIsForeground() && LocalArtworkMotion.current
+    LaunchedEffect(running) {
+        if (!running) return@LaunchedEffect
         var last = withFrameNanos { it }
         var from = speed
         var target = tileSpinSpeed(currentRolling)
@@ -348,20 +353,32 @@ internal fun ExpressiveDieTile(fill: Color, rolling: Boolean, animate: Boolean, 
             last = now
         }
     }
+    // The outline does not change as the tile turns, so it is made once for
+    // each size, and the turn is a layer rotation: no new path, and no new
+    // draw of it, on each frame.
     val path = remember { Path() }
-    Canvas(modifier) {
-        val r = size.minDimension / 2f
-        val c = center
-        path.reset()
-        val steps = 144
-        for (i in 0..steps) {
-            val theta = (2.0 * Math.PI * i / steps).toFloat()
-            val rad = r * tileCookieRadius(theta)
-            val x = c.x + rad * kotlin.math.cos(theta)
-            val y = c.y + rad * kotlin.math.sin(theta)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+    val pathSize = remember { floatArrayOf(-1f, -1f) }
+    Canvas(
+        modifier.graphicsLayer {
+            rotationZ = if (animate) angle else 0f
+        },
+    ) {
+        if (pathSize[0] != size.width || pathSize[1] != size.height) {
+            pathSize[0] = size.width
+            pathSize[1] = size.height
+            val r = size.minDimension / 2f
+            val c = center
+            path.reset()
+            val steps = 144
+            for (i in 0..steps) {
+                val theta = (2.0 * Math.PI * i / steps).toFloat()
+                val rad = r * tileCookieRadius(theta)
+                val x = c.x + rad * kotlin.math.cos(theta)
+                val y = c.y + rad * kotlin.math.sin(theta)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
         }
-        path.close()
-        rotate(if (animate) angle else 0f, c) { drawPath(path, fill) }
+        drawPath(path, fill)
     }
 }

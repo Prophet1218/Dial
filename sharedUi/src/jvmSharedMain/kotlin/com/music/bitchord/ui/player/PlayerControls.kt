@@ -1,6 +1,7 @@
 package com.music.bitchord.ui.player
 
 import com.music.bitchord.ui.components.PlayPauseGlyph
+import com.music.bitchord.ui.rememberIsForeground
 import com.music.bitchord.ui.components.pressPulse
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
@@ -401,6 +402,8 @@ internal fun PlaybackQualityLabel(
     song: Song,
     isLoading: Boolean,
     modifier: Modifier = Modifier,
+    /** Whether the song plays now: the shimmer holds still while it is paused. */
+    playing: Boolean = true,
 ) {
     val wifiQuality by PlayerSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by PlayerSettings.audioQualityCellular.collectAsStateWithLifecycle()
@@ -424,6 +427,7 @@ internal fun PlaybackQualityLabel(
         effectiveQuality = effectiveQuality,
         nerdStats = nerdStats,
         modifier = modifier,
+        playing = playing,
     )
 }
 
@@ -1351,6 +1355,8 @@ internal fun OutputCaption(
      * Handed where the line is on screen, for the window to grow out of.
      */
     onOpenPipeline: (Offset?) -> Unit,
+    /** Whether the song plays now: the shimmer holds still while it is paused. */
+    playing: Boolean = true,
 ) {
     val haptics = rememberHaptics()
     var captionCenter by remember { mutableStateOf<Offset?>(null) }
@@ -1429,6 +1435,7 @@ internal fun OutputCaption(
                 textAlign = TextAlign.Center,
             ),
             modifier = captionModifier,
+            playing = playing,
         )
     } else {
         Text(
@@ -2047,6 +2054,7 @@ private fun LosslessOrStats(
     effectiveQuality: AudioQuality,
     nerdStats: NerdStats.Snapshot?,
     modifier: Modifier = Modifier,
+    playing: Boolean = true,
 ) {
     val badge = when {
         // Still resolving — either the player itself is buffering, or a
@@ -2137,7 +2145,7 @@ private fun LosslessOrStats(
         },
         label = "qualityBadge",
     ) { target ->
-        if (target != null) QualityBadgeLabel(target)
+        if (target != null) QualityBadgeLabel(target, playing)
     }
 }
 
@@ -2151,7 +2159,7 @@ private enum class QualityBadge {
 }
 
 @Composable
-private fun QualityBadgeLabel(badge: QualityBadge) {
+private fun QualityBadgeLabel(badge: QualityBadge, playing: Boolean) {
     when (badge) {
         QualityBadge.UPGRADING, QualityBadge.HIGH_UPGRADING -> LosslessLabel(
             text = stringResource(
@@ -2173,11 +2181,13 @@ private fun QualityBadgeLabel(badge: QualityBadge) {
             // confirmed. It is what makes the badge read as an achievement
             // rather than a label, which only one of these two is.
             animated = true,
+            playing = playing,
         )
         QualityBadge.DOLBY_ATMOS -> LosslessLabel(
             text = "Dolby Atmos",
             iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             animated = true,
+            playing = playing,
         )
         QualityBadge.HIGH -> LosslessLabel(text = stringResource(Res.string.high_quality), animated = false)
         QualityBadge.DATA_SAVER -> LosslessLabel(text = stringResource(Res.string.data_saver), animated = false)
@@ -2209,11 +2219,15 @@ private fun LosslessLabel(
     iconPainter: Painter? = null,
     /** Fades the whole label in and out, for a state that is still in progress. */
     pulsing: Boolean = false,
+    /** Whether the song plays now: the shimmer holds still while it is paused. */
+    playing: Boolean = true,
 ) {
     // Only while asked for, and not at all under "Reduce animation": the
-    // label then just holds still, which says "waiting" well enough.
+    // label then just holds still, which says "waiting" well enough. Not
+    // while the app is in the background either: nobody sees the pulse then.
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val pulse = if (pulsing && !reduceAnimation) {
+    val foreground = rememberIsForeground()
+    val pulse = if (pulsing && !reduceAnimation && foreground) {
         rememberInfiniteTransition(label = "upgradingPulse").animateFloat(
             initialValue = 1f,
             targetValue = UPGRADING_PULSE_LOW,
@@ -2255,7 +2269,7 @@ private fun LosslessLabel(
         }
         Spacer(Modifier.width(4.dp))
         if (animated) {
-            ShimmerText(text = text)
+            ShimmerText(text = text, playing = playing)
         } else {
             Text(
                 text = text,
@@ -2269,6 +2283,9 @@ private fun LosslessLabel(
         }
     }
 }
+
+/** The band held off the text's left edge, where the sweep starts. */
+private val SHIMMER_AT_REST: State<Float> = mutableStateOf(0f)
 
 /**
  * "Lossless", with a highlight band sweeping left to right across it every
@@ -2291,17 +2308,27 @@ private fun ShimmerText(
         fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + 1).sp,
     ),
     baseAlpha: Float = 0.55f,
+    /** Whether the song plays now: the band holds still while it is paused. */
+    playing: Boolean = true,
 ) {
-    val transition = rememberInfiniteTransition(label = "lossless-shimmer")
-    val progress = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 3_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "lossless-shimmer-progress",
-    )
+    // The sweep runs only while the song plays, the app is in front and
+    // "Reduce animation" is off. Otherwise the band holds off the text, so
+    // the word shows in its plain base colour and no frame is drawn.
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val sweeping = playing && !reduceAnimation && rememberIsForeground()
+    val progress: State<Float> = if (sweeping) {
+        rememberInfiniteTransition(label = "lossless-shimmer").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 3_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "lossless-shimmer-progress",
+        )
+    } else {
+        SHIMMER_AT_REST
+    }
     // The player's ink, not plain white, so the badge picks up the same accent
     // cast as the controls around it.
     val ink = PlayerInk

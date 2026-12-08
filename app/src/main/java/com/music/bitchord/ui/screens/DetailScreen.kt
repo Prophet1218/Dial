@@ -3366,9 +3366,11 @@ private fun PageBackground(
             }
 
             // Above the still art but below the scrim, so the scrim that
-            // settles the header into the page still sits over it. Always
-            // running: unlike the player's sleeve there is no transport here
-            // to follow, and the page is only up while it's being read.
+            // settles the header into the page still sits over it. Running
+            // whatever the transport does: there is none here to follow. It
+            // holds its frame while Now Playing covers the page (see
+            // [LocalArtworkMotion]), when nobody can see it move.
+            val headerMotion = com.music.bitchord.ui.screens.LocalArtworkMotion.current
             canvas?.let { clip ->
                 // A downloaded album's clip is its saved one, the tall cut the
                 // player runs under the whole screen. Drawn in until the square
@@ -3379,6 +3381,7 @@ private fun PageBackground(
                 CanvasArtworkPlayer(
                     canvas = clip,
                     isPlaying = true,
+                    pausedForTransition = !headerMotion,
                     onAspectRatioChanged = { clipAspect = it },
                     presentationAlpha = { clipIn.value },
                     onRenderedChanged = { clipRendered = it },

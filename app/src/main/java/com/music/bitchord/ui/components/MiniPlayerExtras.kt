@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -126,97 +126,127 @@ fun Modifier.miniPlayerProgress(
     corner: (Size) -> Float,
     /** The line's playhead end rounded off, as Material 3's (the Google theme); square otherwise. */
     roundEnd: Boolean = false,
-): Modifier = drawWithContent {
-    drawContent()
-    if (position == null || durationMs <= 0L) return@drawWithContent
-    val fraction = (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
-    if (fraction <= 0f) return@drawWithContent
-    val end = size.width * fraction
-    // The Solid style: a plain line of the one colour along the bottom, no
-    // glow and no brightening. Read here, while drawing: the bar is redrawn
-    // twice a second anyway, and every mini player draws through this.
-    if (com.music.bitchord.data.settings.AppSettings.reduceDynamicBlur.value) {
-        val h = PLAIN_LINE.toPx()
-        val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
-        clipPath(outline) {
-            if (roundEnd) {
-                // Running on past the left edge, so only its playhead end shows round.
-                drawRoundRect(color, topLeft = Offset(-h, size.height - h), size = Size(end + h, h), cornerRadius = CornerRadius(h / 2f))
-            } else {
-                drawRect(color, topLeft = Offset(0f, size.height - h), size = Size(end, h))
-            }
-        }
-        return@drawWithContent
-    }
+    /** Read while drawing: true draws nothing (the player's panel stands where the pill is). */
+    hidden: () -> Boolean = { false },
+): Modifier = drawWithCache {
+    // Made once for each size, not on each tick of the playhead: the outline
+    // and the layer's paint do not change as the line grows.
+    val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache)) }
+    val layerPaint = Paint()
     val light = lerp(color, Color.White, 0.45f)
-    val line = Brush.horizontalGradient(listOf(color, light), startX = 0f, endX = end.coerceAtLeast(1f))
-    val outline = Path().apply { addOutline(shape.createOutline(size, layoutDirection, this@drawWithContent)) }
-    if (!glow) {
-        val h = PLAIN_LINE.toPx()
-        clipPath(outline) {
-            if (roundEnd) {
-                drawRoundRect(line, topLeft = Offset(-h, size.height - h), size = Size(end + h, h), cornerRadius = CornerRadius(h / 2f))
-            } else {
-                drawRect(line, topLeft = Offset(0f, size.height - h), size = Size(end, h))
-            }
-        }
-        return@drawWithContent
-    }
+    val plain = PLAIN_LINE.toPx()
     val rise = GLOW_RISE.toPx()
     val spill = GLOW_SPILL.toPx()
     val edge = GLASS_LINE.toPx()
-    val inset = corner(size)
-    // Drawn into a layer of its own and then faded out towards the playhead as
-    // a whole, so the glow and the line taper off together rather than
-    // stopping at a hard edge.
-    val layer = Rect(0f, 0f, size.width, size.height + spill)
-    drawContext.canvas.saveLayer(layer, Paint())
-    clipPath(outline) {
-        // The light inside the glass, strongest at the bottom edge.
+    onDrawWithContent {
+        drawContent()
+        if (position == null || durationMs <= 0L || hidden()) return@onDrawWithContent
+        val fraction = (position.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
+        if (fraction <= 0f) return@onDrawWithContent
+        val end = size.width * fraction
+        // The Solid style: a plain line of the one colour along the bottom, no
+        // glow and no brightening. Read here, while drawing: the bar is redrawn
+        // twice a second anyway, and every mini player draws through this.
+        if (com.music.bitchord.data.settings.AppSettings.reduceDynamicBlur.value) {
+            clipPath(outline) {
+                if (roundEnd) {
+                    // Running on past the left edge, so only its playhead end shows round.
+                    drawRoundRect(color, topLeft = Offset(-plain, size.height - plain), size = Size(end + plain, plain), cornerRadius = CornerRadius(plain / 2f))
+                } else {
+                    drawRect(color, topLeft = Offset(0f, size.height - plain), size = Size(end, plain))
+                }
+            }
+            return@onDrawWithContent
+        }
+        val line = Brush.horizontalGradient(listOf(color, light), startX = 0f, endX = end.coerceAtLeast(1f))
+        if (!glow) {
+            clipPath(outline) {
+                if (roundEnd) {
+                    drawRoundRect(line, topLeft = Offset(-plain, size.height - plain), size = Size(end + plain, plain), cornerRadius = CornerRadius(plain / 2f))
+                } else {
+                    drawRect(line, topLeft = Offset(0f, size.height - plain), size = Size(end, plain))
+                }
+            }
+            return@onDrawWithContent
+        }
+        val inset = corner(size)
+        // Drawn into a layer of its own and then faded out towards the playhead as
+        // a whole, so the glow and the line taper off together rather than
+        // stopping at a hard edge.
+        val layer = Rect(0f, 0f, size.width, size.height + spill)
+        drawContext.canvas.saveLayer(layer, layerPaint)
+        clipPath(outline) {
+            // The light inside the glass, strongest at the bottom edge.
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    1f to color.copy(alpha = 0.42f),
+                    startY = size.height - rise,
+                    endY = size.height,
+                ),
+                topLeft = Offset(0f, size.height - rise),
+                size = Size(end, rise),
+            )
+            drawRect(line, topLeft = Offset(0f, size.height - edge), size = Size(end, edge))
+        }
+        // A little of it spilling out below, only along the flat of the bottom.
+        val spillEnd = end.coerceAtMost(size.width - inset)
+        if (spillEnd > inset) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(color.copy(alpha = 0.32f), Color.Transparent),
+                    startY = size.height,
+                    endY = size.height + spill,
+                ),
+                topLeft = Offset(inset, size.height),
+                size = Size(spillEnd - inset, spill),
+            )
+        }
+        val taper = minOf(GLOW_TAPER.toPx(), end * 0.5f)
+        // The mask covers the whole layer, not just up to the playhead. DstIn only
+        // touches the pixels it draws, so a mask that stopped at `end` left the
+        // antialiased column at the playhead partly unmasked, and as `end` crept
+        // across a pixel that column flickered in and out as a faint bright line.
+        // Past `end` the gradient clamps to transparent and clears it.
         drawRect(
-            brush = Brush.verticalGradient(
-                0f to Color.Transparent,
-                1f to color.copy(alpha = 0.42f),
-                startY = size.height - rise,
-                endY = size.height,
+            brush = Brush.horizontalGradient(
+                0f to Color.Black,
+                ((end - taper) / end).coerceIn(0f, 1f) to Color.Black,
+                1f to Color.Transparent,
+                startX = 0f,
+                endX = end,
             ),
-            topLeft = Offset(0f, size.height - rise),
-            size = Size(end, rise),
+            topLeft = Offset.Zero,
+            size = Size(size.width, size.height + spill),
+            blendMode = BlendMode.DstIn,
         )
-        drawRect(line, topLeft = Offset(0f, size.height - edge), size = Size(end, edge))
+        drawContext.canvas.restore()
     }
-    // A little of it spilling out below, only along the flat of the bottom.
-    val spillEnd = end.coerceAtMost(size.width - inset)
-    if (spillEnd > inset) {
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(color.copy(alpha = 0.32f), Color.Transparent),
-                startY = size.height,
-                endY = size.height + spill,
-            ),
-            topLeft = Offset(inset, size.height),
-            size = Size(spillEnd - inset, spill),
-        )
-    }
-    val taper = minOf(GLOW_TAPER.toPx(), end * 0.5f)
-    // The mask covers the whole layer, not just up to the playhead. DstIn only
-    // touches the pixels it draws, so a mask that stopped at `end` left the
-    // antialiased column at the playhead partly unmasked, and as `end` crept
-    // across a pixel that column flickered in and out as a faint bright line.
-    // Past `end` the gradient clamps to transparent and clears it.
-    drawRect(
-        brush = Brush.horizontalGradient(
-            0f to Color.Black,
-            ((end - taper) / end).coerceIn(0f, 1f) to Color.Black,
-            1f to Color.Transparent,
-            startX = 0f,
-            endX = end,
-        ),
-        topLeft = Offset.Zero,
-        size = Size(size.width, size.height + spill),
-        blendMode = BlendMode.DstIn,
+}
+
+/**
+ * The mini player's playhead as a layer of its own over the bar, the bar's
+ * last child. On the bar's own modifier chain each tick of the playhead (two
+ * a second) drew the whole bar again, its glass with it; in a layer of its
+ * own a tick draws the line alone.
+ */
+@Composable
+fun androidx.compose.foundation.layout.BoxScope.MiniPlayerProgressLayer(
+    position: PlaybackPosition?,
+    durationMs: Long,
+    color: Color,
+    glow: Boolean,
+    shape: Shape,
+    corner: (Size) -> Float,
+    roundEnd: Boolean = false,
+    hidden: () -> Boolean = { false },
+) {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .matchParentSize()
+            .graphicsLayer()
+            .miniPlayerProgress(position, durationMs, color, glow, shape, corner, roundEnd, hidden),
     )
-    drawContext.canvas.restore()
 }
 
 /**

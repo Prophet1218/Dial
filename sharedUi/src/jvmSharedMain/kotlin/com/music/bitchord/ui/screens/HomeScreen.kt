@@ -270,6 +270,9 @@ fun HomeScreen(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalPlaylistPreviews provides playlistPreviews,
         LocalShelfPlayer provides shelfPlayer,
+        // Everything on Home that moves on its own (the clips, the lucky die)
+        // holds still while Now Playing covers it or the app is away.
+        LocalArtworkMotion provides artworkMotion,
     ) {
     PullToRefresh(
         refreshing = refreshing,
@@ -1611,7 +1614,9 @@ private fun ServiceCard(colors: List<Color>, trackKey: String, icon: ImageVector
         MeshGradientBackground(
             palette = palette,
             trackKey = trackKey,
-            continuous = true,
+            // Still: a card in a list, not worth a blur redrawn each frame.
+            continuous = false,
+            animated = false,
             blurRadius = 24.dp,
         )
         Icon(
@@ -1657,7 +1662,9 @@ internal fun ShelfCard(
                     MeshGradientBackground(
                         palette = palette,
                         trackKey = "local:downloads",
-                        continuous = true,
+                        // Still: a card in a list, not worth a blur redrawn each frame.
+                        continuous = false,
+                        animated = false,
                         blurRadius = 24.dp,
                     )
                     Icon(

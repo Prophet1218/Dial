@@ -3545,12 +3545,16 @@ private fun BitChordApp(
     }
 
     // The next track's Canvas, looked up in the last seconds of this one
-    // whether or not the full player is open, so it is waiting on its turn.
-    com.music.bitchord.ui.player.NextCanvasLookahead(
-        position = player.position,
-        durationMs = player.durationMs,
-        next = player.queue.getOrNull(player.queueIndex + 1),
-    )
+    // while the full player is open, so it is waiting on its turn. Not while
+    // the player is closed: then nobody sees the clip, and the lookup (and
+    // the clip it starts to load) costs network and decoder time for nothing.
+    if (playerShowing) {
+        com.music.bitchord.ui.player.NextCanvasLookahead(
+            position = player.position,
+            durationMs = player.durationMs,
+            next = player.queue.getOrNull(player.queueIndex + 1),
+        )
+    }
     // The song versions of music videos beside this track, found ahead of a skip.
     com.music.bitchord.ui.player.SongVersionLookahead(
         next = player.queue.getOrNull(player.queueIndex + 1),
@@ -5700,7 +5704,12 @@ private fun BitChordApp(
                         }
                         // The page wears its artwork's colours, so its glass
                         // keeps the stock look, not the user's Liquid Glass options.
-                        CompositionLocalProvider(LocalGlassFollowsOptions provides false) {
+                        CompositionLocalProvider(
+                            LocalGlassFollowsOptions provides false,
+                            // The header's clip stops while Now Playing covers
+                            // the page or the app is in the background.
+                            com.music.bitchord.ui.screens.LocalArtworkMotion provides artworkMotion,
+                        ) {
                         val pagePull = rememberPullToRefreshState()
                         if (key == detail?.browseId) androidx.compose.runtime.SideEffect { detailPull = pagePull }
                         com.music.bitchord.ui.components.PullToRefresh(

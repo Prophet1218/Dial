@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -307,7 +309,9 @@ fun ThinSlider(
         } else Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(height),
+                .height(height)
+                // A layer of its own: a tick of the playhead redraws the bar alone.
+                .graphicsLayer(),
         ) {
             val radius = CornerRadius(size.height / 2f)
             drawRoundRect(color = inactiveColor, cornerRadius = radius)
@@ -413,7 +417,9 @@ private fun WaveTrack(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(WAVE_CANVAS_HEIGHT),
+            .height(WAVE_CANVAS_HEIGHT)
+            // A layer of its own: a frame of the waves redraws the bar alone.
+            .graphicsLayer(),
     ) {
         val line = lineHeight.toPx()
         val top = size.height / 2f - line / 2f
@@ -531,6 +537,10 @@ fun rememberMixPulse(mixBlend: () -> MixBlend?, enabled: Boolean): MixPulse {
     val pulse = remember { MixPulse { current() } }
     val active = pulse.active
     val playing = pulse.playing
+    // No beat clock while the app is off the screen: the bar holds steady
+    // there, as it does with Reduce animation on.
+    val foreground = com.music.bitchord.ui.rememberIsForeground()
+    val enabled = enabled && foreground
     LaunchedEffect(active, playing, enabled) {
         launch {
             pulse.coverAnim.animateTo(
@@ -638,8 +648,15 @@ private const val LOADING_MIN_MS = 600L
  */
 @Composable
 private fun MixSheen(height: Dp, color: Color) {
+    // Still, at the middle of its sweep, while the app is off the screen or
+    // Reduce animation is on.
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    if (!com.music.bitchord.ui.rememberIsForeground() || reduceAnimation) {
+        MixSheenBand(height, color) { 0.5f - SHEEN_BAND_FRACTION / 2f }
+        return
+    }
     val transition = rememberInfiniteTransition(label = "mixSheen")
-    val phase by transition.animateFloat(
+    val phaseState = transition.animateFloat(
         initialValue = -SHEEN_BAND_FRACTION,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -651,13 +668,21 @@ private fun MixSheen(height: Dp, color: Color) {
         ),
         label = "mixSheenPhase",
     )
+    // The phase is read in the draw, so each frame of the sweep redraws the
+    // band alone and does not recompose it.
+    MixSheenBand(height, color) { phaseState.value }
+}
+
+@Composable
+private fun MixSheenBand(height: Dp, color: Color, phase: () -> Float) {
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(height),
+            .height(height)
+            .graphicsLayer(),
     ) {
         val band = size.width * SHEEN_BAND_FRACTION
-        val x = phase * size.width
+        val x = phase() * size.width
         drawRoundRect(
             brush = Brush.horizontalGradient(
                 colorStops = arrayOf(

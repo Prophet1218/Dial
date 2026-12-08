@@ -251,6 +251,8 @@ private fun DiscoverCardClip(item: ShelfItem) {
     com.music.bitchord.ui.player.CanvasArtworkPlayer(
         canvas = clip,
         isPlaying = true,
+        // Held on its frame while Now Playing covers Home, or the app is away.
+        pausedForTransition = !LocalArtworkMotion.current,
         presentationAlpha = { alpha },
         onRenderedChanged = { shown = it },
         // A square of the clip, as the card is: a tall Canvas from its middle.

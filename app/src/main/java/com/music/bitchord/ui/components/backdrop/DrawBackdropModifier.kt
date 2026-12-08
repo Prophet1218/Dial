@@ -144,6 +144,14 @@ private class DrawBackdropElement(
     }
 
     override fun update(node: DrawBackdropNode) {
+        if (node.backdrop != backdrop) {
+            // Count the new reader first, so a backdrop that both share does
+            // not see its count fall to 0 for a moment.
+            if (node.isAttached) {
+                backdrop.onReaderAttached()
+                node.backdrop.onReaderDetached()
+            }
+        }
         node.backdrop = backdrop
         node.shapeProvider = shapeProvider
         node.effects = effects
@@ -331,7 +339,8 @@ private class DrawBackdropNode(
         drawContent()
         onDrawFront?.invoke(this)
 
-        exportedBackdrop?.graphicsLayer?.let { layer ->
+        // Vendored addition: export only while something reads the export.
+        exportedBackdrop?.takeIf { it.hasReaders }?.graphicsLayer?.let { layer ->
             recordLayer(this@DrawBackdropNode, layer) {
                 onDrawBehind?.invoke(this)
                 drawRecordedBackdrop()
@@ -377,11 +386,13 @@ private class DrawBackdropNode(
     override fun onAttach() {
         val graphicsContext = requireGraphicsContext()
         graphicsLayer = graphicsContext.createGraphicsLayer()
+        backdrop.onReaderAttached()
 
         observeEffects()
     }
 
     override fun onDetach() {
+        backdrop.onReaderDetached()
         val graphicsContext = requireGraphicsContext()
         graphicsLayer?.let { layer ->
             graphicsContext.releaseGraphicsLayer(layer)

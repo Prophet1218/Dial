@@ -18,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -377,22 +376,16 @@ fun ArtworkMeshBackdrop(
     /** What the surface is before any artwork has been read. */
     fallback: Color = FallbackBackdrop,
     /**
-     * How far the mesh is smeared.
-     *
-     * Narrow on purpose, and not what makes the backdrop smooth: the grid is
-     * already interpolated to [MESH_TEX] on the CPU with a curve that flattens
-     * at every control point, so there are no creases left for this to remove.
-     * It is here to take the last of the edge off, and a wider one would only
-     * cost milliseconds — which matters, because a clip on screen asks for it
-     * several times a second.
+     * Not used any more: the last smear is now a box blur on the 32-texel
+     * texture itself, on the CPU, as the mesh is made (see [meshOf]). A live
+     * full-screen blur re-ran each time the backdrop drew, which was on every
+     * frame of a fade and of the player's own movement. Kept so callers that
+     * pass it still compile.
      */
+    @Suppress("UNUSED_PARAMETER")
     blurRadius: Dp = 32.dp,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    // RenderEffect only; below API 31 `blur` is a no-op. It is not missed here —
-    // the CPU-side interpolation is what carries the smoothness.
-    val canBlur = !reduceDynamicBlur && renderEffectBlurSupported
 
     // The mesh on screen, and the one fading in over it. Two states rather than
     // one animated value because what crossfades here is a pair of bitmaps, not
@@ -447,8 +440,7 @@ fun ArtworkMeshBackdrop(
             // and along the bottom. The default treatment clamps instead, which
             // cannot lose alpha — this is only here so nothing downstream can
             // reintroduce the bug.
-            .background(fallback)
-            .then(if (canBlur) Modifier.blur(blurRadius) else Modifier),
+            .background(fallback),
     ) {
         val scrim = baseScrim
         val seamY = seam.toPx().coerceIn(0f, size.height)
@@ -713,7 +705,11 @@ private fun meshOf(source: ImageBitmap, seed: Int): ArtworkMesh? {
         val n = count[cell].coerceAtLeast(1)
         argb((red[cell] / n).toInt(), (green[cell] / n).toInt(), (blue[cell] / n).toInt()).lifted()
     }
+    // The last of the edge taken off here, once, in place of a live blur over
+    // the whole screen: the texture is 32 texels a side, so this is a few
+    // thousand additions.
     val texels = grid.rotatedBelowSeam(cols, rows, seed).resampled(cols, rows, MESH_TEX)
+        .boxBlurred(MESH_TEX, MESH_BOX_RADIUS)
     return ArtworkMesh(imageBitmapOf(texels, MESH_TEX, MESH_TEX))
 }
 
@@ -766,6 +762,40 @@ private fun IntArray.rotatedBelowSeam(cols: Int, rows: Int, seed: Int): IntArray
  * Smoothly resamples a [cols] x [rows] grid of control points up to a
  * [size] x [size] texture — see [MESH_TEX] for why this happens at all.
  */
+/** How many texels on each side the one box blur pass in [meshOf] reaches. */
+private const val MESH_BOX_RADIUS = 2
+
+/**
+ * One box blur pass over a [size] x [size] opaque texture: each texel the
+ * mean of the (2 [radius] + 1) texels around it, across and then down, the
+ * edge texels held for the taps past the edge (as a clamped blur does).
+ */
+internal fun IntArray.boxBlurred(size: Int, radius: Int): IntArray {
+    if (radius <= 0 || size <= 1) return this
+    val taps = 2 * radius + 1
+    fun pass(src: IntArray, horizontal: Boolean): IntArray {
+        val out = IntArray(src.size)
+        for (line in 0 until size) {
+            for (i in 0 until size) {
+                var r = 0
+                var g = 0
+                var b = 0
+                for (k in -radius..radius) {
+                    val j = (i + k).coerceIn(0, size - 1)
+                    val px = if (horizontal) src[line * size + j] else src[j * size + line]
+                    r += (px shr 16) and 0xFF
+                    g += (px shr 8) and 0xFF
+                    b += px and 0xFF
+                }
+                val at = if (horizontal) line * size + i else i * size + line
+                out[at] = (0xFF shl 24) or ((r / taps) shl 16) or ((g / taps) shl 8) or (b / taps)
+            }
+        }
+        return out
+    }
+    return pass(pass(this, horizontal = true), horizontal = false)
+}
+
 private fun IntArray.resampled(cols: Int, rows: Int, size: Int): IntArray {
     val out = IntArray(size * size)
     for (ty in 0 until size) {

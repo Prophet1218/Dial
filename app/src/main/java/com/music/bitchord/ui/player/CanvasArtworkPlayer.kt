@@ -66,7 +66,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.music.bitchord.ui.rememberIsForeground
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.music.bitchord.data.Http
+import com.music.bitchord.data.canvas.AnimatedArtKind
 import com.music.bitchord.data.canvas.CanvasArtwork
+import com.music.bitchord.data.canvas.kind
 import com.music.bitchord.data.canvas.CanvasCache
 import com.music.bitchord.data.canvas.CanvasDownloads
 import kotlinx.coroutines.Job
@@ -425,21 +427,22 @@ internal fun AndroidCanvasArtworkPlayer(
         player.prepare()
     }
 
-    // The remembered frame and position kept current while the clip plays,
-    // since a surface can be taken away (a rotation) before anything here
-    // hears it is going. Without it the clip came back on its opening frame
-    // and started its loop over, which read as it loading again.
-    LaunchedEffect(revealed, clipAspect) {
-        if (!revealed || clipAspect <= 0f) return@LaunchedEffect
-        while (isActive) {
-            delay(PLACEHOLDER_REFRESH_MS)
-            if (!player.isPlaying) continue
-            withFrameMillis { }
-            textureView?.captureWhole(PLACEHOLDER_PX)
-                ?.let { CanvasFrameMemory.put(canvas.url, it.asImageBitmap(), clipAspect) }
-            CanvasClipClock.record(canvas, player.currentPosition, player.duration, true)
+    // The remembered frame and position, kept for the player that takes over
+    // from this one. Read once at each point where the picture is about to go
+    // or stop: the app leaving the screen, a turn of the phone, the start of
+    // a transition, a pause. Not on a timer: a read back of a 1080 px frame
+    // every few seconds kept the GPU busy for a picture nobody had asked for.
+    val rememberFrame: () -> Unit = remember(canvas) {
+        {
+            val view = textureView
+            if (view != null && clipAspect > 0f && rendered && !failed) {
+                view.captureWhole(PLACEHOLDER_PX)
+                    ?.let { CanvasFrameMemory.put(canvas.url, it.asImageBitmap(), clipAspect) }
+                CanvasClipClock.record(canvas, player.currentPosition, player.duration, player.isPlaying)
+            }
         }
     }
+    CaptureBeforeLeaving(rememberFrame)
 
     // Gated on the app being on screen as well as on the caller's own state.
     //
@@ -455,8 +458,17 @@ internal fun AndroidCanvasArtworkPlayer(
     // regardless of playback state, so coming back from background always has
     // a surface ready and `onRenderedFirstFrame()` fires naturally.
     val foreground = rememberIsForeground(whileVisible = true)
-    LaunchedEffect(foreground, pausedForTransition) {
-        player.playWhenReady = foreground && !pausedForTransition
+    // A Canvas (Spotify's clip, or any clip that stands in for the song's
+    // picture) is a part of the song, so it stops with the song and holds its
+    // last frame. An animated cover is the album's picture, not the song's,
+    // and it goes on moving while the song is paused.
+    val followsAudio = canvas.kind != AnimatedArtKind.ANIMATED_COVER
+    val wantsPlay = foreground && !pausedForTransition && (isPlaying || !followsAudio)
+    LaunchedEffect(wantsPlay) {
+        // A clip that stops for a transition or a pause keeps its frame for
+        // the next player, once, at the point it stops.
+        if (!wantsPlay && player.playWhenReady) rememberFrame()
+        player.playWhenReady = wantsPlay
     }
 
     // A clip mounted again after a turn of the phone sometimes never drew a
@@ -583,10 +595,14 @@ internal fun AndroidCanvasArtworkPlayer(
     // folded into the one above: that one is keyed on [rendered] so it fires
     // again on every fade-in, and this one only needs to start once a fade-in
     // has actually happened and then keep going for as long as it holds.
-    LaunchedEffect(revealed, refreshFrameEveryMs, frameCapturePx, clipAspect, contentMode, alignPortraitTop) {
+    // Only while the clip moves on screen: a still or hidden clip shows the
+    // same colours as the last read, so a read back then is a GPU stall for
+    // nothing.
+    val refreshing = refreshFrameEveryMs != null && foreground && !pausedForTransition && wantsPlay
+    LaunchedEffect(revealed, refreshing, refreshFrameEveryMs, frameCapturePx, clipAspect, contentMode, alignPortraitTop) {
         val interval = refreshFrameEveryMs ?: return@LaunchedEffect
+        if (!revealed || !refreshing) return@LaunchedEffect
         Log.d(TAG, "periodic frame refresh started, interval=$interval")
-        if (!revealed) return@LaunchedEffect
         while (isActive) {
             delay(interval)
             val view = textureView ?: continue
@@ -910,7 +926,6 @@ private object CanvasClipClock {
 }
 
 private const val CLOCK_CARRY_MS = 30_000L
-private const val PLACEHOLDER_REFRESH_MS = 3_000L
 
 /** See [PlayerHost.rememberedCanvasAspect]. */
 internal fun rememberedCanvasFrameAspect(url: String): Float? =
@@ -1467,17 +1482,28 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
         wipe.animateTo(1f, tween(durationMillis = REVEAL_WIPE_MS, easing = LinearEasing))
     }
     LaunchedEffect(revealed) { reportRendered(revealed) }
-    // The frame on screen, kept fresh for the next time this Canvas comes
-    // back. Read every few seconds while it plays, since a surface can be
-    // torn down (a rotation) before anything here hears it is going.
-    LaunchedEffect(rendered, revealedOnce) {
-        if (!rendered || !revealedOnce) return@LaunchedEffect
-        while (true) {
-            withFrameMillis { }
-            textureView?.captureWhole(MUSIC_VIDEO_FRAME_PX)?.let { CanvasFrameMemory.put(memoryKey, it.asImageBitmap()) }
-            delay(MUSIC_VIDEO_FRAME_REFRESH_MS)
+    // The frame on screen, kept for the next time this Canvas comes back.
+    // Read once when the picture first comes up, and again at each point
+    // where it is about to go or stop (see [CaptureBeforeLeaving]), not on a
+    // timer.
+    val renderedNow by rememberUpdatedState(rendered && revealedOnce)
+    val rememberFrame: () -> Unit = remember(videoId) {
+        {
+            if (renderedNow) {
+                textureView?.captureWhole(MUSIC_VIDEO_FRAME_PX)?.let { CanvasFrameMemory.put(memoryKey, it.asImageBitmap()) }
+            }
         }
     }
+    LaunchedEffect(rendered, revealedOnce) {
+        if (!rendered || !revealedOnce) return@LaunchedEffect
+        withFrameMillis { }
+        rememberFrame()
+    }
+    CaptureBeforeLeaving(rememberFrame)
+    // The song paused, a transition started, or the song moved on: the
+    // picture stops here, so this is the frame to come back to.
+    val stopped = !playing || spec.pausedForTransition || leaving
+    LaunchedEffect(stopped) { if (stopped) rememberFrame() }
 
     val sweeping = revealed && wipe.value < 1f
     // Straight in when it is coming back: the Canvas never left.
@@ -1590,14 +1616,56 @@ private fun AndroidMusicVideoCanvas(videoId: String, spec: CanvasVideoSpec, modi
             frame.wipe = wipe.value
             // The banner's dissolve into the backdrop, for an episode's picture
             // that runs as the banner. None is asked for under the whole screen.
-            frame.fadeFraction = spec.bottomFade
-            frame.fadeEndPx = spec.bottomFadeEndPx
+            // On API 31+ it is a RenderEffect on the view's own node, as the
+            // looping clip has it: the frame's saveLayer, the older way, is an
+            // offscreen pass over the whole view on every frame of video.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                frame.fadeFraction = 0f
+                if (frame.applied.fadeDiffers(spec.bottomFade, bounds, spec.bottomFadeEndPx)) {
+                    view.setBottomFade(spec.bottomFade, bounds, spec.bottomFadeEndPx)
+                }
+            } else {
+                frame.fadeFraction = spec.bottomFade
+                frame.fadeEndPx = spec.bottomFadeEndPx
+            }
         },
         onRelease = { frame ->
             if (textureView === frame.getChildAt(0)) textureView = null
         },
         modifier = Modifier.matchParentSize(),
     )
+    }
+}
+
+/**
+ * Calls [capture] at the last moments the clip's surface still holds a frame:
+ * when the activity pauses (the app leaves the screen), and when the
+ * configuration changes (a turn of the phone, before the layout for the new
+ * shape takes this player away). Both come on the main thread before the
+ * surface is torn down, so [capture] can read the frame back there.
+ */
+@Composable
+private fun CaptureBeforeLeaving(capture: () -> Unit) {
+    val context = LocalContext.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val latest by rememberUpdatedState(capture)
+    DisposableEffect(context, lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) latest()
+        }
+        val callbacks = object : android.content.ComponentCallbacks {
+            override fun onConfigurationChanged(newConfig: android.content.res.Configuration) = latest()
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() = Unit
+        }
+        val app = context.applicationContext
+        lifecycle.addObserver(observer)
+        app.registerComponentCallbacks(callbacks)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            app.unregisterComponentCallbacks(callbacks)
+        }
     }
 }
 
@@ -1609,9 +1677,6 @@ private const val MUSIC_VIDEO_FRAME_KEY = "music-video-frame:"
 
 /** The size that frame is kept at: a stand-in for a second or two, not a still worth keeping sharp. */
 private const val MUSIC_VIDEO_FRAME_PX = 720
-
-/** How often the music video Canvas's frame is read back for its next return. */
-private const val MUSIC_VIDEO_FRAME_REFRESH_MS = 2_000L
 
 /**
  * How long a returning music video Canvas holds its last frame for the live

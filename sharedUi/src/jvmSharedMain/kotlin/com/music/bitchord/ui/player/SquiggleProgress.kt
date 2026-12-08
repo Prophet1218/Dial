@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -208,9 +209,11 @@ internal class SquiggleMotion {
 @Composable
 internal fun rememberSquiggleMotion(playing: Boolean, animate: Boolean): SquiggleMotion {
     val motion = remember { SquiggleMotion() }
-    LaunchedEffect(playing, animate) {
+    // No frame clock while the app is off the screen.
+    val foreground = com.music.bitchord.ui.rememberIsForeground()
+    LaunchedEffect(playing, animate, foreground) {
         val target = squiggleAmplitudeTarget(playing)
-        if (!animate) {
+        if (!animate || !foreground) {
             // Reduced motion: straight when paused, a still wave while playing.
             motion.amplitude.snapTo(target)
             return@LaunchedEffect
@@ -266,7 +269,9 @@ internal fun SquiggleTrack(
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(SQUIGGLE_CANVAS_HEIGHT),
+            .height(SQUIGGLE_CANVAS_HEIGHT)
+            // A layer of its own: a frame of the wave redraws the bar alone.
+            .graphicsLayer(),
     ) {
         val stroke = SQUIGGLE_STROKE.toPx()
         val mid = size.height / 2f

@@ -568,16 +568,6 @@ fun MiniPlayer(
                         .border(GLASS_EDGE_WIDTH, surfaceEdgeColor(), shape)
                 },
             )
-            // A thin line in the accent colour along the bottom, inside the bar.
-            .miniPlayerProgress(
-                position = position,
-                durationMs = durationMs,
-                color = progressColor,
-                glow = false,
-                shape = shape,
-                corner = { 0f },
-                roundEnd = googleTheme(),
-            )
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
@@ -621,7 +611,10 @@ fun MiniPlayer(
             // plays and smoothing to a circle when it is paused (see [rememberCookieArt]).
             val cookie = shapeChoice == MiniPlayerShape.CIRCULAR && !showsVideo
             val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-            val cookieArt = rememberCookieArt(playing = cookie && isPlaying, animate = !reduceMotion)
+            // No turning while nobody sees it: the app in the background, or
+            // the player's panel standing where the pill is.
+            val cookieActive = com.music.bitchord.ui.rememberIsForeground() && dock?.panelShown != true
+            val cookieArt = rememberCookieArt(playing = cookie && isPlaying, animate = !reduceMotion, active = cookieActive)
             // The opening player flies its cover out of this cookie, and back
             // into it: told with the cover (see [playerDockArt]).
             Box(
@@ -728,6 +721,19 @@ fun MiniPlayer(
                 }
             }
         }
+        // A thin line in the accent colour along the bottom, inside the bar:
+        // a layer of its own over the row, so its ticks do not draw the glass
+        // again. Nothing while the player's panel stands in for the pill.
+        MiniPlayerProgressLayer(
+            position = position,
+            durationMs = durationMs,
+            color = progressColor,
+            glow = false,
+            shape = shape,
+            corner = { 0f },
+            roundEnd = googleTheme(),
+            hidden = { dock?.panelShown == true },
+        )
     }
     }
     }

@@ -23,4 +23,15 @@ interface Backdrop {
         coordinates: LayoutCoordinates?,
         layerBlock: (GraphicsLayerScope.() -> Unit)? = null
     )
+
+    /**
+     * Vendored addition: a surface that draws this backdrop came onto the
+     * screen. A [com.music.bitchord.ui.components.backdrop.backdrops.LayerBackdrop]
+     * records its source only while it has at least one such surface, so a
+     * backdrop that wraps others must pass this on to each of them.
+     */
+    fun onReaderAttached() {}
+
+    /** Vendored addition: the opposite of [onReaderAttached]. */
+    fun onReaderDetached() {}
 }

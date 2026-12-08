@@ -1,5 +1,6 @@
 package com.music.bitchord.ui.player
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.aimusic.AiMusicFilter
 import com.music.bitchord.ui.components.AiBadgeAfterName
 import com.music.bitchord.ui.components.menuAnchor
@@ -684,9 +685,12 @@ internal fun LandscapeCanvasBackdrop(
         animationSpec = tween(LANDSCAPE_CANVAS_DIM_MS),
         label = "landscapeCanvasDim",
     )
-    // Off when it is watched full screen, like the dim.
+    // Off when it is watched full screen, like the dim, and with "Reduce
+    // dynamic blur" on: a live blur over a playing video is a full-screen
+    // blur on every frame of video.
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val blurRadius by animateDpAsState(
-        targetValue = if (fullscreen || split) 0.dp else LANDSCAPE_CANVAS_BLUR,
+        targetValue = if (fullscreen || split || reduceDynamicBlur) 0.dp else LANDSCAPE_CANVAS_BLUR,
         animationSpec = tween(LANDSCAPE_CANVAS_DIM_MS),
         label = "landscapeCanvasBlur",
     )

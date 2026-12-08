@@ -784,18 +784,26 @@ private val DIAL_TILE_BLUR_BAND = 6.dp
  */
 fun dialTileGlassEdge(shape: Shape): Modifier = Modifier.composed {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val glass = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shape is CornerBasedShape) {
+    // With no frost and no bend the shader gives back the art as it is: no
+    // layer and no effect at all then.
+    val glass = if (!reduceDynamicBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shape is CornerBasedShape) {
         val shader = remember { RuntimeShader(DialTileGlassShaderString) }
+        // The effect is made again only when the tile's size or corner
+        // changes, not each time the layer is drawn: a new RenderEffect makes
+        // the node build its effect chain again.
+        val made = remember { DialTileEffectCache() }
         Modifier.graphicsLayer {
             val radius = shape.topStart.toPx(size, this).coerceAtMost(size.minDimension / 2f)
-            shader.setFloatUniform("size", size.width, size.height)
-            shader.setFloatUniform("radius", radius)
-            // No bend: the art keeps its shape right up to the rim.
-            shader.setFloatUniform("refractionHeight", 0f)
-            shader.setFloatUniform("refractionAmount", 0f)
-            shader.setFloatUniform("blurBand", DIAL_TILE_BLUR_BAND.toPx())
-            shader.setFloatUniform("blur", if (reduceDynamicBlur) 0f else DIAL_TILE_GLASS_BLUR.toPx())
-            renderEffect = RuntimeShaderEffect(shader, "content")
+            renderEffect = made.effectFor(size.width, size.height, radius) {
+                shader.setFloatUniform("size", size.width, size.height)
+                shader.setFloatUniform("radius", radius)
+                // No bend: the art keeps its shape right up to the rim.
+                shader.setFloatUniform("refractionHeight", 0f)
+                shader.setFloatUniform("refractionAmount", 0f)
+                shader.setFloatUniform("blurBand", DIAL_TILE_BLUR_BAND.toPx())
+                shader.setFloatUniform("blur", DIAL_TILE_GLASS_BLUR.toPx())
+                RuntimeShaderEffect(shader, "content")
+            }
         }
     } else {
         Modifier
@@ -805,6 +813,28 @@ fun dialTileGlassEdge(shape: Shape): Modifier = Modifier.composed {
         .then(HighlightElement(shapeProvider = ShapeProvider { shape }, highlight = dialTileHighlight))
         .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
         .then(glass)
+}
+
+/** One dial tile's glass effect, kept for as long as its size and corner stay the same. */
+private class DialTileEffectCache {
+    private var width = -1f
+    private var height = -1f
+    private var radius = -1f
+    private var effect: androidx.compose.ui.graphics.RenderEffect? = null
+
+    fun effectFor(
+        width: Float,
+        height: Float,
+        radius: Float,
+        make: () -> androidx.compose.ui.graphics.RenderEffect,
+    ): androidx.compose.ui.graphics.RenderEffect {
+        val kept = effect
+        if (kept != null && width == this.width && height == this.height && radius == this.radius) return kept
+        this.width = width
+        this.height = height
+        this.radius = radius
+        return make().also { effect = it }
+    }
 }
 
 /**
