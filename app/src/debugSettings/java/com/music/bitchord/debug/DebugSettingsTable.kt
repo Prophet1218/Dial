@@ -41,6 +41,7 @@ internal object DebugSettingsTable {
         bool("dolby_atmos", { com.music.bitchord.data.settings.AppSettings.dolbyAtmos.value }, com.music.bitchord.data.settings.AppSettings::setDolbyAtmos),
         bool("direct_source_stream", { com.music.bitchord.data.settings.AppSettings.directSourceStream.value }, com.music.bitchord.data.settings.AppSettings::setDirectSourceStream),
         bool("youtube_premium_audio", { com.music.bitchord.data.settings.AppSettings.youtubePremiumAudio.value }, com.music.bitchord.data.settings.AppSettings::setYoutubePremiumAudio),
+        bool("add_likes_to_library", { com.music.bitchord.data.settings.AppSettings.addLikesToLibrary.value }, com.music.bitchord.data.settings.AppSettings::setAddLikesToLibrary),
         bool("spatial_audio", { com.music.bitchord.data.settings.AppSettings.spatialAudio.value }, com.music.bitchord.data.settings.AppSettings::setSpatialAudio),
         bool("equalizer_enabled", { com.music.bitchord.data.settings.AppSettings.equalizerEnabled.value }, com.music.bitchord.data.settings.AppSettings::setEqualizerEnabled),
         enumKey("equalizer_mode", com.music.bitchord.data.settings.EqualizerMode.entries, { com.music.bitchord.data.settings.AppSettings.equalizerMode.value }, com.music.bitchord.data.settings.AppSettings::setEqualizerMode),

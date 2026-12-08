@@ -74,7 +74,7 @@ import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.model.ShelfItem
 import com.music.bitchord.data.model.Song
-import com.music.bitchord.data.model.SongMenu
+import com.music.bitchord.data.SongLibrary
 import com.music.bitchord.data.model.SubscriptionState
 import com.music.bitchord.data.model.UiState
 import com.music.bitchord.data.model.UserPlaylist
@@ -1086,11 +1086,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     detailLoadedAt.remove(YtMusicRepository.LIKED_MUSIC)
                     detailLoadedAt.remove("LM")
                     if (status != LikeStatus.LIKE) dropFromLikedLists(videoId)
-                    // Clearing the heart means forgetting the song, not
-                    // demoting it — see [forgetFromLibrary].
-                    val unliked = previous == LikeStatus.LIKE &&
-                        status == LikeStatus.INDIFFERENT
-                    if (unliked) forgetFromLibrary(videoId)
+                    // "Add Likes to Library": a like also saves the song.
+                    // Removing a like never removes it from the library: the
+                    // two stay apart, and the menu's library row does that.
+                    if (status == LikeStatus.LIKE) addLikedToLibrary(videoId)
                 },
                 onFailure = {
                     LikeState.set(videoId, previous)
@@ -1099,29 +1098,50 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** See [SongLibrary.addAfterLike]. Keeps an open menu's library row in step. */
+    private suspend fun addLikedToLibrary(videoId: String) {
+        val saved = SongLibrary.addAfterLike(videoId) ?: return
+        libraryStale = true
+        val load = _songMenuLoad.value
+        if (load?.videoId == videoId && load.done) _songMenuLoad.value = load.copy(menu = saved)
+    }
+
     /**
-     * Takes an un-liked track out of the library as well, and reports whether
-     * it did.
-     *
-     * Liking and saving are two independent flags on YouTube's side, and
-     * clearing only the first leaves the song saved — still feeding the
-     * Library tab's Artists shelf, still in the library feeds, with nowhere
-     * left in this app to reach it and finish the job. Clearing the heart
-     * reads as "forget this song", so it clears both.
-     *
-     * The token is fetched here rather than taken from [songMenu] because the
-     * heart in the player never opens a menu, so there is often nothing
-     * cached to take. One extra request, on an action nobody performs in bulk.
-     * A song that was never saved has no removal token and this is a no-op.
+     * The library row of a song menu: adds the song to the library, or
+     * removes it. Shown at once and put back, with a toast, if YouTube
+     * refuses. Only for the song whose menu is open: the tokens come from
+     * its lookup ([loadSongMenu]).
      */
-    private suspend fun forgetFromLibrary(videoId: String): Boolean {
-        val menu = YtMusicRepository.songMenu(videoId).getOrNull() ?: return false
-        val token = menu.removeFromLibraryToken?.takeIf { menu.inLibrary } ?: return false
-        if (YtMusicRepository.setLibraryStatus(token).isFailure) return false
-        // The menu may be the one on screen; don't leave it offering a
-        // removal that has already happened.
-        _songMenu.value = _songMenu.value?.copy(inLibrary = false)
-        return true
+    fun toggleSongLibrary(videoId: String) {
+        if (!requireSignIn()) return
+        val load = _songMenuLoad.value?.takeIf { it.videoId == videoId && it.done } ?: return
+        val menu = load.menu ?: return
+        val token = SongLibrary.tokenToToggle(menu) ?: return
+        val after = SongLibrary.toggled(menu)
+        _songMenuLoad.value = load.copy(menu = after)
+        viewModelScope.launch {
+            YtMusicRepository.setLibraryStatus(token).fold(
+                onSuccess = {
+                    libraryStale = true
+                    com.music.bitchord.ui.components.DialToasts.show(
+                        text(if (after.inLibrary) R.string.song_added_to_library else R.string.song_removed_from_library),
+                        glyph = if (after.inLibrary) {
+                            com.music.bitchord.ui.components.ToastGlyph.ADDED
+                        } else {
+                            com.music.bitchord.ui.components.ToastGlyph.REMOVED
+                        },
+                    )
+                },
+                onFailure = {
+                    val now = _songMenuLoad.value
+                    if (now?.videoId == videoId) _songMenuLoad.value = now.copy(menu = menu)
+                    com.music.bitchord.ui.components.DialToasts.show(
+                        text(R.string.song_library_change_failed),
+                        error = true,
+                    )
+                },
+            )
+        }
     }
 
     /**
@@ -1540,11 +1560,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * The open track menu's account state, or null while it is still being
-     * fetched. Only one menu can be open at a time, so one slot is enough.
+     * The open track menu's account lookup: its song, and whether the answer
+     * is in yet (see [SongLibrary.MenuLoad]). Only one menu can be open at a
+     * time, so one slot is enough.
      */
-    private val _songMenu = MutableStateFlow<SongMenu?>(null)
-    val songMenu: StateFlow<SongMenu?> = _songMenu.asStateFlow()
+    private val _songMenuLoad = MutableStateFlow<SongLibrary.MenuLoad?>(null)
+    val songMenuLoad: StateFlow<SongLibrary.MenuLoad?> = _songMenuLoad.asStateFlow()
 
     private var songMenuJob: Job? = null
 
@@ -1568,12 +1589,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun loadSongMenu(videoId: String?) {
         songMenuJob?.cancel()
-        _songMenu.value = null
+        _songMenuLoad.value = null
         if (videoId == null || !_signedIn.value) return
+        _songMenuLoad.value = SongLibrary.MenuLoad(videoId, menu = null, done = false)
         songMenuJob = viewModelScope.launch {
-            val menu = YtMusicRepository.songMenu(videoId).getOrNull() ?: return@launch
-            _songMenu.value = menu
-            LikeState.rememberStated(videoId, menu.likeStatus)
+            val menu = YtMusicRepository.songMenu(videoId).getOrNull()
+            _songMenuLoad.value = SongLibrary.MenuLoad(videoId, menu, done = true)
+            if (menu != null) LikeState.rememberStated(videoId, menu.likeStatus)
         }
     }
 
@@ -5657,7 +5679,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _playlists.value = emptyList()
         _playlistOwned.value = emptyMap()
         ownershipInFlight.clear()
-        _songMenu.value = null
+        _songMenuLoad.value = null
         _library.value = UiState.Loading
         _history.value = UiState.Loading
         if (restoreCached) listenerCache[listenerKey()]?.let { cached ->
@@ -5720,7 +5742,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _playlists.value = emptyList()
         _playlistOwned.value = emptyMap()
         ownershipInFlight.clear()
-        _songMenu.value = null
+        _songMenuLoad.value = null
         loadHome()
     }
 

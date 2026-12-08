@@ -1701,4 +1701,9 @@
     <string name="fx_always_song_and_next">Bu şarkı ve sonraki şarkılar için her zaman</string>
     <string name="fx_lock_desc">Bu şarkıya her zaman uygula</string>
     <string name="fx_chain_desc">Şarkılar arasında koru</string>
+    <string name="add_likes_to_library">Beğenileri kitaplığa ekle</string>
+    <string name="add_likes_to_library_subtitle">Bir şarkıyı beğendiğinizde Dial onu YouTube Music kitaplığınıza da ekler</string>
+    <string name="song_added_to_library">Kitaplığa eklendi</string>
+    <string name="song_removed_from_library">Kitaplıktan kaldırıldı</string>
+    <string name="song_library_change_failed">Kitaplığınız değiştirilemedi. Tekrar deneyin.</string>
 </resources>

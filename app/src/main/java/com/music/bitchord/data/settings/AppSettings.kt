@@ -518,6 +518,13 @@ object AppSettings {
     val youtubePremiumAudio = MutableStateFlow(true)
 
     /**
+     * "Add Likes to Library": a song liked in Dial is also saved to the YouTube
+     * Music library. Off by default. Removing a like never removes the song from
+     * the library. See [com.music.bitchord.data.SongLibrary.addAfterLike].
+     */
+    val addLikesToLibrary = MutableStateFlow(false)
+
+    /**
      * Widens stereo output via [com.music.bitchord.playback.SpatialAudioProcessor],
      * a stereo widening + cross-feed effect running inside ExoPlayer's own
      * pipeline. Not true object-based spatial audio — YouTube only ever hands
@@ -1318,6 +1325,7 @@ object AppSettings {
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, true)
+        addLikesToLibrary.value = prefs.getBoolean(KEY_ADD_LIKES_TO_LIBRARY, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
         equalizerMode.value = runCatching {
@@ -1762,6 +1770,11 @@ object AppSettings {
     fun setDirectSourceStream(value: Boolean) {
         directSourceStream.value = value
         prefs.edit().putBoolean(KEY_DIRECT_SOURCE_STREAM, value).apply()
+    }
+
+    fun setAddLikesToLibrary(value: Boolean) {
+        addLikesToLibrary.value = value
+        prefs.edit().putBoolean(KEY_ADD_LIKES_TO_LIBRARY, value).apply()
     }
 
     fun setYoutubePremiumAudio(value: Boolean) {
@@ -3010,6 +3023,7 @@ object AppSettings {
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_hq_audio"
+    private const val KEY_ADD_LIKES_TO_LIBRARY = "add_likes_to_library"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_EQ_MODE = "equalizer_mode"

@@ -1744,4 +1744,9 @@
     <string name="fx_always_song_and_next">Immer für diesen Song und die nächsten Songs</string>
     <string name="fx_lock_desc">Immer auf diesen Song anwenden</string>
     <string name="fx_chain_desc">Zwischen Songs behalten</string>
+    <string name="add_likes_to_library">Likes zur Bibliothek hinzufügen</string>
+    <string name="add_likes_to_library_subtitle">Wenn du einen Song likest, fügt Dial ihn auch deiner YouTube Music-Bibliothek hinzu</string>
+    <string name="song_added_to_library">Zur Bibliothek hinzugefügt</string>
+    <string name="song_removed_from_library">Aus Bibliothek entfernt</string>
+    <string name="song_library_change_failed">Bibliothek konnte nicht geändert werden. Versuche es erneut.</string>
 </resources>

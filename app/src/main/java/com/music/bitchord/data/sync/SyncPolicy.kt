@@ -141,6 +141,7 @@ object SyncPolicy {
         "ignore_short_lyrics",
         // Library and content.
         "hide_ai_music", "blocked_artists", "ai_marked_channels", "spotify_like_sync", "spotify_algorithm",
+        "add_likes_to_library",
         "spotify_played_playlist", "spotify_played_keep", "replay_genres", "write_song_fix_to_file",
         "filter_non_music_audio", "hide_combined_duplicates", "show_cache_folder", "local_music_sort",
         "downloaded_music_sort", "library_sort", "detail_song_sorts", "home_recents_view_type",

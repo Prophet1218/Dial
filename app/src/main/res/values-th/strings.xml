@@ -1730,4 +1730,9 @@
     <string name="fx_always_song_and_next">ใช้กับเพลงนี้และเพลงถัดไปเสมอ</string>
     <string name="fx_lock_desc">ใช้กับเพลงนี้ทุกครั้ง</string>
     <string name="fx_chain_desc">คงไว้ระหว่างเพลง</string>
+    <string name="add_likes_to_library">เพิ่มเพลงที่ชอบลงคลังเพลง</string>
+    <string name="add_likes_to_library_subtitle">เมื่อคุณกดชอบเพลง Dial จะเพิ่มเพลงนั้นลงคลังเพลง YouTube Music ของคุณด้วย</string>
+    <string name="song_added_to_library">เพิ่มลงคลังเพลงแล้ว</string>
+    <string name="song_removed_from_library">นำออกจากคลังเพลงแล้ว</string>
+    <string name="song_library_change_failed">เปลี่ยนคลังเพลงไม่ได้ ลองอีกครั้ง</string>
 </resources>

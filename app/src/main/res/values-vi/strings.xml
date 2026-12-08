@@ -1661,4 +1661,9 @@
     <string name="fx_always_song_and_next">Luôn cho bài này và các bài tiếp theo</string>
     <string name="fx_lock_desc">Luôn áp dụng cho bài này</string>
     <string name="fx_chain_desc">Giữ giữa các bài</string>
+    <string name="add_likes_to_library">Thêm bài đã thích vào thư viện</string>
+    <string name="add_likes_to_library_subtitle">Khi bạn thích một bài hát, Dial cũng thêm bài đó vào thư viện YouTube Music của bạn</string>
+    <string name="song_added_to_library">Đã thêm vào thư viện</string>
+    <string name="song_removed_from_library">Đã xóa khỏi thư viện</string>
+    <string name="song_library_change_failed">Không thể thay đổi thư viện. Hãy thử lại.</string>
 </resources>

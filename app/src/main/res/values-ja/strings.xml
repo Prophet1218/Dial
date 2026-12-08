@@ -1725,4 +1725,9 @@
     <string name="fx_always_song_and_next">この曲と次の曲にいつも</string>
     <string name="fx_lock_desc">この曲にいつも適用</string>
     <string name="fx_chain_desc">曲が変わっても保持</string>
+    <string name="add_likes_to_library">高く評価した曲をライブラリに追加</string>
+    <string name="add_likes_to_library_subtitle">曲を高く評価すると、Dial が YouTube Music のライブラリにも追加します</string>
+    <string name="song_added_to_library">ライブラリに追加しました</string>
+    <string name="song_removed_from_library">ライブラリから削除しました</string>
+    <string name="song_library_change_failed">ライブラリを変更できませんでした。もう一度お試しください。</string>
 </resources>

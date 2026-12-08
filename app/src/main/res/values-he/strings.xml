@@ -1749,4 +1749,9 @@
     <string name="fx_always_song_and_next">תמיד לשיר הזה ולשירים הבאים</string>
     <string name="fx_lock_desc">להחיל תמיד על השיר הזה</string>
     <string name="fx_chain_desc">לשמור בין שירים</string>
+    <string name="add_likes_to_library">הוספת לייקים לספרייה</string>
+    <string name="add_likes_to_library_subtitle">כשעושים לייק לשיר, Dial מוסיפה אותו גם לספרייה שלך ב-YouTube Music</string>
+    <string name="song_added_to_library">נוסף לספרייה</string>
+    <string name="song_removed_from_library">הוסר מהספרייה</string>
+    <string name="song_library_change_failed">לא ניתן לשנות את הספרייה. אפשר לנסות שוב.</string>
 </resources>

@@ -1744,4 +1744,9 @@
     <string name="fx_always_song_and_next">इस गाने और अगले गानों के लिए हमेशा</string>
     <string name="fx_lock_desc">इस गाने पर हमेशा लागू करें</string>
     <string name="fx_chain_desc">गानों के बीच बनाए रखें</string>
+    <string name="add_likes_to_library">पसंद किए गए गाने लाइब्रेरी में जोड़ें</string>
+    <string name="add_likes_to_library_subtitle">जब आप कोई गाना पसंद करते हैं, तो Dial उसे आपकी YouTube Music लाइब्रेरी में भी जोड़ देता है</string>
+    <string name="song_added_to_library">लाइब्रेरी में जोड़ा गया</string>
+    <string name="song_removed_from_library">लाइब्रेरी से हटाया गया</string>
+    <string name="song_library_change_failed">आपकी लाइब्रेरी नहीं बदली जा सकी। फिर से कोशिश करें।</string>
 </resources>

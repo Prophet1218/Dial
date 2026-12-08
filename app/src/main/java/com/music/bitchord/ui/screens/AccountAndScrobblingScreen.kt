@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.Tune
@@ -83,6 +84,7 @@ fun AccountAndScrobblingScreen(
     val spotifyLikesIn by MonochromeStore.spotifyLikesIn.collectAsStateWithLifecycle()
     val hideUserInfo by AppSettings.hideUserInfo.collectAsStateWithLifecycle()
     val youtubePremiumAudio by AppSettings.youtubePremiumAudio.collectAsStateWithLifecycle()
+    val addLikesToLibrary by AppSettings.addLikesToLibrary.collectAsStateWithLifecycle()
     var showPlayedPlaylist by remember { mutableStateOf(false) }
     // Checked at app start and at sign-in (see AccountPlanState), not when this page opens.
     val youtubePlan by AccountPlanState.youtube.collectAsStateWithLifecycle()
@@ -147,6 +149,16 @@ fun AccountAndScrobblingScreen(
                         onClick = { AppSettings.setYoutubePremiumAudio(!youtubePremiumAudio) },
                     )
                 }
+                RowDivider()
+                SettingsRow(
+                    icon = Icons.Rounded.LibraryAdd,
+                    title = stringResource(R.string.add_likes_to_library),
+                    subtitle = stringResource(R.string.add_likes_to_library_subtitle),
+                    trailing = {
+                        IosSwitch(checked = addLikesToLibrary, onCheckedChange = AppSettings::setAddLikesToLibrary)
+                    },
+                    onClick = { AppSettings.setAddLikesToLibrary(!addLikesToLibrary) },
+                )
                 FullWidthDivider()
                 DestructiveRow(label = stringResource(R.string.sign_out), danger = true, onClick = onSignOut)
             }

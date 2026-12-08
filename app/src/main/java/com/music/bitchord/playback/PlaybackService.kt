@@ -3762,6 +3762,8 @@ class PlaybackService : MediaLibraryService() {
                         artist = metadata?.artist?.toString(),
                         liked = target == LikeStatus.LIKE,
                     )
+                    // "Add Likes to Library", as a like in the app does.
+                    if (target == LikeStatus.LIKE) com.music.bitchord.data.SongLibrary.addAfterLike(videoId)
                 }
                 .onFailure {
                     LikeState.set(videoId, previous)

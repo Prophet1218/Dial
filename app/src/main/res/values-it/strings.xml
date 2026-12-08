@@ -1683,4 +1683,9 @@
     <string name="fx_always_song_and_next">Sempre per questo brano e i successivi</string>
     <string name="fx_lock_desc">Applica sempre a questo brano</string>
     <string name="fx_chain_desc">Mantieni tra i brani</string>
+    <string name="add_likes_to_library">Aggiungi i Mi piace alla libreria</string>
+    <string name="add_likes_to_library_subtitle">Quando metti Mi piace a un brano, Dial lo aggiunge anche alla tua libreria di YouTube Music</string>
+    <string name="song_added_to_library">Aggiunto alla libreria</string>
+    <string name="song_removed_from_library">Rimosso dalla libreria</string>
+    <string name="song_library_change_failed">Impossibile modificare la libreria. Riprova.</string>
 </resources>

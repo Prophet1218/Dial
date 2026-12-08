@@ -1724,4 +1724,9 @@
     <string name="fx_always_song_and_next">始终用于这首歌和后面的歌曲</string>
     <string name="fx_lock_desc">始终应用于这首歌</string>
     <string name="fx_chain_desc">在歌曲之间保留</string>
+    <string name="add_likes_to_library">将喜欢的歌曲添加到资料库</string>
+    <string name="add_likes_to_library_subtitle">当你喜欢一首歌时，Dial 也会将其添加到你的 YouTube Music 资料库</string>
+    <string name="song_added_to_library">已添加到资料库</string>
+    <string name="song_removed_from_library">已从资料库中移除</string>
+    <string name="song_library_change_failed">无法更改你的资料库，请重试。</string>
 </resources>

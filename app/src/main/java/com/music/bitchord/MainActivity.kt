@@ -417,6 +417,7 @@ import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
+import com.music.bitchord.ui.components.rememberSongLibraryRow
 import com.music.bitchord.ui.components.ListenBrainzTokenAlert
 import com.music.bitchord.ui.components.MiniPlayer
 import com.music.bitchord.ui.components.TopBarAccountButton
@@ -8007,6 +8008,9 @@ private fun BitChordApp(
                     confirmDeleteDownload = target
                 },
                 startOnPlaylist = songMenuOnPlaylist,
+                // Stays open: the row shows the new state in place, as a rating does.
+                libraryRow = rememberSongLibraryRow(viewModel, song, signedIn),
+                onToggleLibrary = { viewModel.toggleSongLibrary(song.videoId) },
                 onCloseMenu = { songActions = null },
                 playlistPage = if (known.localUri == null || known.hasYouTubeId()) {
                     {
