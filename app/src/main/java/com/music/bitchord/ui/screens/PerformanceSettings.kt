@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.MotionPhotosOff
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,19 +50,40 @@ internal fun PerformanceModeRow(title: String) {
     )
 }
 
+/** Performance's "Reduce animation": see [AppSettings.reduceAnimation]. */
+@Composable
+internal fun ReduceAnimationRow(title: String) {
+    val on by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    SettingsRow(
+        icon = Icons.Rounded.MotionPhotosOff,
+        title = title,
+        subtitle = stringResource(R.string.reduce_animation_subtitle),
+        trailing = { IosSwitch(checked = on, onCheckedChange = AppSettings::setReduceAnimation) },
+        onClick = { AppSettings.setReduceAnimation(!on) },
+    )
+}
+
 /**
  * Performance's "Static background colours": the ambient background keeps its
  * colours and stops drifting. It does nothing while the ambient background is
- * off, or while Reduce animations already holds it still.
+ * off, so the row is dimmed and its switch is off-limits then.
  */
 @Composable
 internal fun StaticBackgroundRow(title: String) {
     val on by CustomizationSettings.ambientStatic.collectAsStateWithLifecycle()
+    val ambient by CustomizationSettings.ambientBackground.collectAsStateWithLifecycle()
     SettingsRow(
         icon = Icons.Rounded.BubbleChart,
         title = title,
         subtitle = stringResource(R.string.static_background_subtitle),
-        trailing = { IosSwitch(checked = on, onCheckedChange = CustomizationSettings::setAmbientStatic) },
+        enabled = ambient,
+        trailing = {
+            IosSwitch(
+                checked = on,
+                onCheckedChange = CustomizationSettings::setAmbientStatic,
+                enabled = ambient,
+            )
+        },
         onClick = { CustomizationSettings.setAmbientStatic(!on) },
     )
 }

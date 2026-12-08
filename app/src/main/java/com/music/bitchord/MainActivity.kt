@@ -1480,9 +1480,11 @@ private fun BitChordApp(
         }
     }
     // The Top Picks artwork loops forever; nobody sees it with the app in the
-    // background or Now Playing pulled up over Home.
+    // background or Now Playing pulled up over Home. Still with Reduce
+    // animation on.
     val appForeground = com.music.bitchord.ui.rememberIsForeground()
-    val artworkMotion = appForeground && !showNowPlaying
+    val reduceAnimationHome by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val artworkMotion = appForeground && !showNowPlaying && !reduceAnimationHome
     // Top Picks turns over each hour; coming back to the app after a
     // turn-over is an open too.
     LaunchedEffect(appForeground) {

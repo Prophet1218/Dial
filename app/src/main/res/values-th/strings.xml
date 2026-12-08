@@ -238,7 +238,7 @@
     <string name="hide_user_info_subtitle">แสดงข้อความแทนชื่อ อีเมล และรูปโปรไฟล์ของคุณ สำหรับการจับภาพหน้าจอ</string>
     <string name="theme">ธีม</string>
     <string name="reduce_animation">ลดแอนิเมชัน</string>
-    <string name="reduce_animation_subtitle">หยุดเกรเดียนต์ของเครื่องเล่นหลักแทนการเคลื่อนไหว</string>
+    <string name="reduce_animation_subtitle">หยุดพื้นหลังที่เคลื่อนไหว ภาพปกที่วนซ้ำ และเอฟเฟกต์ประกายทั่วทั้งแอป</string>
     <string name="reduce_dynamic_blur">ลดเบลอแบบไดนามิก</string>
     <string name="reduce_dynamic_blur_subtitle">เปลี่ยนกระจกฝ้าเป็นพื้นทึบทั่วทั้งแอป</string>
     <string name="liquid_glass">Liquid Glass</string>
@@ -307,7 +307,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">นำเพลงของศิลปิน AI ที่รู้จักออกจากการค้นหา หน้าแรก มิกซ์ และวิทยุ ตัวกรองนี้ไม่ได้มีประสิทธิภาพ 100%</string>
     <string name="hide_ai_music_sources">รายการ: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist Dial อัปเดตรายการวันละครั้ง</string>
     <string name="static_background">สีพื้นหลังแบบนิ่ง</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">คงสีของพื้นหลังแอมเบียนต์ไว้ แต่หยุดการเคลื่อนไหว</string>
     <string name="enable">เปิดใช้งาน</string>
     <string name="activity">กิจกรรม</string>
     <string name="activity_competing">กำลังแข่งขัน</string>

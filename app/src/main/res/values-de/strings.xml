@@ -222,7 +222,7 @@
     <string name="hide_user_info_subtitle">Zeigt Platzhalter statt deines Namens, deiner E-Mail und deiner Profilbilder, für Screenshots</string>
     <string name="theme">Design</string>
     <string name="reduce_animation">Animationen reduzieren</string>
-    <string name="reduce_animation_subtitle">Friert den Farbverlauf des Hauptplayers ein, statt ihn treiben zu lassen</string>
+    <string name="reduce_animation_subtitle">Stoppt bewegte Hintergründe, Cover-Schleifen und Glanzeffekte in der ganzen App</string>
     <string name="reduce_dynamic_blur">Dynamische Unschärfe reduzieren</string>
     <string name="reduce_dynamic_blur_subtitle">Ersetzt Milchglas-Effekte durch einfarbige Flächen in der ganzen App</string>
     <string name="full_screen_cover_art">Vollbild-Cover</string>
@@ -274,7 +274,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Entfernt Songs bekannter KI-Künstler aus Suche, Startseite, Mixes und Radio. Dieser Filter ist nicht zu 100 % wirksam.</string>
     <string name="hide_ai_music_sources">Listen: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial lädt die Listen einmal am Tag neu.</string>
     <string name="static_background">Statische Hintergrundfarben</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">Behält die Farben des Umgebungshintergrunds, stoppt aber ihre Bewegung</string>
     <string name="enable">Aktivieren</string>
     <string name="activity">Aktivität</string>
     <string name="activity_competing">Tritt an</string>

@@ -910,6 +910,8 @@ private fun SweptLyricLine(
     // translation has no words of its own to time, and keeps the sweep.
     val popStyle by PlayerSettings.lyricWordPop.collectAsStateWithLifecycle()
     val pop = popStyle && line.words.isNotEmpty() && line.timingSource == null
+    // The Pop glow is a blurred copy of the line: none with Reduce dynamic blur.
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     // Filled in and read back a letter at a time inside the draw lambdas, and
     // shared by all three copies of the line — they draw one after another on
@@ -1057,7 +1059,7 @@ private fun SweptLyricLine(
             modifier = riseAgainst(room),
         )
         // The Pop style's own glow: a faint one, on the word being sung only.
-        if (pop) {
+        if (pop && !reduceDynamicBlur) {
             Text(
                 text = line.text,
                 style = style,

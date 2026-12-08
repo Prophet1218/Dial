@@ -327,7 +327,7 @@
     <string name="app_icon">앱 아이콘</string>
     <string name="theme">테마</string>
     <string name="reduce_animation">애니메이션 줄이기</string>
-    <string name="reduce_animation_subtitle">메인 플레이어의 그라데이션 움직임을 멈춥니다</string>
+    <string name="reduce_animation_subtitle">앱 전체에서 움직이는 배경, 반복되는 아트워크, 반짝임 효과를 멈춥니다</string>
     <string name="reduce_dynamic_blur">동적 흐림 줄이기</string>
     <string name="reduce_dynamic_blur_subtitle">앱 전체의 반투명 유리 효과를 단색으로 교체합니다</string>
     <string name="liquid_glass">Liquid Glass</string>
@@ -418,7 +418,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">알려진 AI 아티스트의 곡을 검색, 홈, 믹스, 라디오에서 제외합니다. 이 필터는 100% 효과적이지 않습니다.</string>
     <string name="hide_ai_music_sources">목록: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial은 하루에 한 번 목록을 업데이트합니다.</string>
     <string name="static_background">배경 색상 고정</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">앰비언트 배경의 색은 유지하고 움직임은 멈춥니다</string>
     <string name="enable">켜기</string>
     <string name="activity">활동</string>
     <string name="activity_competing">경쟁 중</string>

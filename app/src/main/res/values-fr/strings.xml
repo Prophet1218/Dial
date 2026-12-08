@@ -223,7 +223,7 @@
     <string name="hide_user_info_subtitle">Affiche des espaces réservés à la place de ton nom, de ton e-mail et de tes photos de profil, pour les captures d\'écran</string>
     <string name="theme">Thème</string>
     <string name="reduce_animation">Réduire les animations</string>
-    <string name="reduce_animation_subtitle">Fige le dégradé du lecteur principal au lieu de le faire dériver</string>
+    <string name="reduce_animation_subtitle">Arrête les fonds animés, les pochettes en boucle et les reflets dans toute l’app</string>
     <string name="reduce_dynamic_blur">Réduire le flou dynamique</string>
     <string name="reduce_dynamic_blur_subtitle">Remplace le verre dépoli par des couleurs unies dans toute l\'application</string>
     <string name="full_screen_cover_art">Pochette plein écran</string>
@@ -275,7 +275,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Retire les titres des artistes IA connus de la recherche, de l\'accueil, des mix et de la radio. Ce filtre n\'est pas efficace à 100 %.</string>
     <string name="hide_ai_music_sources">Listes : Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial met à jour les listes une fois par jour.</string>
     <string name="static_background">Couleurs d\'arrière-plan statiques</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">Garde les couleurs de l’arrière-plan ambiant, mais arrête leur mouvement</string>
     <string name="enable">Activer</string>
     <string name="activity">Activité</string>
     <string name="activity_competing">Compétition</string>

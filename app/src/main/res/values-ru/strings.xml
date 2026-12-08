@@ -232,7 +232,7 @@
     <string name="hide_user_info_subtitle">Показывает заглушки вместо имени, почты и фото профиля — для скриншотов</string>
     <string name="theme">Тема</string>
     <string name="reduce_animation">Уменьшить анимацию</string>
-    <string name="reduce_animation_subtitle">Останавливает градиент главного плеера вместо плавного движения</string>
+    <string name="reduce_animation_subtitle">Останавливает движущиеся фоны, зацикленные обложки и блики во всём приложении</string>
     <string name="reduce_dynamic_blur">Уменьшить динамическое размытие</string>
     <string name="reduce_dynamic_blur_subtitle">Заменяет матовое стекло сплошной заливкой во всём приложении</string>
     <string name="full_screen_cover_art">Обложка на весь экран</string>
@@ -284,7 +284,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Убирает песни известных ИИ-исполнителей из поиска, главной, миксов и радио. Этот фильтр не на 100% эффективен.</string>
     <string name="hide_ai_music_sources">Списки: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial обновляет списки раз в день.</string>
     <string name="static_background">Статичные цвета фона</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">Сохраняет цвета фонового оформления, но останавливает их движение</string>
     <string name="enable">Включить</string>
     <string name="activity">Активность</string>
     <string name="activity_competing">Соревнуется</string>

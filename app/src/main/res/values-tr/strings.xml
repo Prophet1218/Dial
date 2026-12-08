@@ -244,7 +244,7 @@
     <string name="hide_user_info_subtitle">Ekran görüntüleri için adın, e-postan ve profil fotoğrafların yerine yer tutucular gösterir</string>
     <string name="theme">Tema</string>
     <string name="reduce_animation">Animasyonu azalt</string>
-    <string name="reduce_animation_subtitle">Ana oynatıcının gradyanını kaymak yerine dondurur</string>
+    <string name="reduce_animation_subtitle">Uygulama genelinde hareketli arka planları, döngüdeki kapakları ve parıltı efektlerini durdurur</string>
     <string name="reduce_dynamic_blur">Dinamik bulanıklığı azalt</string>
     <string name="reduce_dynamic_blur_subtitle">Uygulama genelinde buzlu camı düz dolgularla değiştirir</string>
     <string name="liquid_glass">Liquid Glass</string>
@@ -313,7 +313,7 @@
     <string name="hide_ai_music_subtitle" formatted="false">Bilinen yapay zekâ sanatçılarının şarkılarını arama, Ana Sayfa, mix ve radyodan kaldırır. Bu filtre yüzde 100 etkili değildir.</string>
     <string name="hide_ai_music_sources">Listeler: Soul Over AI (CC BY 4.0), Spotify AI Blocker, aimusic-blocklist. Dial listeleri günde bir kez günceller.</string>
     <string name="static_background">Sabit arka plan renkleri</string>
-    <string name="static_background_subtitle"></string>
+    <string name="static_background_subtitle">Ortam arka planının renklerini korur, ancak hareketini durdurur</string>
     <string name="enable">Etkinleştir</string>
     <string name="activity">Etkinlik</string>
     <string name="activity_competing">Yarışıyor</string>

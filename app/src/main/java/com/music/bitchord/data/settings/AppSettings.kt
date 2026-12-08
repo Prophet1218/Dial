@@ -1419,10 +1419,14 @@ object AppSettings {
         lyricsOffsetMs.value = lyricsOffsetSong?.let { lyricsOffsets[it] } ?: 0
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
         contentCountry.value = prefs.getString(KEY_CONTENT_COUNTRY, "").orEmpty()
-        // On for good: its switch is gone, and the switches of the three kinds
-        // of clip (Appearance > Animated cover art's list) say which play.
-        animatedCanvas.value = true
+        // Its switch is gone, and the switches of the three kinds of clip
+        // (Appearance > Animated cover art's list) say which play. Only
+        // Performance mode still turns it off, so its stored value is read
+        // only while the mode is on: before, the mode lost it at each start.
         performanceMode.value = prefs.getBoolean(KEY_PERFORMANCE_MODE, false)
+        animatedCanvas.value = !performanceMode.value || prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
+        com.music.bitchord.data.sync.SyncPolicy.heldKeys =
+            if (performanceMode.value) com.music.bitchord.data.sync.SyncPolicy.PERFORMANCE_MODE_KEYS else emptySet()
         keepHome.value = prefs.getBoolean(KEY_KEEP_HOME, !lowRamDevice)
         topBarBlur.value = prefs.getBoolean(KEY_TOP_BAR_BLUR, true)
         canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
@@ -2033,6 +2037,10 @@ object AppSettings {
         lyricsBlur = lyricsBlur.value,
         animatedCanvas = animatedCanvas.value,
         disableHaptics = disableHaptics.value,
+        topBarBlur = topBarBlur.value,
+        playerStyle = playerStyle.value,
+        automixMode = automixPerformanceMode.value,
+        animatedArt = animatedArt.value.enabled,
     )
 
     private fun applyEffectSettings(target: EffectSettings) {
@@ -2043,6 +2051,12 @@ object AppSettings {
         setLyricsBlur(target.lyricsBlur)
         setAnimatedCanvas(target.animatedCanvas)
         setDisableHaptics(target.disableHaptics)
+        setTopBarBlur(target.topBarBlur)
+        setPlayerStyle(target.playerStyle)
+        setAutomixPerformanceMode(target.automixMode)
+        if (animatedArt.value.enabled != target.animatedArt) {
+            saveAnimatedArt(animatedArt.value.copy(enabled = target.animatedArt), syncSpotify = false)
+        }
     }
 
     /**
@@ -2053,6 +2067,9 @@ object AppSettings {
     fun setPerformanceMode(value: Boolean) {
         if (performanceMode.value == value) return
         if (value) {
+            // Held before the preset is written, so none of it is stamped for
+            // the other devices: the mode is this device's alone.
+            com.music.bitchord.data.sync.SyncPolicy.heldKeys = com.music.bitchord.data.sync.SyncPolicy.PERFORMANCE_MODE_KEYS
             prefs.edit()
                 .putBoolean(KEY_PERFORMANCE_MODE, true)
                 .putString(KEY_PERFORMANCE_MODE_SAVED, effectSettings().encode())
@@ -2065,6 +2082,10 @@ object AppSettings {
                 .remove(KEY_PERFORMANCE_MODE_SAVED)
                 .apply()
             if (saved != null) applyEffectSettings(EffectSettings.restored(saved, effectSettings()))
+            // Let go only after the settings are back. Their stamps are still
+            // the ones from before the mode, so a change made on another
+            // device in the meantime wins at the next sync.
+            com.music.bitchord.data.sync.SyncPolicy.heldKeys = emptySet()
         }
         performanceMode.value = value
     }

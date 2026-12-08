@@ -1,7 +1,10 @@
 package com.music.bitchord
 
+import com.music.bitchord.data.canvas.AnimatedArtKind
 import com.music.bitchord.data.settings.AppStyle
+import com.music.bitchord.data.settings.AutomixPerformanceMode
 import com.music.bitchord.data.settings.EffectSettings
+import com.music.bitchord.data.settings.PlayerStyle
 import com.music.bitchord.ui.components.DialTileStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,10 +19,22 @@ class PerformanceModeTest {
         lyricsBlur = true,
         animatedCanvas = true,
         disableHaptics = false,
+        topBarBlur = true,
+        playerStyle = PlayerStyle.FOLLOW_APP,
+        automixMode = AutomixPerformanceMode.BALANCED,
+        animatedArt = AnimatedArtKind.entries.toSet(),
+    )
+
+    /** [stock] as a v2 line (before the top bar, player style, Automix and artwork joined) kept it. */
+    private val stockV2 = stock.copy(
+        topBarBlur = EffectSettings.LOW_COST.topBarBlur,
+        playerStyle = EffectSettings.LOW_COST.playerStyle,
+        automixMode = EffectSettings.LOW_COST.automixMode,
+        animatedArt = EffectSettings.LOW_COST.animatedArt,
     )
 
     /** [stock] as a build from before the haptics joined the list kept it. */
-    private val stockBeforeHaptics = stock.copy(disableHaptics = EffectSettings.LOW_COST.disableHaptics)
+    private val stockBeforeHaptics = stockV2.copy(disableHaptics = EffectSettings.LOW_COST.disableHaptics)
 
     @Test
     fun `what is kept reads back the same`() {
@@ -37,6 +52,36 @@ class PerformanceModeTest {
         assertNull(EffectSettings.decode("v2;GLASS;false;true;GLASS;true;true"))
         assertNull(EffectSettings.decode("v2;GLASS;false;true;GLASS;true;true;perhaps"))
         assertNull(EffectSettings.decode("v3;GLASS;false;true;GLASS;true;true;false"))
+        assertNull(EffectSettings.decode("v3;GLASS;false;true;GLASS;true;true;false;true;SOLID;EFFICIENT;FLYING"))
+    }
+
+    @Test
+    fun `the mode sets the top bar, the player style, Automix and the artwork`() {
+        val low = EffectSettings.LOW_COST
+        assertEquals(false, low.topBarBlur)
+        assertEquals(PlayerStyle.SOLID, low.playerStyle)
+        assertEquals(AutomixPerformanceMode.EFFICIENT, low.automixMode)
+        assertEquals(emptySet<AnimatedArtKind>(), low.animatedArt)
+    }
+
+    @Test
+    fun `some artwork kinds read back as they were`() {
+        val some = stock.copy(animatedArt = setOf(AnimatedArtKind.CANVAS))
+        assertEquals(some, EffectSettings.decode(some.encode()))
+    }
+
+    @Test
+    fun `what a v2 build kept is still read`() {
+        assertEquals(stockV2, EffectSettings.decode("v2;GLASS;false;true;GLASS;true;true;false"))
+    }
+
+    @Test
+    fun `the new settings come back when the mode ends`() {
+        val out = EffectSettings.restored(saved = stock, now = EffectSettings.LOW_COST)
+        assertEquals(true, out.topBarBlur)
+        assertEquals(PlayerStyle.FOLLOW_APP, out.playerStyle)
+        assertEquals(AutomixPerformanceMode.BALANCED, out.automixMode)
+        assertEquals(AnimatedArtKind.entries.toSet(), out.animatedArt)
     }
 
     @Test
