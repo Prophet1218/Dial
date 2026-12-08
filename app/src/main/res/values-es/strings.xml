@@ -1721,4 +1721,20 @@
     <string name="song_added_to_library">Añadida a la biblioteca</string>
     <string name="song_removed_from_library">Quitada de la biblioteca</string>
     <string name="song_library_change_failed">No se pudo cambiar tu biblioteca. Inténtalo de nuevo.</string>
+    <string name="sync_likes_to_library">Sincronizar Me gusta con la biblioteca</string>
+    <string name="sync_likes_to_library_subtitle">Añade a tu biblioteca de YouTube Music las canciones que te gustan en YouTube Music, Spotify, Plex y Jellyfin.</string>
+    <string name="sync_likes_confirm">Dial busca las canciones que te gustan en YouTube Music, Spotify, Plex y Jellyfin. Después, Dial las añade a tu biblioteca de YouTube Music. Dial no quita canciones ni Me gusta. En Plex y Jellyfin, Dial usa solo las canciones que encontró el escaneo de coincidencias. Una lista larga puede tardar muchos minutos. Puedes cerrar esta pantalla durante la sincronización.</string>
+    <string name="sync_likes_start">Iniciar</string>
+    <string name="sync_likes_reading_library">Leyendo tu biblioteca de YouTube Music.</string>
+    <string name="sync_likes_reading">Leyendo los Me gusta de %1$s.</string>
+    <string name="sync_likes_checking">Comprobando %1$s: %2$d de %3$d.</string>
+    <string name="sync_likes_waiting">Demasiadas solicitudes. Dial espera y vuelve a intentarlo.</string>
+    <string name="sync_likes_totals">Añadidas: %1$d. Ya en la biblioteca: %2$d. No encontradas: %3$d. Con error: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: añadidas %2$d, ya en la biblioteca %3$d, no encontradas %4$d, con error %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial no puede leer los Me gusta.</string>
+    <string name="sync_likes_done">La sincronización ha terminado.</string>
+    <string name="sync_likes_cancelled">Has detenido la sincronización. Las canciones que Dial añadió siguen en la biblioteca.</string>
+    <string name="sync_likes_too_many_errors">La sincronización se detuvo por demasiados errores. Inténtalo más tarde.</string>
+    <string name="sync_likes_sign_in">Primero inicia sesión en YouTube Music.</string>
+    <string name="sync_likes_toast_done">Sincronización de Me gusta terminada. Añadidas: %1$d.</string>
 </resources>

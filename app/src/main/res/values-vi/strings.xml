@@ -1666,4 +1666,20 @@
     <string name="song_added_to_library">Đã thêm vào thư viện</string>
     <string name="song_removed_from_library">Đã xóa khỏi thư viện</string>
     <string name="song_library_change_failed">Không thể thay đổi thư viện. Hãy thử lại.</string>
+    <string name="sync_likes_to_library">Đồng bộ bài đã thích vào thư viện</string>
+    <string name="sync_likes_to_library_subtitle">Thêm các bài bạn thích trên YouTube Music, Spotify, Plex và Jellyfin vào thư viện YouTube Music của bạn.</string>
+    <string name="sync_likes_confirm">Dial tìm các bài bạn thích trên YouTube Music, Spotify, Plex và Jellyfin. Sau đó Dial thêm chúng vào thư viện YouTube Music của bạn. Dial không xóa bài hát hay lượt thích. Với Plex và Jellyfin, Dial chỉ dùng các bài mà lần quét khớp đã tìm thấy. Danh sách dài có thể mất nhiều phút. Bạn có thể đóng màn hình này khi đang đồng bộ.</string>
+    <string name="sync_likes_start">Bắt đầu</string>
+    <string name="sync_likes_reading_library">Đang đọc thư viện YouTube Music của bạn.</string>
+    <string name="sync_likes_reading">Đang đọc bài đã thích từ %1$s.</string>
+    <string name="sync_likes_checking">Đang kiểm tra %1$s: %2$d/%3$d.</string>
+    <string name="sync_likes_waiting">Quá nhiều yêu cầu. Dial chờ rồi thử lại.</string>
+    <string name="sync_likes_totals">Đã thêm: %1$d. Đã có trong thư viện: %2$d. Không tìm thấy: %3$d. Thất bại: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: đã thêm %2$d, đã có trong thư viện %3$d, không tìm thấy %4$d, thất bại %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial không đọc được bài đã thích.</string>
+    <string name="sync_likes_done">Đồng bộ đã xong.</string>
+    <string name="sync_likes_cancelled">Bạn đã dừng đồng bộ. Các bài Dial đã thêm vẫn ở trong thư viện.</string>
+    <string name="sync_likes_too_many_errors">Đồng bộ đã dừng vì có quá nhiều lỗi. Hãy thử lại sau.</string>
+    <string name="sync_likes_sign_in">Hãy đăng nhập YouTube Music trước.</string>
+    <string name="sync_likes_toast_done">Đồng bộ bài đã thích đã xong. Đã thêm: %1$d.</string>
 </resources>

@@ -2593,6 +2593,10 @@ fun SettingsScreen(
                     onClick = { AppSettings.setStopOnTaskRemoved(!stopOnTaskRemoved) },
                 )
             }
+            val syncLikesTitle = stringResource(R.string.sync_likes_to_library)
+            row(syncLikesTitle, "likes", "liked", "library", "spotify", "plex", "jellyfin", "sync", "add") {
+                SyncLikesToLibraryRow(syncLikesTitle)
+            }
         }
 
         if (shows(SettingsCategory.LANGUAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.language_and_location)) {

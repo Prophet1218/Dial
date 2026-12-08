@@ -59,6 +59,8 @@ data class PlexTrack(
     @SerialName("n") val index: Int? = null,
     @SerialName("ad") val addedAt: Long? = null,
     @SerialName("p") val partKey: String? = null,
+    /** The listener's stars, 0 to 10 (Plexamp's like is 10). Only read for "Sync likes to library". */
+    @SerialName("r") val userRating: Double? = null,
 )
 
 /**
@@ -178,8 +180,15 @@ object PlexJson {
             index = obj.long("index")?.toInt(),
             addedAt = obj.long("addedAt"),
             partKey = part?.str("key"),
+            userRating = obj.str("userRating")?.toDoubleOrNull(),
         )
     }
+
+    /** Four stars or more: a Plexamp like is five. */
+    const val LIKED_RATING = 8.0
+
+    /** Whether the listener likes [track] in Plex. */
+    fun liked(track: PlexTrack): Boolean = (track.userRating ?: 0.0) >= LIKED_RATING
 
     /** The row Dial's lists and player use for [track] on [serverId]. */
     fun songOf(track: PlexTrack, serverId: String, browseId: String = PlexConfig.BROWSE_ID): Song = Song(

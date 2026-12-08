@@ -1754,4 +1754,20 @@
     <string name="song_added_to_library">נוסף לספרייה</string>
     <string name="song_removed_from_library">הוסר מהספרייה</string>
     <string name="song_library_change_failed">לא ניתן לשנות את הספרייה. אפשר לנסות שוב.</string>
+    <string name="sync_likes_to_library">סנכרון לייקים לספרייה</string>
+    <string name="sync_likes_to_library_subtitle">הוספת שירים שאהבת ב-YouTube Music, ב-Spotify, ב-Plex וב-Jellyfin לספריית YouTube Music שלך.</string>
+    <string name="sync_likes_confirm">Dial מוצא את השירים שאהבת ב-YouTube Music, ב-Spotify, ב-Plex וב-Jellyfin. אחר כך Dial מוסיף אותם לספריית YouTube Music שלך. Dial לא מסיר שירים או לייקים. ב-Plex וב-Jellyfin, ‏Dial משתמש רק בשירים שסריקת ההתאמות מצאה. רשימה ארוכה יכולה לקחת הרבה דקות. אפשר לסגור את המסך הזה בזמן הסנכרון.</string>
+    <string name="sync_likes_start">התחלה</string>
+    <string name="sync_likes_reading_library">קורא את ספריית YouTube Music שלך.</string>
+    <string name="sync_likes_reading">קורא לייקים מ-%1$s.</string>
+    <string name="sync_likes_checking">בודק את %1$s: %2$d מתוך %3$d.</string>
+    <string name="sync_likes_waiting">יותר מדי בקשות. Dial ממתין ואז מנסה שוב.</string>
+    <string name="sync_likes_totals">נוספו: %1$d. כבר בספרייה: %2$d. לא נמצאו: %3$d. נכשלו: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: נוספו %2$d, כבר בספרייה %3$d, לא נמצאו %4$d, נכשלו %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: אין אפשרות לקרוא את הלייקים.</string>
+    <string name="sync_likes_done">הסנכרון הסתיים.</string>
+    <string name="sync_likes_cancelled">עצרת את הסנכרון. השירים ש-Dial הוסיף נשארים בספרייה.</string>
+    <string name="sync_likes_too_many_errors">הסנכרון נעצר בגלל יותר מדי שגיאות. אפשר לנסות שוב מאוחר יותר.</string>
+    <string name="sync_likes_sign_in">קודם צריך להתחבר ל-YouTube Music.</string>
+    <string name="sync_likes_toast_done">סנכרון הלייקים הסתיים. נוספו: %1$d.</string>
 </resources>

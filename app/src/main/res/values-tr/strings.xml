@@ -1706,4 +1706,20 @@
     <string name="song_added_to_library">Kitaplığa eklendi</string>
     <string name="song_removed_from_library">Kitaplıktan kaldırıldı</string>
     <string name="song_library_change_failed">Kitaplığınız değiştirilemedi. Tekrar deneyin.</string>
+    <string name="sync_likes_to_library">Beğenileri kitaplıkla eşitle</string>
+    <string name="sync_likes_to_library_subtitle">YouTube Music, Spotify, Plex ve Jellyfin’de beğendiğiniz şarkıları YouTube Music kitaplığınıza ekleyin.</string>
+    <string name="sync_likes_confirm">Dial, YouTube Music, Spotify, Plex ve Jellyfin’de beğendiğiniz şarkıları bulur. Sonra Dial bunları YouTube Music kitaplığınıza ekler. Dial şarkı veya beğeni kaldırmaz. Plex ve Jellyfin için Dial yalnızca eşleştirme taramasının bulduğu şarkıları kullanır. Uzun bir liste birçok dakika sürebilir. Eşitleme sırasında bu ekranı kapatabilirsiniz.</string>
+    <string name="sync_likes_start">Başlat</string>
+    <string name="sync_likes_reading_library">YouTube Music kitaplığınız okunuyor.</string>
+    <string name="sync_likes_reading">%1$s beğenileri okunuyor.</string>
+    <string name="sync_likes_checking">%1$s kontrol ediliyor: %2$d / %3$d.</string>
+    <string name="sync_likes_waiting">Çok fazla istek. Dial bekler, sonra tekrar dener.</string>
+    <string name="sync_likes_totals">Eklenen: %1$d. Zaten kitaplıkta: %2$d. Bulunamayan: %3$d. Başarısız: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: eklenen %2$d, zaten kitaplıkta %3$d, bulunamayan %4$d, başarısız %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial beğenileri okuyamıyor.</string>
+    <string name="sync_likes_done">Eşitleme tamamlandı.</string>
+    <string name="sync_likes_cancelled">Eşitlemeyi durdurdunuz. Dial’ın eklediği şarkılar kitaplıkta kalır.</string>
+    <string name="sync_likes_too_many_errors">Çok fazla hata olduğu için eşitleme durdu. Daha sonra tekrar deneyin.</string>
+    <string name="sync_likes_sign_in">Önce YouTube Music’te oturum açın.</string>
+    <string name="sync_likes_toast_done">Beğeni eşitlemesi tamamlandı. Eklenen: %1$d.</string>
 </resources>

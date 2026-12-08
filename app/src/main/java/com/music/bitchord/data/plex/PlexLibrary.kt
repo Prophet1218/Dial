@@ -113,6 +113,19 @@ object PlexLibrary {
         }
     }
 
+    /**
+     * The songs the listener likes in Plex: rated four stars or more
+     * ([PlexJson.LIKED_RATING]). Read from the server each time, for
+     * "Sync likes to library". The server is asked for rated tracks only;
+     * the rating is checked here too, for a server that ignores the filter.
+     */
+    suspend fun likedSongs(): List<Song> = withContext(Dispatchers.IO) {
+        val choice = PlexStore.choice.value ?: return@withContext emptyList()
+        readAllPages("/library/sections/${choice.sectionKey}/all?type=10&userRating%3E%3E=7")
+            .filter(PlexJson::liked)
+            .map { PlexJson.songOf(it, choice.serverId) }
+    }
+
     fun partKey(ratingKey: String): String? = partKeys[ratingKey]
 
     /** The album artist of the Plex song [song], where the library says. */

@@ -1729,4 +1729,20 @@
     <string name="song_added_to_library">Ditambahkan ke perpustakaan</string>
     <string name="song_removed_from_library">Dihapus dari perpustakaan</string>
     <string name="song_library_change_failed">Tidak dapat mengubah perpustakaan Anda. Coba lagi.</string>
+    <string name="sync_likes_to_library">Sinkronkan suka ke perpustakaan</string>
+    <string name="sync_likes_to_library_subtitle">Tambahkan lagu yang Anda sukai di YouTube Music, Spotify, Plex, dan Jellyfin ke perpustakaan YouTube Music Anda.</string>
+    <string name="sync_likes_confirm">Dial mencari lagu yang Anda sukai di YouTube Music, Spotify, Plex, dan Jellyfin. Lalu Dial menambahkannya ke perpustakaan YouTube Music Anda. Dial tidak menghapus lagu atau suka. Untuk Plex dan Jellyfin, Dial hanya memakai lagu yang ditemukan oleh pemindaian kecocokan. Daftar yang panjang bisa memakan banyak menit. Anda dapat menutup layar ini selama sinkronisasi berjalan.</string>
+    <string name="sync_likes_start">Mulai</string>
+    <string name="sync_likes_reading_library">Membaca perpustakaan YouTube Music Anda.</string>
+    <string name="sync_likes_reading">Membaca suka dari %1$s.</string>
+    <string name="sync_likes_checking">Memeriksa %1$s: %2$d dari %3$d.</string>
+    <string name="sync_likes_waiting">Terlalu banyak permintaan. Dial menunggu, lalu mencoba lagi.</string>
+    <string name="sync_likes_totals">Ditambahkan: %1$d. Sudah di perpustakaan: %2$d. Tidak ditemukan: %3$d. Gagal: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: ditambahkan %2$d, sudah di perpustakaan %3$d, tidak ditemukan %4$d, gagal %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial tidak dapat membaca suka.</string>
+    <string name="sync_likes_done">Sinkronisasi selesai.</string>
+    <string name="sync_likes_cancelled">Anda menghentikan sinkronisasi. Lagu yang ditambahkan Dial tetap di perpustakaan.</string>
+    <string name="sync_likes_too_many_errors">Sinkronisasi berhenti karena terlalu banyak kesalahan. Coba lagi nanti.</string>
+    <string name="sync_likes_sign_in">Masuk ke YouTube Music terlebih dahulu.</string>
+    <string name="sync_likes_toast_done">Sinkronisasi suka selesai. Ditambahkan: %1$d.</string>
 </resources>

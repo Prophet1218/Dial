@@ -1754,4 +1754,20 @@
     <string name="song_added_to_library">Adicionada à biblioteca</string>
     <string name="song_removed_from_library">Removida da biblioteca</string>
     <string name="song_library_change_failed">Não foi possível alterar sua biblioteca. Tente novamente.</string>
+    <string name="sync_likes_to_library">Sincronizar curtidas com a biblioteca</string>
+    <string name="sync_likes_to_library_subtitle">Adicione à sua biblioteca do YouTube Music as músicas que você curte no YouTube Music, Spotify, Plex e Jellyfin.</string>
+    <string name="sync_likes_confirm">O Dial encontra as músicas que você curte no YouTube Music, Spotify, Plex e Jellyfin. Depois, o Dial as adiciona à sua biblioteca do YouTube Music. O Dial não remove músicas nem curtidas. No Plex e no Jellyfin, o Dial usa só as músicas que a verificação de correspondências encontrou. Uma lista longa pode levar muitos minutos. Você pode fechar esta tela durante a sincronização.</string>
+    <string name="sync_likes_start">Iniciar</string>
+    <string name="sync_likes_reading_library">Lendo sua biblioteca do YouTube Music.</string>
+    <string name="sync_likes_reading">Lendo as curtidas de %1$s.</string>
+    <string name="sync_likes_checking">Verificando %1$s: %2$d de %3$d.</string>
+    <string name="sync_likes_waiting">Muitas solicitações. O Dial espera e tenta de novo.</string>
+    <string name="sync_likes_totals">Adicionadas: %1$d. Já na biblioteca: %2$d. Não encontradas: %3$d. Com falha: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: %2$d adicionadas, %3$d já na biblioteca, %4$d não encontradas, %5$d com falha.</string>
+    <string name="sync_likes_source_read_failed">%1$s: o Dial não consegue ler as curtidas.</string>
+    <string name="sync_likes_done">A sincronização terminou.</string>
+    <string name="sync_likes_cancelled">Você parou a sincronização. As músicas que o Dial adicionou continuam na biblioteca.</string>
+    <string name="sync_likes_too_many_errors">A sincronização parou por causa de muitos erros. Tente mais tarde.</string>
+    <string name="sync_likes_sign_in">Primeiro, entre no YouTube Music.</string>
+    <string name="sync_likes_toast_done">Sincronização de curtidas concluída. Adicionadas: %1$d.</string>
 </resources>

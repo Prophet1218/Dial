@@ -1409,6 +1409,15 @@ object YtMusicRepository {
         }
     }
 
+    /**
+     * Every song in Liked Music, with no page cap: for "Sync likes to
+     * library". The bare `LM` id is asked when `VLLM` answers empty, as
+     * [likedMusicFirstPage] does.
+     */
+    suspend fun allLikedSongs(): Result<List<Song>> = call("all-liked") {
+        songsPaged(LIKED_MUSIC, maxPages = null).ifEmpty { songsPaged("LM", maxPages = null) }
+    }
+
     suspend fun allSongs(browseId: String): Result<List<Song>> = call("all:$browseId") {
         songsPaged(browseId).ifEmpty { error("No tracks here") }
     }

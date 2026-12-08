@@ -1783,4 +1783,20 @@
     <string name="song_added_to_library">Dodano do biblioteki</string>
     <string name="song_removed_from_library">Usunięto z biblioteki</string>
     <string name="song_library_change_failed">Nie udało się zmienić biblioteki. Spróbuj ponownie.</string>
+    <string name="sync_likes_to_library">Synchronizuj polubione z biblioteką</string>
+    <string name="sync_likes_to_library_subtitle">Dodaj do biblioteki YouTube Music utwory, które lubisz w YouTube Music, Spotify, Plex i Jellyfin.</string>
+    <string name="sync_likes_confirm">Dial znajduje utwory, które lubisz w YouTube Music, Spotify, Plex i Jellyfin. Potem Dial dodaje je do Twojej biblioteki YouTube Music. Dial nie usuwa utworów ani polubień. W Plex i Jellyfin Dial używa tylko utworów znalezionych przez skanowanie dopasowań. Długa lista może zająć wiele minut. Możesz zamknąć ten ekran w trakcie synchronizacji.</string>
+    <string name="sync_likes_start">Rozpocznij</string>
+    <string name="sync_likes_reading_library">Odczytywanie biblioteki YouTube Music.</string>
+    <string name="sync_likes_reading">Odczytywanie polubionych z %1$s.</string>
+    <string name="sync_likes_checking">Sprawdzanie %1$s: %2$d z %3$d.</string>
+    <string name="sync_likes_waiting">Zbyt wiele żądań. Dial czeka i próbuje ponownie.</string>
+    <string name="sync_likes_totals">Dodane: %1$d. Już w bibliotece: %2$d. Nie znaleziono: %3$d. Błędy: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: dodane %2$d, już w bibliotece %3$d, nie znaleziono %4$d, błędy %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial nie może odczytać polubionych.</string>
+    <string name="sync_likes_done">Synchronizacja zakończona.</string>
+    <string name="sync_likes_cancelled">Zatrzymano synchronizację. Utwory dodane przez Dial zostają w bibliotece.</string>
+    <string name="sync_likes_too_many_errors">Synchronizacja zatrzymana z powodu zbyt wielu błędów. Spróbuj później.</string>
+    <string name="sync_likes_sign_in">Najpierw zaloguj się do YouTube Music.</string>
+    <string name="sync_likes_toast_done">Synchronizacja polubionych zakończona. Dodane: %1$d.</string>
 </resources>

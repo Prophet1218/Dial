@@ -1749,4 +1749,20 @@
     <string name="song_added_to_library">लाइब्रेरी में जोड़ा गया</string>
     <string name="song_removed_from_library">लाइब्रेरी से हटाया गया</string>
     <string name="song_library_change_failed">आपकी लाइब्रेरी नहीं बदली जा सकी। फिर से कोशिश करें।</string>
+    <string name="sync_likes_to_library">पसंद किए गए गाने लाइब्रेरी से सिंक करें</string>
+    <string name="sync_likes_to_library_subtitle">YouTube Music, Spotify, Plex और Jellyfin पर पसंद किए गए गाने अपनी YouTube Music लाइब्रेरी में जोड़ें।</string>
+    <string name="sync_likes_confirm">Dial, YouTube Music, Spotify, Plex और Jellyfin पर आपके पसंद किए गए गाने ढूँढता है। फिर Dial उन्हें आपकी YouTube Music लाइब्रेरी में जोड़ता है। Dial गाने या पसंद नहीं हटाता। Plex और Jellyfin के लिए Dial केवल वही गाने लेता है जो मिलान स्कैन ने ढूँढे। लंबी सूची में कई मिनट लग सकते हैं। सिंक चलते समय आप यह स्क्रीन बंद कर सकते हैं।</string>
+    <string name="sync_likes_start">शुरू करें</string>
+    <string name="sync_likes_reading_library">आपकी YouTube Music लाइब्रेरी पढ़ी जा रही है।</string>
+    <string name="sync_likes_reading">%1$s से पसंद किए गए गाने पढ़े जा रहे हैं।</string>
+    <string name="sync_likes_checking">%1$s की जाँच: %3$d में से %2$d।</string>
+    <string name="sync_likes_waiting">बहुत ज़्यादा अनुरोध। Dial रुकता है, फिर से कोशिश करता है।</string>
+    <string name="sync_likes_totals">जोड़े गए: %1$d। पहले से लाइब्रेरी में: %2$d। नहीं मिले: %3$d। विफल: %4$d।</string>
+    <string name="sync_likes_source_result">%1$s: जोड़े गए %2$d, पहले से लाइब्रेरी में %3$d, नहीं मिले %4$d, विफल %5$d।</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial पसंद किए गए गाने नहीं पढ़ सकता।</string>
+    <string name="sync_likes_done">सिंक पूरा हुआ।</string>
+    <string name="sync_likes_cancelled">आपने सिंक रोक दिया। Dial द्वारा जोड़े गए गाने लाइब्रेरी में रहते हैं।</string>
+    <string name="sync_likes_too_many_errors">बहुत ज़्यादा त्रुटियों के कारण सिंक रुक गया। बाद में फिर से कोशिश करें।</string>
+    <string name="sync_likes_sign_in">पहले YouTube Music में साइन इन करें।</string>
+    <string name="sync_likes_toast_done">पसंद किए गए गानों का सिंक पूरा हुआ। जोड़े गए: %1$d।</string>
 </resources>

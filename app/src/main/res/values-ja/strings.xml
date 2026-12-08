@@ -1730,4 +1730,20 @@
     <string name="song_added_to_library">ライブラリに追加しました</string>
     <string name="song_removed_from_library">ライブラリから削除しました</string>
     <string name="song_library_change_failed">ライブラリを変更できませんでした。もう一度お試しください。</string>
+    <string name="sync_likes_to_library">高く評価した曲をライブラリと同期</string>
+    <string name="sync_likes_to_library_subtitle">YouTube Music、Spotify、Plex、Jellyfin で高く評価した曲を YouTube Music のライブラリに追加します。</string>
+    <string name="sync_likes_confirm">Dial は YouTube Music、Spotify、Plex、Jellyfin で高く評価した曲を探します。次に、それらの曲を YouTube Music のライブラリに追加します。Dial は曲も評価も削除しません。Plex と Jellyfin では、照合スキャンで見つかった曲だけを使います。長いリストには数分以上かかることがあります。同期中にこの画面を閉じても問題ありません。</string>
+    <string name="sync_likes_start">開始</string>
+    <string name="sync_likes_reading_library">YouTube Music のライブラリを読み込んでいます。</string>
+    <string name="sync_likes_reading">%1$s の評価した曲を読み込んでいます。</string>
+    <string name="sync_likes_checking">%1$s を確認中: %2$d / %3$d</string>
+    <string name="sync_likes_waiting">リクエストが多すぎます。Dial は待ってから再試行します。</string>
+    <string name="sync_likes_totals">追加: %1$d。追加済み: %2$d。見つからない: %3$d。失敗: %4$d。</string>
+    <string name="sync_likes_source_result">%1$s: 追加 %2$d、追加済み %3$d、見つからない %4$d、失敗 %5$d</string>
+    <string name="sync_likes_source_read_failed">%1$s: 評価した曲を読み込めません。</string>
+    <string name="sync_likes_done">同期が完了しました。</string>
+    <string name="sync_likes_cancelled">同期を停止しました。Dial が追加した曲はライブラリに残ります。</string>
+    <string name="sync_likes_too_many_errors">エラーが多すぎるため、同期を停止しました。後でもう一度お試しください。</string>
+    <string name="sync_likes_sign_in">先に YouTube Music にログインしてください。</string>
+    <string name="sync_likes_toast_done">評価した曲の同期が完了しました。追加: %1$d</string>
 </resources>

@@ -1777,4 +1777,20 @@
     <string name="song_added_to_library">Добавлено в библиотеку</string>
     <string name="song_removed_from_library">Убрано из библиотеки</string>
     <string name="song_library_change_failed">Не удалось изменить библиотеку. Попробуйте ещё раз.</string>
+    <string name="sync_likes_to_library">Синхронизировать лайки с библиотекой</string>
+    <string name="sync_likes_to_library_subtitle">Добавить в библиотеку YouTube Music треки, которые вам нравятся в YouTube Music, Spotify, Plex и Jellyfin.</string>
+    <string name="sync_likes_confirm">Dial находит треки, которые вам нравятся в YouTube Music, Spotify, Plex и Jellyfin. Затем Dial добавляет их в вашу библиотеку YouTube Music. Dial не удаляет треки и лайки. Для Plex и Jellyfin Dial берёт только треки, найденные сканированием совпадений. Длинный список может занять много минут. Этот экран можно закрыть во время синхронизации.</string>
+    <string name="sync_likes_start">Начать</string>
+    <string name="sync_likes_reading_library">Чтение библиотеки YouTube Music.</string>
+    <string name="sync_likes_reading">Чтение лайков из %1$s.</string>
+    <string name="sync_likes_checking">Проверка %1$s: %2$d из %3$d.</string>
+    <string name="sync_likes_waiting">Слишком много запросов. Dial ждёт и пробует снова.</string>
+    <string name="sync_likes_totals">Добавлено: %1$d. Уже в библиотеке: %2$d. Не найдено: %3$d. Ошибок: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: добавлено %2$d, уже в библиотеке %3$d, не найдено %4$d, ошибок %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial не может прочитать лайки.</string>
+    <string name="sync_likes_done">Синхронизация завершена.</string>
+    <string name="sync_likes_cancelled">Вы остановили синхронизацию. Треки, которые добавил Dial, остаются в библиотеке.</string>
+    <string name="sync_likes_too_many_errors">Синхронизация остановлена из-за слишком большого числа ошибок. Попробуйте позже.</string>
+    <string name="sync_likes_sign_in">Сначала войдите в YouTube Music.</string>
+    <string name="sync_likes_toast_done">Синхронизация лайков завершена. Добавлено: %1$d.</string>
 </resources>

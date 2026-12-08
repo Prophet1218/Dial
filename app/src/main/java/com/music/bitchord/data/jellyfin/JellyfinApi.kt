@@ -91,6 +91,10 @@ object JellyfinApi {
             "&enableImageTypes=Primary&imageTypeLimit=1&enableUserData=false&enableTotalRecordCount=true" +
             "&startIndex=$start&limit=$limit"
 
+    /** One page of the user's favourite songs under [parentId]: [tracksPath] with the favourite filter. */
+    fun favoriteTracksPage(parentId: String?, start: Int, limit: Int): JellyfinPage<JellyfinTrack> =
+        JellyfinJson.parseTracks(get(tracksPath(account().userId, parentId, start, limit) + "&filters=IsFavorite"))
+
     fun playlistsPage(start: Int, limit: Int): JellyfinPage<JellyfinPlaylist> =
         JellyfinJson.parsePlaylists(
             get(

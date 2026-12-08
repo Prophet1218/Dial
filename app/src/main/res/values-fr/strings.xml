@@ -1750,4 +1750,20 @@
     <string name="song_added_to_library">Ajouté à la bibliothèque</string>
     <string name="song_removed_from_library">Retiré de la bibliothèque</string>
     <string name="song_library_change_failed">Impossible de modifier votre bibliothèque. Réessayez.</string>
+    <string name="sync_likes_to_library">Synchroniser les J’aime avec la bibliothèque</string>
+    <string name="sync_likes_to_library_subtitle">Ajouter à votre bibliothèque YouTube Music les titres que vous aimez sur YouTube Music, Spotify, Plex et Jellyfin.</string>
+    <string name="sync_likes_confirm">Dial trouve les titres que vous aimez sur YouTube Music, Spotify, Plex et Jellyfin. Puis Dial les ajoute à votre bibliothèque YouTube Music. Dial ne retire aucun titre et aucun J’aime. Pour Plex et Jellyfin, Dial utilise seulement les titres trouvés par l’analyse de correspondance. Une longue liste peut prendre plusieurs minutes. Vous pouvez fermer cet écran pendant la synchronisation.</string>
+    <string name="sync_likes_start">Démarrer</string>
+    <string name="sync_likes_reading_library">Lecture de votre bibliothèque YouTube Music.</string>
+    <string name="sync_likes_reading">Lecture des J’aime de %1$s.</string>
+    <string name="sync_likes_checking">Vérification de %1$s : %2$d sur %3$d.</string>
+    <string name="sync_likes_waiting">Trop de requêtes. Dial attend, puis réessaie.</string>
+    <string name="sync_likes_totals">Ajoutés : %1$d. Déjà dans la bibliothèque : %2$d. Introuvables : %3$d. Échecs : %4$d.</string>
+    <string name="sync_likes_source_result">%1$s : %2$d ajoutés, %3$d déjà dans la bibliothèque, %4$d introuvables, %5$d échecs.</string>
+    <string name="sync_likes_source_read_failed">%1$s : Dial ne peut pas lire les J’aime.</string>
+    <string name="sync_likes_done">La synchronisation est terminée.</string>
+    <string name="sync_likes_cancelled">Vous avez arrêté la synchronisation. Les titres ajoutés par Dial restent dans la bibliothèque.</string>
+    <string name="sync_likes_too_many_errors">La synchronisation s’est arrêtée à cause de trop d’erreurs. Réessayez plus tard.</string>
+    <string name="sync_likes_sign_in">Connectez-vous d’abord à YouTube Music.</string>
+    <string name="sync_likes_toast_done">Synchronisation des J’aime terminée. Ajoutés : %1$d.</string>
 </resources>

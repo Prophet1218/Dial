@@ -1735,4 +1735,20 @@
     <string name="song_added_to_library">เพิ่มลงคลังเพลงแล้ว</string>
     <string name="song_removed_from_library">นำออกจากคลังเพลงแล้ว</string>
     <string name="song_library_change_failed">เปลี่ยนคลังเพลงไม่ได้ ลองอีกครั้ง</string>
+    <string name="sync_likes_to_library">ซิงค์เพลงที่ชอบไปยังคลังเพลง</string>
+    <string name="sync_likes_to_library_subtitle">เพิ่มเพลงที่คุณชอบใน YouTube Music, Spotify, Plex และ Jellyfin ลงในคลังเพลง YouTube Music ของคุณ</string>
+    <string name="sync_likes_confirm">Dial ค้นหาเพลงที่คุณชอบใน YouTube Music, Spotify, Plex และ Jellyfin จากนั้น Dial จะเพิ่มเพลงเหล่านั้นลงในคลังเพลง YouTube Music ของคุณ Dial ไม่ลบเพลงหรือการกดชอบ สำหรับ Plex และ Jellyfin นั้น Dial ใช้เฉพาะเพลงที่การสแกนจับคู่พบ รายการยาวอาจใช้เวลาหลายนาที คุณปิดหน้าจอนี้ได้ระหว่างการซิงค์</string>
+    <string name="sync_likes_start">เริ่ม</string>
+    <string name="sync_likes_reading_library">กำลังอ่านคลังเพลง YouTube Music ของคุณ</string>
+    <string name="sync_likes_reading">กำลังอ่านเพลงที่ชอบจาก %1$s</string>
+    <string name="sync_likes_checking">กำลังตรวจสอบ %1$s: %2$d จาก %3$d</string>
+    <string name="sync_likes_waiting">คำขอมากเกินไป Dial จะรอแล้วลองอีกครั้ง</string>
+    <string name="sync_likes_totals">เพิ่มแล้ว: %1$d อยู่ในคลังแล้ว: %2$d ไม่พบ: %3$d ล้มเหลว: %4$d</string>
+    <string name="sync_likes_source_result">%1$s: เพิ่มแล้ว %2$d, อยู่ในคลังแล้ว %3$d, ไม่พบ %4$d, ล้มเหลว %5$d</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial อ่านเพลงที่ชอบไม่ได้</string>
+    <string name="sync_likes_done">ซิงค์เสร็จแล้ว</string>
+    <string name="sync_likes_cancelled">คุณหยุดการซิงค์แล้ว เพลงที่ Dial เพิ่มไว้ยังอยู่ในคลังเพลง</string>
+    <string name="sync_likes_too_many_errors">การซิงค์หยุดเพราะเกิดข้อผิดพลาดมากเกินไป ลองอีกครั้งภายหลัง</string>
+    <string name="sync_likes_sign_in">ลงชื่อเข้าใช้ YouTube Music ก่อน</string>
+    <string name="sync_likes_toast_done">ซิงค์เพลงที่ชอบเสร็จแล้ว เพิ่มแล้ว: %1$d</string>
 </resources>

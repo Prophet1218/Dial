@@ -1749,4 +1749,20 @@
     <string name="song_added_to_library">Zur Bibliothek hinzugefügt</string>
     <string name="song_removed_from_library">Aus Bibliothek entfernt</string>
     <string name="song_library_change_failed">Bibliothek konnte nicht geändert werden. Versuche es erneut.</string>
+    <string name="sync_likes_to_library">Likes mit Bibliothek synchronisieren</string>
+    <string name="sync_likes_to_library_subtitle">Füge Songs, die dir auf YouTube Music, Spotify, Plex und Jellyfin gefallen, zu deiner YouTube Music-Bibliothek hinzu.</string>
+    <string name="sync_likes_confirm">Dial sucht die Songs, die dir auf YouTube Music, Spotify, Plex und Jellyfin gefallen. Dann fügt Dial sie zu deiner YouTube Music-Bibliothek hinzu. Dial entfernt keine Songs und keine Likes. Bei Plex und Jellyfin nimmt Dial nur Songs, die der Abgleich gefunden hat. Eine lange Liste kann viele Minuten dauern. Du kannst diesen Bildschirm während der Synchronisierung schließen.</string>
+    <string name="sync_likes_start">Starten</string>
+    <string name="sync_likes_reading_library">Deine YouTube Music-Bibliothek wird gelesen.</string>
+    <string name="sync_likes_reading">Likes von %1$s werden gelesen.</string>
+    <string name="sync_likes_checking">%1$s wird geprüft: %2$d von %3$d.</string>
+    <string name="sync_likes_waiting">Zu viele Anfragen. Dial wartet und versucht es dann erneut.</string>
+    <string name="sync_likes_totals">Hinzugefügt: %1$d. Schon in der Bibliothek: %2$d. Nicht gefunden: %3$d. Fehlgeschlagen: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: %2$d hinzugefügt, %3$d schon in der Bibliothek, %4$d nicht gefunden, %5$d fehlgeschlagen.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial kann die Likes nicht lesen.</string>
+    <string name="sync_likes_done">Die Synchronisierung ist fertig.</string>
+    <string name="sync_likes_cancelled">Du hast die Synchronisierung gestoppt. Die Songs, die Dial hinzugefügt hat, bleiben in der Bibliothek.</string>
+    <string name="sync_likes_too_many_errors">Die Synchronisierung wurde wegen zu vieler Fehler gestoppt. Versuche es später erneut.</string>
+    <string name="sync_likes_sign_in">Melde dich zuerst bei YouTube Music an.</string>
+    <string name="sync_likes_toast_done">Likes-Synchronisierung fertig. Hinzugefügt: %1$d.</string>
 </resources>
