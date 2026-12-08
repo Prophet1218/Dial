@@ -426,6 +426,65 @@ class PrecisionAudioSinkTest {
         assertEquals(expected, fakeDelegate.lastPresentationTimeUs)
     }
 
+    private fun stereo16(vararg samples: Short): ByteBuffer =
+        ByteBuffer.allocate(samples.size * 2).order(ByteOrder.nativeOrder()).apply {
+            samples.forEach(::putShort)
+            flip()
+        }
+
+    /**
+     * With every stage parked and no change of encoding, the decoder's own
+     * buffer goes to the delegate: no decode to float and no encode back.
+     */
+    @Test
+    fun `an idle chain hands the decoder buffer on as it is`() {
+        val fakeDelegate = FakeAudioSink()
+        val sink = createSink(fakeDelegate, enableFloatOutput = false)
+        sink.configure(AudioSink.AudioSinkConfig.Builder(rawFormat(C.ENCODING_PCM_16BIT)).build())
+
+        // The first buffer lets the loudness stage make its one snap.
+        assertTrue(sink.handleBuffer(stereo16(1, 2, 3, 4), 0L, 1))
+        val second = stereo16(5, -6, 32767, -32768)
+        assertTrue(sink.handleBuffer(second, 1_000L, 1))
+
+        assertSame(second, fakeDelegate.lastHandledBuffer)
+        assertEquals(1_000L, fakeDelegate.lastPresentationTimeUs)
+        assertEquals(1, fakeDelegate.lastEncodedAccessUnitCount)
+        assertFalse(second.hasRemaining())
+    }
+
+    /** A buffer the delegate took only in part is offered again until it is empty. */
+    @Test
+    fun `a pass-through buffer taken in part is finished first`() {
+        val fakeDelegate = FakeAudioSink()
+        val sink = createSink(fakeDelegate, enableFloatOutput = false)
+        sink.configure(AudioSink.AudioSinkConfig.Builder(rawFormat(C.ENCODING_PCM_16BIT)).build())
+        sink.handleBuffer(stereo16(1, 2, 3, 4), 0L, 1)
+
+        fakeDelegate.bytesToConsumePerCall = 4
+        val second = stereo16(5, 6, 7, 8)
+        assertFalse(sink.handleBuffer(second, 1_000L, 1))
+        assertSame(second, fakeDelegate.lastHandledBuffer)
+        assertTrue(sink.handleBuffer(second, 1_000L, 1))
+        assertSame(second, fakeDelegate.lastHandledBuffer)
+        assertEquals(1_000L, fakeDelegate.lastPresentationTimeUs)
+        assertFalse(second.hasRemaining())
+    }
+
+    /** A float route with 16-bit input still goes through the chain. */
+    @Test
+    fun `a change of encoding is never passed through`() {
+        val fakeDelegate = FakeAudioSink()
+        val sink = createSink(fakeDelegate, enableFloatOutput = true)
+        sink.configure(AudioSink.AudioSinkConfig.Builder(rawFormat(C.ENCODING_PCM_16BIT)).build())
+        assertEquals(PcmEncoding.PCM_FLOAT, sink.targetOutputEncoding)
+
+        sink.handleBuffer(stereo16(1, 2, 3, 4), 0L, 1)
+        val second = stereo16(5, 6, 7, 8)
+        sink.handleBuffer(second, 1_000L, 1)
+        assertTrue(fakeDelegate.lastHandledBuffer !== second)
+    }
+
     /** Switched on, the chain is reached and does colour the audio. */
     @Test
     fun `the DSP chain is reached when it is switched on`() {

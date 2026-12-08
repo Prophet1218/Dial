@@ -140,6 +140,23 @@ class SinkSplice {
     }
 
     /**
+     * Audio thread. True when [onBlock] would only note the time: no feed, no
+     * capture to fill and no quiet point to look for. The sink can then skip
+     * the decode of the block and call [noteBlock] in its place.
+     */
+    internal val isPassive: Boolean
+        get() = feed == null && (captureBuffer == null || captureDone) &&
+            (quietAfterUs == Long.MAX_VALUE || quietPointUs != C.TIME_UNSET)
+
+    /** Audio thread. The time part of [onBlock], for a block that was not decoded. */
+    internal fun noteBlock(frames: Int, channelCount: Int, mediaUs: Long, rate: Int) {
+        sampleRate = rate
+        channels = channelCount
+        if (frames <= 0 || rate <= 0) return
+        processedMediaUs = mediaUs + frames * 1_000_000L / rate
+    }
+
+    /**
      * Audio thread, once per block, between decode and the DSP chain. [mediaUs]
      * is the song time of the block's first frame.
      */

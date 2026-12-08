@@ -32,6 +32,7 @@ import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.playback.audio.bitperfect.DacVolume
 import com.music.bitchord.playback.cast.CastController
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -271,6 +272,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // video the lyrics had only the fallback guess.
         scope.launch {
             while (true) {
+                // Off Bluetooth there is nothing to measure: wait for it, not
+                // with a wake every second.
+                if (!bluetooth.value) bluetooth.first { it }
                 kotlinx.coroutines.delay(OUTPUT_DELAY_SAMPLE_MS)
                 if (bluetooth.value) com.music.bitchord.playback.audio.OutputLatency.sample()
             }

@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -45,12 +47,18 @@ class SponsorBlockSkipper(
     /** Until when a seek is this class's own, not the listener's. */
     private var ownSeekUntil = 0L
 
+    /** Ends a rest early: a new track or a seek. */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
     fun start() {
         debugSeek = { ms -> player()?.seekTo(ms) }
         scope.launch {
             while (isActive) {
-                runCatching { tick() }
-                delay(TICK_MS)
+                // Each look says how long nothing can happen: off, paused, a
+                // track with no parts, or a part still far ahead. The loop
+                // rests that long, not 200 ms every time.
+                val rest = runCatching { tick() }.getOrDefault(TICK_MS)
+                if (rest <= TICK_MS) delay(TICK_MS) else withTimeoutOrNull(rest) { wake.receive() }
             }
         }
     }
@@ -59,6 +67,7 @@ class SponsorBlockSkipper(
     fun onTransition(item: MediaItem?) {
         playKey = null
         state = null
+        wake.trySend(Unit)
         if (!AppSettings.sponsorBlockEnabled.value) return
         item?.mediaId?.let(::ensureAsked)
         val p = player() ?: return
@@ -68,6 +77,7 @@ class SponsorBlockSkipper(
 
     /** A seek: the listener's, unless it is this class's own. */
     fun onSeek(positionMs: Long) {
+        wake.trySend(Unit)
         if (SystemClock.elapsedRealtime() < ownSeekUntil) return
         state?.soughtTo(positionMs)
     }
@@ -77,23 +87,26 @@ class SponsorBlockSkipper(
         scope.launch(Dispatchers.IO) { SponsorBlockStore.parts(mediaId) }
     }
 
-    /** One look at the player: on the main thread, as the service's scope runs. */
-    private fun tick() {
-        if (!AppSettings.sponsorBlockEnabled.value) return
-        val p = player() ?: return
-        if (!p.playWhenReady) return
-        val item = p.currentMediaItem ?: return
+    /**
+     * One look at the player: on the main thread, as the service's scope runs.
+     * Gives how long the next look can wait, in ms.
+     */
+    private fun tick(): Long {
+        if (!AppSettings.sponsorBlockEnabled.value) return OFF_REST_MS
+        val p = player() ?: return PAUSED_REST_MS
+        if (!p.playWhenReady) return PAUSED_REST_MS
+        val item = p.currentMediaItem ?: return PAUSED_REST_MS
         val id = item.mediaId
-        if (!eligible(item)) return
+        if (!eligible(item)) return OFF_REST_MS
         // One play's state: made once the parts are in hand, dropped at the
         // next transition (a new track, or this one again).
         if (playKey != id) {
             ensureAsked(id)
             val parts = SponsorBlockStore.cached(id) ?: run {
                 lastEvent = "$id: waiting for SponsorBlock" + if (SponsorBlockStore.failedFor(id)) " (could not be reached)" else ""
-                return
+                return WAITING_REST_MS
             }
-            val length = p.duration.takeIf { it != C.TIME_UNSET } ?: return
+            val length = p.duration.takeIf { it != C.TIME_UNSET } ?: return TICK_MS
             playKey = id
             // Marked on another length (the video playing as its song version,
             // say): its timings are not this audio's, and nothing is skipped.
@@ -103,9 +116,10 @@ class SponsorBlockSkipper(
             TrackLog.d("SponsorBlock", lastEvent, about = id)
             state = SkipState(plan)
         }
-        val s = state ?: return
+        val s = state ?: return TICK_MS
         val duration = p.duration.takeIf { it != C.TIME_UNSET } ?: 0L
-        val action = s.at(p.currentPosition, duration) ?: return
+        val position = p.currentPosition
+        val action = s.at(position, duration) ?: return restUntilNextPart(s, position)
         ownSeekUntil = SystemClock.elapsedRealtime() + OWN_SEEK_MS
         lastEvent = "$id: skipping $action"
         TrackLog.d("SponsorBlock", lastEvent, about = id)
@@ -131,6 +145,18 @@ class SponsorBlockSkipper(
                 }
             }
         }
+        return TICK_MS
+    }
+
+    /**
+     * How long until the next part could start, halved so that a faster
+     * speed still finds it in time; at most [MAX_REST_MS]. A part already
+     * near, or under way, gets the plain [TICK_MS].
+     */
+    private fun restUntilNextPart(s: SkipState, positionMs: Long): Long {
+        val next = s.parts.filter { it.endMs > positionMs }.minOfOrNull { it.startMs } ?: return MAX_REST_MS
+        val gap = next - positionMs
+        return if (gap <= NEAR_PART_MS) TICK_MS else minOf(gap / 2, MAX_REST_MS)
     }
 
     /** Whether [item]'s audio is YouTube's own, and the settings let it be skipped in. */
@@ -153,6 +179,15 @@ class SponsorBlockSkipper(
 
     companion object {
         const val TICK_MS = 200L
+
+        /** Rests when nothing can be skipped now; any new track or seek ends one. */
+        private const val OFF_REST_MS = 2_000L
+        private const val PAUSED_REST_MS = 1_000L
+        private const val WAITING_REST_MS = 500L
+        private const val MAX_REST_MS = 2_000L
+
+        /** A part this near is looked for on every [TICK_MS]. */
+        private const val NEAR_PART_MS = 1_000L
 
         /** What the skipper last decided, for the debug receiver and Copy log. */
         @Volatile var lastEvent: String = "nothing yet"

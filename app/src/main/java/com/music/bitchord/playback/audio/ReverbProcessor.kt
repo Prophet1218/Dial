@@ -43,6 +43,9 @@ class ReverbProcessor : FloatAudioProcessor {
         }
     }
 
+    /** True when [process] would leave every block as it is. */
+    val isIdle: Boolean get() = target <= 0f && amount == 0f
+
     override fun process(block: AudioBlock) {
         val goal = target
         if (goal <= 0f && amount < SILENT) {

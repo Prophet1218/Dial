@@ -170,6 +170,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -621,6 +622,9 @@ class PlaybackService : MediaLibraryService() {
      */
     private var spare: ExoPlayer? = null
 
+    /** The Wi-Fi lock for loads; see [StreamWifiLock]. */
+    private val streamWifiLock by lazy { StreamWifiLock(this) }
+
     private var crossfade: CrossfadeController? = null
 
     /**
@@ -906,11 +910,20 @@ class PlaybackService : MediaLibraryService() {
      */
     private val playbackListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_IS_LOADING_CHANGED,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                )
+            ) {
+                streamWifiLock.update(this@PlaybackService.player, spare)
+            }
             val activePlayer = this@PlaybackService.player ?: return
             if (player === activePlayer) updateAudioEffectSession(activePlayer)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            playingSignal.value = isPlaying
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
@@ -3780,10 +3793,13 @@ class PlaybackService : MediaLibraryService() {
         .setHandleAudioBecomingNoisy(ownsSession)
         // Held only while this player is meant to be playing. Sound coming
         // out keeps the phone awake by itself; a stall with the screen off
-        // does not, and without this the CPU or the Wi-Fi could doze through
-        // the very load that would have ended the stall, leaving the song
-        // stuck until the phone was picked up.
-        .setWakeMode(C.WAKE_MODE_NETWORK)
+        // does not, and without this the CPU could doze through the very load
+        // that would have ended the stall, leaving the song stuck until the
+        // phone was picked up. The Wi-Fi side of that is [streamWifiLock],
+        // held only while a load runs: the buffer fills far ahead, and a
+        // Wi-Fi lock for the whole song kept the radio at full power for
+        // minutes when nothing was loading.
+        .setWakeMode(C.WAKE_MODE_LOCAL)
         // Back restarts the track once you're this far into it; only a
         // press before that steps to the previous one.
         .setMaxSeekToPreviousPositionMs(BACK_RESTARTS_AFTER_MS)
@@ -7496,12 +7512,31 @@ class PlaybackService : MediaLibraryService() {
     /** When the listener last seeked, so [driveDirectWindow] can tell a scrub from playback. */
     private var lastSeekAt = 0L
 
-    /** Ticks [driveDirectWindow] for as long as the service runs. */
+    /**
+     * Whether the session's player is playing, as its last callback said.
+     * Ends the rests of the loops below when playback starts. It can be late
+     * across a player swap, so each rest is also limited in time, and the
+     * loops read the player itself before they act.
+     */
+    private val playingSignal = MutableStateFlow(false)
+
+    /**
+     * Ticks [driveDirectWindow] for as long as the service runs: every
+     * [DIRECT_WINDOW_STEP_MS] while it can open a window, much less often
+     * while Direct Source Stream is off or nothing plays.
+     */
     private fun watchDirectWindow() {
         scope.launch {
             while (isActive) {
                 driveDirectWindow()
+                if (!DirectSourceGate.isActive()) {
+                    delay(DIRECT_WINDOW_OFF_STEP_MS)
+                    continue
+                }
                 delay(DIRECT_WINDOW_STEP_MS)
+                if (player?.isPlaying != true) {
+                    withTimeoutOrNull(DIRECT_WINDOW_OFF_STEP_MS) { playingSignal.first { it } }
+                }
             }
         }
     }
@@ -7616,8 +7651,14 @@ class PlaybackService : MediaLibraryService() {
                     // repeat: it returns immediately unless the track is
                     // pending and nothing is already looking.
                     lookForBetterCopy(player)
+                    delay(PROGRESS_SAMPLE_MS)
+                } else {
+                    // Nothing plays: rest until something does (or a while has
+                    // passed), then keep the sampling step, so the first
+                    // sample after a resume is no sooner than it was.
+                    withTimeoutOrNull(PAUSED_SAMPLE_REST_MS) { playingSignal.first { it } }
+                    delay(PROGRESS_SAMPLE_MS)
                 }
-                delay(PROGRESS_SAMPLE_MS)
             }
         }
     }
@@ -7722,22 +7763,25 @@ class PlaybackService : MediaLibraryService() {
             setEnableAudioFloatOutput(configuredFloatOutput)
             // c2.sec.flac.decoder produces one extra 232.2ms timestamp
             // advance per decoded buffer when Media3 requests float PCM.
-            // Decode FLAC through the platform software codec on affected Samsung devices.
+            // Only then is FLAC moved to the platform software codec: the
+            // decoder gives float only on a float route, and every other phone
+            // keeps its own (usually hardware) FLAC decoder, which costs less
+            // power than software decode.
+            val floatOutput = configuredFloatOutput
             setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
-                val selector = if (mimeType == MimeTypes.AUDIO_FLAC) {
-                    MediaCodecSelector.PREFER_SOFTWARE
-                } else {
-                    MediaCodecSelector.DEFAULT
-                }
-                val candidates = selector.getDecoderInfos(
+                val candidates = MediaCodecSelector.DEFAULT.getDecoderInfos(
                     mimeType,
                     requiresSecureDecoder,
                     requiresTunnelingDecoder,
                 )
-                if (mimeType == MimeTypes.AUDIO_FLAC) {
-                    candidates.filterNot { AudioOutputPolicy.isUnsafeFloatFlacDecoder(it.name) }
-                } else {
+                if (mimeType != MimeTypes.AUDIO_FLAC || !floatOutput ||
+                    candidates.none { AudioOutputPolicy.isUnsafeFloatFlacDecoder(it.name) }
+                ) {
                     candidates
+                } else {
+                    MediaCodecSelector.PREFER_SOFTWARE
+                        .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+                        .filterNot { AudioOutputPolicy.isUnsafeFloatFlacDecoder(it.name) }
                 }
             }
         }
@@ -8807,6 +8851,7 @@ class PlaybackService : MediaLibraryService() {
         publishWidgetState(playing = false)
         MediaWidget.refresh(this)
         cancelPrefetch()
+        streamWifiLock.release()
         trackAnalyzer.release()
         loudnessRetryJob?.cancel()
         // The YouTube Music history entry for whatever was playing, closed out
@@ -10402,6 +10447,12 @@ class PlaybackService : MediaLibraryService() {
 
         /** How often played-seconds are sampled off the player. */
         const val PROGRESS_SAMPLE_MS = 5_000L
+
+        /** The longest the progress sampler rests while nothing plays. */
+        const val PAUSED_SAMPLE_REST_MS = 30_000L
+
+        /** The window watcher's step while Direct Source Stream cannot open one. */
+        const val DIRECT_WINDOW_OFF_STEP_MS = 5_000L
 
         /** Every this many progress samples the playhead goes to disk: 30 seconds. */
         const val SAMPLES_PER_POSITION_SAVE = 6

@@ -36,6 +36,8 @@ import com.music.bitchord.playback.smart.TransitionTrackInfo
 import com.music.bitchord.playback.smart.echoTailSeconds
 import com.music.bitchord.playback.smart.planTransition
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -267,6 +269,20 @@ class CrossfadeController(
     }
 
     private var phase = Phase.IDLE
+        set(value) {
+            field = value
+            // A transition starting: the ticker may be resting, see [start].
+            if (value != Phase.IDLE) tickerWake.trySend(Unit)
+        }
+
+    /**
+     * Ends the ticker's rest while playback is paused: any event of the
+     * session's player, and any phase other than idle. See [start].
+     */
+    private val tickerWake = Channel<Unit>(Channel.CONFLATED)
+
+    /** When the session's player was last seen playing, for the ticker's rest. */
+    private var lastPlayingAt = 0L
 
     /**
      * The player the session was on when this transition began — the one whose
@@ -704,6 +720,12 @@ class CrossfadeController(
 
         override fun onPlayerError(error: PlaybackException) = bail()
 
+        // Any change to the player (play, pause, seek, a new item) is a reason
+        // to tick now rather than at the end of a paused rest.
+        override fun onEvents(player: Player, events: Player.Events) {
+            tickerWake.trySend(Unit)
+        }
+
         // The session reached the end of a track [holdAtEnd] is holding, before
         // the handoff took it off that track. Only ever a late handoff, or a
         // transition that was held for ahead of arming and never started;
@@ -776,6 +798,21 @@ class CrossfadeController(
         tickerJob = scope.launch {
             while (isActive) {
                 tick()
+                // Idle and paused, nothing comes nearer: the ticker rests, at
+                // first for the paused marker's own step, after a while for
+                // longer, and any player event or phase change ends the rest.
+                // A paused player no longer wakes the CPU four times a second.
+                if (phase == Phase.IDLE && easing == null && !active().isPlaying) {
+                    val now = SystemClock.elapsedRealtime()
+                    val rest = if (now - lastPlayingAt < IDLE_PAUSED_LONG_AFTER_MS) {
+                        PAUSED_MARKER_STEP_MS
+                    } else {
+                        IDLE_PAUSED_LONG_STEP_MS
+                    }
+                    withTimeoutOrNull(rest) { tickerWake.receive() }
+                    continue
+                }
+                if (phase == Phase.IDLE) lastPlayingAt = SystemClock.elapsedRealtime()
                 delay(
                     when (phase) {
                         Phase.IDLE -> IDLE_STEP_MS
@@ -4360,6 +4397,12 @@ class CrossfadeController(
         const val TEMPO_TOLERANCE = 0.005f
 
         const val IDLE_STEP_MS = 250L
+
+        /** Paused this long, the idle ticker rests for [IDLE_PAUSED_LONG_STEP_MS]. */
+        const val IDLE_PAUSED_LONG_AFTER_MS = 30_000L
+
+        /** The idle ticker's rest after a long pause. */
+        const val IDLE_PAUSED_LONG_STEP_MS = 5_000L
 
         /**
          * Arming only waits on a buffer now — nothing is being converged — so

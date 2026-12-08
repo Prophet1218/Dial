@@ -133,6 +133,12 @@ class TransitionFilterProcessor : BaseAudioProcessor() {
     /** Parks both filters. Glided, not snapped. */
     fun open() = setCutoffs(OPEN_HZ, OFF_HZ)
 
+    /** True when [process] would leave every block as it is. Audio thread. */
+    val isIdle: Boolean
+        get() = !echoEngaged && !filterStateDirty &&
+            targetLowPassHz >= OPEN_HZ && targetHighPassHz <= OFF_HZ &&
+            currentLowPassHz >= OPEN_HZ - SETTLED_HZ && currentHighPassHz <= OFF_HZ + SETTLED_HZ
+
     val isFiltering: Boolean
         get() = targetLowPassHz < OPEN_HZ || targetHighPassHz > OFF_HZ ||
             currentLowPassHz < OPEN_HZ - SETTLED_HZ || currentHighPassHz > OFF_HZ + SETTLED_HZ

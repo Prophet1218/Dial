@@ -345,7 +345,13 @@ public:
             if (!state.playing) {
                 // Resuming after a pause restarts the feedback watchdog.
                 started = false;
-                state.changed.wait_for(lock, std::chrono::milliseconds(20));
+                // While transfers are still in flight, look again soon so they
+                // are accounted for. With none in flight there is nothing for
+                // libusb to deliver: rest until play, close, a flush or a
+                // control request notifies, not 50 times a second.
+                bool inFlight = feedbackSlot && feedbackSlot->pending;
+                for (auto &slot : slots) inFlight = inFlight || slot->pending;
+                state.changed.wait_for(lock, std::chrono::milliseconds(inFlight ? 20 : 500));
                 continue;
             }
             if (!started) {

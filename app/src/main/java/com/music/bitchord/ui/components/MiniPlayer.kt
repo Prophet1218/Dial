@@ -66,7 +66,6 @@ import com.music.bitchord.ui.haptics.Haptic
 import com.music.bitchord.ui.haptics.rememberHaptics
 import com.music.bitchord.ui.player.PlayerDock
 import com.music.bitchord.playback.PlaybackPosition
-import com.music.bitchord.ui.player.AndroidMusicVideo
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.animation.core.animateDpAsState
@@ -637,17 +636,9 @@ fun MiniPlayer(
                         else com.music.bitchord.ui.components.thumbnailContentScale(),
                     modifier = Modifier.fillMaxSize(),
                 )
-                // A music video keeps playing in the cover's place, cropped to
-                // it — the full player, when it is up, takes the picture over.
-                if (showsVideo) {
-                    AndroidMusicVideo(
-                        videoId = song.videoId,
-                        fit = false,
-                        onRenderedChanged = {},
-                        modifier = Modifier.fillMaxSize(),
-                        priority = 0,
-                    )
-                }
+                // A music video shows its still thumbnail here, at 16:9. A
+                // picture 40 dp high kept the video decoder and the GPU busy
+                // for all the time the app was open; the full player shows it.
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f).playerDockText(dock, song.title)) {

@@ -38,6 +38,10 @@ class FxFilterProcessor : FloatAudioProcessor {
         design(cutoff)
     }
 
+    /** True when [process] would leave every block as it is. */
+    val isIdle: Boolean
+        get() = cutoff == OPEN_HZ && cutoffFor(lowPassTarget) >= OPEN_HZ && panTarget <= 0f && depth == 0f
+
     override fun process(block: AudioBlock) {
         if (sampleRate <= 0 || block.channelCount != channels || block.frameCount == 0) return
         lowPass(block)
