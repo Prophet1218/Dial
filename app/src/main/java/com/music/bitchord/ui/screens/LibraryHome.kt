@@ -455,13 +455,25 @@ private fun CardPlaceholder(width: Dp) {
             shape = RoundedCornerShape(10.dp),
         )
         Spacer(Modifier.height(6.dp))
-        ShimmerBox(
-            modifier = Modifier
-                .fillMaxWidth(0.68f)
-                .height(14.dp),
-            shape = RoundedCornerShape(4.dp),
-        )
-        Spacer(Modifier.height(6.dp))
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            // Invisible single-line Text guarantees the exact same pixel height
+            // as SuggestionCard's title across all fonts and font scales.
+            Text(
+                text = " ",
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                color = Color.Transparent,
+            )
+            ShimmerBox(
+                modifier = Modifier
+                    .fillMaxWidth(0.68f)
+                    .height(14.dp),
+                shape = RoundedCornerShape(4.dp),
+            )
+        }
     }
 }
 
