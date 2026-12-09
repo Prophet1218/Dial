@@ -91,6 +91,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -323,17 +324,35 @@ internal val LocalYtAccent = compositionLocalOf { Color.Unspecified }
  * with no album page.
  */
 @Composable
-private fun rememberHoldToOpen(albumId: String?, onOpen: (String) -> Unit): Modifier {
+private fun rememberHoldToOpen(
+    albumId: String?,
+    onOpen: (String) -> Unit,
+    /** A finger that has moved past the touch slop is dragging, not holding: the hold is let go. */
+    cancelOnMove: Boolean = false,
+): Modifier {
     val haptics = rememberHaptics()
     val open by rememberUpdatedState(onOpen)
     if (albumId == null) return Modifier
-    return Modifier.pointerInput(albumId) {
+    return Modifier.pointerInput(albumId, cancelOnMove) {
         awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false)
+            val down = awaitFirstDown(requireUnconsumed = false)
             var released = false
             withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                waitForUpOrCancellation()
-                released = true
+                if (!cancelOnMove) {
+                    waitForUpOrCancellation()
+                    released = true
+                    return@withTimeoutOrNull
+                }
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    if (change == null || change.isConsumed || !change.pressed ||
+                        (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                    ) {
+                        released = true
+                        return@withTimeoutOrNull
+                    }
+                }
             }
             if (released) return@awaitEachGesture
             haptics.play(Haptic.Expand)
@@ -1620,6 +1639,17 @@ private fun YtMusicLandscape(
 
     // ---- A tablet: the queue pulled up from the controls' foot ----
     val density = LocalDensity.current
+    // On a wide tablet the song's name, the artist and the small cover are
+    // made bigger: from nothing at the split's own width to YT_CREDITS_GROW
+    // (with the controls up) or YT_CREDITS_GROW_BARE (stood down over a clip)
+    // at YT_CREDITS_GROW_TO_DP or more, by the window's width.
+    val windowWidthDp = with(density) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.width.toDp().value }
+    val creditsRamp = if (!tabletSplit) 0f else
+        ((windowWidthDp - YT_CREDITS_GROW_FROM_DP) / (YT_CREDITS_GROW_TO_DP - YT_CREDITS_GROW_FROM_DP)).coerceIn(0f, 1f)
+    val creditsScale = 1f + YT_CREDITS_GROW * creditsRamp
+    // From the size with the controls up to the size in the corner: a move
+    // of the words' own layer, not a new layout at each frame of it.
+    val cornerBoost = (1f + YT_CREDITS_GROW_BARE * creditsRamp) / creditsScale
     // The player's own box in the window, and the words' place in it: where
     // the song's name stands, to start the blur behind it there, and to take
     // it to the corner when the player stands down over a clip.
@@ -1801,7 +1831,10 @@ private fun YtMusicLandscape(
                         .fillMaxWidth()
                         .padding(horizontal = YT_GUTTER, vertical = 8.dp)
                         .then(artGesture)
-                        .then(rememberHoldToOpen(song.albumId, onOpenAlbum))
+                        .then(rememberHoldToOpen(song.albumId, onOpenAlbum, cancelOnMove = tabletSplit))
+                        // A tablet: a move up on the cover brings the queue
+                        // (or the lyrics) in, a move down puts it away.
+                        .then(if (tabletSplit) paneDrag else Modifier)
                         .then(
                             if (backdropClip != null) {
                                 Modifier.clickable(
@@ -1850,8 +1883,12 @@ private fun YtMusicLandscape(
                     song = creditsSong,
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
+                    scale = creditsScale,
                     modifier = Modifier
                         .padding(horizontal = YT_GUTTER)
+                        // Made bigger for the corner, the words must still end
+                        // where this side does, not under the lyrics.
+                        .fillMaxWidth(1f / cornerBoost)
                         .onGloballyPositioned {
                             creditsBox[0] = it
                             measureCredits()
@@ -1871,7 +1908,7 @@ private fun YtMusicLandscape(
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
                             translationX = (toLeft - at.x) * t
                             translationY = (toBottom - (at.y + words.size.height)) * t
-                            val scale = 1f - YT_CORNER_SHRINK * t
+                            val scale = 1f + (cornerBoost - 1f) * t
                             scaleX = scale
                             scaleY = scale
                         },
@@ -1973,15 +2010,46 @@ private fun YtMusicLandscape(
                     .graphicsLayer {
                         val corner = lyricsCorner()
                         alpha = (1f - away.value) * (1f - chromeGone() * (1f - corner))
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                        // Offscreen while the lyrics stand alone in the corner,
+                        // for the soft fade at their top below.
+                        compositingStrategy =
+                            if (corner > 0f) CompositingStrategy.Offscreen else CompositingStrategy.ModulateAlpha
                         if (tabletSplit) translationY = (1f - paneNow()) * size.height
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        // The lyrics have no card to stop at: their top lines
+                        // melt away, with no edge to cut them off.
+                        val corner = lyricsCorner()
                         if (corner > 0f) {
-                            clip = true
-                            shape = RoundedCornerShape(topStart = YT_SHEET_CORNER.toPx() * corner)
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 1f - corner),
+                                    YT_LYRICS_CORNER_FADE to Color.Black,
+                                    1f to Color.Black,
+                                ),
+                                blendMode = BlendMode.DstIn,
+                            )
                         }
                     },
             ) {
-                YtPaneSurface(haze, accent)
+                // The queue's dark frost, which goes as the lyrics stand alone
+                // over a clip: a soft blur and a vignette come in for it.
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            alpha = 1f - lyricsCorner()
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
+                ) { YtPaneSurface(haze, accent) }
+                if (tabletSplit) {
+                    YtLyricsCornerBackdrop(
+                        haze = haze,
+                        corner = lyricsCorner,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
                 YtDarkSurfaceInk(accent) {
                 Column(
                     Modifier
@@ -2055,7 +2123,12 @@ private fun YtMusicLandscape(
                             label = "ytPanePage",
                         ) { showLyrics ->
                         if (showLyrics) {
-                            Box(Modifier.fillMaxSize().padding(bottom = navBottom + 8.dp)) { lyricsPane() }
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .ytEndInset(YT_LYRICS_END_MARGIN, lyricsCorner)
+                                    .padding(bottom = navBottom + 8.dp),
+                            ) { lyricsPane() }
                         } else {
                             val styles = autoplayStyles?.takeUnless { controlsLocked }
                             InlineQueue(
@@ -2303,6 +2376,107 @@ private fun YtControlsBackdrop(
     }
 }
 
+/**
+ * Behind the lyrics at the bottom right, over a clip the controls have stood
+ * down from: no card, a soft blur of the picture and a vignette from the
+ * corner, both out to nothing before the block's own edges. [corner] is 0 to
+ * 1, how far the lyrics stand alone.
+ */
+@Composable
+private fun YtLyricsCornerBackdrop(
+    haze: HazeState,
+    corner: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val light = LocalPlayerInkDark.current
+    val wash = if (light) Color.White else Color.Black
+    Box(
+        modifier
+            .graphicsLayer {
+                alpha = corner()
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            // The blur and the wash both come in from nothing at the top and at
+            // the start of the block, and are whole toward the corner: no edge.
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.12f to Color.Black.copy(alpha = 0.25f),
+                        0.4f to Color.Black,
+                        1f to Color.Black,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        0.12f to Color.Black.copy(alpha = 0.3f),
+                        0.4f to Color.Black,
+                        1f to Color.Black,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
+        if (!reduceDynamicBlur && renderEffectBlurSupported) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .optimizedHazeEffect(
+                        state = haze,
+                        style = HazeStyle(
+                            backgroundColor = Color.Transparent,
+                            tints = emptyList(),
+                            blurRadius = 28.dp,
+                            noiseFactor = 0f,
+                            fallbackTint = HazeTint(Color.Transparent),
+                        ),
+                    ) {
+                        inputScale = HazeInputScale.Fixed(0.25f)
+                        canDrawArea = { true }
+                    },
+            )
+        }
+        // The vignette: a little darker toward the corner, on top of the blur.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            0f to wash.copy(alpha = if (light) 0.52f else 0.62f),
+                            0.55f to wash.copy(alpha = if (light) 0.34f else 0.42f),
+                            1f to wash.copy(alpha = if (light) 0.22f else 0.28f),
+                            center = Offset(size.width, size.height),
+                            radius = kotlin.math.max(size.width, size.height) * 1.15f,
+                        ),
+                    )
+                },
+        )
+    }
+}
+
+/** How far down the lyrics' block their top lines melt away over a clip, as a share of its height. */
+private const val YT_LYRICS_CORNER_FADE = 0.16f
+
+/** How much bigger, at most, the song's name, the artist and the small cover are on a wide tablet. */
+private const val YT_CREDITS_GROW = 0.5f
+
+/** The same, with the controls stood down over a clip, the words in the corner. */
+private const val YT_CREDITS_GROW_BARE = 0.75f
+
+/** Room kept at the lyrics' right side, over a clip, so that their text is not at the edge of the screen. */
+private val YT_LYRICS_END_MARGIN = 20.dp
+
+/** The window width, in dp, where the growth starts: the tablet split's own width. */
+private const val YT_CREDITS_GROW_FROM_DP = 840f
+
+/** The window width, in dp, from which the growth is whole. */
+private const val YT_CREDITS_GROW_TO_DP = 1290f
+
 /** How far above the song's name the blur behind the landscape controls starts to come in. */
 private val YT_BLUR_LEAD = 36.dp
 
@@ -2537,6 +2711,13 @@ private fun Modifier.ytLandscapeSplit(
  * Room at the top for the status bar, less and less of it as [corner] (0 to
  * 1) takes the block to the foot of the screen.
  */
+private fun Modifier.ytEndInset(inset: Dp, amount: () -> Float): Modifier = layout { measurable, constraints ->
+    val room = (inset.toPx() * amount().coerceIn(0f, 1f)).roundToInt()
+    val width = (constraints.maxWidth - room).coerceAtLeast(0)
+    val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+}
+
 private fun Modifier.ytTopRoom(top: Dp, corner: () -> Float): Modifier = layout { measurable, constraints ->
     val room = (top.toPx() * (1f - corner().coerceIn(0f, 1f))).roundToInt()
     val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, (constraints.maxHeight - room).coerceAtLeast(0)))
@@ -2902,8 +3083,18 @@ private fun YtCredits(
      * they come back down. See [MarqueeShare].
      */
     held: (() -> Boolean)? = null,
+    /**
+     * How much bigger the words and the small cover are made, 1 for as they
+     * are: the sizes in them (dp and sp alike) are taken times this, and the
+     * row's width is not.
+     */
+    scale: Float = 1f,
 ) {
     val queueMarquee = LocalYtQueueFlight.current
+    val outerDensity = LocalDensity.current
+    val scaledDensity = remember(outerDensity, scale) {
+        if (scale == 1f) outerDensity else androidx.compose.ui.unit.Density(outerDensity.density * scale, outerDensity.fontScale)
+    }
     // As tall as the small cover whether it is there or not, wherever it may
     // come: the row was the words' height without it and the cover's with
     // it, so the name moved a few pixels as the cover came and went, and the
@@ -2911,9 +3102,10 @@ private fun YtCredits(
     // with it, by most of a percent on a wide cover. See [ytCreditsRowMin].
     val coverWanted by PlayerSettings.canvasCoverThumbnail.collectAsStateWithLifecycle()
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = ytCreditsRowMin(coverWanted, song.isEpisode)),
+        modifier = modifier.fillMaxWidth().heightIn(min = ytCreditsRowMin(coverWanted, song.isEpisode) * scale),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+    CompositionLocalProvider(LocalDensity provides scaledDensity) {
     CanvasCreditsCover(song = song, visible = cover, onOpenAlbum = onOpenAlbum)
     Crossfade(
         targetState = song.title to song.artist,
@@ -2974,6 +3166,7 @@ private fun YtCredits(
                 },
             )
         }
+    }
     }
     }
 }
