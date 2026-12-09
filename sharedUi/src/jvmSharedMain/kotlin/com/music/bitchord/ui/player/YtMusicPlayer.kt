@@ -1915,7 +1915,10 @@ private fun YtMusicLandscape(
                     cover = clipShown && canvasRendered && !videoMode,
                     flies = true,
                 )
-                Spacer(Modifier.height(10.dp))
+                // Under the bigger words, more room before the chips: up to
+                // YT_CREDITS_CHIPS_GAP_EXTRA more, by the same ramp, to be as
+                // far from the chips as the chips are from the scrubber.
+                Spacer(Modifier.height(10.dp + YT_CREDITS_CHIPS_GAP_EXTRA * creditsRamp))
                 Column(
                     Modifier.graphicsLayer {
                         alpha = 1f - chromeGone()
@@ -2128,7 +2131,11 @@ private fun YtMusicLandscape(
                                     .fillMaxSize()
                                     .ytEndInset(YT_LYRICS_END_MARGIN, lyricsCorner)
                                     .padding(bottom = navBottom + 8.dp),
-                            ) { lyricsPane() }
+                            ) {
+                                // Over a clip the lyrics stand alone: no toggles
+                                // and no source line under them.
+                                CompositionLocalProvider(LocalLyricsFootHidden provides lyricsCorner) { lyricsPane() }
+                            }
                         } else {
                             val styles = autoplayStyles?.takeUnless { controlsLocked }
                             InlineQueue(
@@ -2464,6 +2471,9 @@ private const val YT_LYRICS_CORNER_FADE = 0.16f
 
 /** How much bigger, at most, the song's name, the artist and the small cover are on a wide tablet. */
 private const val YT_CREDITS_GROW = 0.5f
+
+/** More room, at the full growth, between the song's words and the chips under them. */
+private val YT_CREDITS_CHIPS_GAP_EXTRA = 12.dp
 
 /** The same, with the controls stood down over a clip, the words in the corner. */
 private const val YT_CREDITS_GROW_BARE = 0.75f
