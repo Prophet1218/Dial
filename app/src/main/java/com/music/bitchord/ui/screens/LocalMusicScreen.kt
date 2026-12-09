@@ -45,6 +45,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import com.music.bitchord.data.LibraryMerge
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -798,6 +799,7 @@ private fun CollectionListTab(
         items(entries, key = { it.key }) { entry ->
             AlbumRow(
                 entry = entry,
+                modifier = Modifier.animateItem(),
                 onClick = { onClick(entry) },
                 onLongPress = onLongPress?.let { { it(entry) } },
                 launchKey = launchKey(entry),
@@ -829,6 +831,9 @@ private fun SongsTab(
     onDownload: ((List<Song>) -> Unit)? = null,
 ) {
     val downloadAll = onDownload?.let { download -> { download(songs) } }
+    // A song keeps its key as the list changes around it, so the rows that
+    // stay slide to their new places and the rest come and go.
+    val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
@@ -852,10 +857,11 @@ private fun SongsTab(
                         onDownloadAll = downloadAll,
                     )
                 }
-                itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+                itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                     SongGridCard(
                         song = song,
                         selected = song.videoId in selectedIds,
+                        modifier = Modifier.animateItem(),
                         isCurrent = song.isSameTrackAs(currentSong),
                         isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
                         searchPlayingStyle = true,
@@ -895,7 +901,7 @@ private fun SongsTab(
                         onDownloadAll = downloadAll,
                     )
                 }
-                itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+                itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                     SongRow(
                         trailing = onDownload?.let { download ->
                             { RowDownloadButton(song) { download(listOf(song)) } }
@@ -903,7 +909,7 @@ private fun SongsTab(
                         // Transparent so the page's own background shows through;
                         // the playing row gets a soft glow instead.
                         rowBackground = Color.Transparent,
-                        modifier = Modifier.playingGlow(song.isSameTrackAs(currentSong)),
+                        modifier = Modifier.animateItem().playingGlow(song.isSameTrackAs(currentSong)),
                         // The words clear of the A–Z index; the row's highlight runs on under it.
                         endInset = indexRoom,
                         song = song,
@@ -1044,6 +1050,7 @@ private fun ArtistsTab(
                 items(artists, key = { it.key }) { (artist, artistSongs) ->
                     ArtistGridCard(
                         name = artist,
+                        modifier = Modifier.animateItem(),
                         songCount = artistSongs.size,
                         thumbnailUrl = com.music.bitchord.data.rememberArtistPicture(artist, artistSongs.firstNotNullOfOrNull { it.thumbnailUrl }),
                         onClick = { onArtistClick(artist, artistSongs) },
@@ -1077,6 +1084,7 @@ private fun ArtistsTab(
                 items(artists, key = { it.key }) { (artist, artistSongs) ->
                     ArtistRow(
                         name = artist,
+                        modifier = Modifier.animateItem(),
                         songCount = artistSongs.size,
                         thumbnailUrl = com.music.bitchord.data.rememberArtistPicture(artist, artistSongs.firstNotNullOfOrNull { it.thumbnailUrl }),
                         onClick = { onArtistClick(artist, artistSongs) },
@@ -1103,13 +1111,14 @@ private fun ArtistRow(
     name: String,
     songCount: Int,
     thumbnailUrl: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
     launchKey: String? = null,
 ) {
     val launch = rememberCardLaunch(launchKey, thumbnailUrl, ROUND_CARD_CORNER)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             // The press inset from the page's sides and rounded: see [insetRowPress].
             .insetRowPress(
@@ -1398,6 +1407,8 @@ private fun AlbumsTab(
                     AlbumGridCard(
                         entry = entry,
                         selected = entry.key in selectedKeys,
+                        // Cards that come or go slide the rest aside or together.
+                        modifier = Modifier.animateItem(),
                         onClick = { onAlbumClick(entry) },
                         onLongPress = onAlbumLongPress?.let { { it(entry) } },
                         launchKey = launchKey(entry),
@@ -1437,6 +1448,7 @@ private fun AlbumsTab(
                     AlbumRow(
                         entry = entry,
                         selected = entry.key in selectedKeys,
+                        modifier = Modifier.animateItem(),
                         onClick = { onAlbumClick(entry) },
                         onLongPress = onAlbumLongPress?.let { { it(entry) } },
                         launchKey = launchKey(entry),
@@ -1541,6 +1553,7 @@ private fun AlbumGridCard(
 private fun AlbumRow(
     entry: AlbumEntry,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
     launchKey: String? = null,
@@ -1550,7 +1563,7 @@ private fun AlbumRow(
     val fetchedArt = rememberRemoteArtworkUrl(entry.songs.firstOrNull())
     val launch = rememberCardLaunch(launchKey, entry.thumbnailUrl ?: fetchedArt, 8.dp)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(10.dp))
             // The press inset from the page's sides and rounded: see [insetRowPress].
@@ -1821,6 +1834,7 @@ private fun DrillDownSongList(
     onBack: () -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
     if (viewType == LibraryViewType.GRID) {
         val gridState = rememberLazyGridState()
         LazyVerticalGrid(
@@ -1852,10 +1866,11 @@ private fun DrillDownSongList(
                     onShuffle = onShuffle,
                 )
             }
-            itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+            itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                 SongGridCard(
                     song = song,
                     selected = song.videoId in selectedIds,
+                    modifier = Modifier.animateItem(),
                     isCurrent = song.isSameTrackAs(currentSong),
                     isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
                     searchPlayingStyle = true,
@@ -1890,12 +1905,12 @@ private fun DrillDownSongList(
                     onShuffle = onShuffle,
                 )
             }
-            itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+            itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                 SongRow(
                     // Transparent so the page's own background shows through;
                     // the playing row gets a soft glow instead.
                     rowBackground = Color.Transparent,
-                    modifier = Modifier.playingGlow(song.isSameTrackAs(currentSong)),
+                    modifier = Modifier.animateItem().playingGlow(song.isSameTrackAs(currentSong)),
                     song = song,
                     selected = song.videoId in selectedIds,
                     selectionMode = selectionMode,

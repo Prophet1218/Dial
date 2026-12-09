@@ -17,6 +17,8 @@ import com.music.bitchord.data.model.HomeChip
 import com.music.bitchord.data.model.HomeFeed
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.homeSupplementShelves
+import com.music.bitchord.data.model.LIBRARY_PART_LIKED
+import com.music.bitchord.data.model.LIBRARY_PART_SONGS
 import com.music.bitchord.data.model.LibraryPage
 import com.music.bitchord.data.model.LibraryState
 import com.music.bitchord.data.model.LikeStatus
@@ -914,12 +916,24 @@ object YtMusicRepository {
             // background, so a liked track past the first page still reads as
             // liked without holding this page open behind the whole list —
             // see [syncLikedMusic] and MainViewModel's fetchLibrary.
-            val liked = async { browseSongs(LIKED_MUSIC).getOrNull() }
-            val added = async { runCatching { songsPaged(LIBRARY_SONGS) }.getOrDefault(emptyList()) }
+            val failed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+            val liked = async {
+                browseSongs(LIKED_MUSIC).getOrNull().also { if (it == null) failed += LIBRARY_PART_LIKED }
+            }
+            val added = async {
+                runCatching { songsPaged(LIBRARY_SONGS) }
+                    .onFailure { if (it is CancellationException) throw it else failed += LIBRARY_PART_SONGS }
+                    .getOrDefault(emptyList())
+            }
             val shelves = LIBRARY_FEEDS
                 .map { (title, browseId) ->
                     async {
-                        HomeShelf(title, runCatching { libraryItemsPaged(browseId) }.getOrDefault(emptyList()))
+                        HomeShelf(
+                            title,
+                            runCatching { libraryItemsPaged(browseId) }
+                                .onFailure { if (it is CancellationException) throw it else failed += title }
+                                .getOrDefault(emptyList()),
+                        )
                     }
                 }
                 .awaitAll()
@@ -937,6 +951,7 @@ object YtMusicRepository {
                 librarySongs = added.await().filterNot { it.videoId in likedIds },
                 shelves = shelves,
                 likedContinuation = likedPage?.continuation,
+                failedParts = failed.toSet(),
             )
         }
     }

@@ -8010,7 +8010,7 @@ private fun BitChordApp(
                 startOnPlaylist = songMenuOnPlaylist,
                 // Stays open: the row shows the new state in place, as a rating does.
                 libraryRow = rememberSongLibraryRow(viewModel, song, signedIn),
-                onToggleLibrary = { viewModel.toggleSongLibrary(song.videoId) },
+                onToggleLibrary = { viewModel.toggleSongLibrary(song.videoId, song) },
                 onCloseMenu = { songActions = null },
                 playlistPage = if (known.localUri == null || known.hasYouTubeId()) {
                     {
