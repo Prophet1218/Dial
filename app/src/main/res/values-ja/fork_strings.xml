@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">ミックス</string>
     <string name="podcast_channels">チャンネル</string>
     <string name="subscriptions_no_channels">ライブラリにポッドキャストチャンネルはまだありません</string>
-    <string name="grid_show_two_columns">2 列で表示</string>
-    <string name="grid_show_three_columns">3 列で表示</string>
+    <string name="grid_show_small">小さいサムネイルで表示</string>
+    <string name="grid_show_large">大きいサムネイルで表示</string>
+    <string name="grid_size">サムネイルのサイズ</string>
+    <string name="grid_size_small">小</string>
+    <string name="grid_size_large">大</string>
     <string name="saved_as_custom_theme">カスタムテーマとして保存しました</string>
     <string name="rss_add_feed">RSS フィードを追加</string>
     <string name="rss_add_feed_line">ポッドキャストの RSS フィード URL を貼り付けまたは入力してください。</string>

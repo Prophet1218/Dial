@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import com.music.bitchord.data.LibraryMerge
+import com.music.bitchord.data.settings.rememberLibraryGridSize
 import com.music.bitchord.ui.components.SelectionCircle
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -836,10 +837,11 @@ private fun SongsTab(
     // A song keeps its key as the list changes around it, so the rows that
     // stay slide to their new places and the rest come and go.
     val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
+    val gridSize = rememberLibraryGridSize()
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 140.dp),
+                columns = GridCells.Adaptive(minSize = gridSize.minCardDp(140).dp),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -1034,10 +1036,11 @@ private fun ArtistsTab(
     /** The page a tap on an artist opens, by key, for it to grow out of the artist's picture. */
     launchKey: (String) -> String? = { null },
 ) {
+    val gridSize = rememberLibraryGridSize()
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 130.dp),
+                columns = GridCells.Adaptive(minSize = gridSize.minCardDp(130).dp),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -1385,10 +1388,11 @@ private fun AlbumsTab(
     /** The page a tap on an album opens, by key, for it to grow out of the album's cover. */
     launchKey: (AlbumEntry) -> String? = { null },
 ) {
+    val gridSize = rememberLibraryGridSize()
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 140.dp),
+                columns = GridCells.Adaptive(minSize = gridSize.minCardDp(140).dp),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -1853,10 +1857,11 @@ private fun DrillDownSongList(
     contentPadding: PaddingValues,
 ) {
     val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
+    val gridSize = rememberLibraryGridSize()
     if (viewType == LibraryViewType.GRID) {
         val gridState = rememberLazyGridState()
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 140.dp),
+            columns = GridCells.Adaptive(minSize = gridSize.minCardDp(140).dp),
             state = gridState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(

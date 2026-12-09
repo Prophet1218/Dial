@@ -78,6 +78,7 @@ object SyncPolicy {
         "reduce_animation",
         // Screen size and layout of this device.
         "custom_tablet_layout", "custom_tablet_player_full_screen", "custom_speed_dial_rows", "custom_playlists_grid_columns",
+        "custom_library_grid_columns",
         // Caches and runtime state, not choices.
         "last_version_code", "last_player_screen", "app_icon_retired_migrated",
         "custom_last_speed_dial", "custom_last_podcast_dial", "custom_last_dial_new_releases",

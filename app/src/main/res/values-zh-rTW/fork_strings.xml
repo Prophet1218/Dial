@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">混音</string>
     <string name="podcast_channels">頻道</string>
     <string name="subscriptions_no_channels">你的媒體庫中還沒有 Podcast 頻道</string>
-    <string name="grid_show_two_columns">顯示 2 欄</string>
-    <string name="grid_show_three_columns">顯示 3 欄</string>
+    <string name="grid_show_small">顯示小縮圖</string>
+    <string name="grid_show_large">顯示大縮圖</string>
+    <string name="grid_size">縮圖大小</string>
+    <string name="grid_size_small">小</string>
+    <string name="grid_size_large">大</string>
     <string name="saved_as_custom_theme">已儲存為自訂主題</string>
     <string name="rss_add_feed">新增 RSS 訂閱源</string>
     <string name="rss_add_feed_line">貼上或輸入 Podcast 的 RSS 訂閱源網址。</string>

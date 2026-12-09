@@ -415,8 +415,11 @@
     <string name="nav_shortcut_mixes">Мікси</string>
     <string name="podcast_channels">Канали</string>
     <string name="subscriptions_no_channels">У вашій бібліотеці поки немає каналів подкастів</string>
-    <string name="grid_show_two_columns">Показувати 2 стовпці</string>
-    <string name="grid_show_three_columns">Показувати 3 стовпці</string>
+    <string name="grid_show_small">Показати маленькі ескізи</string>
+    <string name="grid_show_large">Показати великі ескізи</string>
+    <string name="grid_size">Розмір ескізів</string>
+    <string name="grid_size_small">Малі</string>
+    <string name="grid_size_large">Великі</string>
     <string name="saved_as_custom_theme">Збережено як власну тему</string>
     <string name="rss_add_feed">Додати RSS-стрічку</string>
     <string name="rss_add_feed_line">Вставте або введіть адресу RSS-стрічки подкасту.</string>

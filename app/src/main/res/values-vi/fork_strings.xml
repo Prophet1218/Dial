@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">Bản phối</string>
     <string name="podcast_channels">Kênh</string>
     <string name="subscriptions_no_channels">Chưa có kênh podcast nào trong thư viện của bạn</string>
-    <string name="grid_show_two_columns">Hiện 2 cột</string>
-    <string name="grid_show_three_columns">Hiện 3 cột</string>
+    <string name="grid_show_small">Hiện hình thu nhỏ cỡ nhỏ</string>
+    <string name="grid_show_large">Hiện hình thu nhỏ cỡ lớn</string>
+    <string name="grid_size">Cỡ hình thu nhỏ</string>
+    <string name="grid_size_small">Nhỏ</string>
+    <string name="grid_size_large">Lớn</string>
     <string name="saved_as_custom_theme">Đã lưu làm giao diện Tùy chỉnh</string>
     <string name="rss_add_feed">Thêm nguồn cấp RSS</string>
     <string name="rss_add_feed_line">Dán hoặc nhập địa chỉ nguồn cấp RSS của podcast.</string>

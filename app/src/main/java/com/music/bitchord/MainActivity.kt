@@ -9638,8 +9638,13 @@ private fun BitChordApp(
                 signedIn = signedIn,
                 hazeState = hazeState,
                 accent = pageAccent(),
+                gridSize = com.music.bitchord.data.settings.rememberLibraryGridSize(),
                 onSelect = { picked ->
                     CustomizationSettings.setLibrarySource(picked)
+                    libraryMenuOpen = false
+                },
+                onGridSize = { size ->
+                    CustomizationSettings.setLibraryGridColumns(size.columns)
                     libraryMenuOpen = false
                 },
                 onOpenHistory = {

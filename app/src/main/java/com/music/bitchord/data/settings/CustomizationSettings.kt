@@ -378,6 +378,13 @@ object CustomizationSettings {
     /** How many columns the Playlists page's grid has on a phone: 2 or 3 (the default). */
     val playlistsGridColumns = MutableStateFlow(DEFAULT_PLAYLISTS_GRID_COLUMNS)
 
+    /**
+     * How many columns the Library's grids (Songs, Artists, Albums) have on a
+     * phone: 2 (the default) or 3. The same saved values as [playlistsGridColumns];
+     * see [GridSize] for what they mean.
+     */
+    val libraryGridColumns = MutableStateFlow(DEFAULT_LIBRARY_GRID_COLUMNS)
+
     /** Whose recommended shows fill the Podcasts page's dial after the pins. */
     val podcastSource = MutableStateFlow(PodcastSource.YOUTUBE)
 
@@ -519,6 +526,7 @@ object CustomizationSettings {
         lastPodcastDial.value = readPins(p.getString(KEY_LAST_PODCAST_DIAL, null))
         podcastEpisodesForLater.value = p.getBoolean(KEY_PODCAST_EPISODES_FOR_LATER, false)
         playlistsGridColumns.value = p.getInt(KEY_PLAYLISTS_GRID_COLUMNS, DEFAULT_PLAYLISTS_GRID_COLUMNS).coerceIn(2, 3)
+        libraryGridColumns.value = p.getInt(KEY_LIBRARY_GRID_COLUMNS, DEFAULT_LIBRARY_GRID_COLUMNS).coerceIn(2, 3)
         rssFeeds.value = p.getString(KEY_RSS_FEEDS, null).orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         podcastSource.value = PodcastSource.entries
             .firstOrNull { it.name == p.getString(KEY_PODCAST_SOURCE, null) } ?: PodcastSource.YOUTUBE
@@ -627,6 +635,12 @@ object CustomizationSettings {
         val columns = value.coerceIn(2, 3)
         playlistsGridColumns.value = columns
         prefs?.edit()?.putInt(KEY_PLAYLISTS_GRID_COLUMNS, columns)?.apply()
+    }
+
+    fun setLibraryGridColumns(value: Int) {
+        val columns = value.coerceIn(2, 3)
+        libraryGridColumns.value = columns
+        prefs?.edit()?.putInt(KEY_LIBRARY_GRID_COLUMNS, columns)?.apply()
     }
 
     fun setFeelingLucky(value: Boolean) = DialSettings.setFeelingLucky(value)
@@ -1156,10 +1170,14 @@ object CustomizationSettings {
     private const val KEY_PODCAST_SHOWS_LISTENER = "custom_podcast_shows_listener"
     private const val KEY_PODCAST_EPISODES_FOR_LATER = "custom_podcast_episodes_for_later"
     private const val KEY_PLAYLISTS_GRID_COLUMNS = "custom_playlists_grid_columns"
+    private const val KEY_LIBRARY_GRID_COLUMNS = "custom_library_grid_columns"
     private const val KEY_RSS_FEEDS = "custom_rss_feeds"
 
     /** The Playlists grid's columns where nothing was picked: three. */
     const val DEFAULT_PLAYLISTS_GRID_COLUMNS = 3
+
+    /** The Library grids' columns where nothing was picked: two, the size they always had. */
+    const val DEFAULT_LIBRARY_GRID_COLUMNS = 2
     private const val KEY_PODCAST_SOURCE = "custom_podcast_source"
     private const val KEY_RETIRED_DIAL_PARALLAX = "custom_dial_parallax"
     private const val KEY_RETIRED_AMBIENT_STYLE = "custom_ambient_style"

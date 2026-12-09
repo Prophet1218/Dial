@@ -49,6 +49,7 @@ internal object DebugSettingsTable {
         float("equalizer_balance", { com.music.bitchord.data.settings.AppSettings.equalizerBalance.value }, com.music.bitchord.data.settings.AppSettings::setEqualizerBalance),
         enumKey("equalizer_preset", com.music.bitchord.playback.EqualizerPreset.entries, { com.music.bitchord.data.settings.AppSettings.equalizerPreset.value }, com.music.bitchord.data.settings.AppSettings::setEqualizerPreset),
         int("playlists_grid_columns", { com.music.bitchord.data.settings.CustomizationSettings.playlistsGridColumns.value }, com.music.bitchord.data.settings.CustomizationSettings::setPlaylistsGridColumns),
+        int("library_grid_columns", { com.music.bitchord.data.settings.CustomizationSettings.libraryGridColumns.value }, com.music.bitchord.data.settings.CustomizationSettings::setLibraryGridColumns),
         float("playback_speed", { com.music.bitchord.data.settings.AppSettings.playbackSpeed.value }, com.music.bitchord.data.settings.AppSettings::setPlaybackSpeed),
         bool("playback_pitch_shift", { com.music.bitchord.data.settings.AppSettings.playbackPitchShift.value }, com.music.bitchord.data.settings.AppSettings::setPlaybackPitchShift),
         int("playback_reverb", { com.music.bitchord.data.settings.AppSettings.playbackReverb.value }, com.music.bitchord.data.settings.AppSettings::setPlaybackReverb),

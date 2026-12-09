@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">מיקסים</string>
     <string name="podcast_channels">ערוצים</string>
     <string name="subscriptions_no_channels">עדיין אין ערוצי פודקאסטים בספרייה שלך</string>
-    <string name="grid_show_two_columns">הצגת 2 עמודות</string>
-    <string name="grid_show_three_columns">הצגת 3 עמודות</string>
+    <string name="grid_show_small">הצגת תמונות ממוזערות קטנות</string>
+    <string name="grid_show_large">הצגת תמונות ממוזערות גדולות</string>
+    <string name="grid_size">גודל התמונות הממוזערות</string>
+    <string name="grid_size_small">קטן</string>
+    <string name="grid_size_large">גדול</string>
     <string name="saved_as_custom_theme">נשמר כערכת נושא מותאמת</string>
     <string name="rss_add_feed">הוספת ערוץ RSS</string>
     <string name="rss_add_feed_line">יש להדביק או להקליד את כתובת ה-RSS של הפודקאסט.</string>

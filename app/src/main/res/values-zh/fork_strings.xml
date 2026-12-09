@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">混音</string>
     <string name="podcast_channels">频道</string>
     <string name="subscriptions_no_channels">你的音乐库中还没有播客频道</string>
-    <string name="grid_show_two_columns">显示 2 列</string>
-    <string name="grid_show_three_columns">显示 3 列</string>
+    <string name="grid_show_small">显示小缩略图</string>
+    <string name="grid_show_large">显示大缩略图</string>
+    <string name="grid_size">缩略图大小</string>
+    <string name="grid_size_small">小</string>
+    <string name="grid_size_large">大</string>
     <string name="saved_as_custom_theme">已保存为自定义主题</string>
     <string name="rss_add_feed">添加 RSS 订阅源</string>
     <string name="rss_add_feed_line">粘贴或输入播客的 RSS 订阅源地址。</string>
