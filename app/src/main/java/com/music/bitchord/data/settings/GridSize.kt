@@ -41,9 +41,9 @@ fun rememberPlaylistsGridSize(): GridSize {
     return GridSize.fromColumns(columns)
 }
 
-/** The size the Library's grids (Songs, Artists, Albums) are set to. */
+/** The size the grid of one Library page is set to: [tab] 0 is Songs, 1 Artists, 2 Albums. */
 @Composable
-fun rememberLibraryGridSize(): GridSize {
-    val columns by CustomizationSettings.libraryGridColumns.collectAsStateWithLifecycle()
-    return GridSize.fromColumns(columns)
+fun rememberLibraryGridSize(tab: Int): GridSize {
+    val columns by CustomizationSettings.libraryTabGridColumns.collectAsStateWithLifecycle()
+    return GridSize.fromColumns(columns.getOrElse(tab) { CustomizationSettings.DEFAULT_LIBRARY_GRID_COLUMNS })
 }

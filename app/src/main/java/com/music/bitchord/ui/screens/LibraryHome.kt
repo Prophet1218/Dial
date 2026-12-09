@@ -38,7 +38,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
@@ -667,8 +666,7 @@ private fun SongCard(song: Song, current: Boolean, onClick: () -> Unit, onLongPr
 /**
  * What the Library's "…" button opens, on a liquid-glass panel that grows out
  * of it: which library the page reads — YouTube Music, Local (the device's
- * files and the downloads) or All — the size of the thumbnails in the
- * Library's grids (Small or Large), and the listening history. The picks are
+ * files and the downloads) or All — and the listening history. The pick is
  * remembered for next time.
  */
 @Composable
@@ -678,9 +676,7 @@ fun LibraryMenu(
     signedIn: Boolean,
     hazeState: HazeState,
     accent: Color,
-    gridSize: com.music.bitchord.data.settings.GridSize,
     onSelect: (LibrarySource) -> Unit,
-    onGridSize: (com.music.bitchord.data.settings.GridSize) -> Unit,
     onOpenHistory: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -746,52 +742,6 @@ fun LibraryMenu(
             }
         }
         // Grouped (the Google theme), the gap between groups is the break.
-        if (com.music.bitchord.ui.components.LocalSegmentGroups.current != null) {
-            com.music.bitchord.ui.components.IosMenuSeparator()
-        } else {
-            HorizontalDivider(
-                thickness = 0.5.dp,
-                color = LocalContentColor.current.copy(alpha = .2f),
-                modifier = Modifier.padding(vertical = 6.dp),
-            )
-        }
-        // Small fits more thumbnails across (three on a phone); Large fits fewer (two).
-        MenuHeading(stringResource(R.string.grid_size))
-        com.music.bitchord.data.settings.GridSize.entries.reversed().forEach { size ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .groupedRow()
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button) { onGridSize(size) }
-                    .padding(start = 18.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
-            ) {
-                Icon(
-                    if (size == com.music.bitchord.data.settings.GridSize.LARGE) {
-                        com.music.bitchord.ui.icons.BitChordIcons.GridView
-                    } else {
-                        Icons.Rounded.Apps
-                    },
-                    contentDescription = null,
-                    tint = if (size == gridSize) accent else LocalContentColor.current,
-                    modifier = Modifier.size(26.dp),
-                )
-                Spacer(Modifier.width(14.dp))
-                Text(
-                    stringResource(
-                        if (size == com.music.bitchord.data.settings.GridSize.LARGE) R.string.grid_size_large else R.string.grid_size_small,
-                    ),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Spacer(Modifier.weight(1f))
-                Box(Modifier.size(22.dp)) {
-                    if (size == gridSize) {
-                        Icon(Icons.Rounded.Check, contentDescription = null, tint = accent)
-                    }
-                }
-            }
-        }
         if (com.music.bitchord.ui.components.LocalSegmentGroups.current != null) {
             com.music.bitchord.ui.components.IosMenuSeparator()
         } else {

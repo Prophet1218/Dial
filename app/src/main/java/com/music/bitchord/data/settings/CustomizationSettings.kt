@@ -379,11 +379,13 @@ object CustomizationSettings {
     val playlistsGridColumns = MutableStateFlow(DEFAULT_PLAYLISTS_GRID_COLUMNS)
 
     /**
-     * How many columns the Library's grids (Songs, Artists, Albums) have on a
-     * phone: 2 (the default) or 3. The same saved values as [playlistsGridColumns];
-     * see [GridSize] for what they mean.
+     * How many columns the grid of each Library page has on a phone, for the
+     * Songs, Artists and Albums pages in that order: 2 (the default) or 3. Each
+     * page has its own value, so a change on one page leaves the others. The
+     * same saved values as [playlistsGridColumns]; see [GridSize] for what
+     * they mean.
      */
-    val libraryGridColumns = MutableStateFlow(DEFAULT_LIBRARY_GRID_COLUMNS)
+    val libraryTabGridColumns = MutableStateFlow(List(LIBRARY_GRID_PAGES) { DEFAULT_LIBRARY_GRID_COLUMNS })
 
     /** Whose recommended shows fill the Podcasts page's dial after the pins. */
     val podcastSource = MutableStateFlow(PodcastSource.YOUTUBE)
@@ -526,7 +528,9 @@ object CustomizationSettings {
         lastPodcastDial.value = readPins(p.getString(KEY_LAST_PODCAST_DIAL, null))
         podcastEpisodesForLater.value = p.getBoolean(KEY_PODCAST_EPISODES_FOR_LATER, false)
         playlistsGridColumns.value = p.getInt(KEY_PLAYLISTS_GRID_COLUMNS, DEFAULT_PLAYLISTS_GRID_COLUMNS).coerceIn(2, 3)
-        libraryGridColumns.value = p.getInt(KEY_LIBRARY_GRID_COLUMNS, DEFAULT_LIBRARY_GRID_COLUMNS).coerceIn(2, 3)
+        libraryTabGridColumns.value = readLibraryGridColumns { key ->
+            if (p.contains(key)) p.getInt(key, DEFAULT_LIBRARY_GRID_COLUMNS) else null
+        }
         rssFeeds.value = p.getString(KEY_RSS_FEEDS, null).orEmpty().split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         podcastSource.value = PodcastSource.entries
             .firstOrNull { it.name == p.getString(KEY_PODCAST_SOURCE, null) } ?: PodcastSource.YOUTUBE
@@ -637,10 +641,12 @@ object CustomizationSettings {
         prefs?.edit()?.putInt(KEY_PLAYLISTS_GRID_COLUMNS, columns)?.apply()
     }
 
-    fun setLibraryGridColumns(value: Int) {
+    /** Sets the grid size of one Library page (0 Songs, 1 Artists, 2 Albums), and only that page's. */
+    fun setLibraryTabGridColumns(tab: Int, value: Int) {
+        if (tab !in 0 until LIBRARY_GRID_PAGES) return
         val columns = value.coerceIn(2, 3)
-        libraryGridColumns.value = columns
-        prefs?.edit()?.putInt(KEY_LIBRARY_GRID_COLUMNS, columns)?.apply()
+        libraryTabGridColumns.value = libraryTabGridColumns.value.toMutableList().also { it[tab] = columns }
+        prefs?.edit()?.putInt(LIBRARY_GRID_COLUMNS_KEYS[tab], columns)?.apply()
     }
 
     fun setFeelingLucky(value: Boolean) = DialSettings.setFeelingLucky(value)
@@ -1170,6 +1176,11 @@ object CustomizationSettings {
     private const val KEY_PODCAST_SHOWS_LISTENER = "custom_podcast_shows_listener"
     private const val KEY_PODCAST_EPISODES_FOR_LATER = "custom_podcast_episodes_for_later"
     private const val KEY_PLAYLISTS_GRID_COLUMNS = "custom_playlists_grid_columns"
+    /**
+     * The one value the Library's grids shared in an earlier version. It is no
+     * longer written. A page that has no value of its own yet starts from it,
+     * so a size picked then stays what it was. See [readLibraryGridColumns].
+     */
     private const val KEY_LIBRARY_GRID_COLUMNS = "custom_library_grid_columns"
     private const val KEY_RSS_FEEDS = "custom_rss_feeds"
 
@@ -1178,6 +1189,29 @@ object CustomizationSettings {
 
     /** The Library grids' columns where nothing was picked: two, the size they always had. */
     const val DEFAULT_LIBRARY_GRID_COLUMNS = 2
+
+    /** The Library pages that have a grid with a size of its own: Songs, Artists, Albums. */
+    const val LIBRARY_GRID_PAGES = 3
+
+    /** The saved key of each Library page's grid size, in the page order of [libraryTabGridColumns]. */
+    val LIBRARY_GRID_COLUMNS_KEYS = listOf(
+        "custom_library_grid_columns_songs",
+        "custom_library_grid_columns_artists",
+        "custom_library_grid_columns_albums",
+    )
+
+    /**
+     * Each Library page's grid columns, given [read], which gives what is
+     * saved under a key or null when nothing is. A page's own value comes
+     * first; a page without one takes the value the pages shared before they
+     * had their own, and failing that [DEFAULT_LIBRARY_GRID_COLUMNS].
+     */
+    fun readLibraryGridColumns(read: (String) -> Int?): List<Int> {
+        val shared = read(KEY_LIBRARY_GRID_COLUMNS)
+        return LIBRARY_GRID_COLUMNS_KEYS.map { key ->
+            (read(key) ?: shared ?: DEFAULT_LIBRARY_GRID_COLUMNS).coerceIn(2, 3)
+        }
+    }
     private const val KEY_PODCAST_SOURCE = "custom_podcast_source"
     private const val KEY_RETIRED_DIAL_PARALLAX = "custom_dial_parallax"
     private const val KEY_RETIRED_AMBIENT_STYLE = "custom_ambient_style"

@@ -300,6 +300,7 @@ import com.music.bitchord.ui.screens.browseId
 import com.music.bitchord.ui.screens.hasYouTube
 import com.music.bitchord.ui.screens.LOCAL_LIBRARY_BROWSE_ID
 import com.music.bitchord.ui.screens.LOCAL_TAB_ALBUMS
+import com.music.bitchord.ui.screens.LOCAL_TAB_PLAYLISTS
 import com.music.bitchord.ui.screens.ALL_LIBRARY_BROWSE_ID
 import com.music.bitchord.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.bitchord.ui.screens.ListenTogetherScreen
@@ -9613,6 +9614,7 @@ private fun BitChordApp(
                 visible = folderSortMenuFor != null,
                 isDownloads = sortingFolder.value == "local:downloads",
                 viewTab = sortingFolder.value?.let { folderTabs[it] ?: 0 }?.takeIf { it <= LOCAL_TAB_ALBUMS },
+                sizeTab = sortingFolder.value?.let { folderTabs[it] ?: 0 }?.takeIf { it <= LOCAL_TAB_PLAYLISTS },
                 hazeState = hazeState,
                 onDismiss = { folderSortMenuFor = null },
             )
@@ -9638,13 +9640,8 @@ private fun BitChordApp(
                 signedIn = signedIn,
                 hazeState = hazeState,
                 accent = pageAccent(),
-                gridSize = com.music.bitchord.data.settings.rememberLibraryGridSize(),
                 onSelect = { picked ->
                     CustomizationSettings.setLibrarySource(picked)
-                    libraryMenuOpen = false
-                },
-                onGridSize = { size ->
-                    CustomizationSettings.setLibraryGridColumns(size.columns)
                     libraryMenuOpen = false
                 },
                 onOpenHistory = {

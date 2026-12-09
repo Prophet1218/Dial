@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import com.music.bitchord.data.LibraryMerge
+import com.music.bitchord.data.settings.GridSize
 import com.music.bitchord.data.settings.rememberLibraryGridSize
 import com.music.bitchord.ui.components.SelectionCircle
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -58,6 +59,7 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Folder
@@ -837,7 +839,7 @@ private fun SongsTab(
     // A song keeps its key as the list changes around it, so the rows that
     // stay slide to their new places and the rest come and go.
     val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
-    val gridSize = rememberLibraryGridSize()
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_SONGS)
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
@@ -1037,7 +1039,7 @@ private fun ArtistsTab(
     /** The page a tap on an artist opens, by key, for it to grow out of the artist's picture. */
     launchKey: (String) -> String? = { null },
 ) {
-    val gridSize = rememberLibraryGridSize()
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_ARTISTS)
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
@@ -1389,7 +1391,7 @@ private fun AlbumsTab(
     /** The page a tap on an album opens, by key, for it to grow out of the album's cover. */
     launchKey: (AlbumEntry) -> String? = { null },
 ) {
-    val gridSize = rememberLibraryGridSize()
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_ALBUMS)
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
@@ -1859,7 +1861,7 @@ private fun DrillDownSongList(
     contentPadding: PaddingValues,
 ) {
     val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
-    val gridSize = rememberLibraryGridSize()
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_SONGS)
     if (viewType == LibraryViewType.GRID) {
         val gridState = rememberLazyGridState()
         LazyVerticalGrid(
@@ -2158,7 +2160,8 @@ private fun LocalSearchField(
 
 /**
  * A library folder tab's options, opened by tapping the tab that is already
- * picked: whether it lays out as a list or a grid, then how its songs are
+ * picked: whether it lays out as a list or a grid, how big the thumbnails of a
+ * grid are (Small or Large, set for that tab only), then how its songs are
  * ordered. On the same liquid glass the Library's "…" menu opens on, composed
  * by the app over the page so the glass has the page under it to bend.
  */
@@ -2168,6 +2171,11 @@ fun LibraryFolderSortMenu(
     isDownloads: Boolean,
     /** The tab whose list/grid view the menu sets; null for tabs that only list. */
     viewTab: Int?,
+    /**
+     * The tab whose grid size (Small or Large) the menu sets: Songs, Artists,
+     * Albums or Playlists; null for a tab with no grid. Each tab has its own.
+     */
+    sizeTab: Int?,
     hazeState: HazeState,
     onDismiss: () -> Unit,
 ) {
@@ -2177,6 +2185,10 @@ fun LibraryFolderSortMenu(
         AppSettings.localMusicSort.collectAsStateWithLifecycle()
     }
     val tabViews by com.music.bitchord.data.settings.CustomizationSettings.libraryTabViews
+        .collectAsStateWithLifecycle()
+    val libraryColumns by com.music.bitchord.data.settings.CustomizationSettings.libraryTabGridColumns
+        .collectAsStateWithLifecycle()
+    val playlistColumns by com.music.bitchord.data.settings.CustomizationSettings.playlistsGridColumns
         .collectAsStateWithLifecycle()
     val accent = pageAccent()
     GlassMenuPanel(visible = visible, hazeState = hazeState, onDismiss = onDismiss) {
@@ -2198,6 +2210,44 @@ fun LibraryFolderSortMenu(
                     },
                 )
             }
+        }
+        // The thumbnail size is shown where it has an effect: on a tab laid
+        // out as a grid (the Playlists tab always is). It is this tab's own.
+        val sizeShown = sizeTab != null &&
+            (sizeTab == LOCAL_TAB_PLAYLISTS || tabViews.getOrElse(sizeTab) { LibraryViewType.LIST } == LibraryViewType.GRID)
+        if (sizeShown && sizeTab != null) {
+            if (viewTab != null) {
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = LocalContentColor.current.copy(alpha = .2f),
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+            }
+            val size = GridSize.fromColumns(
+                if (sizeTab == LOCAL_TAB_PLAYLISTS) playlistColumns else libraryColumns.getOrElse(sizeTab) { 2 },
+            )
+            MenuHeading(stringResource(R.string.grid_size))
+            listOf(
+                Triple(GridSize.SMALL, Icons.Rounded.Apps, stringResource(R.string.grid_size_small)),
+                Triple(GridSize.LARGE, BitChordIcons.GridView, stringResource(R.string.grid_size_large)),
+            ).forEach { (option, icon, label) ->
+                FolderMenuRow(
+                    label = label,
+                    icon = icon,
+                    picked = size == option,
+                    accent = accent,
+                    onClick = {
+                        if (sizeTab == LOCAL_TAB_PLAYLISTS) {
+                            com.music.bitchord.data.settings.CustomizationSettings.setPlaylistsGridColumns(option.columns)
+                        } else {
+                            com.music.bitchord.data.settings.CustomizationSettings.setLibraryTabGridColumns(sizeTab, option.columns)
+                        }
+                        onDismiss()
+                    },
+                )
+            }
+        }
+        if (viewTab != null || sizeShown) {
             HorizontalDivider(
                 thickness = 0.5.dp,
                 color = LocalContentColor.current.copy(alpha = .2f),
