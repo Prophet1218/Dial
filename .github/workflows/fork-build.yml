@@ -1,0 +1,91 @@
+# Prophet1218/Dial: after every push to main, builds the APK and publishes it
+# as a Release (the in-app update check reads this repository's releases).
+# Version: upstream's versionName plus ".FORK_PATCH" (2.0.3 -> 2.0.3.1), so a
+# fork fix is newer than upstream's same version and older than its next one.
+name: Fork build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FORK_PATCH: "1"
+
+jobs:
+  build:
+    if: github.repository == 'Prophet1218/Dial'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The signing key comes from the repository secrets (FORK_KEYSTORE_BASE64,
+      # FORK_KEYSTORE_PASSWORD, FORK_KEY_ALIAS), never from the repository itself.
+      # Without them the build is signed with a throwaway key: it installs, but
+      # the next build cannot be installed over it.
+      - name: Signing key
+        env:
+          FORK_KEYSTORE_BASE64: ${{ secrets.FORK_KEYSTORE_BASE64 }}
+          FORK_KEYSTORE_PASSWORD: ${{ secrets.FORK_KEYSTORE_PASSWORD }}
+          FORK_KEY_ALIAS: ${{ secrets.FORK_KEY_ALIAS }}
+        run: |
+          KS="$RUNNER_TEMP/fork.keystore"
+          if [ -n "$FORK_KEYSTORE_BASE64" ]; then
+            echo "$FORK_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > "$KS"
+            echo "KS_PASS=$FORK_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KS_ALIAS=$FORK_KEY_ALIAS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::FORK_KEYSTORE_BASE64 is not set; signing with a throwaway key."
+            PASS=$(openssl rand -hex 16)
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore "$KS" -storepass "$PASS" -keypass "$PASS" -alias fork \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Dial fork" >/dev/null
+            echo "KS_PASS=$PASS" >> "$GITHUB_ENV"
+            echo "KS_ALIAS=fork" >> "$GITHUB_ENV"
+          fi
+          echo "KS=$KS" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDevBenchmark -x lintVitalDevBenchmark -PnoBenchmarkSuffix \
+            -PforkAppId=com.prophet1218.dial -PforkAppName="Dial+" -PforkPatch=$FORK_PATCH \
+            -Pandroid.injected.signing.store.file="$KS" \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias="$KS_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KS_PASS"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n1).$FORK_PATCH
+          TAG="v$VERSION"
+          OUT=app/build/outputs/apk/dev/benchmark
+          ls "$OUT"
+          ASSETS=()
+          for ABI in arm64-v8a universal; do
+            APK=$(ls "$OUT"/*"$ABI"*.apk | head -n1)
+            cp "$APK" "Dial-${TAG}-${ABI}.apk"
+            ASSETS+=("Dial-${TAG}-${ABI}.apk")
+          done
+          # Only the latest release stays.
+          for t in $(gh release list --limit 300 --json tagName -q '.[].tagName'); do
+            [ "$t" != "$TAG" ] && gh release delete "$t" --yes --cleanup-tag || true
+          done
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Dial+ ${TAG#v}" --notes-file FORK_NOTES.md
+          fi
+          for ASSET in "${ASSETS[@]}"; do
+            gh release upload "$TAG" "$ASSET" --clobber
+          done

@@ -145,6 +145,11 @@ android {
             // installs beside the official BitChord instead of replacing it.
             applicationId = "com.steeben.dial"
             resValue("string", "app_name", "Dial")
+            // Prophet1218/Dial: the fork's own package, name and patch number,
+            // set by its workflow (fork-build.yml); without them this is Dial as is.
+            providers.gradleProperty("forkAppId").orNull?.let { applicationId = it }
+            providers.gradleProperty("forkAppName").orNull?.let { resValue("string", "app_name", it) }
+            providers.gradleProperty("forkPatch").orNull?.let { versionNameSuffix = ".$it" }
         }
         create("prod") {
             dimension = "env"

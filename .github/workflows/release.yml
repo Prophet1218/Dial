@@ -21,6 +21,8 @@ permissions:
 jobs:
   release:
     name: Build and publish APK
+    # Upstream's releases; Prophet1218/Dial's are built by fork-build.yml.
+    if: github.repository == 'shteeeb/Dial'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
