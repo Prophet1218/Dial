@@ -32,11 +32,12 @@ import java.util.zip.GZIPOutputStream
  * launch shows it at once while a fresh read runs behind it (see
  * [LibraryMerge] for how the two meet).
  *
- * Two files for each listener, both gzip-compressed JSON in the app's cache
+ * Three files for each listener, all gzip-compressed JSON in the app's cache
  * folder: the Library page (saved playlists, albums, artists, subscriptions,
- * podcasts, and the first page of liked and added songs) and the whole list of
+ * podcasts, and the first page of liked and added songs), the whole list of
  * the library's songs, which the Songs, Artists and Albums pages are built
- * from. The cache folder is the device's own: Android does not back it up or
+ * from, and the ids of every liked song, for the like mark on a row (the
+ * Library page holds only the first page of those). The cache folder is the device's own: Android does not back it up or
  * move it to another phone, and Cloud Sync only reads settings, so neither
  * carries a copy anywhere. It is also the folder the system empties first when
  * storage runs low, which costs one slower launch.
@@ -62,7 +63,16 @@ object LibraryDiskCache {
     fun writePage(context: Context, listener: String?, page: LibraryPage) =
         writePage(context.cacheDir, listener, page)
 
+    internal fun likedFile(dir: File, listener: String?): File =
+        File(dir, "library_liked_${hashOf(listener)}.json.gz")
+
     fun readSongs(context: Context, listener: String?): List<Song>? = readSongs(context.cacheDir, listener)
+
+    /** The ids of the songs the account likes, as the last full read left them; null when none is held. */
+    fun readLiked(context: Context, listener: String?): Set<String>? = readLiked(context.cacheDir, listener)
+
+    fun writeLiked(context: Context, listener: String?, ids: Set<String>) =
+        writeLiked(context.cacheDir, listener, ids)
 
     fun writeSongs(context: Context, listener: String?, songs: List<Song>) =
         writeSongs(context.cacheDir, listener, songs)
@@ -82,7 +92,14 @@ object LibraryDiskCache {
     internal fun writeSongs(dir: File, listener: String?, songs: List<Song>) =
         writeFile(songsFile(dir, listener)) { encodeSongs(songs) }
 
+    internal fun readLiked(dir: File, listener: String?): Set<String>? =
+        readFile(likedFile(dir, listener), ::decodeLiked)
+
+    internal fun writeLiked(dir: File, listener: String?, ids: Set<String>) =
+        writeFile(likedFile(dir, listener)) { encodeLiked(ids) }
+
     internal fun clear(dir: File, listener: String?) {
+        runCatching { likedFile(dir, listener).delete() }
         runCatching { pageFile(dir, listener).delete() }
         runCatching { songsFile(dir, listener).delete() }
     }
@@ -141,6 +158,20 @@ object LibraryDiskCache {
     internal fun decodeSongs(bytes: ByteArray): List<Song>? {
         val root = parse(bytes, "songs") ?: return null
         return songsFrom(root["songs"]).takeUnless { it.isEmpty() }
+    }
+
+    internal fun encodeLiked(ids: Set<String>): ByteArray = gzip(
+        buildJsonObject {
+            put("v", VERSION)
+            put("kind", "liked")
+            put("ids", buildJsonArray { ids.sorted().forEach { add(JsonPrimitive(it)) } })
+        },
+    )
+
+    /** The ids in [bytes]; null when it is not a file this version wrote, or is damaged. An empty set is a real answer: nothing liked. */
+    internal fun decodeLiked(bytes: ByteArray): Set<String>? {
+        val root = parse(bytes, "liked") ?: return null
+        return root["ids"]!!.jsonArray.mapTo(LinkedHashSet()) { it.jsonPrimitive.content.also { id -> require(id.isNotEmpty()) } }
     }
 
     private fun gzip(root: JsonObject): ByteArray {

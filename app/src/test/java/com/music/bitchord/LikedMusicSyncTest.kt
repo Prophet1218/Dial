@@ -112,6 +112,22 @@ class LikedMusicSyncTest {
         assertTrue(LikeState.overrides.value.isEmpty())
     }
 
+    @Test
+    fun `liked sync says whether the whole collection was read`() = runBlocking {
+        LikeState.clear()
+        val pages = mapOf(
+            "t0" to SongPage(songs = songs(2, 0), continuation = "t1"),
+            "t1" to SongPage(songs = songs(2, 2), continuation = null),
+        )
+        assertTrue(YtMusicRepository.syncLikedMusic("t0") { pages[it] })
+        assertTrue(YtMusicRepository.syncLikedMusic(null) { error("never called") })
+        // A page that fails ends the chain, and the caller is told it is not whole.
+        LikeState.clear()
+        assertEquals(false, YtMusicRepository.syncLikedMusic("t0") { if (it == "t0") pages[it] else null })
+        assertEquals(setOf("v0", "v1"), LikeState.overrides.value.keys)
+        LikeState.clear()
+    }
+
     // ---- Performance: first page is ready before the sync finishes ----------
 
     /**

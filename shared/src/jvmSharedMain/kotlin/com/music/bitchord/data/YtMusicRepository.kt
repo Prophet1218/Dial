@@ -976,19 +976,23 @@ object YtMusicRepository {
      * already read, which would otherwise spin forever — rather than a page
      * count, since a genuinely large library is exactly what this exists to
      * keep reading.
+     *
+     * Gives true when the whole collection was read, false when a page failed
+     * and the chain stopped short (what was seeded stays seeded).
      */
     suspend fun syncLikedMusic(
         firstToken: String?,
         loadNext: suspend (String) -> SongPage? = { moreSongs(it).getOrNull() },
-    ) {
-        if (firstToken == null) return
+    ): Boolean {
+        if (firstToken == null) return true
         val seen = HashSet<String>()
         var next: String? = firstToken
         while (next != null && seen.add(next)) {
-            val page = loadNext(next) ?: return
+            val page = loadNext(next) ?: return false
             LikeState.seedLiked(page.songs.mapTo(HashSet()) { it.videoId })
             next = page.continuation
         }
+        return true
     }
 
     /**

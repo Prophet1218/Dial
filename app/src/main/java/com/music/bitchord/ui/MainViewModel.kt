@@ -3132,6 +3132,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 com.music.bitchord.data.HomeDiskCache.read(getApplication(), identity)
                     ?.let(com.music.bitchord.data.aimusic.AiMusicFilter::shelves)
             }
+            // Before the feed is shown, so its rows have their like marks at once.
+            if (cached != null) loadLikedCache(identity)
             if (cached != null && isCurrentHomeLoad(identity, generation) && _home.value !is UiState.Success) {
                 _home.value = UiState.Success(cached)
                 _homeRecentlyPlayedLoading.value = false
@@ -3463,6 +3465,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val cached = withContext(Dispatchers.IO) {
                 com.music.bitchord.data.LibraryDiskCache.readPage(getApplication(), identity)
             }
+            if (cached != null) loadLikedCache(identity)
             if (cached != null && identity == listenerKey() && _library.value !is UiState.Success) {
                 libraryPageOnDisk = cached
                 _library.value = UiState.Success(cached)
@@ -3488,7 +3491,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // the rest of the collection is synced into LikeState here, in
                 // this ViewModel's scope, so it is cancelled with the screen and
                 // a liked track past the first page still reads as liked.
-                page.likedContinuation?.let { token -> syncLikedMusic(identity, token) }
+                val token = page.likedContinuation
+                if (token != null) syncLikedMusic(identity, token) else if (identity == listenerKey()) likedSyncDone(identity)
                 // What changed lands on what is shown: the same items stay as
                 // they are, the rest come and go (see [LibraryMerge]).
                 val merged = com.music.bitchord.data.LibraryMerge.merge(
@@ -3521,9 +3525,61 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun syncLikedMusic(identity: String?, token: String) {
         likedSyncJob?.cancel()
         likedSyncJob = viewModelScope.launch {
-            YtMusicRepository.syncLikedMusic(token) { next ->
+            val whole = YtMusicRepository.syncLikedMusic(token) { next ->
                 if (identity != listenerKey()) null else YtMusicRepository.moreSongs(next).getOrNull()
             }
+            if (whole && identity == listenerKey()) likedSyncDone(identity)
+        }
+    }
+
+    /** The account whose liked songs the disk copy was read for, so it is read once; see [loadLikedCache]. */
+    @Volatile
+    private var likedCacheLoadedFor: String? = null
+
+    /** The account whose liked songs were all read this session; the disk copy is written only then. */
+    @Volatile
+    private var likedSyncedFor: String? = null
+
+    /** The key [likedCacheLoadedFor] and [likedSyncedFor] hold for [identity]: a null listener is not a null "not yet". */
+    private fun likedKey(identity: String?): String = identity ?: ""
+
+    /**
+     * Puts the liked songs the last full read left on disk into [LikeState],
+     * so a row shows its like mark in the first frame, not a moment after the
+     * read of the account lands. Once only for each account; nothing if the
+     * account's own answer is here already. Off the main thread.
+     */
+    private suspend fun loadLikedCache(identity: String?) {
+        if (!libraryCacheAllowed() || likedCacheLoadedFor == likedKey(identity)) return
+        val ids = withContext(Dispatchers.IO) {
+            com.music.bitchord.data.LibraryDiskCache.readLiked(getApplication(), identity)
+        }
+        if (identity != listenerKey() || likedSyncedFor == likedKey(identity)) return
+        likedCacheLoadedFor = likedKey(identity)
+        if (ids != null) LikeState.setKnownLiked(LIKED_CACHE_SOURCE, ids)
+    }
+
+    /**
+     * Every liked song of the account has been read. The disk copy's ids are
+     * not needed now (a song unliked elsewhere would stay in them), and what
+     * the session knows is what the disk copy holds from here on.
+     */
+    private fun likedSyncDone(identity: String?) {
+        likedSyncedFor = likedKey(identity)
+        LikeState.setKnownLiked(LIKED_CACHE_SOURCE, emptySet())
+        likedOnDisk = null
+        writeLikedCache(identity, LikeState.liked.value)
+    }
+
+    /** The liked ids the disk copy last held, so the same set is not written again. */
+    @Volatile
+    private var likedOnDisk: Set<String>? = null
+
+    private fun writeLikedCache(identity: String?, ids: Set<String>) {
+        if (!libraryCacheAllowed() || ids == likedOnDisk) return
+        likedOnDisk = ids
+        viewModelScope.launch(Dispatchers.IO) {
+            com.music.bitchord.data.LibraryDiskCache.writeLiked(getApplication(), identity, ids)
         }
     }
 
@@ -5742,6 +5798,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _account.value = null
         likedSyncJob?.cancel()
         LikeState.clear()
+        likedCacheLoadedFor = null
+        likedSyncedFor = null
+        likedOnDisk = null
         _playlistsLoading.value = false
         _playlists.value = emptyList()
         _playlistOwned.value = emptyMap()
@@ -5815,6 +5874,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // them would show the next signed-in user someone else's hearts.
         likedSyncJob?.cancel()
         LikeState.clear()
+        likedCacheLoadedFor = null
+        likedSyncedFor = null
+        likedOnDisk = null
         _playlists.value = emptyList()
         _playlistOwned.value = emptyMap()
         ownershipInFlight.clear()
@@ -5913,6 +5975,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             com.music.bitchord.data.LibraryDiskCache.readSongs(getApplication(), identity)
         } ?: return null
         if (identity != listenerKey()) return null
+        loadLikedCache(identity)
         ytLibraryCache?.let { return it }
         ytLibraryCache = disk
         ytLibrarySongsOnDisk = disk
@@ -6214,6 +6277,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // playlist renamed or a song taken out of the library is on disk for the
     // next launch. See [LibraryDiskCache].
     init {
+        // The liked songs: written a moment after they last changed (a like,
+        // a taken-back like), but only once the whole collection was read this
+        // session, so a half-read set never replaces a whole one.
+        viewModelScope.launch {
+            LikeState.liked.collectLatest { ids ->
+                val identity = listenerKey()
+                if (likedSyncedFor != likedKey(identity)) return@collectLatest
+                delay(LIBRARY_CACHE_WRITE_DELAY_MS)
+                writeLikedCache(identity, ids)
+            }
+        }
         viewModelScope.launch {
             _library.collectLatest { state ->
                 val page = (state as? UiState.Success)?.data ?: return@collectLatest
@@ -6231,6 +6305,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 private const val HOME_CACHE_WRITE_DELAY_MS = 2_000L
+
+/** The name the liked ids read from disk are kept under in [LikeState], apart from the account's own. */
+private const val LIKED_CACHE_SOURCE = "disk"
 
 /** How long the Library page rests before its disk copy is written again. */
 private const val LIBRARY_CACHE_WRITE_DELAY_MS = 1_500L
