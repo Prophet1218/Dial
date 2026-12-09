@@ -3941,6 +3941,9 @@ class PlaybackService : MediaLibraryService() {
         Intent(this, MainActivity::class.java)
             .setAction(Intent.ACTION_MAIN)
             .addCategory(Intent.CATEGORY_LAUNCHER)
+            // A tap on the media controls (the notification, the lock screen,
+            // quick settings) opens the player, see [PlayerDeepLink].
+            .putExtra(PlayerDeepLink.EXTRA_OPEN_PLAYER_FROM_MEDIA, true)
             // MainActivity is singleTask, so this resumes the existing task
             // rather than stacking a second copy of the UI.
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

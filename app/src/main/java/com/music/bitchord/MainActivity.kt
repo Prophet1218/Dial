@@ -1264,7 +1264,7 @@ private fun BitChordApp(
             showListenTogether = false
             showHistory = false
             if (playerDocked) {
-                CustomizationSettings.setTabletPlayerFullScreen(true)
+                if (PlayerDeepLink.wantsFullScreen) CustomizationSettings.setTabletPlayerFullScreen(true)
             } else {
                 showNowPlaying = true
             }
