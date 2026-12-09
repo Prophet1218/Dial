@@ -37,14 +37,20 @@
     <string name="channel_count">%1$d кан.</string>
     <string name="choose_lyrics_provider">Вибрати постачальника текстів пісень</string>
     <string name="clear">Очистити</string>
+    <string name="download">Завантажити</string>
+    <string name="save_to_playlist">Зберегти</string>
+    <string name="start_radio">Радіо</string>
     <string name="close_lyrics">Закрити текст пісні</string>
     <string name="comments">Коментарі</string>
+    <string name="comments_from_music_video">З музичного відео пісні</string>
     <string name="comments_off">Коментарі вимкнено</string>
     <string name="comments_unavailable">Не вдалося завантажити коментарі</string>
     <string name="more_comments">Більше коментарів</string>
+    <string name="replies">Відповіді</string>
     <string name="no_comments">Немає коментарів</string>
     <string name="data_saver">Економія даних</string>
     <string name="decrease_lyrics_offset">Зменшити зсув тексту пісні</string>
+    <string name="dislike">Не подобається</string>
     <string name="downgraded_from">↓ з %1$s</string>
     <string name="drag_to_reorder">Перетягнути для зміни порядку</string>
     <string name="failed">Помилка</string>
@@ -69,7 +75,20 @@
     <string name="lyrics_already_in_language">Цей текст пісні вже доступний мовою %1$s</string>
     <string name="lyrics_already_romanized">У цьому тексті пісні вже використано латинські символи</string>
     <string name="lyrics_by">Текст пісні від %1$s</string>
-    <string name="lyrics_loading_lines">\n        Отримання тексту пісні\n        Пошук слів\n        Отримання куплетів\n        Завантаження тексту пісні\n        Перевірка листа з текстом\n        Пошук у збірнику пісень\n        Вирівнювання тексту пісні\n        Слова вже в дорозі\n        Перевірка архівів\n        Пошук потрібних слів\n        Текст пісні збирається\n        Слова майже знайдено\n    </string>
+    <string-array name="lyrics_loading_lines">
+        <item>Отримання тексту пісні</item>
+        <item>Пошук слів</item>
+        <item>Отримання куплетів</item>
+        <item>Завантаження тексту пісні</item>
+        <item>Перевірка листа з текстом</item>
+        <item>Пошук у збірнику пісень</item>
+        <item>Вирівнювання тексту пісні</item>
+        <item>Слова вже в дорозі</item>
+        <item>Перевірка архівів</item>
+        <item>Пошук потрібних слів</item>
+        <item>Текст пісні збирається</item>
+        <item>Слова майже знайдено</item>
+    </string-array>
     <string name="lyrics_not_available">Текст пісні недоступний</string>
     <string name="lyrics_offset">Зсув тексту пісні</string>
     <string name="lyrics_offset_description">Додатні значення показують текст пісні пізніше</string>
@@ -101,9 +120,7 @@
     <string name="more">Більше</string>
     <string name="full_screen_video">Відео на весь екран</string>
     <string name="exit_full_screen_video">Вийти з повноекранного режиму</string>
-    <string name="next_from">Далі з: %1$s</string>
     <string name="next_in_queue">Наступна в черзі</string>
-    <string name="previously_played">Відтворювалося раніше</string>
     <string name="no_lyrics_for_track">Немає тексту для цього треку</string>
     <string name="no_lyrics_found">Текст пісні не знайдено</string>
     <string name="now_playing">Зараз відтворюється</string>
@@ -113,6 +130,7 @@
     <string name="played_by">Відтворює %1$s</string>
     <string name="playing_from">Відтворюється з %1$s</string>
     <string name="playing_radio">Зараз грає радіо %1$s</string>
+    <string name="radio_named">Радіо %1$s</string>
     <string name="queue">Черга</string>
     <string name="remove_from_liked">Видалити з улюблених пісень</string>
     <string name="remove_from_queue">Видалити з черги</string>
@@ -144,6 +162,7 @@
     <string name="card_views_format">%1$s переглядів</string>
     <string name="clear_search">Очистити пошук</string>
     <string name="downloaded">Завантажені</string>
+    <string name="song_liked">Вподобано</string>
     <string name="explore">Огляд</string>
     <string name="library">Бібліотека</string>
     <string name="library_sign_in_description">Увійдіть у свій обліковий запис Google, щоб бачити вподобані пісні, плейлисти й історію YouTube Music.</string>
@@ -151,6 +170,10 @@
     <string name="on_device">На пристрої</string>
     <string name="personalized_recommendations">Отримуйте персональні рекомендації для вас</string>
     <string name="pinned">Закріплено</string>
+    <string name="pin_to_top">Закріпити вгорі</string>
+    <string name="unpin_from_top">Відкріпити згори</string>
+    <string name="move_to_front">Перемістити на початок</string>
+    <string name="explore_all_categories">Усі категорії</string>
     <string name="play_next">Відтворити наступною</string>
     <string name="playlist">плейлист</string>
     <string name="playlist_action">Плейлист</string>
@@ -282,4 +305,7 @@
     <string name="mix_view_one_bar">1 такт</string>
     <string name="mix_view_seconds">%1$d с</string>
     <string name="mix_view_bpm">%1$d bpm</string>
+    <string name="play_all">Відтворити все</string>
+    <string name="episode_video">Відео</string>
+    <string name="fx_audio_effects">Аудіоефекти</string>
 </resources>
