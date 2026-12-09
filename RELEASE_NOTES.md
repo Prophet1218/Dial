@@ -1,20 +1,24 @@
-# Dial 2.0.2
+# Dial 2.0.3
 
 ![Dial 2.0](https://raw.githubusercontent.com/shteeeb/Dial/main/docs/release-banners/dial-2.0.0.webp)
 
-Performance and thermal optimizations, faster Library loading, and UI polish across the player and detail pages.
+This update makes the Library faster. It adds new tools for your YouTube Music library. It also improves the tablet player and fixes some small problems.
 
-## Highlights
-- **Thermal & battery optimizations:** Stops hidden animations, blur layers, and Canvas videos while paused or off-screen; paces lyric/playback clocks; coalesces and caches background network requests; scopes the Wi-Fi lock and idles unused audio DSP/Automix loops.
-- **Performance Mode overhaul:** Performance Mode now persists cleanly, stays local to the device, and covers additional heavy visual effects.
-- **Liked song indicator:** Song rows now show a thumbs-up mark next to liked tracks across the app (omitted on the Liked Music page itself).
-- **Faster Library cold boot:** The 6 header cards on the Library page now load immediately without waiting for the entire YouTube Music song library to finish paging, and show an animated shimmer skeleton while loading.
-- **Full YouTube Music library loading:** Removed the 10-page cap when loading your full YouTube Music song library.
+## New
+- **Faster Library:** Dial now saves a copy of your Library on the device. The Library opens at once from this copy. New songs and changes then slide in when Dial has read your account.
+- **Add Likes to Library:** A new setting in Account > YouTube Music. When it is on, a song that you like also goes into your library. When you remove a like, the song leaves your library.
+- **Add to library and Remove from library:** The song menus now have these two items for YouTube Music songs.
+- **Sync likes to library:** A new row in Settings > Miscellaneous. One tap adds all your liked songs to your YouTube Music library. It works with YouTube Music, Spotify, Plex, and Jellyfin. When the sync ends, a results page shows the songs that Dial could not add. You can pick the right match by hand and scan the list again.
+- **Hide like icon:** A new switch in the layout settings. It hides the thumbs-up mark on song rows.
+- **Thumbnail size:** Choose Small or Large thumbnails for the Library grids. Each Library page keeps its own size.
+- **Selection circles:** In a grid, each thumbnail now shows a circle while you select songs or albums. The circle shows a check mark when you pick the item.
+- **Song Fixes:** The search finds more releases of a song. A new Albums tab lets you open an album and pick a song from it.
+- **Tablet full screen player:** The player has a new design for tablets. It slides in from the side. The queue and the lyrics show in a pane on the right. When a video plays, the controls move to the corner.
+- **Music notes in lyrics:** Instrumental parts of a song now show three music notes. The notes light up while the part plays. The lines around them stay in place.
+- **Media notification:** When you tap the media notification, Dial now opens the player.
+- **Ukrainian:** Dial now has a Ukrainian translation. Thank you, wulflviv2009-droid, for the translation.
 
 ## Fixes
-- Fixed Audio Effects transparency (Glass & Frost) blurring the page behind the player instead of the player screen itself.
-- Fixed toast notifications over the player not adopting the active Glass/Frost player style and backdrop.
-- Fixed the YouTube Music / Material You player top bar (`…` and Cast buttons) popping in at the end of the miniplayer expand animation.
-- Fixed the `Default` quick theme not setting the player blur style to `Default` by default.
-- Fixed the Library folder `Songs / Artists / Albums` tabs erroneously appearing on album, playlist, and artist detail pages.
-- Fixed Liked Music briefly flashing stale top tracks before updating when opened.
+- When you swipe up to go to recent apps, Dial no longer opens the queue.
+- In a selector, the labels no longer disappear under the thumb while you move it.
+- In Video Quality, the top choice now has the short label "Max". The label fits in its space. All selector labels now show in the center.
