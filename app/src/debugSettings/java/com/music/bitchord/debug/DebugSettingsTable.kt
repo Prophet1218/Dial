@@ -204,6 +204,7 @@ internal object DebugSettingsTable {
         enumKey("start_page", com.music.bitchord.data.settings.NavPage.entries, { com.music.bitchord.data.settings.CustomizationSettings.startPage.value }, com.music.bitchord.data.settings.CustomizationSettings::setStartPage),
         bool("mini_player_next_button", { com.music.bitchord.data.settings.CustomizationSettings.miniPlayerNextButton.value }, com.music.bitchord.data.settings.CustomizationSettings::setMiniPlayerNextButton),
         bool("generate_playlist_images", { com.music.bitchord.data.settings.CustomizationSettings.generatePlaylistImages.value }, com.music.bitchord.data.settings.CustomizationSettings::setGeneratePlaylistImages),
+        bool("hide_liked_icon", { com.music.bitchord.data.settings.CustomizationSettings.hideLikedIcon.value }, com.music.bitchord.data.settings.CustomizationSettings::setHideLikedIcon),
         bool("crop_thumbnails", { com.music.bitchord.data.settings.CustomizationSettings.cropThumbnails.value }, com.music.bitchord.data.settings.CustomizationSettings::setCropThumbnails),
         bool("keep_nav_bar_expanded", { com.music.bitchord.data.settings.CustomizationSettings.keepNavBarExpanded.value }, com.music.bitchord.data.settings.CustomizationSettings::setKeepNavBarExpanded),
         enumKey("library_source", com.music.bitchord.data.settings.LibrarySource.entries, { com.music.bitchord.data.settings.CustomizationSettings.librarySource.value }, com.music.bitchord.data.settings.CustomizationSettings::setLibrarySource),

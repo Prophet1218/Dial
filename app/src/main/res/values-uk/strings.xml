@@ -1577,4 +1577,6 @@
     <string name="sync_likes_pick_already">Пісню пов\'язано. Вона вже є у вашій бібліотеці.</string>
     <string name="sync_likes_pick_cannot_add">Пісню пов\'язано. YouTube Music не може додати цей елемент до бібліотеки.</string>
     <string name="sync_likes_pick_failed">Пісню пов\'язано. Dial не зміг додати її до вашої бібліотеки. Спробуйте «Сканувати знову».</string>
+    <string name="hide_liked_icon">Сховати значок вподобання</string>
+    <string name="hide_liked_icon_subtitle">Ховає значок «великий палець вгору» біля вподобаних пісень у списках</string>
 </resources>

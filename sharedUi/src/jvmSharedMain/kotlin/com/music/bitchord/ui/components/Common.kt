@@ -1034,6 +1034,8 @@ fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier)
  */
 @Composable
 fun LikedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier) {
+    val hidden by AppUi.host.hideLikedIcon.collectAsStateWithLifecycle()
+    if (hidden) return
     val liked by com.music.bitchord.data.LikeState.liked.collectAsStateWithLifecycle()
     if (videoId !in liked) return
     Spacer(Modifier.width(8.dp))

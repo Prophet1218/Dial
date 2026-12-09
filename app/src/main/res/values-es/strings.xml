@@ -1749,4 +1749,6 @@
     <string name="sync_likes_pick_already">Canción vinculada. Ya está en tu biblioteca.</string>
     <string name="sync_likes_pick_cannot_add">Canción vinculada. YouTube Music no puede añadir este elemento a la biblioteca.</string>
     <string name="sync_likes_pick_failed">Canción vinculada. Dial no pudo añadirla a tu biblioteca. Usa Volver a buscar para intentarlo de nuevo.</string>
+    <string name="hide_liked_icon">Ocultar icono de me gusta</string>
+    <string name="hide_liked_icon_subtitle">Oculta la marca de pulgar arriba en las canciones que te gustan en las listas</string>
 </resources>

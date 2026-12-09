@@ -21,6 +21,7 @@ object AndroidAppUiHost : AppUiHost {
     override fun setHomeRecentsViewType(value: LibraryViewType) = AppSettings.setHomeRecentsViewType(value)
     override val pinnedPlaylists = AppSettings.pinnedPlaylists
     override val librarySort = AppSettings.librarySort
+    override val hideLikedIcon = com.music.bitchord.data.settings.CustomizationSettings.hideLikedIcon
 
     @Composable
     override fun downloadedIds(): Set<String> {

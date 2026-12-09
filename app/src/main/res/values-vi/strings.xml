@@ -1694,4 +1694,6 @@
     <string name="sync_likes_pick_already">Đã liên kết bài. Bài đã có trong thư viện của bạn.</string>
     <string name="sync_likes_pick_cannot_add">Đã liên kết bài. YouTube Music không thể thêm mục này vào thư viện.</string>
     <string name="sync_likes_pick_failed">Đã liên kết bài. Dial không thể thêm bài vào thư viện. Hãy dùng Quét lại để thử lại.</string>
+    <string name="hide_liked_icon">Ẩn biểu tượng thích</string>
+    <string name="hide_liked_icon_subtitle">Ẩn dấu ngón cái trên các bài hát đã thích trong danh sách</string>
 </resources>

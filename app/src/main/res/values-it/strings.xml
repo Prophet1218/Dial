@@ -1716,4 +1716,6 @@
     <string name="sync_likes_pick_already">Brano collegato. È già nella tua libreria.</string>
     <string name="sync_likes_pick_cannot_add">Brano collegato. YouTube Music non può aggiungere questo elemento alla libreria.</string>
     <string name="sync_likes_pick_failed">Brano collegato. Dial non è riuscito ad aggiungerlo alla libreria. Usa Rianalizza per riprovare.</string>
+    <string name="hide_liked_icon">Nascondi icona Mi piace</string>
+    <string name="hide_liked_icon_subtitle">Nasconde il pollice in su sui brani piaciuti negli elenchi</string>
 </resources>

@@ -1763,4 +1763,6 @@
     <string name="sync_likes_pick_already">ลิงก์เพลงแล้ว เพลงนี้อยู่ในคลังเพลงของคุณแล้ว</string>
     <string name="sync_likes_pick_cannot_add">ลิงก์เพลงแล้ว YouTube Music เพิ่มรายการนี้ลงคลังเพลงไม่ได้</string>
     <string name="sync_likes_pick_failed">ลิงก์เพลงแล้ว Dial เพิ่มลงคลังเพลงไม่ได้ ใช้สแกนใหม่เพื่อลองอีกครั้ง</string>
+    <string name="hide_liked_icon">ซ่อนไอคอนถูกใจ</string>
+    <string name="hide_liked_icon_subtitle">ซ่อนเครื่องหมายนิ้วโป้งบนเพลงที่ถูกใจในรายการ</string>
 </resources>

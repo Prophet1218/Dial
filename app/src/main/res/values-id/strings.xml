@@ -1757,4 +1757,6 @@
     <string name="sync_likes_pick_already">Lagu ditautkan. Lagu sudah ada di perpustakaan Anda.</string>
     <string name="sync_likes_pick_cannot_add">Lagu ditautkan. YouTube Music tidak dapat menambahkan item ini ke perpustakaan.</string>
     <string name="sync_likes_pick_failed">Lagu ditautkan. Dial tidak dapat menambahkannya ke perpustakaan. Gunakan Pindai ulang untuk mencoba lagi.</string>
+    <string name="hide_liked_icon">Sembunyikan ikon suka</string>
+    <string name="hide_liked_icon_subtitle">Menyembunyikan tanda jempol pada lagu yang disukai di daftar lagu</string>
 </resources>

@@ -123,6 +123,12 @@ object CustomizationSettings {
      */
     val generatePlaylistImages = MutableStateFlow(true)
 
+    /**
+     * Song rows in lists leave out the thumbs-up mark on a liked song. Off by
+     * default: the mark shows.
+     */
+    val hideLikedIcon = MutableStateFlow(false)
+
     /** Playlists (keyed without their `VL`) whose page keeps its own artwork. */
     val playlistBackdropsOff = MutableStateFlow<Set<String>>(emptySet())
 
@@ -401,6 +407,7 @@ object CustomizationSettings {
             ?.mapNotNullTo(HashSet()) { key -> HomeSection.entries.firstOrNull { it.key == key } }
             ?: setOf(HomeSection.MOODS)
         generatePlaylistImages.value = p.getBoolean(KEY_GENERATE_PLAYLIST_IMAGES, true)
+        hideLikedIcon.value = p.getBoolean(KEY_HIDE_LIKED_ICON, false)
         playlistBackdropsOff.value = p.getStringSet(KEY_PLAYLIST_BACKDROPS_OFF, null)?.toSet().orEmpty()
         miniPlayerShape.value = MiniPlayerShape.entries
             .firstOrNull { it.name == p.getString(KEY_MINI_PLAYER_SHAPE, null) } ?: MiniPlayerShape.SQUARED
@@ -742,6 +749,11 @@ object CustomizationSettings {
         val next = if (on) playlistBackdropsOff.value - key else playlistBackdropsOff.value + key
         playlistBackdropsOff.value = next
         prefs?.edit()?.putStringSet(KEY_PLAYLIST_BACKDROPS_OFF, next)?.apply()
+    }
+
+    fun setHideLikedIcon(value: Boolean) {
+        hideLikedIcon.value = value
+        prefs?.edit()?.putBoolean(KEY_HIDE_LIKED_ICON, value)?.apply()
     }
 
     fun setGeneratePlaylistImages(value: Boolean) {
@@ -1136,6 +1148,7 @@ object CustomizationSettings {
     private const val KEY_CROP_THUMBNAILS = "custom_crop_thumbnails"
     private const val KEY_HIDDEN_HOME_SECTIONS = "custom_hidden_home_sections"
     private const val KEY_GENERATE_PLAYLIST_IMAGES = "custom_generate_playlist_images"
+    private const val KEY_HIDE_LIKED_ICON = "custom_hide_liked_icon"
     private const val KEY_PLAYLIST_BACKDROPS_OFF = "custom_playlist_backdrops_off"
     private const val KEY_LAST_PODCAST_DIAL = "custom_last_podcast_dial"
     private const val KEY_PODCAST_SHOWS_FOR_YOU = "custom_podcast_shows_for_you"

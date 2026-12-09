@@ -162,7 +162,7 @@ object SyncPolicy {
         "custom_clear_glass_transparency", "custom_clear_glass_blur", "custom_clear_glass_saturation",
         "custom_clear_glass_tint_darkness", "custom_clear_glass_tint_darkness_light", "custom_clear_glass_tint",
         "custom_glass_defaults_version", "custom_library_source", "custom_mini_player_next",
-        "custom_crop_thumbnails", "custom_hidden_home_sections", "custom_generate_playlist_images",
+        "custom_crop_thumbnails", "custom_hidden_home_sections", "custom_generate_playlist_images", "custom_hide_liked_icon",
         "custom_playlist_backdrops_off", "custom_podcast_episodes_for_later", "custom_podcast_source", "custom_rss_feeds",
         "custom_dial_parallax", "custom_ambient_style", "custom_start_page", "custom_keep_nav_expanded",
         "custom_mini_player_shape", "custom_seasonal_decorations", "custom_mini_player_color",

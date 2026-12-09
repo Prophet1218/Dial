@@ -1758,4 +1758,6 @@
     <string name="sync_likes_pick_already">曲をリンクしました。この曲はすでにライブラリにあります。</string>
     <string name="sync_likes_pick_cannot_add">曲をリンクしました。YouTube Music はこの項目をライブラリに追加できません。</string>
     <string name="sync_likes_pick_failed">曲をリンクしました。ライブラリに追加できませんでした。再スキャンでもう一度お試しください。</string>
+    <string name="hide_liked_icon">高評価アイコンを非表示</string>
+    <string name="hide_liked_icon_subtitle">リスト内の高評価した曲の親指マークを非表示にします</string>
 </resources>

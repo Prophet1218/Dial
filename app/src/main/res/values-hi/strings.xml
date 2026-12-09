@@ -1777,4 +1777,6 @@
     <string name="sync_likes_pick_already">गाना लिंक हुआ। यह पहले से आपकी लाइब्रेरी में है।</string>
     <string name="sync_likes_pick_cannot_add">गाना लिंक हुआ। YouTube Music इसे लाइब्रेरी में नहीं जोड़ सकता।</string>
     <string name="sync_likes_pick_failed">गाना लिंक हुआ। Dial इसे आपकी लाइब्रेरी में नहीं जोड़ सका। फिर से कोशिश करने के लिए फिर से स्कैन करें का उपयोग करें।</string>
+    <string name="hide_liked_icon">पसंद आइकन छिपाएं</string>
+    <string name="hide_liked_icon_subtitle">सूचियों में पसंद किए गए गानों पर अंगूठे का निशान छिपाता है</string>
 </resources>

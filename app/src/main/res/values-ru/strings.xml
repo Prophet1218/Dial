@@ -1805,4 +1805,6 @@
     <string name="sync_likes_pick_already">Трек связан. Он уже есть в вашей библиотеке.</string>
     <string name="sync_likes_pick_cannot_add">Трек связан. YouTube Music не может добавить этот элемент в библиотеку.</string>
     <string name="sync_likes_pick_failed">Трек связан. Dial не смог добавить его в библиотеку. Нажмите «Повторить поиск», чтобы попробовать снова.</string>
+    <string name="hide_liked_icon">Скрыть значок лайка</string>
+    <string name="hide_liked_icon_subtitle">Скрывает значок «палец вверх» у понравившихся песен в списках</string>
 </resources>

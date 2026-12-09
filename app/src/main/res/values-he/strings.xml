@@ -1782,4 +1782,6 @@
     <string name="sync_likes_pick_already">השיר קושר. הוא כבר בספרייה שלך.</string>
     <string name="sync_likes_pick_cannot_add">השיר קושר. ל-YouTube Music אין אפשרות להוסיף את הפריט הזה לספרייה.</string>
     <string name="sync_likes_pick_failed">השיר קושר. Dial לא הצליח להוסיף אותו לספרייה. אפשר לנסות שוב עם סריקה חוזרת.</string>
+    <string name="hide_liked_icon">הסתר סמל לייק</string>
+    <string name="hide_liked_icon_subtitle">מסתיר את סימן האגודל למעלה ליד שירים שסומנו בלייק ברשימות</string>
 </resources>
