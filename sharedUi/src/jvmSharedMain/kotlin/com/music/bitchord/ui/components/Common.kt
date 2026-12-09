@@ -876,11 +876,13 @@ fun SelectionTick(visible: Boolean, selected: Boolean, tint: Color, idleTint: Co
 
 /**
  * The selection circle in the top left of a thumbnail in a grid that is
- * selecting: the same circle as [SelectionTick] in a list, empty while the
- * card is not picked and a check once it is. Put it in the thumbnail's own
- * box, [Modifier.align]ed to the top start. A soft dark disc under the empty
- * circle and a white one under the check keep it clear on any cover. Fades in
- * and out as selecting starts and ends.
+ * selecting: the very circle [SelectionTick] draws in a list (the same
+ * 24 dp icons, [tint] on a picked one), an empty ring while the card is not
+ * picked and a filled circle with a check once it is. Put it in the
+ * thumbnail's own box, [Modifier.align]ed to the top start. The check of that
+ * icon is a cut-out, so a white dot sits behind it to show it on any cover;
+ * a soft dark disc keeps the empty ring clear. Fades in and out as selecting
+ * starts and ends.
  */
 @Composable
 fun SelectionCircle(
@@ -903,11 +905,15 @@ fun SelectionCircle(
                 scaleX = 0.6f + 0.4f * progress
                 scaleY = 0.6f + 0.4f * progress
             }
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(if (selected) Color.White else Color.Black.copy(alpha = 0.32f)),
+            .size(24.dp),
         contentAlignment = Alignment.Center,
     ) {
+        if (selected) {
+            // Behind the cut-out check: its white shows through as the tick.
+            Box(Modifier.size(16.dp).clip(CircleShape).background(Color.White))
+        } else {
+            Box(Modifier.size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.32f)))
+        }
         Icon(
             imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
             contentDescription = if (selected) stringResource(Res.string.selected) else null,

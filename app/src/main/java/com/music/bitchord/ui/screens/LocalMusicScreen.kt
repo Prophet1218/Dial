@@ -1003,6 +1003,7 @@ private fun SongGridCard(
             SelectionCircle(
                 visible = selectionMode || selected,
                 selected = selected,
+                tint = PlayingAccent,
                 modifier = Modifier.align(Alignment.TopStart),
             )
         }
@@ -1535,6 +1536,7 @@ private fun AlbumGridCard(
             SelectionCircle(
                 visible = selectionMode || selected,
                 selected = selected,
+                tint = PlayingAccent,
                 modifier = Modifier.align(Alignment.TopStart),
             )
         }
