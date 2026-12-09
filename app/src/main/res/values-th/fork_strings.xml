@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">มิกซ์</string>
     <string name="podcast_channels">ช่อง</string>
     <string name="subscriptions_no_channels">ยังไม่มีช่องพอดแคสต์ในคลังของคุณ</string>
-    <string name="grid_show_two_columns">แสดง 2 คอลัมน์</string>
-    <string name="grid_show_three_columns">แสดง 3 คอลัมน์</string>
+    <string name="grid_show_small">แสดงภาพขนาดย่อแบบเล็ก</string>
+    <string name="grid_show_large">แสดงภาพขนาดย่อแบบใหญ่</string>
+    <string name="grid_size">ขนาดภาพขนาดย่อ</string>
+    <string name="grid_size_small">เล็ก</string>
+    <string name="grid_size_large">ใหญ่</string>
     <string name="saved_as_custom_theme">บันทึกเป็นธีมแบบกำหนดเองแล้ว</string>
     <string name="rss_add_feed">เพิ่มฟีด RSS</string>
     <string name="rss_add_feed_line">วางหรือพิมพ์ที่อยู่ฟีด RSS ของพอดแคสต์</string>

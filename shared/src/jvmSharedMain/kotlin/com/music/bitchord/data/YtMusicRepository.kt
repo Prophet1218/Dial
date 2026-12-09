@@ -17,6 +17,8 @@ import com.music.bitchord.data.model.HomeChip
 import com.music.bitchord.data.model.HomeFeed
 import com.music.bitchord.data.model.HomeShelf
 import com.music.bitchord.data.model.homeSupplementShelves
+import com.music.bitchord.data.model.LIBRARY_PART_LIKED
+import com.music.bitchord.data.model.LIBRARY_PART_SONGS
 import com.music.bitchord.data.model.LibraryPage
 import com.music.bitchord.data.model.LibraryState
 import com.music.bitchord.data.model.LikeStatus
@@ -119,6 +121,49 @@ object YtMusicRepository {
     suspend fun searchSongs(query: String): Result<List<Song>> =
         search(query, SearchFilter.SONGS).map { rows ->
             rows.filterIsInstance<SearchResult.Track>().map { it.song }
+        }
+
+    /**
+     * Songs for [query], for the Song fixes searches: the Songs search, with
+     * the song rows of the search box's suggestions added where they help.
+     *
+     * YouTube Music's Songs search shows one release of a song that is out on
+     * more than one. Coldplay's "In My Place" comes back as the 2002 single
+     * only; the same song on "A Rush of Blood to the Head" is named by the
+     * suggestions and nowhere in the search. See [SongFixSearch.merge].
+     *
+     * A failed or empty suggestions answer leaves the search as it is. When
+     * the Songs search and the suggestions both find nothing, the whole
+     * search's songs are tried.
+     */
+    suspend fun searchSongsForFix(query: String): Result<List<Song>> = coroutineScope {
+        val suggested = async {
+            runCatching {
+                SongFixSearch.songsOf(
+                    AiMusicFilter.searchRows(
+                        InnertubeParser.parseSearchPage(Innertube.searchSuggestions(query), includeVideos = false).rows,
+                    ),
+                )
+            }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
+        }
+        val songs = searchSongs(query)
+        val merged = songs.map { SongFixSearch.merge(query, it, suggested.await()) }
+        if (merged.getOrNull()?.isEmpty() != true) return@coroutineScope merged
+        search(query, SearchFilter.ALL).map(SongFixSearch::songsOf).takeIf { it.isSuccess } ?: merged
+    }
+
+    /** Albums, singles and EPs for [query], for finding a song by its release in the Song fixes searches. */
+    suspend fun searchAlbums(query: String): Result<List<com.music.bitchord.data.model.BrowseItem>> =
+        search(query, SearchFilter.ALBUMS).map(SongFixSearch::albumsOf)
+
+    /**
+     * [album]'s tracks, from the same page the album opens on, each made
+     * ready to be picked as a song fix (see [SongFixSearch.albumTrack]). The
+     * first page only: an album has well under a page of tracks.
+     */
+    suspend fun albumTracksForFix(album: com.music.bitchord.data.model.BrowseItem): Result<List<Song>> =
+        browseSongs(album.browseId).map { page ->
+            page.songs.map { SongFixSearch.albumTrack(it, album, page.header?.thumbnailUrl) }
         }
 
     /**
@@ -871,12 +916,24 @@ object YtMusicRepository {
             // background, so a liked track past the first page still reads as
             // liked without holding this page open behind the whole list —
             // see [syncLikedMusic] and MainViewModel's fetchLibrary.
-            val liked = async { browseSongs(LIKED_MUSIC).getOrNull() }
-            val added = async { runCatching { songsPaged(LIBRARY_SONGS) }.getOrDefault(emptyList()) }
+            val failed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+            val liked = async {
+                browseSongs(LIKED_MUSIC).getOrNull().also { if (it == null) failed += LIBRARY_PART_LIKED }
+            }
+            val added = async {
+                runCatching { songsPaged(LIBRARY_SONGS) }
+                    .onFailure { if (it is CancellationException) throw it else failed += LIBRARY_PART_SONGS }
+                    .getOrDefault(emptyList())
+            }
             val shelves = LIBRARY_FEEDS
                 .map { (title, browseId) ->
                     async {
-                        HomeShelf(title, runCatching { libraryItemsPaged(browseId) }.getOrDefault(emptyList()))
+                        HomeShelf(
+                            title,
+                            runCatching { libraryItemsPaged(browseId) }
+                                .onFailure { if (it is CancellationException) throw it else failed += title }
+                                .getOrDefault(emptyList()),
+                        )
                     }
                 }
                 .awaitAll()
@@ -894,6 +951,7 @@ object YtMusicRepository {
                 librarySongs = added.await().filterNot { it.videoId in likedIds },
                 shelves = shelves,
                 likedContinuation = likedPage?.continuation,
+                failedParts = failed.toSet(),
             )
         }
     }
@@ -918,19 +976,23 @@ object YtMusicRepository {
      * already read, which would otherwise spin forever — rather than a page
      * count, since a genuinely large library is exactly what this exists to
      * keep reading.
+     *
+     * Gives true when the whole collection was read, false when a page failed
+     * and the chain stopped short (what was seeded stays seeded).
      */
     suspend fun syncLikedMusic(
         firstToken: String?,
         loadNext: suspend (String) -> SongPage? = { moreSongs(it).getOrNull() },
-    ) {
-        if (firstToken == null) return
+    ): Boolean {
+        if (firstToken == null) return true
         val seen = HashSet<String>()
         var next: String? = firstToken
         while (next != null && seen.add(next)) {
-            val page = loadNext(next) ?: return
+            val page = loadNext(next) ?: return false
             LikeState.seedLiked(page.songs.mapTo(HashSet()) { it.videoId })
             next = page.continuation
         }
+        return true
     }
 
     /**
@@ -1366,6 +1428,15 @@ object YtMusicRepository {
         }
     }
 
+    /**
+     * Every song in Liked Music, with no page cap: for "Sync likes to
+     * library". The bare `LM` id is asked when `VLLM` answers empty, as
+     * [likedMusicFirstPage] does.
+     */
+    suspend fun allLikedSongs(): Result<List<Song>> = call("all-liked") {
+        songsPaged(LIKED_MUSIC, maxPages = null).ifEmpty { songsPaged("LM", maxPages = null) }
+    }
+
     suspend fun allSongs(browseId: String): Result<List<Song>> = call("all:$browseId") {
         songsPaged(browseId).ifEmpty { error("No tracks here") }
     }
@@ -1496,7 +1567,11 @@ object YtMusicRepository {
      * is the only moment the answer is looked at.
      */
     suspend fun songMenu(videoId: String): Result<SongMenu> = call("menu:$videoId") {
+        // The radio queue normally starts on the track itself. When it does
+        // not list it at all (an upload of the account's own, for one), the
+        // watch page of the track alone still carries its row.
         InnertubeParser.parseSongMenu(Innertube.next(videoId), videoId)
+            ?: InnertubeParser.parseSongMenu(Innertube.nextSingle(videoId), videoId)
             ?: error("no menu for $videoId")
     }
 

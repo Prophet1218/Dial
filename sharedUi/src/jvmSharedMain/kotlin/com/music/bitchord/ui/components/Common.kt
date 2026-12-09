@@ -874,6 +874,55 @@ fun SelectionTick(visible: Boolean, selected: Boolean, tint: Color, idleTint: Co
     }
 }
 
+/**
+ * The selection circle in the top left of a thumbnail in a grid that is
+ * selecting: the very circle [SelectionTick] draws in a list (the same
+ * 24 dp icons, [tint] on a picked one), an empty ring while the card is not
+ * picked and a filled circle with a check once it is. Put it in the
+ * thumbnail's own box, [Modifier.align]ed to the top start. The check of that
+ * icon is a cut-out, so a white dot sits behind it to show it on any cover;
+ * a soft dark disc keeps the empty ring clear. Fades in and out as selecting
+ * starts and ends.
+ */
+@Composable
+fun SelectionCircle(
+    visible: Boolean,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+) {
+    val progress by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(SELECTION_SLIDE_MS),
+        label = "selection circle",
+    )
+    if (progress == 0f) return
+    Box(
+        modifier = modifier
+            .padding(6.dp)
+            .graphicsLayer {
+                alpha = progress
+                scaleX = 0.6f + 0.4f * progress
+                scaleY = 0.6f + 0.4f * progress
+            }
+            .size(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            // Behind the cut-out check: its white shows through as the tick.
+            Box(Modifier.size(16.dp).clip(CircleShape).background(Color.White))
+        } else {
+            Box(Modifier.size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.32f)))
+        }
+        Icon(
+            imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            contentDescription = if (selected) stringResource(Res.string.selected) else null,
+            tint = if (selected) tint else Color.White,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
 private const val SELECTION_SLIDE_MS = 220
 
 /** The tick box and the gap after it, which is what the row slides over by. */
@@ -1034,6 +1083,8 @@ fun DownloadedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier)
  */
 @Composable
 fun LikedBadge(videoId: String, tint: Color, modifier: Modifier = Modifier) {
+    val hidden by AppUi.host.hideLikedIcon.collectAsStateWithLifecycle()
+    if (hidden) return
     val liked by com.music.bitchord.data.LikeState.liked.collectAsStateWithLifecycle()
     if (videoId !in liked) return
     Spacer(Modifier.width(8.dp))

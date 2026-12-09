@@ -1968,7 +1968,13 @@ fun NowPlayingScreen(
     // Told to whoever lays things over the player (a tablet's full screen
     // button), so they keep clear of the lyrics' and the queue's own header.
     androidx.compose.runtime.SideEffect { PlayerSubviews.open = lyricsOpen || queueOpen }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PlayerSubviews.open = false } }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            PlayerSubviews.open = false
+            PlayerSubviews.uprightAway = false
+            PlayerSubviews.sidewaysAway = false
+        }
+    }
     // On a phone held upright the music video is the Canvas: cropped to the
     // whole screen behind the controls, with the Canvas's dim, deck and sweep.
     // Wider players, and the phone turned sideways, keep the 16:9 picture.
@@ -2567,6 +2573,15 @@ fun NowPlayingScreen(
         }
     }
 
+    // A swipe up from the bottom edge that the system takes (recents) can
+    // open the queue first. Put it away if the app leaves right after.
+    PutQueueAwayWhenLeftAtOnce(queueOpen) {
+        queueDragging = false
+        queueOpen = false
+        queueReleased++
+    }
+    val systemGestureZone = rememberSystemGestureZone()
+
     // The audio output, lyrics provider and Listen Together drawers handle
     // back themselves, so a predictive swipe can shrink them — see
     // [PlayerDrawer]'s handlesBack.
@@ -3138,6 +3153,11 @@ fun NowPlayingScreen(
     // normal tap/idle collapsing resumes as soon as the mix finishes.
     LaunchedEffect(spotifyCanvasPresentation, mixing) {
         if (spotifyCanvasPresentation && mixing) spotifyCanvasControlsOpen = true
+    }
+    // Told to a tablet's full screen button: it stands down with the controls.
+    // The YT Music layout tells it from its own branch.
+    if (!ytMusicLayout) {
+        SideEffect { PlayerSubviews.uprightAway = spotifyCanvasPresentation && !spotifyCanvasControlsOpen }
     }
     // Portrait clips always use the existing artwork mesh, even if the user
     // selected the legacy backdrop for ordinary artwork. The simple backdrop
@@ -4347,6 +4367,7 @@ fun NowPlayingScreen(
             ytLeavingFade.animateTo(0f, tween(YT_CLIP_HANDOFF_FADE_MS, easing = FastOutSlowInEasing))
             ytLeavingClip = null
         }
+        SideEffect { PlayerSubviews.uprightAway = !landscapeLayout && ytClipUp && !ytControlsOpen }
         val ytCompact = animateFloatAsState(
             targetValue = if (ytClipUp && !ytControlsOpen) 1f else 0f,
             animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
@@ -4540,6 +4561,7 @@ fun NowPlayingScreen(
                     landscape = landscapeLayout,
                     // A tablet on its side, over a music video: see YtMusicLandscape.
                     cornerVideo = landscapeControlsBeside && ytBackdropClip?.musicVideoId != null,
+                    tabletSplit = landscapeControlsBeside,
                     clipAwaited = ytClipAwaited,
                     clipAspect = ytVideoBoxAspect,
                     statusBarHidden = statusBarAway,
@@ -5316,7 +5338,7 @@ fun NowPlayingScreen(
                     // half second lying across a list the finger was already
                     // scrolling.
                     .onGloballyPositioned { dismissBandSpace = it }
-                    .pointerInput(showAudioPipeline, showCast, panelScrolling) {
+                    .pointerInput(showAudioPipeline, showCast, panelScrolling, systemGestureZone) {
                         if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
                         awaitEachGesture {
                             // Unconsumed on purpose, as the blanket version was:
@@ -5332,6 +5354,15 @@ fun NowPlayingScreen(
                             // never mind where the sleeve is in between.
                             val panelUp = queueOpen || lyricsOpen ||
                                 queueSlide.floatValue > 0.01f
+                            // A pull-up that starts where the system keeps its own
+                            // swipe up (home, recents) is the system's, not the
+                            // queue's. See QueueSystemGesture.kt.
+                            if (!panelUp && inSystemGestureZone(
+                                    down.position.y, size.height.toFloat(), systemGestureZone,
+                                )
+                            ) {
+                                return@awaitEachGesture
+                            }
                             val bandTop: Float
                             val bandBottom: Float
                             if (panelUp) {
@@ -7209,7 +7240,7 @@ private suspend fun AwaitPointerEventScope.dragPanelClosed(
         return
     }
     if (slide != null && travel >= 1f) {
-        followQueueDrag(drag, travel - pushed, travel, slide, onHold, onSettle)
+        followQueueDrag(drag, travel - pushed, travel, slide, onHold, onSettle, cancelledOpen = true)
         return
     }
     verticalDrag(drag.id) { change ->
@@ -7226,29 +7257,44 @@ private suspend fun AwaitPointerEventScope.followQueueDrag(
     slide: MutableFloatState,
     onHold: (Boolean) -> Unit,
     onSettle: (Boolean) -> Unit,
+    // Where the queue rests if the touch is cancelled (the system took it, as
+    // it does for a swipe up from the bottom edge): open only when it was open
+    // before the finger came down.
+    cancelledOpen: Boolean = false,
 ) {
     var pulled = initialPull
+    var settled = false
     onHold(true)
-    val velocity = VelocityTracker()
-    velocity.addPointerInputChange(drag)
-    slide.floatValue = (pulled / travel).coerceIn(0f, 1f)
-    verticalDrag(drag.id) { change ->
-        velocity.addPointerInputChange(change)
-        pulled -= change.positionChange().y
+    try {
+        val velocity = VelocityTracker()
+        velocity.addPointerInputChange(drag)
         slide.floatValue = (pulled / travel).coerceIn(0f, 1f)
-        change.consume()
-    }
+        verticalDrag(drag.id) { change ->
+            velocity.addPointerInputChange(change)
+            pulled -= change.positionChange().y
+            slide.floatValue = (pulled / travel).coerceIn(0f, 1f)
+            change.consume()
+        }
 
-    // A flick decides on its own — it says "open" without asking the finger to
-    // travel at all. Anything slower goes to whichever end it got nearer to.
-    val flick = -velocity.calculateVelocity().y
-    val open = when {
-        flick >= QUEUE_FLICK_VELOCITY -> true
-        flick <= -QUEUE_FLICK_VELOCITY -> false
-        else -> slide.floatValue >= QUEUE_CARRY_FRACTION
+        // A flick decides on its own — it says "open" without asking the finger to
+        // travel at all. Anything slower goes to whichever end it got nearer to.
+        val flick = -velocity.calculateVelocity().y
+        val open = when {
+            flick >= QUEUE_FLICK_VELOCITY -> true
+            flick <= -QUEUE_FLICK_VELOCITY -> false
+            else -> slide.floatValue >= QUEUE_CARRY_FRACTION
+        }
+        settled = true
+        onHold(false)
+        onSettle(open)
+    } finally {
+        // The touch was cancelled part way, so no release ever decided. Hand
+        // the queue back to its resting state instead of leaving it held.
+        if (!settled) {
+            onHold(false)
+            onSettle(cancelledOpen)
+        }
     }
-    onHold(false)
-    onSettle(open)
 }
 
 private const val NEIGHBOUR_MESH_DELAY_MS = 1500L
@@ -7327,4 +7373,14 @@ private const val STATUS_BAR_BACK_MS = 150L
 /** Whether the player has a subview up over itself (the lyrics, the queue, a picker): see [NowPlayingScreen]. */
 object PlayerSubviews {
     var open by androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * The controls are stood down over a clip (a Canvas or a music video),
+     * upright or sideways. Told to whoever lays things over the player (a
+     * tablet's full screen button), so they stand down with the controls and
+     * come back with them.
+     */
+    val controlsAway: Boolean get() = uprightAway || sidewaysAway
+    var uprightAway by androidx.compose.runtime.mutableStateOf(false)
+    var sidewaysAway by androidx.compose.runtime.mutableStateOf(false)
 }

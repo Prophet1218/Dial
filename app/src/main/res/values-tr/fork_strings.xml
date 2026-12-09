@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">Mix\'ler</string>
     <string name="podcast_channels">Kanallar</string>
     <string name="subscriptions_no_channels">Kitaplığında henüz podcast kanalı yok</string>
-    <string name="grid_show_two_columns">2 sütun göster</string>
-    <string name="grid_show_three_columns">3 sütun göster</string>
+    <string name="grid_show_small">Küçük önizlemeleri göster</string>
+    <string name="grid_show_large">Büyük önizlemeleri göster</string>
+    <string name="grid_size">Önizleme boyutu</string>
+    <string name="grid_size_small">Küçük</string>
+    <string name="grid_size_large">Büyük</string>
     <string name="saved_as_custom_theme">Özel tema olarak kaydedildi</string>
     <string name="rss_add_feed">RSS Akışı Ekle</string>
     <string name="rss_add_feed_line">Bir podcast\'in RSS akışı adresini yapıştır veya yaz.</string>

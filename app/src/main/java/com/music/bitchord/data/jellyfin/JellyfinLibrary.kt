@@ -129,6 +129,20 @@ object JellyfinLibrary {
         list
     }
 
+    /**
+     * The user's favourite songs in the chosen libraries, read from the server
+     * each time, for "Sync likes to library".
+     */
+    suspend fun likedSongs(): List<Song> = withContext(Dispatchers.IO) {
+        val key = currentKey() ?: return@withContext emptyList()
+        val parents: List<String?> = key.libraries.ifEmpty {
+            JellyfinApi.musicViews().map { it.id }.ifEmpty { listOf<String?>(null) }
+        }
+        parents.flatMap { parent ->
+            JellyfinApi.readAll(idOf = JellyfinTrack::id) { start, limit -> JellyfinApi.favoriteTracksPage(parent, start, limit) }
+        }.distinctBy { it.id }.map { JellyfinJson.songOf(it, key.serverId) }
+    }
+
     /** The songs of playlist [id], in its order. */
     suspend fun playlistSongs(id: String): List<Song> = withContext(Dispatchers.IO) {
         val serverId = JellyfinStore.serverId ?: return@withContext emptyList()

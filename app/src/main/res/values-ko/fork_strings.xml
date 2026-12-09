@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">믹스</string>
     <string name="podcast_channels">채널</string>
     <string name="subscriptions_no_channels">보관함에 아직 팟캐스트 채널이 없습니다</string>
-    <string name="grid_show_two_columns">2열로 보기</string>
-    <string name="grid_show_three_columns">3열로 보기</string>
+    <string name="grid_show_small">작은 썸네일로 보기</string>
+    <string name="grid_show_large">큰 썸네일로 보기</string>
+    <string name="grid_size">썸네일 크기</string>
+    <string name="grid_size_small">작게</string>
+    <string name="grid_size_large">크게</string>
     <string name="saved_as_custom_theme">사용자 지정 테마로 저장됨</string>
     <string name="rss_add_feed">RSS 피드 추가</string>
     <string name="rss_add_feed_line">팟캐스트 RSS 피드 주소를 붙여넣거나 입력하세요.</string>

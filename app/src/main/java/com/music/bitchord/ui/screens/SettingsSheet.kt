@@ -1937,6 +1937,22 @@ fun SettingsScreen(
                     onClick = { CustomizationSettings.setCropThumbnails(!cropThumbnails) },
                 )
             }
+            val hideLikedIconTitle = stringResource(R.string.hide_liked_icon)
+            row(hideLikedIconTitle, "like", "liked", "thumb", "thumbs up", "icon", "mark", "library", "hide", "songs") {
+                val hideLikedIcon by CustomizationSettings.hideLikedIcon.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = BitChordIcons.ThumbUp,
+                    title = hideLikedIconTitle,
+                    subtitle = stringResource(R.string.hide_liked_icon_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = hideLikedIcon,
+                            onCheckedChange = CustomizationSettings::setHideLikedIcon,
+                        )
+                    },
+                    onClick = { CustomizationSettings.setHideLikedIcon(!hideLikedIcon) },
+                )
+            }
             val playlistImageTitle = stringResource(R.string.generate_playlist_image)
             row(playlistImageTitle, "playlist", "image", "cover", "artwork", "collage", "grid", "generate") {
                 SettingsRow(
@@ -2592,6 +2608,10 @@ fun SettingsScreen(
                     },
                     onClick = { AppSettings.setStopOnTaskRemoved(!stopOnTaskRemoved) },
                 )
+            }
+            val syncLikesTitle = stringResource(R.string.sync_likes_to_library)
+            row(syncLikesTitle, "likes", "liked", "library", "spotify", "plex", "jellyfin", "sync", "add") {
+                SyncLikesToLibraryRow(syncLikesTitle)
             }
         }
 

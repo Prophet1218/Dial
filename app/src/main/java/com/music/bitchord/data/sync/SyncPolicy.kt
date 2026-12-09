@@ -78,6 +78,8 @@ object SyncPolicy {
         "reduce_animation",
         // Screen size and layout of this device.
         "custom_tablet_layout", "custom_tablet_player_full_screen", "custom_speed_dial_rows", "custom_playlists_grid_columns",
+        "custom_library_grid_columns", "custom_library_grid_columns_songs", "custom_library_grid_columns_artists",
+        "custom_library_grid_columns_albums",
         // Caches and runtime state, not choices.
         "last_version_code", "last_player_screen", "app_icon_retired_migrated",
         "custom_last_speed_dial", "custom_last_podcast_dial", "custom_last_dial_new_releases",
@@ -141,6 +143,7 @@ object SyncPolicy {
         "ignore_short_lyrics",
         // Library and content.
         "hide_ai_music", "blocked_artists", "ai_marked_channels", "spotify_like_sync", "spotify_algorithm",
+        "add_likes_to_library",
         "spotify_played_playlist", "spotify_played_keep", "replay_genres", "write_song_fix_to_file",
         "filter_non_music_audio", "hide_combined_duplicates", "show_cache_folder", "local_music_sort",
         "downloaded_music_sort", "library_sort", "detail_song_sorts", "home_recents_view_type",
@@ -161,7 +164,7 @@ object SyncPolicy {
         "custom_clear_glass_transparency", "custom_clear_glass_blur", "custom_clear_glass_saturation",
         "custom_clear_glass_tint_darkness", "custom_clear_glass_tint_darkness_light", "custom_clear_glass_tint",
         "custom_glass_defaults_version", "custom_library_source", "custom_mini_player_next",
-        "custom_crop_thumbnails", "custom_hidden_home_sections", "custom_generate_playlist_images",
+        "custom_crop_thumbnails", "custom_hidden_home_sections", "custom_generate_playlist_images", "custom_hide_liked_icon",
         "custom_playlist_backdrops_off", "custom_podcast_episodes_for_later", "custom_podcast_source", "custom_rss_feeds",
         "custom_dial_parallax", "custom_ambient_style", "custom_start_page", "custom_keep_nav_expanded",
         "custom_mini_player_shape", "custom_seasonal_decorations", "custom_mini_player_color",

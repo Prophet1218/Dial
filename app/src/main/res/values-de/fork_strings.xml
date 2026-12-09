@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">Mixes</string>
     <string name="podcast_channels">Kanäle</string>
     <string name="subscriptions_no_channels">Noch keine Podcast-Kanäle in deiner Mediathek</string>
-    <string name="grid_show_two_columns">2 Spalten anzeigen</string>
-    <string name="grid_show_three_columns">3 Spalten anzeigen</string>
+    <string name="grid_show_small">Kleine Vorschaubilder anzeigen</string>
+    <string name="grid_show_large">Große Vorschaubilder anzeigen</string>
+    <string name="grid_size">Größe der Vorschaubilder</string>
+    <string name="grid_size_small">Klein</string>
+    <string name="grid_size_large">Groß</string>
     <string name="saved_as_custom_theme">Als eigenes Design gespeichert</string>
     <string name="rss_add_feed">RSS-Feed hinzufügen</string>
     <string name="rss_add_feed_line">Füge die Adresse eines Podcast-RSS-Feeds ein oder gib sie ein.</string>

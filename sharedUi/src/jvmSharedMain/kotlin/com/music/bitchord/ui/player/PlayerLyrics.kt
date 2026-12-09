@@ -295,13 +295,8 @@ private const val GROW_HEADROOM = 3f
 private val DUET_LANE = 44.dp
 
 /**
- * How tall a break stands while it is playing.
- *
- * Nothing when it is not: an interlude that held its row open all through the
- * verse either side of it left a hole in the list, and the panel scrolled past
- * empty space to get to the next thing sung. It opens as the singing stops and
- * closes again as it comes back, so the list only carries a break while there
- * is one.
+ * How tall a break stands, playing or not. It is in the list from the first
+ * moment, dim, with its notes unlit, so nothing opens or moves when it starts.
  */
 private val GAP_ROW_HEIGHT = 40.dp
 private val GAP_ROW_SPACING = 16.dp
@@ -354,17 +349,18 @@ private const val INACTIVE_SCALE = 0.98f
 private const val PRESSED_SCALE = 0.96f
 
 /**
- * The break between verses, counted out rather than marked.
+ * The break between verses, counted out rather than marked, with three notes.
  *
  * Sized off the same 34sp the lines are set in, so a break sits in the list at
  * the weight of the words either side of it. [GAP_DOT_REST] is what an unlit
- * dot still shows: enough to say how many are coming, not enough to be read as
+ * note still shows: enough to say how many are coming, not enough to be read as
  * already counted.
  */
 private const val GAP_DOTS = 3
-private val GAP_DOT_SIZE = 13.dp
-private val GAP_DOT_GAP = 5.dp
-private const val GAP_DOT_REST = 0.25f
+private val GAP_NOTE_SIZE = 28.dp
+private val GAP_NOTE_GAP = 6.dp
+private const val GAP_NOTE_REST_SCALE = 0.88f
+private const val GAP_DOT_REST = 0.4f
 private const val GAP_REST_SCALE = 0.76f
 
 /** How long the panel takes to settle on a new line, and how far ahead it starts. */
@@ -2407,27 +2403,36 @@ internal fun LyricsPanel(
             )
             if (line.isGap) {
                 // A break counts itself out rather than being marked: three
-                // dots lighting in turn across the interlude, so a long one
+                // notes lighting in turn across the interlude, so a long one
                 // reads as time running down instead of a symbol parked on
                 // screen waiting for the singing to come back.
+                //
+                // The row is always in the list, at its full height, dim
+                // before its turn: it does not open as the singing stops, so
+                // the lines around it never move to make room for it. Where
+                // stamps of silence follow one another they are one break,
+                // shown once, on the last of them, which is the one the clock
+                // makes the playing row.
+                if (lines.getOrNull(index + 1)?.isGap == true) return@itemsIndexed
+                var breakStart = index
+                while (breakStart > 0 && lines[breakStart - 1].isGap) breakStart--
+                val from = lines[breakStart].timeMs
                 val until = lines.getOrNull(index + 1)?.timeMs ?: line.endMs
                 // How far through the break the song is, held at 0 before it and
-                // 1 after: the dots read the clock only while it is running, so
+                // 1 after: the notes read the clock only while it is running, so
                 // a break that is not playing never redraws — see SweptLyricLine.
-                val gapFill = remember(line, until, clock) {
+                val gapFill = remember(from, until, clock) {
                     derivedStateOf(structuralEqualityPolicy()) {
                         val now = clock.longValue
                         when {
-                            now <= line.timeMs -> 0f
+                            now <= from -> 0f
                             now >= until -> 1f
                             else -> GAP_RUNNING
                         }
                     }
                 }
-                // The row itself opens and closes with the break, so the list
-                // carries no dead space through the verses either side of it —
-                // which is also what stops the panel scrolling past a hole to
-                // reach the next line that is actually sung.
+                // The notes come up to size as the break begins and settle
+                // back after it; the row's own room does not change.
                 val swell by animateFloatAsState(
                     targetValue = if (isActive) 1f else 0f,
                     animationSpec = tween(
@@ -2437,59 +2442,60 @@ internal fun LyricsPanel(
                     label = "gapSwell",
                 )
                 val instrumental = stringResource(Res.string.instrumental)
-                val dotInk = PlayerInk
+                val noteInk = PlayerInk
                 Box(
                     contentAlignment = Alignment.CenterStart,
                     modifier = Modifier
-                        .height((GAP_ROW_HEIGHT + GAP_ROW_SPACING) * swell)
+                        .height(GAP_ROW_HEIGHT + GAP_ROW_SPACING)
                         .clipToBounds(),
                 ) {
-                Box(
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(GAP_NOTE_GAP),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .blur(blur, BlurredEdgeTreatment.Unbounded)
                         .clip(RoundedCornerShape(10.dp))
                         // A gap is nothing to pick, so it only ever seeks — and
                         // not even that while a pick is open, where a stray tap
                         // in the silence would jump the song.
-                        .clickable(enabled = isSynced && !picking) { seekToLine(line.timeMs) }
+                        .clickable(enabled = isSynced && !picking) { seekToLine(from) }
                         // Matches the inset every sung line carries, so the
                         // rhythm of the list doesn't break at a break.
                         .padding(GLOW_ROOM)
-                        .size(
-                            width = GAP_DOT_SIZE * 3 + GAP_DOT_GAP * 2,
-                            height = GAP_DOT_SIZE,
-                        )
                         .graphicsLayer {
                             val grow = GAP_REST_SCALE + (1f - GAP_REST_SCALE) * swell
                             scaleX = grow
                             scaleY = grow
                             transformOrigin = TransformOrigin(0f, 0.5f)
-                            alpha = lineAlpha * swell
-                        }
-                        .drawBehind {
-                            // Read here rather than in composition: the fill
-                            // moves every frame, and this way a break costs a
-                            // redraw of three circles, not a recomposition.
-                            val span = (until - line.timeMs).coerceAtLeast(1L)
-                            val through = gapFill.value.takeUnless { it == GAP_RUNNING }
-                                ?: ((clock.longValue - line.timeMs).toFloat() / span).coerceIn(0f, 1f)
-                            val radius = GAP_DOT_SIZE.toPx() / 2f
-                            val stride = (GAP_DOT_SIZE + GAP_DOT_GAP).toPx()
-                            repeat(GAP_DOTS) { dot ->
-                                // Each dot owns its share of the break and
-                                // fills across it, so they light left to right.
-                                val lit = (through * GAP_DOTS - dot).coerceIn(0f, 1f)
-                                drawCircle(
-                                    color = dotInk.copy(
-                                        alpha = GAP_DOT_REST + (1f - GAP_DOT_REST) * lit,
-                                    ),
-                                    radius = radius,
-                                    center = Offset(radius + dot * stride, size.height / 2f),
-                                )
-                            }
+                            alpha = lineAlpha
                         }
                         .semantics { contentDescription = instrumental },
-                )
+                ) {
+                    repeat(GAP_DOTS) { note ->
+                        Icon(
+                            imageVector = BitChordIcons.Instrumental,
+                            contentDescription = null,
+                            tint = noteInk,
+                            modifier = Modifier
+                                .size(GAP_NOTE_SIZE)
+                                .graphicsLayer {
+                                    // Read here rather than in composition: the
+                                    // fill moves every frame, and this way a
+                                    // break costs a redraw of three notes, not
+                                    // a recomposition. Each note owns its share
+                                    // of the break, so they light left to right.
+                                    val span = (until - from).coerceAtLeast(1L)
+                                    val through = gapFill.value.takeUnless { it == GAP_RUNNING }
+                                        ?: ((clock.longValue - from).toFloat() / span).coerceIn(0f, 1f)
+                                    val lit = (through * GAP_DOTS - note).coerceIn(0f, 1f)
+                                    alpha = GAP_DOT_REST + (1f - GAP_DOT_REST) * lit
+                                    val size = GAP_NOTE_REST_SCALE + (1f - GAP_NOTE_REST_SCALE) * lit
+                                    scaleX = size
+                                    scaleY = size
+                                },
+                        )
+                    }
+                }
                 }
             } else {
                 val alignEnd = duet && line.alignment == LyricAlignment.End

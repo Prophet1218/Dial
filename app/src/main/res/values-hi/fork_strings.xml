@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">मिक्स</string>
     <string name="podcast_channels">चैनल</string>
     <string name="subscriptions_no_channels">आपकी लाइब्रेरी में अभी कोई पॉडकास्ट चैनल नहीं है</string>
-    <string name="grid_show_two_columns">2 कॉलम दिखाएं</string>
-    <string name="grid_show_three_columns">3 कॉलम दिखाएं</string>
+    <string name="grid_show_small">छोटे थंबनेल दिखाएं</string>
+    <string name="grid_show_large">बड़े थंबनेल दिखाएं</string>
+    <string name="grid_size">थंबनेल का आकार</string>
+    <string name="grid_size_small">छोटा</string>
+    <string name="grid_size_large">बड़ा</string>
     <string name="saved_as_custom_theme">कस्टम थीम के रूप में सहेजा गया</string>
     <string name="rss_add_feed">RSS फ़ीड जोड़ें</string>
     <string name="rss_add_feed_line">किसी पॉडकास्ट के RSS फ़ीड का पता पेस्ट या टाइप करें।</string>

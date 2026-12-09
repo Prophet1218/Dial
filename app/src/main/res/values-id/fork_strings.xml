@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">Mix</string>
     <string name="podcast_channels">Saluran</string>
     <string name="subscriptions_no_channels">Belum ada saluran podcast di pustaka Anda</string>
-    <string name="grid_show_two_columns">Tampilkan 2 kolom</string>
-    <string name="grid_show_three_columns">Tampilkan 3 kolom</string>
+    <string name="grid_show_small">Tampilkan gambar mini kecil</string>
+    <string name="grid_show_large">Tampilkan gambar mini besar</string>
+    <string name="grid_size">Ukuran gambar mini</string>
+    <string name="grid_size_small">Kecil</string>
+    <string name="grid_size_large">Besar</string>
     <string name="saved_as_custom_theme">Disimpan sebagai tema Kustom</string>
     <string name="rss_add_feed">Tambahkan Umpan RSS</string>
     <string name="rss_add_feed_line">Tempel atau ketik alamat umpan RSS podcast.</string>

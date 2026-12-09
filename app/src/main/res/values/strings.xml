@@ -285,6 +285,7 @@
     <string name="japanese">Japanese</string>
     <string name="korean">Korean</string>
     <string name="russian">Russian</string>
+    <string name="ukrainian">Ukrainian</string>
     <string name="chinese">Chinese (Simplified)</string>
     <string name="chinese_simplified">Chinese (Simplified)</string>
     <string name="chinese_traditional">Chinese (Traditional)</string>
@@ -474,7 +475,7 @@
     <string name="video_quality_mobile_off_note">Canvas and videos do not play on mobile data. The player shows cover art and music plays normally. Canvases saved with downloaded songs still play.</string>
     <string name="video_quality_480" translatable="false">480p</string>
     <string name="video_quality_1080" translatable="false">1080p</string>
-    <string name="video_quality_max">Maximum quality</string>
+    <string name="video_quality_max">Max</string>
     <string name="high_performance_mode">High Refresh Rate</string>
     <string name="high_performance_subtitle"></string>
     <string name="high_performance_active">%1$d Hz requested. Android can lower it when necessary.</string>
@@ -1597,4 +1598,38 @@
     <string name="fx_always_song_and_next">Always for this song and the next songs</string>
     <string name="fx_lock_desc">Always apply to this song</string>
     <string name="fx_chain_desc">Keep between songs</string>
+    <string name="add_likes_to_library">Add Likes to Library</string>
+    <string name="add_likes_to_library_subtitle">When you like a song, Dial also adds it to your YouTube Music library. When you remove the like, Dial removes it.</string>
+    <string name="song_added_to_library">Added to library</string>
+    <string name="song_removed_from_library">Removed from library</string>
+    <string name="song_library_change_failed">Couldn’t change your library. Try again.</string>
+    <string name="sync_likes_to_library">Sync likes to library</string>
+    <string name="sync_likes_to_library_subtitle">Add the songs that you like on YouTube Music, Spotify, Plex and Jellyfin to your YouTube Music library.</string>
+    <string name="sync_likes_confirm">Dial finds the songs that you like on YouTube Music, Spotify, Plex and Jellyfin. Then Dial adds them to your YouTube Music library. Dial does not remove songs or likes. For Plex and Jellyfin, Dial uses only the songs that the match scan found. A long list can take many minutes. You can close this screen while the sync runs.</string>
+    <string name="sync_likes_start">Start</string>
+    <string name="sync_likes_reading_library">Reading your YouTube Music library.</string>
+    <string name="sync_likes_reading">Reading likes from %1$s.</string>
+    <string name="sync_likes_checking">Checking %1$s: %2$d of %3$d.</string>
+    <string name="sync_likes_waiting">Too many requests. Dial waits, then tries again.</string>
+    <string name="sync_likes_totals">Added: %1$d. Already in library: %2$d. Not found: %3$d. Failed: %4$d.</string>
+    <string name="sync_likes_source_result">%1$s: added %2$d, already in library %3$d, not found %4$d, failed %5$d.</string>
+    <string name="sync_likes_source_read_failed">%1$s: Dial cannot read the likes.</string>
+    <string name="sync_likes_done">The sync is complete.</string>
+    <string name="sync_likes_cancelled">You stopped the sync. The songs that Dial added stay in the library.</string>
+    <string name="sync_likes_too_many_errors">The sync stopped because of too many errors. Try again later.</string>
+    <string name="sync_likes_sign_in">Sign in to YouTube Music first.</string>
+    <string name="sync_likes_toast_done">Sync likes to library is complete. Added: %1$d.</string>
+    <string name="sync_likes_results_title">Sync results</string>
+    <string name="sync_likes_results_about">Dial could not add these songs. Tap a song to search YouTube Music and pick its match. Rescan tries only these songs again.</string>
+    <string name="sync_likes_results_empty">There are no songs to show. Dial added all the songs that it found.</string>
+    <string name="sync_likes_sync_again">Sync all likes again</string>
+    <string name="sync_likes_missed_no_match">No match</string>
+    <string name="sync_likes_missed_failed">Failed</string>
+    <string name="sync_likes_rescan_done">Rescan is complete. Added: %1$d.</string>
+    <string name="sync_likes_pick_added">Song linked and added to your library.</string>
+    <string name="sync_likes_pick_already">Song linked. It is already in your library.</string>
+    <string name="sync_likes_pick_cannot_add">Song linked. YouTube Music cannot add this item to the library.</string>
+    <string name="sync_likes_pick_failed">Song linked. Dial could not add it to your library. Use Rescan to try again.</string>
+    <string name="hide_liked_icon">Hide like icon</string>
+    <string name="hide_liked_icon_subtitle">Hides the thumbs-up mark on liked songs in song lists.</string>
 </resources>

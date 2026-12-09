@@ -47,6 +47,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntSize
@@ -356,16 +358,25 @@ internal fun SegmentedControl(
                                 onSelect(index)
                             }
                         }
-                        .padding(vertical = 9.dp),
+                        // A little room each side, so a long label stops short
+                        // of the thumb's edge and does not touch it.
+                        .padding(horizontal = LABEL_INSET, vertical = 9.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     // The label twice, one colour over the other, so its change
                     // of colour under the thumb is a redraw and nothing more.
+                    // Centred in its own line: a label too long for its cell
+                    // takes the cell's full width, and with the default start
+                    // alignment it sat at the cell's left, not under the thumb's
+                    // centre. Too long for one line, it ends in an ellipsis
+                    // instead of being cut off after its first word.
                     Text(
                         text = label,
                         style = labelStyle,
                         color = idleColor,
                         maxLines = 1,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.graphicsLayer {
                             alpha = 1f - cover(index)
                             compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -378,6 +389,8 @@ internal fun SegmentedControl(
                         // the second accent's own ink in the Google theme.
                         color = chosenInk,
                         maxLines = 1,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.graphicsLayer {
                             alpha = cover(index)
                             compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -445,12 +458,24 @@ private fun SelectorLens(
 private fun rimOf(presence: Float): Float = ((presence - 0.45f) / 0.55f).coerceIn(0f, 1f)
 
 /** [content] drawn scaled up about the centre of what draws it, by [magnify]. */
-private class MagnifiedBackdrop(
+internal class MagnifiedBackdrop(
     private val content: Backdrop,
     private val magnify: () -> Float,
 ) : Backdrop {
 
     override val isCoordinatesDependent: Boolean = true
+
+    // The labels' LayerBackdrop records its layer only while something reads
+    // it. Without these, the lens was no reader of it: the layer stayed empty,
+    // and the labels under the lifted thumb (cut out of the row) went missing
+    // until the thumb landed.
+    override fun onReaderAttached() {
+        content.onReaderAttached()
+    }
+
+    override fun onReaderDetached() {
+        content.onReaderDetached()
+    }
 
     override fun DrawScope.drawBackdrop(
         density: Density,
@@ -476,6 +501,9 @@ private const val DISABLED_OPTION_ALPHA = 0.4f
 
 private val TRACK_PADDING = 4.dp
 private val SEGMENT_GAP = 2.dp
+
+/** The room between a label and its cell's sides. */
+private val LABEL_INSET = 4.dp
 
 /** How far past the track the lifted thumb stands, top and bottom together. */
 private val THUMB_GROW = 6.dp

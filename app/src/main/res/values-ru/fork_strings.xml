@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">Миксы</string>
     <string name="podcast_channels">Каналы</string>
     <string name="subscriptions_no_channels">В вашей медиатеке пока нет каналов подкастов</string>
-    <string name="grid_show_two_columns">Показать 2 столбца</string>
-    <string name="grid_show_three_columns">Показать 3 столбца</string>
+    <string name="grid_show_small">Показать маленькие эскизы</string>
+    <string name="grid_show_large">Показать большие эскизы</string>
+    <string name="grid_size">Размер эскизов</string>
+    <string name="grid_size_small">Маленькие</string>
+    <string name="grid_size_large">Большие</string>
     <string name="saved_as_custom_theme">Сохранено как своя тема</string>
     <string name="rss_add_feed">Добавить RSS-ленту</string>
     <string name="rss_add_feed_line">Вставьте или введите адрес RSS-ленты подкаста.</string>

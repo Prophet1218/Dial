@@ -920,6 +920,13 @@ internal fun LandscapeCredits(
 }
 
 /**
+ * How far the bar under the lyrics (the two toggles and the source line) is
+ * put away, 0 to 1. A tablet's player puts it away when its lyrics stand alone
+ * in the corner over a clip; everywhere else it is 0, the bar is shown.
+ */
+internal val LocalLyricsFootHidden = androidx.compose.runtime.compositionLocalOf<() -> Float> { { 0f } }
+
+/**
  * The landscape player's right column with the lyrics open: the sheet, and
  * under it the romanize / source / translate bar.
  *
@@ -973,10 +980,25 @@ internal fun LandscapeLyricsPane(
         if (picking) {
             Box(Modifier.fillMaxWidth()) { pickBar() }
         } else {
+        val footHidden = LocalLyricsFootHidden.current
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp),
+                .padding(top = 10.dp)
+                // Put away: it keeps its room, so the lyrics do not move, but
+                // it is not drawn and takes no touch.
+                .graphicsLayer {
+                    alpha = 1f - footHidden()
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                }
+                .pointerInput(footHidden) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                            if (footHidden() > 0.01f) event.changes.forEach { it.consume() }
+                        }
+                    }
+                },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Fixed slots either side whether or not the toggles are drawn, so

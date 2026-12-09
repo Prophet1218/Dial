@@ -406,8 +406,11 @@
     <string name="nav_shortcut_mixes">Mix</string>
     <string name="podcast_channels">Canali</string>
     <string name="subscriptions_no_channels">Ancora nessun canale podcast nella tua libreria</string>
-    <string name="grid_show_two_columns">Mostra 2 colonne</string>
-    <string name="grid_show_three_columns">Mostra 3 colonne</string>
+    <string name="grid_show_small">Mostra miniature piccole</string>
+    <string name="grid_show_large">Mostra miniature grandi</string>
+    <string name="grid_size">Dimensione delle miniature</string>
+    <string name="grid_size_small">Piccole</string>
+    <string name="grid_size_large">Grandi</string>
     <string name="saved_as_custom_theme">Salvato come tema personalizzato</string>
     <string name="rss_add_feed">Aggiungi feed RSS</string>
     <string name="rss_add_feed_line">Incolla o digita l\'indirizzo del feed RSS di un podcast.</string>

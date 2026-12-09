@@ -649,10 +649,23 @@ data class LibraryPage(
      * [com.music.bitchord.data.LikeState]; never stored as page state.
      */
     val likedContinuation: String? = null,
+    /**
+     * The parts of this read that failed rather than came back empty: a shelf's
+     * title, [LIBRARY_PART_LIKED] or [LIBRARY_PART_SONGS]. A part named here is
+     * not "gone from the account", so a page held from before keeps its copy
+     * (see the app's LibraryMerge). Never stored.
+     */
+    val failedParts: Set<String> = emptySet(),
 ) {
     val isEmpty: Boolean
         get() = likedSongs.isEmpty() && librarySongs.isEmpty() && shelves.isEmpty()
 }
+
+/** [LibraryPage.failedParts] entry for the Liked Music read. */
+const val LIBRARY_PART_LIKED = "<liked>"
+
+/** [LibraryPage.failedParts] entry for the songs added to the library. */
+const val LIBRARY_PART_SONGS = "<songs>"
 
 /** A browsed album / artist / playlist page. */
 data class DetailPage(

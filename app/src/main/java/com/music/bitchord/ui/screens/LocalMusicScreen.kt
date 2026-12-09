@@ -45,6 +45,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import com.music.bitchord.data.LibraryMerge
+import com.music.bitchord.data.settings.GridSize
+import com.music.bitchord.data.settings.rememberLibraryGridSize
+import com.music.bitchord.ui.components.SelectionCircle
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -55,6 +59,7 @@ import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Folder
@@ -600,6 +605,7 @@ fun LocalMusicScreen(
                         albums = albums,
                         viewType = viewType,
                         selectedKeys = selectedAlbumKeys,
+                        selectionMode = selectingDownloads,
                         onAlbumClick = { entry ->
                             if (selectingDownloads) {
                                 toggleAlbumSelection(entry)
@@ -798,6 +804,7 @@ private fun CollectionListTab(
         items(entries, key = { it.key }) { entry ->
             AlbumRow(
                 entry = entry,
+                modifier = Modifier.animateItem(),
                 onClick = { onClick(entry) },
                 onLongPress = onLongPress?.let { { it(entry) } },
                 launchKey = launchKey(entry),
@@ -829,10 +836,14 @@ private fun SongsTab(
     onDownload: ((List<Song>) -> Unit)? = null,
 ) {
     val downloadAll = onDownload?.let { download -> { download(songs) } }
+    // A song keeps its key as the list changes around it, so the rows that
+    // stay slide to their new places and the rest come and go.
+    val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_SONGS)
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 140.dp),
+                columns = GridCells.Adaptive(minSize = gridSize.minCardDp(140).dp),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -852,10 +863,12 @@ private fun SongsTab(
                         onDownloadAll = downloadAll,
                     )
                 }
-                itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+                itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                     SongGridCard(
                         song = song,
                         selected = song.videoId in selectedIds,
+                        selectionMode = selectionMode,
+                        modifier = Modifier.animateItem(),
                         isCurrent = song.isSameTrackAs(currentSong),
                         isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
                         searchPlayingStyle = true,
@@ -895,7 +908,7 @@ private fun SongsTab(
                         onDownloadAll = downloadAll,
                     )
                 }
-                itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+                itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                     SongRow(
                         trailing = onDownload?.let { download ->
                             { RowDownloadButton(song) { download(listOf(song)) } }
@@ -903,7 +916,7 @@ private fun SongsTab(
                         // Transparent so the page's own background shows through;
                         // the playing row gets a soft glow instead.
                         rowBackground = Color.Transparent,
-                        modifier = Modifier.playingGlow(song.isSameTrackAs(currentSong)),
+                        modifier = Modifier.animateItem().playingGlow(song.isSameTrackAs(currentSong)),
                         // The words clear of the A–Z index; the row's highlight runs on under it.
                         endInset = indexRoom,
                         song = song,
@@ -940,6 +953,7 @@ private fun SongsTab(
 private fun SongGridCard(
     song: Song,
     selected: Boolean = false,
+    selectionMode: Boolean = false,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     searchPlayingStyle: Boolean = false,
@@ -988,6 +1002,12 @@ private fun SongGridCard(
                     modifier = Modifier.size(28.dp),
                 )
             }
+            SelectionCircle(
+                visible = selectionMode || selected,
+                selected = selected,
+                tint = PlayingAccent,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
         }
         Spacer(Modifier.height(8.dp))
         ExplicitSongTitle(
@@ -1019,10 +1039,11 @@ private fun ArtistsTab(
     /** The page a tap on an artist opens, by key, for it to grow out of the artist's picture. */
     launchKey: (String) -> String? = { null },
 ) {
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_ARTISTS)
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 130.dp),
+                columns = GridCells.Adaptive(minSize = gridSize.minCardDp(130).dp),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -1044,6 +1065,7 @@ private fun ArtistsTab(
                 items(artists, key = { it.key }) { (artist, artistSongs) ->
                     ArtistGridCard(
                         name = artist,
+                        modifier = Modifier.animateItem(),
                         songCount = artistSongs.size,
                         thumbnailUrl = com.music.bitchord.data.rememberArtistPicture(artist, artistSongs.firstNotNullOfOrNull { it.thumbnailUrl }),
                         onClick = { onArtistClick(artist, artistSongs) },
@@ -1077,6 +1099,7 @@ private fun ArtistsTab(
                 items(artists, key = { it.key }) { (artist, artistSongs) ->
                     ArtistRow(
                         name = artist,
+                        modifier = Modifier.animateItem(),
                         songCount = artistSongs.size,
                         thumbnailUrl = com.music.bitchord.data.rememberArtistPicture(artist, artistSongs.firstNotNullOfOrNull { it.thumbnailUrl }),
                         onClick = { onArtistClick(artist, artistSongs) },
@@ -1103,13 +1126,14 @@ private fun ArtistRow(
     name: String,
     songCount: Int,
     thumbnailUrl: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
     launchKey: String? = null,
 ) {
     val launch = rememberCardLaunch(launchKey, thumbnailUrl, ROUND_CARD_CORNER)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             // The press inset from the page's sides and rounded: see [insetRowPress].
             .insetRowPress(
@@ -1357,6 +1381,8 @@ private fun AlbumsTab(
     albums: List<AlbumEntry>,
     viewType: LibraryViewType,
     selectedKeys: Set<String> = emptySet(),
+    /** Albums are being ticked: each card in the grid shows its selection circle. */
+    selectionMode: Boolean = false,
     onAlbumClick: (AlbumEntry) -> Unit,
     onAlbumLongPress: ((AlbumEntry) -> Unit)?,
     contentPadding: PaddingValues,
@@ -1365,10 +1391,11 @@ private fun AlbumsTab(
     /** The page a tap on an album opens, by key, for it to grow out of the album's cover. */
     launchKey: (AlbumEntry) -> String? = { null },
 ) {
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_ALBUMS)
     if (viewType == LibraryViewType.GRID) {
         Box(Modifier.fillMaxSize()) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 140.dp),
+                columns = GridCells.Adaptive(minSize = gridSize.minCardDp(140).dp),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
@@ -1398,6 +1425,9 @@ private fun AlbumsTab(
                     AlbumGridCard(
                         entry = entry,
                         selected = entry.key in selectedKeys,
+                        selectionMode = selectionMode,
+                        // Cards that come or go slide the rest aside or together.
+                        modifier = Modifier.animateItem(),
                         onClick = { onAlbumClick(entry) },
                         onLongPress = onAlbumLongPress?.let { { it(entry) } },
                         launchKey = launchKey(entry),
@@ -1437,6 +1467,7 @@ private fun AlbumsTab(
                     AlbumRow(
                         entry = entry,
                         selected = entry.key in selectedKeys,
+                        modifier = Modifier.animateItem(),
                         onClick = { onAlbumClick(entry) },
                         onLongPress = onAlbumLongPress?.let { { it(entry) } },
                         launchKey = launchKey(entry),
@@ -1460,6 +1491,7 @@ private fun AlbumsTab(
 private fun AlbumGridCard(
     entry: AlbumEntry,
     selected: Boolean = false,
+    selectionMode: Boolean = false,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -1503,6 +1535,12 @@ private fun AlbumGridCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            SelectionCircle(
+                visible = selectionMode || selected,
+                selected = selected,
+                tint = PlayingAccent,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -1541,6 +1579,7 @@ private fun AlbumGridCard(
 private fun AlbumRow(
     entry: AlbumEntry,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
     launchKey: String? = null,
@@ -1550,7 +1589,7 @@ private fun AlbumRow(
     val fetchedArt = rememberRemoteArtworkUrl(entry.songs.firstOrNull())
     val launch = rememberCardLaunch(launchKey, entry.thumbnailUrl ?: fetchedArt, 8.dp)
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent, RoundedCornerShape(10.dp))
             // The press inset from the page's sides and rounded: see [insetRowPress].
@@ -1821,10 +1860,12 @@ private fun DrillDownSongList(
     onBack: () -> Unit,
     contentPadding: PaddingValues,
 ) {
+    val songKeys = remember(songs) { LibraryMerge.uniqueKeys(songs, LibraryMerge::songKey) }
+    val gridSize = rememberLibraryGridSize(LOCAL_TAB_SONGS)
     if (viewType == LibraryViewType.GRID) {
         val gridState = rememberLazyGridState()
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 140.dp),
+            columns = GridCells.Adaptive(minSize = gridSize.minCardDp(140).dp),
             state = gridState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -1852,10 +1893,12 @@ private fun DrillDownSongList(
                     onShuffle = onShuffle,
                 )
             }
-            itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+            itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                 SongGridCard(
                     song = song,
                     selected = song.videoId in selectedIds,
+                    selectionMode = selectionMode,
+                    modifier = Modifier.animateItem(),
                     isCurrent = song.isSameTrackAs(currentSong),
                     isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
                     searchPlayingStyle = true,
@@ -1890,12 +1933,12 @@ private fun DrillDownSongList(
                     onShuffle = onShuffle,
                 )
             }
-            itemsIndexed(songs, key = { index, song -> "${song.videoId}_$index" }) { index, song ->
+            itemsIndexed(songs, key = { index, _ -> songKeys[index] }) { index, song ->
                 SongRow(
                     // Transparent so the page's own background shows through;
                     // the playing row gets a soft glow instead.
                     rowBackground = Color.Transparent,
-                    modifier = Modifier.playingGlow(song.isSameTrackAs(currentSong)),
+                    modifier = Modifier.animateItem().playingGlow(song.isSameTrackAs(currentSong)),
                     song = song,
                     selected = song.videoId in selectedIds,
                     selectionMode = selectionMode,
@@ -2117,7 +2160,8 @@ private fun LocalSearchField(
 
 /**
  * A library folder tab's options, opened by tapping the tab that is already
- * picked: whether it lays out as a list or a grid, then how its songs are
+ * picked: whether it lays out as a list or a grid, how big the thumbnails of a
+ * grid are (Small or Large, set for that tab only), then how its songs are
  * ordered. On the same liquid glass the Library's "…" menu opens on, composed
  * by the app over the page so the glass has the page under it to bend.
  */
@@ -2127,6 +2171,11 @@ fun LibraryFolderSortMenu(
     isDownloads: Boolean,
     /** The tab whose list/grid view the menu sets; null for tabs that only list. */
     viewTab: Int?,
+    /**
+     * The tab whose grid size (Small or Large) the menu sets: Songs, Artists,
+     * Albums or Playlists; null for a tab with no grid. Each tab has its own.
+     */
+    sizeTab: Int?,
     hazeState: HazeState,
     onDismiss: () -> Unit,
 ) {
@@ -2136,6 +2185,10 @@ fun LibraryFolderSortMenu(
         AppSettings.localMusicSort.collectAsStateWithLifecycle()
     }
     val tabViews by com.music.bitchord.data.settings.CustomizationSettings.libraryTabViews
+        .collectAsStateWithLifecycle()
+    val libraryColumns by com.music.bitchord.data.settings.CustomizationSettings.libraryTabGridColumns
+        .collectAsStateWithLifecycle()
+    val playlistColumns by com.music.bitchord.data.settings.CustomizationSettings.playlistsGridColumns
         .collectAsStateWithLifecycle()
     val accent = pageAccent()
     GlassMenuPanel(visible = visible, hazeState = hazeState, onDismiss = onDismiss) {
@@ -2157,6 +2210,44 @@ fun LibraryFolderSortMenu(
                     },
                 )
             }
+        }
+        // The thumbnail size is shown where it has an effect: on a tab laid
+        // out as a grid (the Playlists tab always is). It is this tab's own.
+        val sizeShown = sizeTab != null &&
+            (sizeTab == LOCAL_TAB_PLAYLISTS || tabViews.getOrElse(sizeTab) { LibraryViewType.LIST } == LibraryViewType.GRID)
+        if (sizeShown && sizeTab != null) {
+            if (viewTab != null) {
+                HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = LocalContentColor.current.copy(alpha = .2f),
+                    modifier = Modifier.padding(vertical = 6.dp),
+                )
+            }
+            val size = GridSize.fromColumns(
+                if (sizeTab == LOCAL_TAB_PLAYLISTS) playlistColumns else libraryColumns.getOrElse(sizeTab) { 2 },
+            )
+            MenuHeading(stringResource(R.string.grid_size))
+            listOf(
+                Triple(GridSize.SMALL, Icons.Rounded.Apps, stringResource(R.string.grid_size_small)),
+                Triple(GridSize.LARGE, BitChordIcons.GridView, stringResource(R.string.grid_size_large)),
+            ).forEach { (option, icon, label) ->
+                FolderMenuRow(
+                    label = label,
+                    icon = icon,
+                    picked = size == option,
+                    accent = accent,
+                    onClick = {
+                        if (sizeTab == LOCAL_TAB_PLAYLISTS) {
+                            com.music.bitchord.data.settings.CustomizationSettings.setPlaylistsGridColumns(option.columns)
+                        } else {
+                            com.music.bitchord.data.settings.CustomizationSettings.setLibraryTabGridColumns(sizeTab, option.columns)
+                        }
+                        onDismiss()
+                    },
+                )
+            }
+        }
+        if (viewTab != null || sizeShown) {
             HorizontalDivider(
                 thickness = 0.5.dp,
                 color = LocalContentColor.current.copy(alpha = .2f),

@@ -63,6 +63,22 @@ object LocalLinks {
         // comments) is asked for a matched file's song there.
         YouTubeTwin.resolver = { song -> linkFor(song)?.videoId }
         YouTubeTwin.changes = links
+        // A Spotify song matched by hand plays as that song wherever it is listed.
+        com.music.bitchord.data.spotify.SpotifyImporter.pinned = { track ->
+            spotifyLink(track.id)?.let { link ->
+                Song(
+                    videoId = link.videoId,
+                    title = track.title,
+                    artist = track.artist,
+                    thumbnailUrl = track.imageUrl,
+                    albumName = track.album,
+                    durationText = track.durationMs.takeIf { it > 0 }?.let { ms -> "%d:%02d".format(ms / 60000, ms / 1000 % 60) },
+                    artistId = link.artistId,
+                    albumId = link.albumId,
+                    artists = link.artists,
+                )
+            }
+        }
         // A song fix keeps the song it is used as (see SongMetadataFixes.Details.linkedVideoId),
         // and goes where links don't: a backup restored, another device synced.
         // Its link is made here wherever there is none.
@@ -112,6 +128,21 @@ object LocalLinks {
 
     private const val UPLOAD_PREFIX = "upload:"
 
+    /** A Spotify song's key: its Spotify track id after this. */
+    internal const val SPOTIFY_PREFIX = "spotify-track:"
+
+    /** The YouTube Music song picked by hand for the Spotify track [trackId], or null. */
+    fun spotifyLink(trackId: String): Link? = _links.value[SPOTIFY_PREFIX + trackId]
+
+    /**
+     * Ties the Spotify track [trackId] to [track]: Spotify pages then play
+     * that YouTube Music song for it, with its likes, comments and the rest
+     * ([com.music.bitchord.data.spotify.SpotifyImporter.pinned]).
+     */
+    fun linkSpotify(trackId: String, track: Song) {
+        put(mapOf(SPOTIFY_PREFIX + trackId to track.toLink()))
+    }
+
     // The file each song is matched from, built again only when the links change.
     @Volatile
     private var byVideo: Pair<Map<String, Link>, Map<String, String>> = emptyMap<String, Link>() to emptyMap()
@@ -143,7 +174,9 @@ object LocalLinks {
         } else {
             HashMap<String, String>(links.size).also { out ->
                 // Files only: an upload is not played from here.
-                links.forEach { (key, link) -> if (!key.startsWith(UPLOAD_PREFIX)) out.putIfAbsent(link.videoId, key) }
+                links.forEach { (key, link) ->
+                    if (!key.startsWith(UPLOAD_PREFIX) && !key.startsWith(SPOTIFY_PREFIX)) out.putIfAbsent(link.videoId, key)
+                }
             }.also { byVideo = links to it }
         }
         return map[videoId]

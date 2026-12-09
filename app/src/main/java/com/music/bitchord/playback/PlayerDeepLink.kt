@@ -23,14 +23,39 @@ object PlayerDeepLink {
     /** Set on the widget's artwork intent. Nothing else sets it. */
     const val EXTRA_OPEN_PLAYER = "bitchord.openPlayer"
 
+    /**
+     * Set on the media notification's, the lock screen's and the quick
+     * settings' tap (the session activity). The same request, but where the
+     * player is docked beside the pages it stays as it is: it is already the
+     * player, and the tap is not a choice of full screen.
+     */
+    const val EXTRA_OPEN_PLAYER_FROM_MEDIA = "bitchord.openPlayerFromMedia"
+
     private val _pending = MutableStateFlow(false)
+
+    /**
+     * Whether the request standing makes a docked player full screen. The
+     * widget's does; the media controls' does not. Read by whoever serves it,
+     * before [handled].
+     */
+    @Volatile
+    var wantsFullScreen: Boolean = true
+        private set
 
     /** Whether a request is outstanding. Cleared by [handled]. */
     val pending: StateFlow<Boolean> = _pending.asStateFlow()
 
     /** Reads an incoming intent, and reports whether it asked for the player. */
     fun consume(intent: Intent?): Boolean {
-        if (intent == null || !intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) return false
+        if (intent == null) return false
+        if (intent.getBooleanExtra(EXTRA_OPEN_PLAYER_FROM_MEDIA, false)) {
+            intent.removeExtra(EXTRA_OPEN_PLAYER_FROM_MEDIA)
+            wantsFullScreen = false
+            _pending.value = true
+            return true
+        }
+        if (!intent.getBooleanExtra(EXTRA_OPEN_PLAYER, false)) return false
+        wantsFullScreen = true
         // Cleared off the intent as well. A singleTask activity keeps the intent
         // that launched it, and getIntent() returns the same one after every
         // configuration change — left in place, a widget tap would reopen the

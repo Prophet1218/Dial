@@ -51,6 +51,8 @@ import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LibraryAddCheck
+import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
@@ -307,6 +309,13 @@ fun SongActionsSheet(
     onLinkToYouTube: (() -> Unit)? = null,
     /** Whether that file is linked already, so the row offers to change it. */
     linkedToYouTube: Boolean = false,
+    /**
+     * The "Add to library" / "Remove from library" row of a YouTube Music
+     * song, from its menu lookup. Null hides the row: a file, a song from
+     * another source, no account. See [com.music.bitchord.data.SongLibrary].
+     */
+    libraryRow: com.music.bitchord.data.SongLibrary.Row? = null,
+    onToggleLibrary: () -> Unit = {},
     /**
      * Where the rows are drawn. [SongActionsPresentation.Sheet] is the tinted
      * bottom sheet with its own track header; [SongActionsPresentation.Menu]
@@ -633,6 +642,7 @@ fun SongActionsSheet(
                 accent = palette.accent,
                 onClick = if (inPanel && playlistPage != null) ({ pickingPlaylist = true }) else onAddToPlaylist,
             )
+            if (!isFile) SongLibraryRow(libraryRow, palette, onToggleLibrary)
             onRemoveFromPlaylist?.let {
                 ActionRow(
                     icon = Icons.Rounded.PlaylistRemove,
@@ -1861,6 +1871,29 @@ private fun LinkRowSlot(state: LinkRowState, content: @Composable (LinkRowState)
  * ids has come back. A spinner rather than the row simply being missing, so
  * it doesn't read as decided against until it actually is.
  */
+/**
+ * "Add to library" or "Remove from library" for a YouTube Music song: greyed
+ * while its menu lookup is out, gone when YouTube offers no toggle for it.
+ */
+@Composable
+private fun SongLibraryRow(
+    row: com.music.bitchord.data.SongLibrary.Row?,
+    palette: ArtworkPalette,
+    onToggle: () -> Unit,
+) {
+    when (row) {
+        null, com.music.bitchord.data.SongLibrary.Row.Hidden -> Unit
+        com.music.bitchord.data.SongLibrary.Row.Loading ->
+            LoadingActionRow(Icons.Rounded.LibraryAdd, stringResource(R.string.add_to_library), palette)
+        is com.music.bitchord.data.SongLibrary.Row.Ready -> ActionRow(
+            icon = if (row.inLibrary) Icons.Rounded.LibraryAddCheck else Icons.Rounded.LibraryAdd,
+            label = stringResource(if (row.inLibrary) R.string.remove_from_library else R.string.add_to_library),
+            accent = palette.accent,
+            onClick = onToggle,
+        )
+    }
+}
+
 @Composable
 private fun LoadingActionRow(icon: ImageVector, label: String, palette: ArtworkPalette) {
     val menu = LocalActionRowStyle.current == ActionRowStyle.Menu

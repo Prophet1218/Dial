@@ -300,6 +300,7 @@ import com.music.bitchord.ui.screens.browseId
 import com.music.bitchord.ui.screens.hasYouTube
 import com.music.bitchord.ui.screens.LOCAL_LIBRARY_BROWSE_ID
 import com.music.bitchord.ui.screens.LOCAL_TAB_ALBUMS
+import com.music.bitchord.ui.screens.LOCAL_TAB_PLAYLISTS
 import com.music.bitchord.ui.screens.ALL_LIBRARY_BROWSE_ID
 import com.music.bitchord.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.bitchord.ui.screens.ListenTogetherScreen
@@ -417,6 +418,7 @@ import com.music.bitchord.ui.components.isGlassSupported
 import com.music.bitchord.data.sources.SourceConfig
 import com.music.bitchord.data.sources.SourceKind
 import com.music.bitchord.data.sources.SourceRegistry
+import com.music.bitchord.ui.components.rememberSongLibraryRow
 import com.music.bitchord.ui.components.ListenBrainzTokenAlert
 import com.music.bitchord.ui.components.MiniPlayer
 import com.music.bitchord.ui.components.TopBarAccountButton
@@ -1262,7 +1264,7 @@ private fun BitChordApp(
             showListenTogether = false
             showHistory = false
             if (playerDocked) {
-                CustomizationSettings.setTabletPlayerFullScreen(true)
+                if (PlayerDeepLink.wantsFullScreen) CustomizationSettings.setTabletPlayerFullScreen(true)
             } else {
                 showNowPlaying = true
             }
@@ -8007,6 +8009,9 @@ private fun BitChordApp(
                     confirmDeleteDownload = target
                 },
                 startOnPlaylist = songMenuOnPlaylist,
+                // Stays open: the row shows the new state in place, as a rating does.
+                libraryRow = rememberSongLibraryRow(viewModel, song, signedIn),
+                onToggleLibrary = { viewModel.toggleSongLibrary(song.videoId, song) },
                 onCloseMenu = { songActions = null },
                 playlistPage = if (known.localUri == null || known.hasYouTubeId()) {
                     {
@@ -9609,6 +9614,7 @@ private fun BitChordApp(
                 visible = folderSortMenuFor != null,
                 isDownloads = sortingFolder.value == "local:downloads",
                 viewTab = sortingFolder.value?.let { folderTabs[it] ?: 0 }?.takeIf { it <= LOCAL_TAB_ALBUMS },
+                sizeTab = sortingFolder.value?.let { folderTabs[it] ?: 0 }?.takeIf { it <= LOCAL_TAB_PLAYLISTS },
                 hazeState = hazeState,
                 onDismiss = { folderSortMenuFor = null },
             )

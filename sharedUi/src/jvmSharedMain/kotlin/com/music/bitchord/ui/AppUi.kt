@@ -9,6 +9,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.LibraryViewType
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -29,6 +30,12 @@ interface AppUiHost {
 
     /** How a Library "Show all" grid is ordered. */
     val librarySort: StateFlow<LibrarySort>
+
+    /**
+     * Whether rows leave out the thumbs-up mark on a liked song. A platform
+     * with no such setting keeps the mark.
+     */
+    val hideLikedIcon: StateFlow<Boolean> get() = NeverHidden
 
     /** Video ids of the tracks already downloaded, for the mark on their rows. */
     @Composable
@@ -57,6 +64,8 @@ interface AppUiHost {
     @Composable
     fun MenuSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit)
 }
+
+private val NeverHidden: StateFlow<Boolean> = MutableStateFlow(false)
 
 /** [AppUiHost.MenuSheet] as Material draws it. */
 @OptIn(ExperimentalMaterial3Api::class)

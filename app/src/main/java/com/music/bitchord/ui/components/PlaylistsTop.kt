@@ -14,15 +14,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
 import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.settings.CustomizationSettings
+import com.music.bitchord.data.settings.GridSize
+import com.music.bitchord.data.settings.rememberPlaylistsGridSize
 import com.music.bitchord.sharedui.resources.Res
 import com.music.bitchord.sharedui.resources.spotify_logo
 import com.music.bitchord.ui.icons.BitChordIcons
 
 /**
  * The Playlists page's top right, where the ⋯ goes on the other pages: the
- * grid's columns, one tap switching between three across and two (the glyph
- * shows the layout a tap gives), and, with Spotify signed in, Spotify's own
- * page of the account's playlists.
+ * grid's thumbnail size, one tap switching between small (three across on a
+ * phone) and large (two across); the glyph shows the layout a tap gives. With
+ * Spotify signed in, Spotify's own page of the account's playlists is here too.
  */
 
 /** Whether Spotify is signed in: its web player cookie is there. */
@@ -44,22 +46,20 @@ fun PlaylistsTopActions(onSpotify: () -> Unit) {
             )
         }
     }
-    val columns by CustomizationSettings.playlistsGridColumns.collectAsStateWithLifecycle()
-    val next = nextGridColumns(columns)
+    val next = rememberPlaylistsGridSize().other
     IconButton(onClick = {
         haptics.play(com.music.bitchord.ui.haptics.Haptic.Select)
-        CustomizationSettings.setPlaylistsGridColumns(next)
+        CustomizationSettings.setPlaylistsGridColumns(next.columns)
     }) {
-        // The layout a tap gives: four big squares for two across, nine for three.
-        androidx.compose.animation.Crossfade(targetState = next, label = "gridColumns") { target ->
+        // The layout a tap gives: four big squares for large, nine small ones for small.
+        androidx.compose.animation.Crossfade(targetState = next, label = "gridSize") { target ->
             Icon(
-                if (target == 2) BitChordIcons.GridView else androidx.compose.material.icons.Icons.Rounded.Apps,
-                contentDescription = stringResource(if (target == 2) R.string.grid_show_two_columns else R.string.grid_show_three_columns),
+                if (target == GridSize.LARGE) BitChordIcons.GridView else androidx.compose.material.icons.Icons.Rounded.Apps,
+                contentDescription = stringResource(
+                    if (target == GridSize.LARGE) R.string.grid_show_large else R.string.grid_show_small,
+                ),
                 tint = ink,
             )
         }
     }
 }
-
-/** The columns a tap on the toggle gives from [columns]: three and two in turn. Pure. */
-fun nextGridColumns(columns: Int): Int = if (columns == 3) 2 else 3

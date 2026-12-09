@@ -122,6 +122,24 @@ fun PlexMatchPickSheet(
     onDone: () -> Unit,
     matchScan: com.music.bitchord.data.plex.LibraryMatchScan = PlexMatchScan,
 ) {
+    MatchPickSheet(song = song) { track ->
+        LocalLinks.link(song, LocalLinks.withIds(track))
+        LocalLinks.keyOf(song)?.let(matchScan::settled)
+        onDone()
+    }
+}
+
+/**
+ * A YouTube Music search for [song], "<title> <artist>" to begin with and
+ * editable, to pick the song it is. [onPicked] keeps the pick (a spinner
+ * shows while it runs): [PlexMatchPickSheet]'s link, or the
+ * "Sync likes to library" page's.
+ */
+@Composable
+fun MatchPickSheet(
+    song: Song,
+    onPicked: suspend (Song) -> Unit,
+) {
     val accent = LocalNowPlayingTint.current ?: MaterialTheme.colorScheme.primary
     val scope = rememberCoroutineScope()
     val first = remember(song.videoId) { listOf(song.title, song.artist).filter { it.isNotBlank() }.joinToString(" ") }
@@ -179,11 +197,7 @@ fun PlexMatchPickSheet(
                         song = track,
                         onClick = {
                             saving = true
-                            scope.launch {
-                                LocalLinks.link(song, LocalLinks.withIds(track))
-                                LocalLinks.keyOf(song)?.let(matchScan::settled)
-                                onDone()
-                            }
+                            scope.launch { onPicked(track) }
                         },
                         activeTint = accent,
                         showMore = false,
