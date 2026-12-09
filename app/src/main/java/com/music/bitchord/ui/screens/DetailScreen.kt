@@ -115,6 +115,7 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.contentDescription
@@ -3254,6 +3255,10 @@ private fun PageBackground(
         // zoomed in (see [zoomedArt]), it came down onto the tile larger than
         // the tile's own picture, and changed to that only as it landed.
         val launchClose = com.music.bitchord.ui.screens.LocalLaunchClose.current
+        // Fork (smooth close): the square the picture lands on, from the layout
+        // below, for the draw-only shrink in [zoomedArt].
+        val landSquare = remember { IntArray(1) }
+        val fullArtPx = with(LocalDensity.current) { (artHeight + zoomRoom).toPx() }
         Box(
             Modifier
                 // The picture's place as the page first lays it out (zoomed
@@ -3269,10 +3274,16 @@ private fun PageBackground(
                     // page wider than tall its height, centred (see [landingOf]).
                     val square = if (constraints.hasBoundedHeight) minOf(constraints.maxWidth, constraints.maxHeight) else constraints.maxWidth
                     val height = closingArtHeight(full, square, placed)
-                    val width = closingArtHeight(constraints.maxWidth, square, placed)
-                    val placeable = measurable.measure(Constraints.fixed(width, height))
-                    layout(constraints.maxWidth, placeable.height) {
-                        placeable.place((constraints.maxWidth - width) / 2, 0)
+                    landSquare[0] = square
+                    // Fork (smooth close): measured at its full size on every frame
+                    // of the close, so nothing inside it is laid out or redrawn
+                    // again; the shrink back to the tile's square is drawn, a
+                    // scale of its layer (see [zoomedArt]). Re-measuring it each
+                    // frame redrew the picture and its blurred foot every frame of
+                    // the close's first stretch, and the close dropped frames there.
+                    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, full))
+                    layout(constraints.maxWidth, height) {
+                        placeable.place(0, 0)
                     }
                 }
                 .offset {
@@ -3282,11 +3293,30 @@ private fun PageBackground(
         ) {
         Box(
             Modifier
-                .zoomedArt(artHeight, zoomRoom, placed = { launchClose.placed }) { roomPx -> listState.artGrow(roomPx) }
+                .zoomedArt(
+                    artHeight,
+                    zoomRoom,
+                    closeScale = {
+                        val square = landSquare[0]
+                        val placed = launchClose.placed
+                        if (square <= 0 || placed >= 1f || fullArtPx <= 0f) {
+                            1f
+                        } else {
+                            closingArtHeight(fullArtPx.roundToInt(), square, placed) / fullArtPx
+                        }
+                    },
+                ) { roomPx -> listState.artGrow(roomPx) }
                 // The blurred foot is an offscreen layer, and while the page is
                 // scaled open its bounds round outward: a row of it past the
                 // scrim showed as a thin bright line along the artwork's edge.
-                .clipToBounds(),
+                // Fork: cut at the top and foot only. The sides run off the page
+                // anyway, and cut there the picture came down onto the tile
+                // narrower than it.
+                .drawWithContent {
+                    clipRect(left = -size.width, top = 0f, right = size.width * 2f, bottom = size.height) {
+                        this@drawWithContent.drawContent()
+                    }
+                },
         ) {
             val placeheld = placeholderArt != null || placeholderUrl != null
             if (placeholderArt != null) {
@@ -3551,12 +3581,18 @@ private fun LazyListState.artGrow(zoomRoomPx: Float): Float {
 private fun Modifier.zoomedArt(
     artHeight: Dp,
     zoomRoom: Dp,
-    /** See [LaunchClose.placed]: below 1, the zoom is let go of on the way back to the tile. */
-    placed: () -> Float = { 1f },
+    /**
+     * Fork (smooth close): how far the picture is drawn down towards the
+     * tile's square on a closing page (1 on the page). A scale of the layer,
+     * about the top's middle: the zoomed picture is the page's width scaled up
+     * and cropped to fill, so scaled down by this it is exactly the picture laid
+     * out at the closing height, without laying anything out again.
+     */
+    closeScale: () -> Float = { 1f },
     grow: (roomPx: Float) -> Float,
 ): Modifier =
     layout { measurable, constraints ->
-        val zoom = closingArtZoom((artHeight + zoomRoom) / artHeight, placed())
+        val zoom = (artHeight + zoomRoom) / artHeight
         val wide = (constraints.maxWidth * zoom).roundToInt()
         val placeable = measurable.measure(Constraints.fixed(wide, constraints.maxHeight))
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -3565,7 +3601,7 @@ private fun Modifier.zoomedArt(
     }.graphicsLayer {
         val art = artHeight.toPx()
         val room = zoomRoom.toPx()
-        val scale = (art + grow(room)) / (art + room)
+        val scale = (art + grow(room)) / (art + room) * closeScale()
         scaleX = scale
         scaleY = scale
         transformOrigin = TransformOrigin(0.5f, 0f)
