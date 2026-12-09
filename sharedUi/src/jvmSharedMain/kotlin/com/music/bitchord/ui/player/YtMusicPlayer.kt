@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberUpdatedState
@@ -51,6 +53,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,6 +95,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.foundation.layout.safeDrawing
 import com.music.bitchord.data.SongInfo
 import com.music.bitchord.data.SongInfoRepository
 import com.music.bitchord.data.countLabel
@@ -505,6 +510,8 @@ internal fun YtMusicPlayer(
      * artist in the corner, and a tap brings it back.
      */
     cornerVideo: Boolean = false,
+    /** A tablet on its side: see [YtMusicLandscape]'s own. */
+    tabletSplit: Boolean = false,
     /**
      * The song's Canvas had the screen when the player was last up, and is a
      * moment from having it again: the player is arranged for it already.
@@ -561,6 +568,7 @@ internal fun YtMusicPlayer(
             onListenTogether = onListenTogether, onOpenListenTogetherMembers = onOpenListenTogetherMembers,
             backdrop = backdrop, scrubber = scrubber, lyricStrip = lyricStrip, lyricsPane = lyricsPane,
             modifier = modifier, statusBarHidden = statusBarHidden, cornerVideo = cornerVideo,
+            tabletSplit = tabletSplit,
         )
         return
     }
@@ -1490,6 +1498,13 @@ private fun YtMusicLandscape(
     modifier: Modifier,
     statusBarHidden: Boolean,
     cornerVideo: Boolean = false,
+    /**
+     * A tablet or an open foldable on its side: the cover and the controls
+     * stand in the middle with the queue away, pulled up from the controls'
+     * foot to take its side (see [YT_SPLIT_SHARE]). A phone on its side keeps
+     * the queue always up beside them.
+     */
+    tabletSplit: Boolean = false,
 ) {
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // With the status bar hidden, the top bar and the queue's header go up
@@ -1500,25 +1515,66 @@ private fun YtMusicLandscape(
         animationSpec = tween(YT_BAR_AWAY_MS),
         label = "ytLandscapeTop",
     )
-    // The queue is always up on the right here: it is not a place that Back
-    // has to leave first.
-    LaunchedEffect(Unit) { onQueueOpenChange(false) }
+    // On a phone on its side the queue is always up on the right: it is not a
+    // place that Back has to leave first. On a tablet it is pulled up from the
+    // controls, and Back puts it away (see [paneOpen]).
+    var paneOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(tabletSplit, paneOpen) { onQueueOpenChange(tabletSplit && paneOpen) }
+    // The lyrics are the pane too: opened, they take the queue's place.
+    LaunchedEffect(lyricsOpen) { if (lyricsOpen) paneOpen = false }
+    PlayerBackHandler(enabled = tabletSplit && paneOpen && !lyricsOpen) { paneOpen = false }
+    // How far the pane is up, 0 (the cover and the controls in the middle, the
+    // queue away) to 1 (they stand to the left, the queue up on the right).
+    // Plain state driven by an animation and by a finger, as the portrait
+    // layout's sheet is: read only in layout and draw.
+    val paneUp = !tabletSplit || paneOpen || lyricsOpen
+    val pane = remember { mutableFloatStateOf(if (paneUp) 1f else 0f) }
+    var paneDragging by remember { mutableStateOf(false) }
+    LaunchedEffect(paneUp, paneDragging) {
+        if (paneDragging) return@LaunchedEffect
+        val to = if (paneUp) 1f else 0f
+        val from = pane.floatValue
+        if (from == to) return@LaunchedEffect
+        androidx.compose.animation.core.animate(
+            initialValue = from,
+            targetValue = to,
+            animationSpec = tween(
+                (YT_PANE_MS * kotlin.math.abs(to - from)).roundToInt().coerceAtLeast(120),
+                easing = androidx.compose.animation.core.FastOutSlowInEasing,
+            ),
+        ) { value, _ -> pane.floatValue = value }
+    }
+    val paneNow: () -> Float = { pane.floatValue }
+    // The share of the width the cover and the controls have.
+    val share = if (tabletSplit) YT_SPLIT_SHARE else 0.5f
     // A music video or a clip always plays behind the whole player here. A
     // tap on its place takes the controls and the queue away, so that only
     // the picture shows, and a tap anywhere brings them back.
     val clipShown = backdropClip != null
     var bare by remember(song.videoId) { mutableStateOf(false) }
     LaunchedEffect(clipShown) { if (!clipShown) bare = false }
-    // Over a music video on a tablet, the player stands down by itself once
-    // it is left alone. Each touch starts the wait again. One channel for the
-    // two waits below: the first needs a clip and the second needs none, so
-    // only one of them is ever listening.
+    val autoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
+    // Over a clip on a tablet, the player stands down by itself once it is
+    // left alone (over any clip with "Auto-hide player controls" on, over a
+    // music video always), the lyrics up or not. Each touch starts the wait
+    // again. One channel for the two waits below: the first needs a clip and
+    // the second needs none, so only one of them is ever listening.
     val touches = remember { Channel<Unit>(Channel.CONFLATED) }
-    LaunchedEffect(cornerVideo, clipShown, bare, isPlaying, lyricsOpen) {
-        if (!cornerVideo || !clipShown || bare || !isPlaying || lyricsOpen) return@LaunchedEffect
+    LaunchedEffect(cornerVideo, tabletSplit, autoHide, clipShown, bare, isPlaying, lyricsOpen) {
+        val standsDown = if (tabletSplit) cornerVideo || autoHide else cornerVideo
+        if (!standsDown || !clipShown || bare || !isPlaying || (lyricsOpen && !tabletSplit)) return@LaunchedEffect
         touches.awaitQuiet(VIDEO_CORNER_IDLE_MS)
         bare = true
     }
+    // How far the player has stood down over the clip, 0 to 1.
+    val bareT = animateFloatAsState(
+        targetValue = if (bare) 1f else 0f,
+        animationSpec = tween(YT_BARE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "ytLandscapeBare",
+    )
+    // The rest of the player is gone over the first part of that, the words
+    // travelling to the corner over all of it.
+    val chromeAway: () -> Float = { (bareT.value * 1.8f).coerceIn(0f, 1f) }
     val chrome by animateFloatAsState(
         targetValue = if (bare) 0f else 1f,
         animationSpec = tween(320),
@@ -1531,12 +1587,14 @@ private fun YtMusicLandscape(
     val videoCanStandDown = videoMode && !clipShown
     var videoAway by remember(song.videoId) { mutableStateOf(false) }
     LaunchedEffect(videoCanStandDown) { if (!videoCanStandDown) videoAway = false }
-    val autoHide by PlayerSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
     LaunchedEffect(videoCanStandDown, videoAway, autoHide, isPlaying, lyricsOpen) {
         if (!videoCanStandDown || videoAway || !autoHide || !isPlaying || lyricsOpen) return@LaunchedEffect
         touches.awaitQuiet(VIDEO_CORNER_IDLE_MS)
         videoAway = true
     }
+    // Told to a tablet's full screen button: it stands down with the controls.
+    SideEffect { PlayerSubviews.sidewaysAway = bare || videoAway }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PlayerSubviews.sidewaysAway = false } }
     val away = animateFloatAsState(
         targetValue = if (videoAway) 1f else 0f,
         animationSpec = tween(YT_LANDSCAPE_AWAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
@@ -1560,11 +1618,59 @@ private fun YtMusicLandscape(
     )
     val clipDimOn by remember { derivedStateOf { clipDim.value > 0f } }
 
+    // ---- A tablet: the queue pulled up from the controls' foot ----
+    val density = LocalDensity.current
+    // The player's own box in the window, and the words' place in it: where
+    // the song's name stands, to start the blur behind it there, and to take
+    // it to the corner when the player stands down over a clip.
+    val playerBox = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val leftBox = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val creditsBox = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val creditsTop = remember { mutableFloatStateOf(-1f) }
+    val measureCredits: () -> Unit = {
+        val left = leftBox[0]?.takeIf { it.isAttached }
+        val words = creditsBox[0]?.takeIf { it.isAttached }
+        if (left != null && words != null) {
+            creditsTop.floatValue = left.localPositionOf(words, Offset.Zero).y
+        }
+    }
+    val sideInset = WindowInsets.safeDrawing.asPaddingValues()
+        .calculateStartPadding(androidx.compose.ui.platform.LocalLayoutDirection.current)
+    val paneDrag = Modifier.ytPaneDrag(
+        pane = paneNow,
+        onStart = { paneDragging = true },
+        onDelta = { dy ->
+            val travel = (playerBox[0]?.size?.height ?: 0) * YT_PANE_DRAG_TRAVEL
+            if (travel > 0f) pane.floatValue = (pane.floatValue - dy / travel).coerceIn(0f, 1f)
+        },
+        onEnd = { velocity ->
+            val flick = with(density) { YT_SHEET_FLICK.toPx() }
+            val open = when {
+                velocity < -flick -> true
+                velocity > flick -> false
+                else -> pane.floatValue > 0.5f
+            }
+            paneDragging = false
+            if (open) {
+                if (!lyricsOpen) paneOpen = true
+            } else {
+                paneOpen = false
+                if (lyricsOpen) onCloseLyrics()
+            }
+        },
+    )
+    // What the lyrics are over a clip the controls have stood down from: not
+    // the pane's whole side but its foot, at the bottom right.
+    val lyricsCorner: () -> Float = { if (tabletSplit && lyricsOpen) bareT.value else 0f }
+    // The rest of the controls, as far as they are gone.
+    val chromeGone: () -> Float = { if (tabletSplit) chromeAway() else 0f }
+
     CompositionLocalProvider(LocalYtHaze provides haze, LocalYtAccent provides accent, LocalSongChangeId provides song.videoId) {
     Box(
         modifier
             .fillMaxSize()
             .background(Color.Black)
+            .onGloballyPositioned { playerBox[0] = it }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -1576,7 +1682,7 @@ private fun YtMusicLandscape(
     ) {
         Box(Modifier.fillMaxSize().then(backdropSource)) {
             backdrop(Modifier.fillMaxSize())
-            // The cover on the left half, here so that the blur behind the
+            // The cover on the left side, here so that the blur behind the
             // controls can see it. It stays under a clip, which comes in over
             // it: taken away when the clip was only on its way, it left the
             // side empty until the clip was up.
@@ -1584,7 +1690,7 @@ private fun YtMusicLandscape(
                 visible = !videoMode,
                 enter = fadeIn(tween(320)),
                 exit = fadeOut(tween(320)),
-                modifier = Modifier.fillMaxHeight().fillMaxWidth(0.5f),
+                modifier = Modifier.fillMaxHeight().ytLandscapeSplit(false, share, paneNow, awayNow),
             ) {
                 YtSideCover(
                     art = art,
@@ -1595,6 +1701,9 @@ private fun YtMusicLandscape(
                     onCanvasRenderedChange = onCanvasRenderedChange,
                     lastCoverHidden = lastCoverHidden,
                     offset = artOffset,
+                    // In the middle, with the queue away: the cover's own edge
+                    // is the one soft enough to stand on the backdrop.
+                    middle = if (tabletSplit) ({ 1f - paneNow() }) else ({ 0f }),
                 )
             }
             (clipLayer ?: backdropClip)?.invoke(Modifier.fillMaxSize())
@@ -1607,17 +1716,69 @@ private fun YtMusicLandscape(
                 )
             }
         }
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = chrome }) {
+        // Over a clip on a tablet, the player stands down to the song's name
+        // in the corner, on a soft shade from the corner for a bright picture:
+        // a wash well past the words, out to nothing before its own edge.
+        if (tabletSplit) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = bareT.value
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .drawBehind {
+                        if (bareT.value <= 0f) return@drawBehind
+                        val corner = Offset(0f, size.height)
+                        val reach = YT_CORNER_SHADE.toPx()
+                        drawRect(
+                            Brush.radialGradient(
+                                0f to Color.Black.copy(alpha = 0.55f),
+                                0.45f to Color.Black.copy(alpha = 0.32f),
+                                0.75f to Color.Black.copy(alpha = 0.1f),
+                                1f to Color.Transparent,
+                                center = corner,
+                                radius = reach,
+                            ),
+                        )
+                    },
+            )
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                // A phone on its side: the whole player fades. A tablet's goes
+                // piece by piece, so the song's name can stay and travel.
+                .then(if (tabletSplit) Modifier else Modifier.graphicsLayer { alpha = chrome }),
+        ) {
             // ---- Left: the cover and the controls ----
             // The cover fills this side, behind the controls, and fades out
             // at its foot and toward the queue. A music video keeps its own
             // picture in the place between the top bar and the title. With
             // the controls stood down over it, this side takes the screen.
-            Box(Modifier.fillMaxHeight().ytLandscapeHalf(right = false, away = awayNow)) {
+            Box(
+                Modifier
+                    .fillMaxHeight()
+                    .ytLandscapeSplit(false, share, paneNow, awayNow)
+                    .onGloballyPositioned {
+                        leftBox[0] = it
+                        measureCredits()
+                    },
+            ) {
             // Behind the title and the controls: the cover blurred, and darker
             // under light text or lighter under dark text, coming in from
-            // about the middle of the side.
-            YtControlsBackdrop(haze)
+            // just above the song's name.
+            YtControlsBackdrop(
+                haze = haze,
+                top = { creditsTop.floatValue },
+                modifier = Modifier.graphicsLayer {
+                    alpha = 1f - chromeGone()
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                },
+                // Soft at its sides with the queue away, where it has the
+                // backdrop either side of it.
+                sides = if (tabletSplit) ({ 1f - paneNow() }) else ({ 0f }),
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -1625,7 +1786,7 @@ private fun YtMusicLandscape(
             ) {
                 YtTopBar(
                     modifier = Modifier.graphicsLayer {
-                        alpha = 1f - away.value
+                        alpha = (1f - away.value) * (1f - chromeGone())
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     },
                     caption = caption,
@@ -1682,15 +1843,48 @@ private fun YtMusicLandscape(
                     }
                     YtChipTuner(Modifier.align(Alignment.Center))
                 }
+                // The song's name, and the controls under it: pulled up on a
+                // tablet, to bring the queue up beside them.
+                Column(if (tabletSplit) paneDrag else Modifier) {
                 YtCredits(
                     song = creditsSong,
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
-                    modifier = Modifier.padding(horizontal = YT_GUTTER),
+                    modifier = Modifier
+                        .padding(horizontal = YT_GUTTER)
+                        .onGloballyPositioned {
+                            creditsBox[0] = it
+                            measureCredits()
+                        }
+                        // The words are the one thing of the player that stays
+                        // over a clip, small, in the corner: the same words
+                        // moved and made smaller, not a copy of them coming in
+                        // as the rest goes.
+                        .graphicsLayer {
+                            val t = if (tabletSplit) bareT.value else 0f
+                            if (t <= 0f) return@graphicsLayer
+                            val words = creditsBox[0]?.takeIf { it.isAttached } ?: return@graphicsLayer
+                            val whole = playerBox[0]?.takeIf { it.isAttached } ?: return@graphicsLayer
+                            val at = whole.localPositionOf(words, Offset.Zero)
+                            val toLeft = sideInset.toPx() + YT_CORNER_MARGIN.toPx()
+                            val toBottom = whole.size.height - navBottom.toPx() - YT_CORNER_MARGIN.toPx()
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)
+                            translationX = (toLeft - at.x) * t
+                            translationY = (toBottom - (at.y + words.size.height)) * t
+                            val scale = 1f - YT_CORNER_SHRINK * t
+                            scaleX = scale
+                            scaleY = scale
+                        },
                     cover = clipShown && canvasRendered && !videoMode,
                     flies = true,
                 )
                 Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier.graphicsLayer {
+                        alpha = 1f - chromeGone()
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    },
+                ) {
                 Column(Modifier.foldAway(awayNow)) {
                 YtOptionChips(
                     canLike = canLike,
@@ -1735,27 +1929,73 @@ private fun YtMusicLandscape(
                     artworkUrl = song.thumbnailUrl,
                 )
                 }
-                Spacer(Modifier.height(6.dp))
+                if (tabletSplit) {
+                    // The handle and the name of what is playing from, as the
+                    // closed queue has them upright: the hint that the queue
+                    // is pulled up from here, and a tap on it does the same.
+                    YtSheetHeader(
+                        accent = accent,
+                        onCard = false,
+                        title = queueTitle(song),
+                        lyrics = false,
+                        autoplayEnabled = autoplayEnabled,
+                        open = { 0f },
+                        onToggleAutoplay = {},
+                        onCloseLyrics = {},
+                        modifier = Modifier
+                            .graphicsLayer {
+                                alpha = 1f - paneNow()
+                                compositingStrategy = CompositingStrategy.ModulateAlpha
+                            }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                haptics.play(Haptic.Expand)
+                                paneOpen = true
+                            },
+                    )
+                } else {
+                    Spacer(Modifier.height(6.dp))
+                }
+                }
+                }
             }
             }
             // ---- Right: the queue, or the lyrics ----
-            // Off to the right and faded with the controls stood down.
+            // Off to the right and faded with the controls stood down. On a
+            // tablet it is away below until it is pulled up, and over a clip
+            // the lyrics are all of it that stays: at the bottom right.
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .ytLandscapeHalf(right = true, away = awayNow)
+                    .ytLandscapeSplit(true, share, paneNow, awayNow, lyricsCorner)
                     .graphicsLayer {
-                        alpha = 1f - away.value
+                        val corner = lyricsCorner()
+                        alpha = (1f - away.value) * (1f - chromeGone() * (1f - corner))
                         compositingStrategy = CompositingStrategy.ModulateAlpha
+                        if (tabletSplit) translationY = (1f - paneNow()) * size.height
+                        if (corner > 0f) {
+                            clip = true
+                            shape = RoundedCornerShape(topStart = YT_SHEET_CORNER.toPx() * corner)
+                        }
                     },
             ) {
                 YtPaneSurface(haze, accent)
                 YtDarkSurfaceInk(accent) {
-                Column(Modifier.fillMaxSize().padding(top = topInset)) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .ytTopRoom(topInset, lyricsCorner),
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(64.dp)
+                            // Folded away over a clip, with the lyrics alone left.
+                            .foldAway(lyricsCorner)
+                            // Pulled down, the pane goes away again.
+                            .then(if (tabletSplit) paneDrag else Modifier)
                             .padding(start = PLAYER_GUTTER, end = PLAYER_GUTTER - 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1781,15 +2021,25 @@ private fun YtMusicLandscape(
                                     onClick = onCloseLyrics,
                                 )
                             } else {
-                                YtIconButton(
-                                    icon = BitChordIcons.Infinity,
-                                    contentDescription = stringResource(
-                                        if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-                                    ),
-                                    onClick = onToggleAutoplay,
-                                    tint = PlayerInk.copy(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
-                                    haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    YtIconButton(
+                                        icon = BitChordIcons.Infinity,
+                                        contentDescription = stringResource(
+                                            if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
+                                        ),
+                                        onClick = onToggleAutoplay,
+                                        tint = PlayerInk.copy(alpha = if (autoplayEnabled) 1f else YT_TOGGLE_OFF_ALPHA),
+                                        haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                                    )
+                                    // The way back to the player, where the queue is up beside it.
+                                    if (tabletSplit) {
+                                        YtIconButton(
+                                            icon = Icons.Rounded.Close,
+                                            contentDescription = stringResource(Res.string.queue),
+                                            onClick = { paneOpen = false },
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1841,13 +2091,6 @@ private fun YtMusicLandscape(
                 }
             }
         }
-        // Over a music video on a tablet, the cover, the song and the artist
-        // stay, small, in the corner.
-        VideoCornerCard(
-            song = song,
-            visible = bare && cornerVideo,
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
         // Only the picture: a tap anywhere brings the player back.
         if (bare) {
             Box(
@@ -1881,6 +2124,12 @@ private fun YtSideCover(
     onCanvasRenderedChange: (Boolean) -> Unit,
     lastCoverHidden: () -> Boolean,
     offset: () -> Float,
+    /**
+     * How much the cover stands in the middle of the window, 0 to 1: its
+     * side toward the window's edge then fades out as the other does, where
+     * it was the edge of the screen itself.
+     */
+    middle: () -> Float = { 0f },
 ) {
     // Held on its frame while the player travels to or from the mini player.
     val dock = LocalPlayerDock.current
@@ -1906,6 +2155,16 @@ private fun YtSideCover(
                     ),
                     blendMode = BlendMode.DstIn,
                 )
+                val soft = middle()
+                if (soft > 0f) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            0f to Color.Black.copy(alpha = 1f - soft),
+                            0.22f to Color.Black,
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
             },
     ) {
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = offset() }) {
@@ -1946,44 +2205,112 @@ private fun YtSideCover(
  */
 @OptIn(ExperimentalHazeApi::class)
 @Composable
-private fun YtControlsBackdrop(haze: HazeState) {
+private fun YtControlsBackdrop(
+    haze: HazeState,
+    /**
+     * Where the song's name starts, from the top of this side, in pixels; a
+     * negative number while that is not known yet. The blur and the wash come
+     * in from just above it, not from the middle of the side: well above the
+     * name they were a band of blur over the cover for nothing to read.
+     */
+    top: () -> Float = { -1f },
+    modifier: Modifier = Modifier,
+    /**
+     * How much this side has the backdrop either side of it, 0 to 1 (the
+     * cover and the controls in the middle of the window): the wash is then
+     * soft at its two sides, with no edge to see.
+     */
+    sides: () -> Float = { 0f },
+) {
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val light = LocalPlayerInkDark.current
     val wash = if (light) Color.White else Color.Black
-    val mask = remember { Brush.verticalGradient(0f to Color.Transparent, 0.32f to Color.Transparent, 0.62f to Color.Black) }
-    if (!reduceDynamicBlur && renderEffectBlurSupported) {
+    val density = LocalDensity.current
+    // From the name's top (less a lead for the soft start) to a little below it.
+    val named = top()
+    val fromY = if (named >= 0f) named - with(density) { YT_BLUR_LEAD.toPx() } else -1f
+    val toY = if (named >= 0f) named + with(density) { YT_BLUR_FULL_BELOW.toPx() } else -1f
+    val mask = remember(fromY, toY) {
+        if (fromY < 0f) {
+            Brush.verticalGradient(0f to Color.Transparent, 0.32f to Color.Transparent, 0.62f to Color.Black)
+        } else {
+            Brush.verticalGradient(
+                colorStops = arrayOf(0f to Color.Transparent, 1f to Color.Black),
+                startY = fromY,
+                endY = toY,
+            )
+        }
+    }
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
+                drawContent()
+                val soft = sides()
+                if (soft > 0f) {
+                    val edge = YT_BACKDROP_SIDE_FADE.toPx() / size.width
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            0f to Color.Black.copy(alpha = 1f - soft),
+                            edge to Color.Black,
+                            1f - edge to Color.Black,
+                            1f to Color.Black.copy(alpha = 1f - soft),
+                        ),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
+            },
+    ) {
+        if (!reduceDynamicBlur && renderEffectBlurSupported) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .optimizedHazeEffect(
+                        state = haze,
+                        style = HazeStyle(
+                            backgroundColor = Color.Transparent,
+                            tints = emptyList(),
+                            blurRadius = 24.dp,
+                            noiseFactor = 0f,
+                            fallbackTint = HazeTint(Color.Transparent),
+                        ),
+                    ) {
+                        inputScale = HazeInputScale.Fixed(0.25f)
+                        canDrawArea = { true }
+                        this.mask = mask
+                    },
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                .optimizedHazeEffect(
-                    state = haze,
-                    style = HazeStyle(
-                        backgroundColor = Color.Transparent,
-                        tints = emptyList(),
-                        blurRadius = 24.dp,
-                        noiseFactor = 0f,
-                        fallbackTint = HazeTint(Color.Transparent),
-                    ),
-                ) {
-                    inputScale = HazeInputScale.Fixed(0.25f)
-                    canDrawArea = { true }
-                    this.mask = mask
+                .drawBehind {
+                    val startAt = if (fromY >= 0f) fromY / size.height else 0.3f
+                    val midAt = if (fromY >= 0f) toY / size.height else 0.62f
+                    val a = startAt.coerceIn(0f, 0.98f)
+                    val b = midAt.coerceIn(a + 0.01f, 0.99f)
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            a to Color.Transparent,
+                            b to wash.copy(alpha = if (light) 0.34f else 0.38f),
+                            1f to wash.copy(alpha = if (light) 0.46f else 0.52f),
+                        ),
+                    )
                 },
         )
     }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    0.3f to Color.Transparent,
-                    0.62f to wash.copy(alpha = if (light) 0.34f else 0.38f),
-                    1f to wash.copy(alpha = if (light) 0.46f else 0.52f),
-                ),
-            ),
-    )
 }
+
+/** How far above the song's name the blur behind the landscape controls starts to come in. */
+private val YT_BLUR_LEAD = 36.dp
+
+/** How far below the top of the song's name the blur is whole. */
+private val YT_BLUR_FULL_BELOW = 20.dp
+
+/** How soft the sides of the controls' backdrop are, with the player in the middle of the window. */
+private val YT_BACKDROP_SIDE_FADE = 72.dp
 
 /**
  * The right-hand pane of the landscape layout: the queue's dark frost
@@ -2174,24 +2501,112 @@ private fun queueTitle(song: Song): String =
  * out ahead of that. Read in layout and draw, so the fold does not recompose.
  */
 /**
- * One side of the landscape player: half the width each, and with [away]
- * (0 to 1) the left side grows to the whole width while the right one moves
- * off past the right edge.
+ * One side of the landscape player: the left one [share] of the width, the
+ * right one the rest. With [away] (0 to 1) the left side grows to the whole
+ * width while the right one moves off past the right edge. With the [pane]
+ * (0 to 1) down the left side stands in the middle of the width, the queue's
+ * side away, and slides to the left edge as the pane comes up. With [corner]
+ * (0 to 1) the right side is only as tall as its lower part, at the bottom
+ * right (the lyrics over a clip the controls have stood down from).
  */
-private fun Modifier.ytLandscapeHalf(right: Boolean, away: () -> Float): Modifier = layout { measurable, constraints ->
+private fun Modifier.ytLandscapeSplit(
+    right: Boolean,
+    share: Float,
+    pane: () -> Float,
+    away: () -> Float,
+    corner: () -> Float = { 0f },
+): Modifier = layout { measurable, constraints ->
     val whole = constraints.maxWidth
-    val half = whole / 2
+    val high = constraints.maxHeight
+    val leftWidth = (whole * share).roundToInt()
     val a = away().coerceIn(0f, 1f)
-    val grown = (half + (whole - half) * a).roundToInt()
-    val width = if (right) whole - half else grown
-    val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
-    layout(if (right) whole else width, constraints.maxHeight) {
-        placeable.place(if (right) grown else 0, 0)
+    val grown = (leftWidth + (whole - leftWidth) * a).roundToInt()
+    if (right) {
+        val c = corner().coerceIn(0f, 1f)
+        val height = (high * (1f - YT_LYRICS_CORNER_DROP * c)).roundToInt()
+        val placeable = measurable.measure(Constraints.fixed(whole - leftWidth, height))
+        layout(whole, high) { placeable.place(grown, high - height) }
+    } else {
+        val placeable = measurable.measure(Constraints.fixed(grown, high))
+        val x = ((whole - grown) / 2f * (1f - pane().coerceIn(0f, 1f))).roundToInt()
+        layout(whole, high) { placeable.place(x, 0) }
+    }
+}
+
+/**
+ * Room at the top for the status bar, less and less of it as [corner] (0 to
+ * 1) takes the block to the foot of the screen.
+ */
+private fun Modifier.ytTopRoom(top: Dp, corner: () -> Float): Modifier = layout { measurable, constraints ->
+    val room = (top.toPx() * (1f - corner().coerceIn(0f, 1f))).roundToInt()
+    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, (constraints.maxHeight - room).coerceAtLeast(0)))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, room) }
+}
+
+/**
+ * A move up on this block pulls the queue's pane up, and a move down puts it
+ * away: [onDelta] is given the pixels moved, down positive, and [onEnd] the
+ * speed it was let go at. A move down with the pane away is not taken: it is
+ * left for whatever is under (the panel that puts the player away).
+ */
+@Composable
+private fun Modifier.ytPaneDrag(
+    pane: () -> Float,
+    onStart: () -> Unit,
+    onDelta: (Float) -> Unit,
+    onEnd: (Float) -> Unit,
+): Modifier {
+    val start by rememberUpdatedState(onStart)
+    val delta by rememberUpdatedState(onDelta)
+    val end by rememberUpdatedState(onEnd)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+            var first = 0f
+            val slop = awaitVerticalTouchSlopOrCancellation(down.id) { change, over ->
+                if (over < 0f || pane() > 0.001f) {
+                    change.consume()
+                    first = over
+                }
+            } ?: return@awaitEachGesture
+            start()
+            delta(first)
+            val finished = verticalDrag(slop.id) { change ->
+                tracker.addPosition(change.uptimeMillis, change.position)
+                delta(change.positionChange().y)
+                change.consume()
+            }
+            end(if (finished) tracker.calculateVelocity().y else 0f)
+        }
     }
 }
 
 /** How long the landscape controls take to stand down over a music video, and to come back. */
 private const val YT_LANDSCAPE_AWAY_MS = 420
+
+/** The cover and the controls' share of a tablet's width: the queue and the lyrics have the rest. */
+private const val YT_SPLIT_SHARE = 0.65f
+
+/** How long the queue takes to come up beside the controls, and to go away. */
+private const val YT_PANE_MS = 420
+
+/** How far up the screen the pane's whole travel is: a pull this far up brings it all the way. */
+private const val YT_PANE_DRAG_TRAVEL = 0.45f
+
+/** How long the controls take to stand down over a clip on a tablet, and the words to reach the corner. */
+private const val YT_BARE_MS = 460
+
+/** How far the words keep from the window's edges in the corner, and how much smaller they are there. */
+private val YT_CORNER_MARGIN = 28.dp
+private const val YT_CORNER_SHRINK = 0.12f
+
+/** How far the soft shade behind the words in the corner reaches. */
+private val YT_CORNER_SHADE = 520.dp
+
+/** How much of the right side's height the lyrics give up, over a clip the controls have stood down from. */
+private const val YT_LYRICS_CORNER_DROP = 0.45f
 
 private fun Modifier.foldAway(fraction: () -> Float): Modifier = this
     .layout { measurable, constraints ->

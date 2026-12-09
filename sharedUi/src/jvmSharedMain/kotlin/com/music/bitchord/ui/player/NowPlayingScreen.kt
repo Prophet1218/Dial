@@ -1968,7 +1968,13 @@ fun NowPlayingScreen(
     // Told to whoever lays things over the player (a tablet's full screen
     // button), so they keep clear of the lyrics' and the queue's own header.
     androidx.compose.runtime.SideEffect { PlayerSubviews.open = lyricsOpen || queueOpen }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PlayerSubviews.open = false } }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            PlayerSubviews.open = false
+            PlayerSubviews.uprightAway = false
+            PlayerSubviews.sidewaysAway = false
+        }
+    }
     // On a phone held upright the music video is the Canvas: cropped to the
     // whole screen behind the controls, with the Canvas's dim, deck and sweep.
     // Wider players, and the phone turned sideways, keep the 16:9 picture.
@@ -3147,6 +3153,11 @@ fun NowPlayingScreen(
     // normal tap/idle collapsing resumes as soon as the mix finishes.
     LaunchedEffect(spotifyCanvasPresentation, mixing) {
         if (spotifyCanvasPresentation && mixing) spotifyCanvasControlsOpen = true
+    }
+    // Told to a tablet's full screen button: it stands down with the controls.
+    // The YT Music layout tells it from its own branch.
+    if (!ytMusicLayout) {
+        SideEffect { PlayerSubviews.uprightAway = spotifyCanvasPresentation && !spotifyCanvasControlsOpen }
     }
     // Portrait clips always use the existing artwork mesh, even if the user
     // selected the legacy backdrop for ordinary artwork. The simple backdrop
@@ -4356,6 +4367,7 @@ fun NowPlayingScreen(
             ytLeavingFade.animateTo(0f, tween(YT_CLIP_HANDOFF_FADE_MS, easing = FastOutSlowInEasing))
             ytLeavingClip = null
         }
+        SideEffect { PlayerSubviews.uprightAway = !landscapeLayout && ytClipUp && !ytControlsOpen }
         val ytCompact = animateFloatAsState(
             targetValue = if (ytClipUp && !ytControlsOpen) 1f else 0f,
             animationSpec = tween(SPOTIFY_CANVAS_CONTROLS_ANIMATION_MS, easing = FastOutSlowInEasing),
@@ -4549,6 +4561,7 @@ fun NowPlayingScreen(
                     landscape = landscapeLayout,
                     // A tablet on its side, over a music video: see YtMusicLandscape.
                     cornerVideo = landscapeControlsBeside && ytBackdropClip?.musicVideoId != null,
+                    tabletSplit = landscapeControlsBeside,
                     clipAwaited = ytClipAwaited,
                     clipAspect = ytVideoBoxAspect,
                     statusBarHidden = statusBarAway,
@@ -7360,4 +7373,14 @@ private const val STATUS_BAR_BACK_MS = 150L
 /** Whether the player has a subview up over itself (the lyrics, the queue, a picker): see [NowPlayingScreen]. */
 object PlayerSubviews {
     var open by androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * The controls are stood down over a clip (a Canvas or a music video),
+     * upright or sideways. Told to whoever lays things over the player (a
+     * tablet's full screen button), so they stand down with the controls and
+     * come back with them.
+     */
+    val controlsAway: Boolean get() = uprightAway || sidewaysAway
+    var uprightAway by androidx.compose.runtime.mutableStateOf(false)
+    var sidewaysAway by androidx.compose.runtime.mutableStateOf(false)
 }

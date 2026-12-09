@@ -54,7 +54,9 @@ import com.music.bitchord.R
  * The way between the two is a grow: the pane's left edge travels to the
  * window's ([grow] 0 to 1) while the player, already laid out at the size it
  * is going to (so never squeezed), is uncovered as the edge passes and comes
- * up from [shown] 0 to 1.
+ * up from [shown] 0 to 1. It slides as the edge goes: its middle travels from
+ * the pane's middle to the window's, so the controls move over to the left
+ * with the edge, in one motion.
  */
 @Composable
 fun BoxScope.DockedPlayerPane(
@@ -94,7 +96,16 @@ fun BoxScope.DockedPlayerPane(
                 // Laid out at the size it is going to be, whatever the edge is doing.
                 .wrapContentWidth(Alignment.End, unbounded = true)
                 .width(if (fullScreen) windowWidth else paneWidth)
-                .graphicsLayer { alpha = shown() }
+                .graphicsLayer {
+                    alpha = shown()
+                    // The player slides with the edge, not in place under it:
+                    // the full screen player's middle sits over the pane's
+                    // middle as the edge starts out, and the pane's player
+                    // sits over the window's middle as it ends.
+                    val gap = (windowWidth.toPx() - paneWidth.toPx()) / 2f
+                    val g = grow().coerceIn(0f, 1f)
+                    translationX = if (fullScreen) gap * (1f - g) else -gap * g
+                }
                 .drawWithContent {
                     drawContent()
                     // The status bar's glyphs are the pages' beside it: a soft band
@@ -125,7 +136,8 @@ fun BoxScope.DockedPlayerPane(
             // it sits; back as the subview goes.
             val subviewUp = com.music.bitchord.ui.player.PlayerSubviews.open && !fullScreen
             androidx.compose.animation.AnimatedVisibility(
-                visible = fullScreenButton && !subviewUp,
+                // Gone too while the controls are stood down over a clip, and back with them.
+                visible = fullScreenButton && !subviewUp && !com.music.bitchord.ui.player.PlayerSubviews.controlsAway,
                 enter = androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.fadeOut(),
                 modifier = Modifier
