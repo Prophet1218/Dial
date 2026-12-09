@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import com.music.bitchord.data.LibraryMerge
+import com.music.bitchord.ui.components.SelectionCircle
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -601,6 +602,7 @@ fun LocalMusicScreen(
                         albums = albums,
                         viewType = viewType,
                         selectedKeys = selectedAlbumKeys,
+                        selectionMode = selectingDownloads,
                         onAlbumClick = { entry ->
                             if (selectingDownloads) {
                                 toggleAlbumSelection(entry)
@@ -861,6 +863,7 @@ private fun SongsTab(
                     SongGridCard(
                         song = song,
                         selected = song.videoId in selectedIds,
+                        selectionMode = selectionMode,
                         modifier = Modifier.animateItem(),
                         isCurrent = song.isSameTrackAs(currentSong),
                         isPlaying = song.isSameTrackAs(currentSong) && isPlaying,
@@ -946,6 +949,7 @@ private fun SongsTab(
 private fun SongGridCard(
     song: Song,
     selected: Boolean = false,
+    selectionMode: Boolean = false,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     searchPlayingStyle: Boolean = false,
@@ -994,6 +998,11 @@ private fun SongGridCard(
                     modifier = Modifier.size(28.dp),
                 )
             }
+            SelectionCircle(
+                visible = selectionMode || selected,
+                selected = selected,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
         }
         Spacer(Modifier.height(8.dp))
         ExplicitSongTitle(
@@ -1366,6 +1375,8 @@ private fun AlbumsTab(
     albums: List<AlbumEntry>,
     viewType: LibraryViewType,
     selectedKeys: Set<String> = emptySet(),
+    /** Albums are being ticked: each card in the grid shows its selection circle. */
+    selectionMode: Boolean = false,
     onAlbumClick: (AlbumEntry) -> Unit,
     onAlbumLongPress: ((AlbumEntry) -> Unit)?,
     contentPadding: PaddingValues,
@@ -1407,6 +1418,7 @@ private fun AlbumsTab(
                     AlbumGridCard(
                         entry = entry,
                         selected = entry.key in selectedKeys,
+                        selectionMode = selectionMode,
                         // Cards that come or go slide the rest aside or together.
                         modifier = Modifier.animateItem(),
                         onClick = { onAlbumClick(entry) },
@@ -1472,6 +1484,7 @@ private fun AlbumsTab(
 private fun AlbumGridCard(
     entry: AlbumEntry,
     selected: Boolean = false,
+    selectionMode: Boolean = false,
     onClick: () -> Unit,
     onLongPress: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -1515,6 +1528,11 @@ private fun AlbumGridCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            SelectionCircle(
+                visible = selectionMode || selected,
+                selected = selected,
+                modifier = Modifier.align(Alignment.TopStart),
+            )
         }
         Spacer(Modifier.height(8.dp))
         Text(
@@ -1870,6 +1888,7 @@ private fun DrillDownSongList(
                 SongGridCard(
                     song = song,
                     selected = song.videoId in selectedIds,
+                    selectionMode = selectionMode,
                     modifier = Modifier.animateItem(),
                     isCurrent = song.isSameTrackAs(currentSong),
                     isPlaying = song.isSameTrackAs(currentSong) && isPlaying,

@@ -874,6 +874,49 @@ fun SelectionTick(visible: Boolean, selected: Boolean, tint: Color, idleTint: Co
     }
 }
 
+/**
+ * The selection circle in the top left of a thumbnail in a grid that is
+ * selecting: the same circle as [SelectionTick] in a list, empty while the
+ * card is not picked and a check once it is. Put it in the thumbnail's own
+ * box, [Modifier.align]ed to the top start. A soft dark disc under the empty
+ * circle and a white one under the check keep it clear on any cover. Fades in
+ * and out as selecting starts and ends.
+ */
+@Composable
+fun SelectionCircle(
+    visible: Boolean,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+) {
+    val progress by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(SELECTION_SLIDE_MS),
+        label = "selection circle",
+    )
+    if (progress == 0f) return
+    Box(
+        modifier = modifier
+            .padding(6.dp)
+            .graphicsLayer {
+                alpha = progress
+                scaleX = 0.6f + 0.4f * progress
+                scaleY = 0.6f + 0.4f * progress
+            }
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(if (selected) Color.White else Color.Black.copy(alpha = 0.32f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+            contentDescription = if (selected) stringResource(Res.string.selected) else null,
+            tint = if (selected) tint else Color.White,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
 private const val SELECTION_SLIDE_MS = 220
 
 /** The tick box and the gap after it, which is what the row slides over by. */
