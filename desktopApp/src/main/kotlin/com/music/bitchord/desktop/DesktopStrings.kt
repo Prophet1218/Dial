@@ -33,6 +33,7 @@ object DesktopStrings {
         DesktopLanguage("pt", "Português"),
         DesktopLanguage("ru", "Русский"),
         DesktopLanguage("tr", "Türkçe"),
+        DesktopLanguage("uk", "Українська"),
         DesktopLanguage("zh-Hans", "简体中文"),
         DesktopLanguage("zh-Hant", "繁體中文"),
     )
